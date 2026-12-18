@@ -4,34 +4,19 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0B1F3A" />
-  <title>مدرسة التوحيد — المنصة الأكاديمية للاختبارات v2.0</title>
+  <title>مدرسة التوحيد — المنصة الأكاديمية للاختبارات v2.1</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --primary: #0B1F3A;
-      --primary-2: #163969;
-      --accent: #C89B3C;
-      --accent-soft: #F6E9C8;
-      --bg: #F1F5FA;
-      --surface: #FFFFFF;
-      --surface-2: #F7F9FC;
-      --text: #0F172A;
-      --muted: #526178;
-      --border: #DCE4F0;
-      --success: #0E8A5F;
-      --success-bg: #E7F7F0;
-      --danger: #C92A2A;
-      --danger-bg: #FDECEC;
-      --warn: #B76E00;
-      --warn-bg: #FFF5E0;
-      --shadow: 0 10px 26px rgba(11, 31, 58, 0.08);
-      --radius: 20px;
-      --nav-bg: rgba(255, 255, 255, 0.96);
+      --primary: #0B1F3A; --primary-2: #163969; --accent: #C89B3C; --accent-soft: #F6E9C8;
+      --bg: #F1F5FA; --surface: #FFFFFF; --surface-2: #F7F9FC; --text: #0F172A; --muted: #526178;
+      --border: #DCE4F0; --success: #0E8A5F; --success-bg: #E7F7F0; --danger: #C92A2A; --danger-bg: #FDECEC;
+      --warn: #B76E00; --warn-bg: #FFF5E0; --shadow: 0 10px 26px rgba(11, 31, 58, 0.08);
+      --radius: 20px; --nav-bg: rgba(255, 255, 255, 0.96);
     }
 
-    /* 12 سمة أكاديمية عالمية */
     [data-theme="warm-gold"] {
       --primary: #7C2D12; --primary-2: #B45309; --accent: #EAB308; --accent-soft: #FEF3C7;
       --bg: #FFFBF4; --surface: #FFFFFF; --surface-2: #FEF7EC; --text: #27150A; --muted: #7C5A43; --border: #F2DEC6;
@@ -85,56 +70,35 @@
       margin: 0; padding: 0; min-height: 100%;
       font-family: 'Cairo', system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
       background: var(--bg); color: var(--text);
-      line-height: 1.62;
-      overflow-x: hidden;
+      line-height: 1.62; overflow-x: hidden;
     }
     body { padding-bottom: 94px; }
 
-    /* الترويسة الأكاديمية */
     .app-header {
       background: linear-gradient(145deg, var(--primary) 0%, var(--primary-2) 100%);
-      color: #FFFFFF;
-      padding: calc(env(safe-area-inset-top, 10px) + 12px) 15px 16px;
-      border-bottom: 3px solid var(--accent);
-      position: sticky; top: 0; z-index: 40;
+      color: #FFFFFF; padding: calc(env(safe-area-inset-top, 10px) + 12px) 15px 16px;
+      border-bottom: 3px solid var(--accent); position: sticky; top: 0; z-index: 40;
       box-shadow: 0 6px 24px rgba(0, 0, 0, 0.16);
     }
-    .header-inner {
-      max-width: 600px; margin: 0 auto;
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    }
+    .header-inner { max-width: 600px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .brand-left { display: flex; align-items: center; gap: 11px; min-width: 0; }
     .brand-icon-box {
-      width: 46px; height: 46px; flex-shrink: 0;
-      border-radius: 14px;
-      background: rgba(255, 255, 255, 0.12);
-      border: 1.5px solid var(--accent);
-      display: flex; align-items: center; justify-content: center;
-      color: var(--accent-soft);
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.2);
+      width: 46px; height: 46px; flex-shrink: 0; border-radius: 14px;
+      background: rgba(255, 255, 255, 0.12); border: 1.5px solid var(--accent);
+      display: flex; align-items: center; justify-content: center; color: var(--accent-soft);
     }
     .brand-meta { min-width: 0; }
-    .brand-name {
-      margin: 0; font-size: 1.1rem; font-weight: 900; color: #FFFFFF;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .brand-teacher {
-      margin: 0; font-size: 0.76rem; color: var(--accent-soft); font-weight: 700;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
+    .brand-name { margin: 0; font-size: 1.1rem; font-weight: 900; color: #FFFFFF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand-teacher { margin: 0; font-size: 0.76rem; color: var(--accent-soft); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .header-actions { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
     .icon-pill-btn {
-      background: rgba(255, 255, 255, 0.13);
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      color: #FFFFFF; border-radius: 12px;
-      height: 38px; padding: 0 10px;
+      background: rgba(255, 255, 255, 0.13); border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #FFFFFF; border-radius: 12px; height: 38px; padding: 0 10px;
       font-family: inherit; font-size: 0.76rem; font-weight: 800;
-      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
-      cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px; cursor: pointer;
     }
     .icon-pill-btn.spinning svg { animation: spin 0.8s linear infinite; }
 
-    /* الحاوية - عمود واحد مريح للجوال */
     .main-wrap { max-width: 600px; margin: 0 auto; padding: 13px 12px 18px; }
     .page { display: none; animation: fadeIn 0.2s ease-out; }
     .page.active { display: block; }
@@ -142,44 +106,27 @@
     @keyframes spin { to { transform: rotate(360deg); } }
 
     .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 15px;
-      margin-bottom: 13px;
-      box-shadow: var(--shadow);
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 15px; margin-bottom: 13px; box-shadow: var(--shadow);
     }
-    .card-head {
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 10px; margin-bottom: 12px;
-    }
-    .card-title {
-      margin: 0; font-size: 1rem; font-weight: 900; color: var(--text);
-      display: flex; align-items: center; gap: 8px;
-    }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .card-title { margin: 0; font-size: 1rem; font-weight: 900; color: var(--text); display: flex; align-items: center; gap: 8px; }
     .card-title svg { color: var(--accent); flex-shrink: 0; }
     .muted { color: var(--muted); font-size: 0.84rem; margin: 0; }
 
     .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 13px; }
     .kpi-card {
       background: var(--surface); border: 1px solid var(--border);
-      border-radius: 18px; padding: 13px; box-shadow: var(--shadow);
-      position: relative; overflow: hidden;
+      border-radius: 18px; padding: 13px; box-shadow: var(--shadow); position: relative; overflow: hidden;
     }
-    .kpi-card::before {
-      content: ""; position: absolute; top: 0; right: 0; width: 4px; height: 100%;
-      background: var(--accent);
-    }
+    .kpi-card::before { content: ""; position: absolute; top: 0; right: 0; width: 4px; height: 100%; background: var(--accent); }
     .kpi-val { font-size: 1.52rem; font-weight: 900; color: var(--primary); line-height: 1.2; }
     [data-theme="midnight"] .kpi-val, [data-theme="obsidian-gold"] .kpi-val { color: var(--accent); }
     .kpi-lbl { font-size: 0.77rem; font-weight: 700; color: var(--muted); margin-top: 2px; }
 
-    /* الأزرار */
     .btn {
-      min-height: 46px; border: none; border-radius: 14px;
-      font-family: inherit; font-size: 0.9rem; font-weight: 800;
-      padding: 10px 14px; cursor: pointer;
-      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      min-height: 46px; border: none; border-radius: 14px; font-family: inherit; font-size: 0.9rem; font-weight: 800;
+      padding: 10px 14px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
       transition: transform 0.12s, opacity 0.2s;
     }
     .btn:active:not(:disabled) { transform: scale(0.97); }
@@ -187,35 +134,28 @@
     .btn-block { width: 100%; }
     .btn-sm { min-height: 36px; padding: 6px 10px; font-size: 0.78rem; border-radius: 11px; }
     .btn-xs { min-height: 30px; padding: 4px 8px; font-size: 0.74rem; border-radius: 9px; }
-
     .btn-primary { background: linear-gradient(135deg, var(--primary) 0%, var(--primary-2) 100%); color: #FFFFFF; }
     .btn-gold { background: linear-gradient(135deg, #9C6F19 0%, var(--accent) 100%); color: #FFFFFF; }
     .btn-success { background: var(--success); color: #FFFFFF; }
     .btn-danger { background: var(--danger-bg); color: var(--danger); border: 1px solid rgba(201, 42, 42, 0.25); }
     .btn-outline { background: var(--surface-2); color: var(--text); border: 1.5px solid var(--border); }
-
     .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
     .btn-row > .btn { flex: 1; min-width: 115px; }
 
-    /* الحقول */
     .field { margin-bottom: 12px; }
     .field label { display: block; font-size: 0.83rem; font-weight: 800; color: var(--text); margin-bottom: 5px; }
     .input, .select, .textarea {
-      width: 100%; padding: 11px 12px;
-      border: 1.5px solid var(--border); border-radius: 13px;
-      background: var(--surface-2); color: var(--text);
-      font-family: inherit; font-size: 0.91rem; font-weight: 700;
+      width: 100%; padding: 11px 12px; border: 1.5px solid var(--border); border-radius: 13px;
+      background: var(--surface-2); color: var(--text); font-family: inherit; font-size: 0.91rem; font-weight: 700;
       outline: none; transition: border-color 0.2s;
     }
     .input:focus, .select:focus, .textarea:focus { border-color: var(--accent); background: var(--surface); }
     .textarea { min-height: 80px; resize: vertical; }
     .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; }
 
-    /* رفع الملفات مع معاينة مصغرة */
     .upload-zone {
       border: 2px dashed var(--accent); background: var(--surface-2);
-      border-radius: 18px; padding: 18px 14px; text-align: center;
-      cursor: pointer; transition: background 0.2s; margin-bottom: 11px;
+      border-radius: 18px; padding: 18px 14px; text-align: center; cursor: pointer; margin-bottom: 11px;
     }
     .upload-zone:hover { background: var(--accent-soft); }
     .upload-title { font-weight: 900; font-size: 0.95rem; margin: 4px 0 3px; }
@@ -241,41 +181,23 @@
       border-radius: 9px; padding: 5px 9px; font-weight: 800; cursor: pointer; font-family: inherit;
     }
 
-    /* التبديل */
-    .toggle-item {
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      padding: 10px 0; border-bottom: 1px solid var(--border);
-    }
+    .toggle-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
     .toggle-item:last-child { border-bottom: none; }
     .toggle-lbl { font-size: 0.85rem; font-weight: 800; }
     .toggle-sub { font-size: 0.74rem; color: var(--muted); display: block; }
     .switch { position: relative; width: 46px; height: 26px; flex-shrink: 0; }
     .switch input { opacity: 0; width: 0; height: 0; }
-    .slider {
-      position: absolute; inset: 0; background: var(--border);
-      border-radius: 999px; transition: 0.2s; cursor: pointer;
-    }
+    .slider { position: absolute; inset: 0; background: var(--border); border-radius: 999px; transition: 0.2s; cursor: pointer; }
     .slider::before {
-      content: ""; position: absolute; width: 20px; height: 20px;
-      left: 3px; top: 3px; background: #FFFFFF; border-radius: 50%; transition: 0.2s;
-      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+      content: ""; position: absolute; width: 20px; height: 20px; left: 3px; top: 3px;
+      background: #FFFFFF; border-radius: 50%; transition: 0.2s; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
     }
     .switch input:checked + .slider { background: var(--success); }
     .switch input:checked + .slider::before { transform: translateX(20px); }
 
-    /* محرر الأسئلة */
-    .q-edit-card {
-      background: var(--surface-2); border: 1.5px solid var(--border);
-      border-radius: 16px; padding: 13px; margin-bottom: 11px;
-    }
-    .q-edit-head {
-      display: flex; align-items: center; justify-content: space-between;
-      margin-bottom: 9px; gap: 6px; flex-wrap: wrap;
-    }
-    .badge {
-      display: inline-flex; align-items: center; gap: 4px;
-      padding: 3px 10px; border-radius: 999px; font-size: 0.73rem; font-weight: 800;
-    }
+    .q-edit-card { background: var(--surface-2); border: 1.5px solid var(--border); border-radius: 16px; padding: 13px; margin-bottom: 11px; }
+    .q-edit-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 9px; gap: 6px; flex-wrap: wrap; }
+    .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; font-size: 0.73rem; font-weight: 800; }
     .badge-navy { background: var(--primary); color: #FFFFFF; }
     .badge-gold { background: var(--accent-soft); color: #7C580B; }
     .badge-ok { background: var(--success-bg); color: var(--success); }
@@ -285,24 +207,18 @@
     .opt-edit-row { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
     .opt-radio { width: 22px; height: 22px; accent-color: var(--success); cursor: pointer; flex-shrink: 0; }
 
-    /* بطاقات العناصر */
-    .item-card {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: 18px; padding: 14px; margin-bottom: 11px; box-shadow: var(--shadow);
-    }
+    .item-card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 14px; margin-bottom: 11px; box-shadow: var(--shadow); }
     .item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px; }
     .item-title { margin: 0; font-size: 0.96rem; font-weight: 900; color: var(--text); }
     .meta-strip { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 11px; font-size: 0.75rem; font-weight: 700; color: var(--muted); }
     .meta-chip { background: var(--surface-2); border: 1px solid var(--border); padding: 3px 8px; border-radius: 8px; }
     .score-pill { font-size: 0.98rem; font-weight: 900; padding: 4px 10px; border-radius: 11px; white-space: nowrap; }
 
-    /* التحليل السيكومتري */
     .bar-row { margin-bottom: 10px; }
     .bar-head { display: flex; justify-content: space-between; gap: 8px; font-size: 0.8rem; font-weight: 800; margin-bottom: 4px; }
     .bar-track { height: 9px; background: var(--border); border-radius: 99px; overflow: hidden; }
     .bar-fill { height: 100%; border-radius: 99px; transition: width 0.3s ease; }
 
-    /* السمات والأيقونات */
     .theme-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
     .theme-btn {
       border: 2px solid var(--border); border-radius: 14px; background: var(--surface-2);
@@ -320,62 +236,41 @@
     }
     .icon-choice.active { border-color: var(--accent); background: var(--accent-soft); color: var(--primary); }
 
-    /* شريط التنقل السفلي */
     .bottom-nav {
-      position: fixed; bottom: 0; left: 0; right: 0;
-      background: var(--nav-bg); backdrop-filter: blur(12px);
-      border-top: 1px solid var(--border);
-      display: grid; grid-template-columns: repeat(5, 1fr);
-      padding: 6px 4px calc(env(safe-area-inset-bottom, 6px) + 6px);
-      z-index: 50; box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.06);
+      position: fixed; bottom: 0; left: 0; right: 0; background: var(--nav-bg); backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, 1fr);
+      padding: 6px 4px calc(env(safe-area-inset-bottom, 6px) + 6px); z-index: 50; box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.06);
     }
     .nav-btn {
-      background: none; border: none; padding: 5px 2px;
-      display: flex; flex-direction: column; align-items: center; gap: 3px;
-      color: var(--muted); font-family: inherit; font-size: 0.69rem; font-weight: 800;
-      cursor: pointer; position: relative;
+      background: none; border: none; padding: 5px 2px; display: flex; flex-direction: column; align-items: center; gap: 3px;
+      color: var(--muted); font-family: inherit; font-size: 0.69rem; font-weight: 800; cursor: pointer; position: relative;
     }
     .nav-btn.active { color: var(--primary); }
     [data-theme="midnight"] .nav-btn.active, [data-theme="obsidian-gold"] .nav-btn.active { color: var(--accent); }
-    .nav-btn.active::after {
-      content: ""; width: 24px; height: 3px; border-radius: 99px;
-      background: var(--accent); position: absolute; top: -6px;
-    }
+    .nav-btn.active::after { content: ""; width: 24px; height: 3px; border-radius: 99px; background: var(--accent); position: absolute; top: -6px; }
 
-    /* النوافذ المنبثقة */
     .modal-bg {
-      position: fixed; inset: 0; background: rgba(8, 18, 34, 0.78);
-      backdrop-filter: blur(5px); z-index: 90;
+      position: fixed; inset: 0; background: rgba(8, 18, 34, 0.78); backdrop-filter: blur(5px); z-index: 90;
       display: flex; align-items: flex-end; justify-content: center; padding: 12px;
     }
     .modal-bg.center { align-items: center; }
     .modal-bg.hidden { display: none !important; }
     .modal-sheet {
-      width: 100%; max-width: 560px; max-height: 91vh; overflow-y: auto;
-      background: var(--surface); color: var(--text);
-      border-radius: 24px; padding: 18px 16px 20px;
-      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.38);
-      animation: fadeIn 0.2s ease-out;
+      width: 100%; max-width: 560px; max-height: 91vh; overflow-y: auto; background: var(--surface); color: var(--text);
+      border-radius: 24px; padding: 18px 16px 20px; box-shadow: 0 22px 60px rgba(0, 0, 0, 0.38); animation: fadeIn 0.2s ease-out;
     }
 
-    .card-preview-box {
-      border-radius: 16px; overflow: hidden; border: 2px solid var(--border);
-      margin: 10px 0 12px; background: #08182E;
-    }
+    .card-preview-box { border-radius: 16px; overflow: hidden; border: 2px solid var(--border); margin: 10px 0 12px; background: #08182E; }
     .card-preview-box img { display: block; width: 100%; height: auto; }
 
     .style-pills { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 10px; }
     .style-pill {
       border: 1.5px solid var(--border); background: var(--surface-2); color: var(--text);
-      padding: 6px 12px; border-radius: 999px; font-family: inherit; font-size: 0.77rem;
-      font-weight: 800; cursor: pointer; white-space: nowrap;
+      padding: 6px 12px; border-radius: 999px; font-family: inherit; font-size: 0.77rem; font-weight: 800; cursor: pointer; white-space: nowrap;
     }
     .style-pill.active { background: var(--primary); color: #FFFFFF; border-color: var(--primary); }
 
-    .alert-box {
-      padding: 11px 13px; border-radius: 13px; font-size: 0.83rem; font-weight: 700;
-      margin-bottom: 12px; line-height: 1.65; word-break: break-word;
-    }
+    .alert-box { padding: 11px 13px; border-radius: 13px; font-size: 0.83rem; font-weight: 700; margin-bottom: 12px; line-height: 1.65; word-break: break-word; }
     .alert-warn { background: var(--warn-bg); color: var(--warn); border: 1px solid rgba(183, 110, 0, 0.3); }
     .alert-ok { background: var(--success-bg); color: var(--success); border: 1px solid rgba(14, 138, 95, 0.3); }
     .alert-bad { background: var(--danger-bg); color: var(--danger); border: 1px solid rgba(201, 42, 42, 0.3); }
@@ -383,28 +278,15 @@
     .empty-state { text-align: center; padding: 26px 14px; color: var(--muted); }
     .empty-state p { margin: 6px 0 0; font-size: 0.87rem; font-weight: 700; }
 
-    .busy-overlay {
-      position: fixed; inset: 0; background: rgba(8, 18, 34, 0.74);
-      z-index: 110; display: flex; align-items: center; justify-content: center; padding: 20px;
-    }
+    .busy-overlay { position: fixed; inset: 0; background: rgba(8, 18, 34, 0.74); z-index: 110; display: flex; align-items: center; justify-content: center; padding: 20px; }
     .busy-overlay.hidden { display: none !important; }
-    .busy-box {
-      background: var(--surface); color: var(--text); border-radius: 22px;
-      padding: 24px 20px; max-width: 350px; width: 100%; text-align: center;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.38);
-    }
-    .spinner {
-      width: 44px; height: 44px; border: 4px solid var(--border);
-      border-top-color: var(--primary); border-right-color: var(--accent);
-      border-radius: 50%; margin: 0 auto 12px; animation: spin 0.75s linear infinite;
-    }
+    .busy-box { background: var(--surface); color: var(--text); border-radius: 22px; padding: 24px 20px; max-width: 350px; width: 100%; text-align: center; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.38); }
+    .spinner { width: 44px; height: 44px; border: 4px solid var(--border); border-top-color: var(--primary); border-right-color: var(--accent); border-radius: 50%; margin: 0 auto 12px; animation: spin 0.75s linear infinite; }
 
     .toast {
-      position: fixed; bottom: 84px; left: 50%;
-      transform: translateX(-50%) translateY(40px); opacity: 0;
-      background: #0B1F3A; color: #FFFFFF; border: 1px solid var(--accent);
-      padding: 10px 16px; border-radius: 13px; font-size: 0.83rem; font-weight: 800;
-      z-index: 120; pointer-events: none; transition: all 0.25s ease;
+      position: fixed; bottom: 84px; left: 50%; transform: translateX(-50%) translateY(40px); opacity: 0;
+      background: #0B1F3A; color: #FFFFFF; border: 1px solid var(--accent); padding: 10px 16px; border-radius: 13px;
+      font-size: 0.83rem; font-weight: 800; z-index: 120; pointer-events: none; transition: all 0.25s ease;
       max-width: 92%; text-align: center; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.3);
     }
     .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
@@ -415,14 +297,13 @@
 </head>
 <body data-theme="oxford">
 
-  <!-- الترويسة الأكاديمية -->
   <header class="app-header">
     <div class="header-inner">
       <div class="brand-left">
         <div class="brand-icon-box" id="header-crest"></div>
         <div class="brand-meta">
           <h1 class="brand-name" id="header-school">مدرسة التوحيد</h1>
-          <p class="brand-teacher" id="header-teacher">إشراف: جمال خالد قطريب • v2.0</p>
+          <p class="brand-teacher" id="header-teacher">إشراف: جمال خالد قطريب • v2.1</p>
         </div>
       </div>
       <div class="header-actions">
@@ -446,22 +327,10 @@
       </div>
 
       <div class="kpi-grid">
-        <div class="kpi-card">
-          <div class="kpi-val" id="kpi-exams">0</div>
-          <div class="kpi-lbl">إجمالي الاختبارات</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-val" id="kpi-subs">0</div>
-          <div class="kpi-lbl">الأوراق المستلمة</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-val" id="kpi-avg">0%</div>
-          <div class="kpi-lbl">متوسط التحصيل</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-val" id="kpi-top">0</div>
-          <div class="kpi-lbl">المتفوقون (85%+)</div>
-        </div>
+        <div class="kpi-card"><div class="kpi-val" id="kpi-exams">0</div><div class="kpi-lbl">إجمالي الاختبارات</div></div>
+        <div class="kpi-card"><div class="kpi-val" id="kpi-subs">0</div><div class="kpi-lbl">الأوراق المستلمة</div></div>
+        <div class="kpi-card"><div class="kpi-val" id="kpi-avg">0%</div><div class="kpi-lbl">متوسط التحصيل</div></div>
+        <div class="kpi-card"><div class="kpi-val" id="kpi-top">0</div><div class="kpi-lbl">المتفوقون (85%+)</div></div>
       </div>
 
       <div class="card">
@@ -470,7 +339,7 @@
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
             مركز التحكم السريع
           </h2>
-          <span class="badge badge-gold" id="home-active-model-badge">Gemini 4 Neon</span>
+          <span class="badge badge-gold" id="home-active-model-badge">gemini-4-neon</span>
         </div>
         <div class="btn-row">
           <button class="btn btn-primary" type="button" onclick="App.goTab('create')">
@@ -499,7 +368,7 @@
     <!-- ==================== 2. صانع الاختبار ==================== -->
     <section id="page-create" class="page">
       <div id="edit-mode-banner" class="alert-box alert-ok hidden">
-        ✏️ أنت الآن تعدّل الاختبار القائم <strong id="edit-mode-id"></strong> (يحتفظ بنفس الرابط القصير للطلاب).
+        ✏️ أنت الآن تعدّل الاختبار القائم <strong id="edit-mode-id"></strong> (يحتفظ بنفس الرابط القصير).
         <button class="btn btn-outline btn-sm" style="margin-top:8px;" type="button" onclick="App.cancelEditExam()">إلغاء التعديل وبدء اختبار جديد</button>
       </div>
 
@@ -543,14 +412,8 @@
         </div>
 
         <div class="grid-2">
-          <div class="field">
-            <label for="ex-subject">المادة الدراسية</label>
-            <input id="ex-subject" class="input" type="text" placeholder="مثال: اللغة العربية" />
-          </div>
-          <div class="field">
-            <label for="ex-grade">الصف / الفئة العمرية</label>
-            <input id="ex-grade" class="input" type="text" placeholder="مثال: الصف الرابع" />
-          </div>
+          <div class="field"><label for="ex-subject">المادة الدراسية</label><input id="ex-subject" class="input" type="text" placeholder="مثال: اللغة العربية" /></div>
+          <div class="field"><label for="ex-grade">الصف / الفئة العمرية</label><input id="ex-grade" class="input" type="text" placeholder="مثال: الصف الرابع" /></div>
         </div>
 
         <div class="grid-2">
@@ -624,31 +487,19 @@
         </div>
 
         <div class="toggle-item">
-          <div>
-            <span class="toggle-lbl">منع إعادة الاختبار نهائياً</span>
-            <span class="toggle-sub">قفل مزدوج بالاسم الموحّد وبصمة الجهاز على الخادم</span>
-          </div>
+          <div><span class="toggle-lbl">منع إعادة الاختبار نهائياً</span><span class="toggle-sub">قفل مزدوج بالاسم الموحّد وبصمة الجهاز على الخادم</span></div>
           <label class="switch"><input id="ac-noretry" type="checkbox" checked /><span class="slider"></span></label>
         </div>
         <div class="toggle-item">
-          <div>
-            <span class="toggle-lbl">خلط ترتيب الأسئلة لكل طالب</span>
-            <span class="toggle-sub">ترتيب فريد لكل طالب لمنع النقل</span>
-          </div>
+          <div><span class="toggle-lbl">خلط ترتيب الأسئلة لكل طالب</span><span class="toggle-sub">ترتيب فريد لكل طالب لمنع النقل</span></div>
           <label class="switch"><input id="ac-shuffle-q" type="checkbox" checked /><span class="slider"></span></label>
         </div>
         <div class="toggle-item">
-          <div>
-            <span class="toggle-lbl">خلط ترتيب الخيارات تلقائياً</span>
-            <span class="toggle-sub">تبديل مواقع الخيارات مع تصحيح خادمي دقيق 100%</span>
-          </div>
+          <div><span class="toggle-lbl">خلط ترتيب الخيارات تلقائياً</span><span class="toggle-sub">تبديل مواقع الخيارات مع تصحيح خادمي دقيق 100%</span></div>
           <label class="switch"><input id="ac-shuffle-opt" type="checkbox" checked /><span class="slider"></span></label>
         </div>
         <div class="toggle-item">
-          <div>
-            <span class="toggle-lbl">عرض التغذية الراجعة للطالب بعد التسليم</span>
-            <span class="toggle-sub">يظهر التوضيح التربوي للطفل فور إرسال الورقة</span>
-          </div>
+          <div><span class="toggle-lbl">عرض التغذية الراجعة للطالب بعد التسليم</span><span class="toggle-sub">يظهر التوضيح التربوي للطفل فور إرسال الورقة</span></div>
           <label class="switch"><input id="ac-feedback" type="checkbox" checked /><span class="slider"></span></label>
         </div>
         <div class="field" style="margin-top:10px; margin-bottom:0;">
@@ -661,7 +512,6 @@
         </div>
       </div>
 
-      <!-- مراجعة الأسئلة -->
       <div class="card">
         <div class="card-head">
           <h2 class="card-title">
@@ -699,14 +549,12 @@
       <div id="bank-list"></div>
     </section>
 
-    <!-- ==================== 4. النتائج والبطاقات والتحليلات ==================== -->
+    <!-- ==================== 4. النتائج والبطاقات ==================== -->
     <section id="page-results" class="page">
       <div class="card">
         <div class="field">
           <label for="res-exam-filter">تصفية حسب الاختبار (للبطاقة الجماعية والتحليل الأكاديمي)</label>
-          <select id="res-exam-filter" class="select">
-            <option value="">جميع الاختبارات</option>
-          </select>
+          <select id="res-exam-filter" class="select"><option value="">جميع الاختبارات</option></select>
         </div>
 
         <div class="grid-2" style="margin-bottom:10px;">
@@ -730,7 +578,6 @@
         </div>
       </div>
 
-      <!-- التحليل الأكاديمي والسيكومتري للاختبار -->
       <div id="res-analytics-card" class="card hidden">
         <div class="card-head">
           <h2 class="card-title">
@@ -762,7 +609,7 @@
         </div>
 
         <div class="alert-box alert-ok" style="font-size:0.79rem;">
-          🔒 مفتاحك يُحفظ محلياً على هاتفك فقط ولا يُرفع أبداً إلى GitHub ولا يراه الطلاب.
+          ⚡ <strong>جسر Google السحابي مفعّل:</strong> تمر الطلبات عبر خادم Google مباشرة لتجاوز حظر الشبكة وتسريع التوليد، ويبقى مفتاحك محفوظاً على هاتفك فقط.
         </div>
 
         <div id="ai-diag-box" class="alert-box hidden"></div>
@@ -773,40 +620,42 @@
         </div>
 
         <div class="field">
-          <label for="set-gemini-model">النموذج المفضّل (محدّث لكانون الأول 2026)</label>
-          <select id="set-gemini-model" class="select">
-            <option value="gemini-4-neon">Gemini 4 Neon — ذكاء فائق وسريع (حساب API مدفوع)</option>
-            <option value="gemini-4-carbon">Gemini 4 Carbon — أقوى استدلال علمي (حساب API مدفوع)</option>
-            <option value="gemini-4-hydrogen">Gemini 4 Hydrogen — الأحدث والمتوازن (مجاني ومدفوع)</option>
-            <option value="gemini-3.8-flash">Gemini 3.8 Flash — عمق أكاديمي فائق (مجاني ومدفوع)</option>
-            <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite — الأسرع والأعلى استقراراً (مجاني)</option>
+          <label for="set-connection-mode">مسار الاتصال بـ Gemini</label>
+          <select id="set-connection-mode" class="select">
+            <option value="relay" selected>🚀 عبر خادم Google السحابي (سريع ويتجاوز الحظر — مُوصى به)</option>
+            <option value="direct">📡 اتصال مباشر من الهاتف (يتطلب شبكة غير مقيدة)</option>
           </select>
+        </div>
+
+        <div class="field">
+          <label for="set-gemini-model">النموذج المفضّل</label>
+          <select id="set-gemini-model" class="select"></select>
         </div>
 
         <div class="grid-2">
           <div class="field">
-            <label for="set-thinking-level">عمق التفكير (لنماذج Gemini 4)</label>
+            <label for="set-thinking-level">سرعة وعمق التفكير</label>
             <select id="set-thinking-level" class="select">
-              <option value="low">سريع (Low)</option>
-              <option value="medium" selected>متوازن — مُوصى به (Medium)</option>
+              <option value="low" selected>سريع جداً — مُوصى به (Low)</option>
+              <option value="medium">متوازن (Medium)</option>
               <option value="high">عميق أكاديمي (High)</option>
             </select>
           </div>
           <div class="field">
             <label for="set-auto-fallback">التحويل الذكي عند الخطأ</label>
             <select id="set-auto-fallback" class="select">
-              <option value="on" selected>مفعّل (انتقال تلقائي لبديل شغّال)</option>
-              <option value="off">متوقف (النموذج المختار فقط)</option>
+              <option value="on" selected>مفعّل (انتقال لبديل شغّال)</option>
+              <option value="off">متوقف (المختار فقط)</option>
             </select>
           </div>
         </div>
 
         <div class="btn-row" style="margin-bottom:8px;">
           <button class="btn btn-primary" type="button" onclick="App.saveSettings()">حفظ الإعدادات</button>
-          <button class="btn btn-gold" type="button" onclick="App.testGeminiKey()">فحص المفتاح الآن</button>
+          <button class="btn btn-gold" type="button" onclick="App.testGeminiKey()">فحص المفتاح (سريع)</button>
         </div>
         <button class="btn btn-outline btn-block btn-sm" type="button" onclick="App.discoverAvailableModels()">
-          🔎 جلب وتحديث النماذج المتاحة لمفتاحي تلقائياً من Google
+          🔎 جلب وتحديث النماذج المتاحة لمفتاحي تلقائياً
         </button>
       </div>
 
@@ -839,34 +688,17 @@
         </div>
 
         <div class="grid-2">
-          <div class="field">
-            <label for="set-school">اسم المدرسة</label>
-            <input id="set-school" class="input" type="text" />
-          </div>
-          <div class="field">
-            <label for="set-signature">التوقيع على البطاقات</label>
-            <input id="set-signature" class="input" type="text" />
-          </div>
+          <div class="field"><label for="set-school">اسم المدرسة</label><input id="set-school" class="input" type="text" /></div>
+          <div class="field"><label for="set-signature">التوقيع على البطاقات</label><input id="set-signature" class="input" type="text" /></div>
         </div>
 
-        <div class="field">
-          <label for="set-admin-key">كلمة مرور المعلم السرية</label>
-          <input id="set-admin-key" class="input ltr" type="password" />
-        </div>
-
-        <div class="field">
-          <label for="set-script-url">رابط خادم Google Apps Script</label>
-          <input id="set-script-url" class="input ltr" type="url" />
-        </div>
-
-        <div class="field">
-          <label for="set-portal-url">رابط بوابة الطلاب القصير (GitHub Pages)</label>
-          <input id="set-portal-url" class="input ltr" type="url" />
-        </div>
+        <div class="field"><label for="set-admin-key">كلمة مرور المعلم السرية</label><input id="set-admin-key" class="input ltr" type="password" /></div>
+        <div class="field"><label for="set-script-url">رابط خادم Google Apps Script</label><input id="set-script-url" class="input ltr" type="url" /></div>
+        <div class="field"><label for="set-portal-url">رابط بوابة الطلاب القصير (GitHub Pages)</label><input id="set-portal-url" class="input ltr" type="url" /></div>
 
         <div class="btn-row">
           <button class="btn btn-primary" type="button" onclick="App.saveSettings()">حفظ التغييرات</button>
-          <button class="btn btn-outline" type="button" onclick="App.testCloudConnection()">فحص اتصال السحابة</button>
+          <button class="btn btn-outline" type="button" onclick="App.testCloudConnection()">فحص السحابة والجسر</button>
         </div>
       </div>
 
@@ -890,7 +722,6 @@
 
   </main>
 
-  <!-- الشريط السفلي -->
   <nav class="bottom-nav">
     <button class="nav-btn active" data-tab="home" onclick="App.goTab('home')">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
@@ -930,14 +761,13 @@
     </div>
   </div>
 
-  <!-- نافذة البطاقات التحفيزية الفردية والجماعية -->
+  <!-- نافذة البطاقات -->
   <div id="modal-card" class="modal-bg hidden">
     <div class="modal-sheet">
       <div class="card-head">
         <h3 class="card-title" id="modal-card-title">بطاقة تحفيزية</h3>
         <button class="btn btn-outline btn-sm" type="button" onclick="App.closeModal('modal-card')">إغلاق</button>
       </div>
-
       <div id="card-style-bar" class="style-pills">
         <button class="style-pill active" data-cstyle="royal" onclick="App.switchCardStyle('royal')">أكسفورد الملكي</button>
         <button class="style-pill" data-cstyle="warm" onclick="App.switchCardStyle('warm')">ذهبي دافئ</button>
@@ -945,20 +775,12 @@
         <button class="style-pill" data-cstyle="harvard" onclick="App.switchCardStyle('harvard')">ياقوت هارفارد</button>
         <button class="style-pill" data-cstyle="ivory" onclick="App.switchCardStyle('ivory')">كلاسيكي فاتح</button>
       </div>
-
       <div id="custom-note-wrap" class="field hidden" style="margin-bottom:8px;">
         <input id="card-custom-note" class="input" type="text" placeholder="اكتب عبارة تحفيزية مخصصة للطالب (اختياري)..." />
       </div>
-
-      <div class="card-preview-box">
-        <img id="modal-card-img" alt="معاينة البطاقة" />
-      </div>
-
+      <div class="card-preview-box"><img id="modal-card-img" alt="معاينة البطاقة" /></div>
       <div class="btn-row">
-        <button class="btn btn-success" type="button" onclick="App.shareCurrentCardImage()">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
-          مشاركة الصورة على واتساب
-        </button>
+        <button class="btn btn-success" type="button" onclick="App.shareCurrentCardImage()">مشاركة الصورة على واتساب</button>
         <button class="btn btn-gold" type="button" onclick="App.downloadCurrentCardImage()">حفظ الصورة</button>
       </div>
     </div>
@@ -975,7 +797,7 @@
     </div>
   </div>
 
-  <!-- نافذة معاينة الاختبار كما يراه الطالب -->
+  <!-- نافذة معاينة شاشة الطالب -->
   <div id="modal-preview" class="modal-bg hidden">
     <div class="modal-sheet">
       <div class="card-head">
@@ -986,7 +808,7 @@
     </div>
   </div>
 
-  <!-- نافذة التأكيد الأكاديمية (بديل confirm) -->
+  <!-- نافذة التأكيد -->
   <div id="modal-confirm" class="modal-bg center hidden">
     <div class="modal-sheet" style="max-width:400px; text-align:center;">
       <h3 class="card-title" id="confirm-title" style="justify-content:center; margin-bottom:8px;">تأكيد الإجراء</h3>
@@ -1020,8 +842,9 @@
         portalUrl: 'https://jamalkatrib88-source.github.io/tawhid/',
         adminKey: 'Tawhid@2026',
         geminiKey: '',
+        connectionMode: 'relay', // 'relay' عبر خادم Google السحابي | 'direct' مباشر من الهاتف
         geminiModel: 'gemini-4-neon',
-        thinkingLevel: 'medium',
+        thinkingLevel: 'low',
         autoFallback: 'on',
         theme: 'oxford',
         crestIcon: 'shield'
@@ -1124,12 +947,8 @@
         const cancelBtn = $('confirm-cancel');
         okBtn.textContent = okLabel || 'تأكيد';
         $('modal-confirm').classList.remove('hidden');
-
         cancelBtn.onclick = () => $('modal-confirm').classList.add('hidden');
-        okBtn.onclick = () => {
-          $('modal-confirm').classList.add('hidden');
-          if (onConfirm) onConfirm();
-        };
+        okBtn.onclick = () => { $('modal-confirm').classList.add('hidden'); if (onConfirm) onConfirm(); };
       }
 
       function showDiag(boxId, type, text) {
@@ -1144,11 +963,43 @@
       function utf8ToBase64(str) {
         const bytes = new TextEncoder().encode(str);
         let bin = '';
-        const chunk = 0x8000;
-        for (let i = 0; i < bytes.length; i += chunk) {
-          bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+        for (let i = 0; i < bytes.length; i += 0x8000) {
+          bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
         }
         return btoa(bin);
+      }
+
+      async function fetchWithTimeout(url, options, timeoutMs) {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), timeoutMs || 25000);
+        try {
+          return await fetch(url, Object.assign({}, options, { signal: ctrl.signal }));
+        } catch (err) {
+          if (err && err.name === 'AbortError') {
+            throw new Error('انتهت مهلة الانتظار (بطء شديد في الاتصال). تأكد من تفعيل «جسر Google السحابي» وجودة الإنترنت.');
+          }
+          throw err;
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      function parseJsonOrExplainHtml(rawText, httpStatus, contextLabel) {
+        const txt = String(rawText || '').trim();
+        if (!txt) throw new Error('ردّ فارغ من الخادم (HTTP ' + httpStatus + ').');
+        if (txt.startsWith('<')) {
+          const titleMatch = txt.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+          const pageTitle = titleMatch ? titleMatch[1].replace(/\s+/g, ' ').trim() : 'صفحة HTML';
+          if (contextLabel === 'relay') {
+            throw new Error('أعاد خادم Apps Script صفحة HTML (' + pageTitle + '). تأكد من تنفيذ خطوة «تشغيل authorizeRelay ثم نشر إصدار جديد» في Apps Script.');
+          }
+          throw new Error('الشبكة الحالية حجبت الاتصال المباشر بـ Gemini وأعادت صفحة (' + pageTitle + ' — HTTP ' + httpStatus + '). اختر «عبر خادم Google السحابي» في الإعدادات لتجاوز المشكلة فوراً.');
+        }
+        try {
+          return JSON.parse(txt);
+        } catch (_) {
+          throw new Error('تعذّر قراءة رد الخادم (' + txt.slice(0, 80) + ').');
+        }
       }
 
       function loadLocal() {
@@ -1156,10 +1007,8 @@
           const s = JSON.parse(localStorage.getItem('tawhid_settings_v1') || 'null');
           if (s) {
             state.settings = Object.assign({}, DEFAULTS, s);
-            // ترقية تلقائية لأي نموذج قديم مُوقَف من النسخة السابقة
-            if (DEPRECATED_MAP[state.settings.geminiModel]) {
-              state.settings.geminiModel = DEPRECATED_MAP[state.settings.geminiModel];
-            }
+            if (DEPRECATED_MAP[state.settings.geminiModel]) state.settings.geminiModel = DEPRECATED_MAP[state.settings.geminiModel];
+            if (!state.settings.connectionMode) state.settings.connectionMode = 'relay';
           }
           const ex = JSON.parse(localStorage.getItem('tawhid_cache_exams_v1') || '[]');
           if (Array.isArray(ex)) state.exams = ex;
@@ -1179,19 +1028,13 @@
         } catch (_) {}
       }
 
-      // الحفظ التلقائي للمسودة لمنع ضياع عمل المعلم
       function saveDraftAuto() {
         if (state.editingExamId) return;
         try {
-          const draft = {
-            title: $('ex-title').value,
-            subject: $('ex-subject').value,
-            grade: $('ex-grade').value,
-            duration: $('ex-duration').value,
-            sourceText: $('source-text').value,
-            questions: state.draftQuestions
-          };
-          localStorage.setItem('tawhid_exam_draft_v2', JSON.stringify(draft));
+          localStorage.setItem('tawhid_exam_draft_v2', JSON.stringify({
+            title: $('ex-title').value, subject: $('ex-subject').value, grade: $('ex-grade').value,
+            duration: $('ex-duration').value, sourceText: $('source-text').value, questions: state.draftQuestions
+          }));
         } catch (_) {}
       }
 
@@ -1211,7 +1054,7 @@
       function applyAppearance() {
         document.body.setAttribute('data-theme', state.settings.theme || 'oxford');
         $('header-school').textContent = state.settings.schoolName || DEFAULTS.schoolName;
-        $('header-teacher').textContent = 'إشراف: ' + (state.settings.signature || DEFAULTS.signature) + ' • v2.0';
+        $('header-teacher').textContent = 'إشراف: ' + (state.settings.signature || DEFAULTS.signature) + ' • v2.1';
         $('home-active-model-badge').textContent = state.settings.geminiModel || DEFAULTS.geminiModel;
 
         const iconObj = CREST_ICONS.find((i) => i.id === state.settings.crestIcon) || CREST_ICONS[0];
@@ -1223,10 +1066,7 @@
 
         try {
           const SB = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.StatusBar;
-          if (SB) {
-            SB.setBackgroundColor({ color: themeObj.statusBg });
-            SB.setStyle({ style: 'DARK' });
-          }
+          if (SB) { SB.setBackgroundColor({ color: themeObj.statusBg }); SB.setStyle({ style: 'DARK' }); }
         } catch (_) {}
 
         $('home-api-warning').classList.toggle('hidden', !!state.settings.geminiKey);
@@ -1236,7 +1076,6 @@
       function populateModelSelect() {
         const sel = $('set-gemini-model');
         const current = state.settings.geminiModel || DEFAULTS.geminiModel;
-
         const baseOptions = [
           { id: 'gemini-4-neon', label: 'Gemini 4 Neon — ذكاء فائق وسريع (حساب API مدفوع)' },
           { id: 'gemini-4-carbon', label: 'Gemini 4 Carbon — أقوى استدلال علمي (حساب API مدفوع)' },
@@ -1247,22 +1086,17 @@
 
         const seen = new Set(baseOptions.map((o) => o.id));
         const extra = (state.discoveredModels || []).filter((m) => !seen.has(m.id));
-
         sel.innerHTML = '';
         baseOptions.concat(extra).forEach((m) => {
           const opt = document.createElement('option');
-          opt.value = m.id;
-          opt.textContent = m.label;
-          sel.appendChild(opt);
+          opt.value = m.id; opt.textContent = m.label; sel.appendChild(opt);
         });
 
         if (Array.from(sel.options).some((o) => o.value === current)) {
           sel.value = current;
         } else {
           const customOpt = document.createElement('option');
-          customOpt.value = current;
-          customOpt.textContent = current;
-          sel.appendChild(customOpt);
+          customOpt.value = current; customOpt.textContent = current; sel.appendChild(customOpt);
           sel.value = current;
         }
       }
@@ -1275,7 +1109,8 @@
         $('set-portal-url').value = state.settings.portalUrl;
         $('set-admin-key').value = state.settings.adminKey;
         $('set-gemini-key').value = state.settings.geminiKey;
-        $('set-thinking-level').value = state.settings.thinkingLevel || 'medium';
+        $('set-connection-mode').value = state.settings.connectionMode || 'relay';
+        $('set-thinking-level').value = state.settings.thinkingLevel || 'low';
         $('set-auto-fallback').value = state.settings.autoFallback || 'on';
       }
 
@@ -1287,13 +1122,7 @@
           b.type = 'button';
           b.className = 'theme-btn' + (state.settings.theme === t.id ? ' active' : '');
           b.innerHTML = '<span class="theme-dot" style="background:' + t.color + '"></span><span>' + t.name + '</span>';
-          b.onclick = () => {
-            haptic();
-            state.settings.theme = t.id;
-            saveLocal();
-            applyAppearance();
-            toast('تم تفعيل سمة: ' + t.name);
-          };
+          b.onclick = () => { haptic(); state.settings.theme = t.id; saveLocal(); applyAppearance(); toast('تم تفعيل سمة: ' + t.name); };
           tg.appendChild(b);
         });
 
@@ -1304,13 +1133,7 @@
           b.type = 'button';
           b.className = 'icon-choice' + (state.settings.crestIcon === ic.id ? ' active' : '');
           b.innerHTML = ic.svg + '<span>' + ic.label + '</span>';
-          b.onclick = () => {
-            haptic();
-            state.settings.crestIcon = ic.id;
-            saveLocal();
-            applyAppearance();
-            toast('تم اختيار شعار: ' + ic.label);
-          };
+          b.onclick = () => { haptic(); state.settings.crestIcon = ic.id; saveLocal(); applyAppearance(); toast('تم اختيار شعار: ' + ic.label); };
           ig.appendChild(b);
         });
       }
@@ -1320,9 +1143,7 @@
         document.querySelectorAll('.page').forEach((p) => p.classList.remove('active'));
         const target = $('page-' + tabId);
         if (target) target.classList.add('active');
-        document.querySelectorAll('.nav-btn').forEach((b) => {
-          b.classList.toggle('active', b.getAttribute('data-tab') === tabId);
-        });
+        document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.getAttribute('data-tab') === tabId));
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
 
@@ -1332,18 +1153,17 @@
         return base + '?id=' + encodeURIComponent(examId);
       }
 
-      // ================= الاتصال بالسحابة =================
-      async function cloudPost(payload) {
+      async function cloudPost(payload, timeoutMs) {
         const url = (state.settings.scriptUrl || '').trim();
         if (!url) throw new Error('رابط الخادم السحابي غير مضبوط في الإعدادات.');
         const body = Object.assign({ adminKey: state.settings.adminKey }, payload);
-        const res = await fetch(url, {
+        const res = await fetchWithTimeout(url, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(body)
-        });
-        if (!res.ok) throw new Error('فشل الاتصال بالخادم السحابي (HTTP ' + res.status + ').');
-        const data = await res.json();
+        }, timeoutMs || 30000);
+        const raw = await res.text();
+        const data = parseJsonOrExplainHtml(raw, res.status, 'relay');
         if (!data || !data.ok) throw new Error((data && data.message) || 'رفض الخادم الطلب.');
         return data;
       }
@@ -1353,8 +1173,8 @@
         btn.classList.add('spinning');
         try {
           const [exRes, resRes] = await Promise.all([
-            cloudPost({ action: 'listExams' }),
-            cloudPost({ action: 'getResults' })
+            cloudPost({ action: 'listExams' }, 20000),
+            cloudPost({ action: 'getResults' }, 20000)
           ]);
           state.exams = exRes.exams || [];
           state.results = resRes.results || [];
@@ -1369,19 +1189,13 @@
       }
 
       function renderAllData() {
-        renderHome();
-        renderBank();
-        renderResultsFilterOptions();
-        renderResults();
+        renderHome(); renderBank(); renderResultsFilterOptions(); renderResults();
       }
 
-      // ================= الصفحة الرئيسية =================
       function renderHome() {
         $('kpi-exams').textContent = state.exams.length;
         $('kpi-subs').textContent = state.results.length;
-        const avg = state.results.length
-          ? Math.round(state.results.reduce((s, r) => s + (Number(r.percentage) || 0), 0) / state.results.length)
-          : 0;
+        const avg = state.results.length ? Math.round(state.results.reduce((s, r) => s + (Number(r.percentage) || 0), 0) / state.results.length) : 0;
         const topCount = state.results.filter((r) => (Number(r.percentage) || 0) >= 85).length;
         $('kpi-avg').textContent = avg + '%';
         $('kpi-top').textContent = topCount;
@@ -1395,40 +1209,25 @@
         state.results.slice(0, 5).forEach((r) => list.appendChild(createResultCardNode(r, true)));
       }
 
-      // ================= الملفات المرفقة (معاينة وضغط ذكي) =================
       async function handleFilesSelected(fileList) {
         const files = Array.from(fileList || []);
         if (!files.length) return;
-
         setBusy(true, 'جارٍ تجهيز وضغط الملفات المرفقة...');
         try {
           for (const f of files) {
             if (f.type === 'application/pdf') {
-              if (f.size > 12 * 1024 * 1024) {
-                toast('⚠️ ملف PDF أكبر من 12 ميجابايت؛ يُرجى تقليله لضمان سرعة التحليل.');
-                continue;
-              }
+              if (f.size > 12 * 1024 * 1024) { toast('⚠️ ملف PDF أكبر من 12 ميجابايت؛ يُرجى تقليله.'); continue; }
               const b64 = await readFileAsBase64(f);
-              state.attachedFiles.push({
-                name: f.name, mimeType: 'application/pdf', data: b64,
-                sizeKB: Math.round(f.size / 1024), previewUrl: ''
-              });
+              state.attachedFiles.push({ name: f.name, mimeType: 'application/pdf', data: b64, sizeKB: Math.round(f.size / 1024), previewUrl: '' });
             } else if (f.type.startsWith('image/')) {
-              const out = await compressImageToBase64(f, 1500, 0.84);
-              state.attachedFiles.push({
-                name: f.name, mimeType: 'image/jpeg', data: out.b64,
-                sizeKB: Math.round((out.b64.length * 0.75) / 1024), previewUrl: out.dataUrl
-              });
+              const out = await compressImageToBase64(f, 1450, 0.82);
+              state.attachedFiles.push({ name: f.name, mimeType: 'image/jpeg', data: out.b64, sizeKB: Math.round((out.b64.length * 0.75) / 1024), previewUrl: out.dataUrl });
             }
           }
           renderAttachedFiles();
           toast('✅ تم تجهيز ' + state.attachedFiles.length + ' ملف للتحليل');
-        } catch (_) {
-          toast('⚠️ تعذّرت قراءة أحد الملفات المرفقة.');
-        } finally {
-          setBusy(false);
-          $('file-picker').value = '';
-        }
+        } catch (_) { toast('⚠️ تعذّرت قراءة أحد الملفات.'); }
+        finally { setBusy(false); $('file-picker').value = ''; }
       }
 
       function readFileAsBase64(file) {
@@ -1449,15 +1248,12 @@
               let w = img.width, h = img.height;
               if (w > maxDim || h > maxDim) {
                 const ratio = Math.min(maxDim / w, maxDim / h);
-                w = Math.round(w * ratio);
-                h = Math.round(h * ratio);
+                w = Math.round(w * ratio); h = Math.round(h * ratio);
               }
               const c = document.createElement('canvas');
               c.width = w; c.height = h;
               const ctx = c.getContext('2d');
-              ctx.fillStyle = '#FFFFFF';
-              ctx.fillRect(0, 0, w, h);
-              ctx.drawImage(img, 0, 0, w, h);
+              ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h);
               const dataUrl = c.toDataURL('image/jpeg', quality);
               resolve({ dataUrl: dataUrl, b64: dataUrl.split(',')[1] });
             };
@@ -1475,132 +1271,118 @@
         state.attachedFiles.forEach((f, idx) => {
           const row = document.createElement('div');
           row.className = 'file-chip';
-
           const left = document.createElement('div');
           left.className = 'file-chip-left';
-
           if (f.previewUrl) {
-            const img = document.createElement('img');
-            img.className = 'file-thumb';
-            img.src = f.previewUrl;
-            img.alt = '';
-            left.appendChild(img);
+            const img = document.createElement('img'); img.className = 'file-thumb'; img.src = f.previewUrl; img.alt = ''; left.appendChild(img);
           } else {
-            const box = document.createElement('div');
-            box.className = 'file-thumb';
-            box.textContent = 'PDF';
-            left.appendChild(box);
+            const box = document.createElement('div'); box.className = 'file-thumb'; box.textContent = 'PDF'; left.appendChild(box);
           }
-
-          const meta = document.createElement('div');
-          meta.className = 'file-meta';
-          const n = document.createElement('span');
-          n.className = 'file-chip-name';
-          n.textContent = f.name;
-          const sz = document.createElement('span');
-          sz.className = 'file-chip-size';
+          const meta = document.createElement('div'); meta.className = 'file-meta';
+          const n = document.createElement('span'); n.className = 'file-chip-name'; n.textContent = f.name;
+          const sz = document.createElement('span'); sz.className = 'file-chip-size';
           sz.textContent = f.sizeKB > 1024 ? ((f.sizeKB / 1024).toFixed(1) + ' MB') : (f.sizeKB + ' KB');
-          meta.append(n, sz);
-          left.appendChild(meta);
-
-          const del = document.createElement('button');
-          del.type = 'button';
-          del.className = 'chip-del';
-          del.textContent = 'حذف';
+          meta.append(n, sz); left.appendChild(meta);
+          const del = document.createElement('button'); del.type = 'button'; del.className = 'chip-del'; del.textContent = 'حذف';
           del.onclick = () => { state.attachedFiles.splice(idx, 1); renderAttachedFiles(); };
-
-          row.append(left, del);
-          wrap.appendChild(row);
+          row.append(left, del); wrap.appendChild(row);
         });
       }
 
-      // ================= محرك Gemini 4 / 3.8 المتقدم (مع تصفية التفكير والتحويل الذكي) =================
-      function cleanApiKey(raw) {
-        return String(raw || '').replace(/[\s\u200B-\u200D\uFEFF]/g, '');
-      }
+      // ================= محرك Gemini السريع (جسر سحابي + مباشر + مهلة صارمة) =================
+      function cleanApiKey(raw) { return String(raw || '').replace(/[\s\u200B-\u200D\uFEFF]/g, ''); }
 
       function extractCleanTextFromGemini(data) {
         const cand = data && data.candidates && data.candidates[0];
         const parts = cand && cand.content && Array.isArray(cand.content.parts) ? cand.content.parts : [];
-        // تصفية أجزاء التفكير الداخلي (thought: true) في نماذج Gemini 4 حتى لا تُفسد الـ JSON
         const nonThought = parts.filter((p) => !p.thought && typeof p.text === 'string').map((p) => p.text).join('');
-        if (nonThought.trim()) return nonThought;
-        return parts.map((p) => p.text || '').join('');
+        return nonThought.trim() ? nonThought : parts.map((p) => p.text || '').join('');
       }
 
       function formatGeminiErrorArabic(status, rawMsg, modelId) {
         const m = String(rawMsg || '');
         const low = m.toLowerCase();
-        if (status === 400 && (low.includes('api key not valid') || low.includes('api_key_invalid'))) {
-          return 'مفتاح API غير صالح. تأكد من نسخه كاملاً من Google AI Studio دون نقص أو أحرف زائدة.';
+        if (status === 400 && (low.includes('api key') || low.includes('api_key'))) {
+          return 'مفتاح API غير صالح. انسخه مجدداً من Google AI Studio دون نقص أو رموز إضافية.';
         }
         if (status === 403 && low.includes('location')) {
-          return 'المنطقة الجغرافية للاتصال مرفوضة. إذا كنت تستخدم VPN، أوقفه أو غيّر الخادم ثم أعد المحاولة.';
+          return 'الموقع مرفوض. تأكد من تفعيل خيار «عبر خادم Google السحابي» في الإعدادات.';
         }
         if (status === 404 || low.includes('not found') || low.includes('not supported')) {
-          return 'النموذج (' + modelId + ') غير متاح حالياً على هذا المفتاح. اضغط زر «جلب النماذج المتاحة لمفتاحي».';
+          return 'النموذج (' + modelId + ') غير متاح حالياً لهذا المفتاح. اضغط «جلب النماذج المتاحة».';
         }
         if (status === 429 || low.includes('quota') || low.includes('billing') || low.includes('limit: 0')) {
           if (modelId === 'gemini-4-neon' || modelId === 'gemini-4-carbon') {
-            return 'النموذج المدفوع (' + modelId + ') يتطلب تفعيل الفوترة المدفوعة داخل Google AI Studio (اشتراك تطبيق Gemini Pro/Ultra منفصل عن API). جرّب Gemini 4 Hydrogen أو Gemini 3.5 Flash-Lite. — التفاصيل: ' + m;
+            return 'النموذج المدفوع (' + modelId + ') يتطلب تفعيل الفوترة داخل Google AI Studio (اشتراك تطبيق Gemini منفصل عن API). بدّل إلى Gemini 4 Hydrogen أو Gemini 3.5 Flash-Lite.';
           }
-          return 'تم تجاوز الحصة اللحظية المجانية للنموذج (' + modelId + '). انتظر دقيقة أو بدّل إلى Gemini 3.5 Flash-Lite.';
+          return 'تم تجاوز الحصة اللحظية المجانية للنموذج (' + modelId + '). انتظر لحظة أو اختر Gemini 3.5 Flash-Lite.';
         }
         return 'خطأ (' + status + ') من ' + modelId + ': ' + m;
       }
 
-      async function callGeminiSingleModel(apiKey, modelId, parts, isJsonMode) {
+      async function transportGeminiGenerate(apiKey, modelId, requestBody, timeoutMs) {
+        const mode = state.settings.connectionMode || 'relay';
+        if (mode === 'relay') {
+          const relayRes = await cloudPost({
+            action: 'aiGenerate',
+            geminiKey: apiKey,
+            model: modelId,
+            requestBody: requestBody
+          }, timeoutMs);
+          if (relayRes.httpStatus === undefined) {
+            throw new Error('خادم Apps Script لم يُحدَّث بعد للإصدار 1.1! نفّذ الخطوة 1 (تحديث Code.gs ونشر إصدار جديد).');
+          }
+          const parsed = parseJsonOrExplainHtml(relayRes.rawText, relayRes.httpStatus, 'direct');
+          return { httpStatus: relayRes.httpStatus, data: parsed };
+        }
+
         const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(modelId) + ':generateContent?key=' + encodeURIComponent(apiKey);
+        const res = await fetchWithTimeout(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(requestBody)
+        }, timeoutMs);
+        const raw = await res.text();
+        const parsed = parseJsonOrExplainHtml(raw, res.status, 'direct');
+        return { httpStatus: res.status, data: parsed };
+      }
+
+      async function callGeminiSingleModel(apiKey, modelId, parts, opts) {
+        const isJsonMode = !!(opts && opts.isJsonMode);
+        const forceLow = !!(opts && opts.forceLowThinking);
+        const timeoutMs = (opts && opts.timeoutMs) || (isJsonMode ? 90000 : 18000);
 
         const buildBody = (includeThinking) => {
           const genCfg = {
-            temperature: isJsonMode ? 0.25 : 0.2,
-            maxOutputTokens: isJsonMode ? 16384 : 128
+            temperature: isJsonMode ? 0.25 : 0.1,
+            maxOutputTokens: isJsonMode ? 16384 : 64
           };
           if (isJsonMode) genCfg.responseMimeType = 'application/json';
           if (includeThinking && /^gemini-4-/i.test(modelId)) {
-            genCfg.thinkingConfig = { thinkingLevel: state.settings.thinkingLevel || 'medium' };
+            genCfg.thinkingConfig = { thinkingLevel: forceLow ? 'low' : (state.settings.thinkingLevel || 'low') };
           }
-          return {
-            contents: [{ role: 'user', parts: parts }],
-            generationConfig: genCfg
-          };
+          return { contents: [{ role: 'user', parts: parts }], generationConfig: genCfg };
         };
 
-        let res = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(buildBody(true))
-        });
-        let data = await res.json().catch(() => ({}));
-
-        // في حال رفض أحد النماذج حقل thinkingConfig نعيد المحاولة فوراً بدونه
-        if (!res.ok && res.status === 400 && JSON.stringify(data).toLowerCase().includes('thinking')) {
-          res = await fetch(endpoint, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(buildBody(false))
-          });
-          data = await res.json().catch(() => ({}));
+        let out = await transportGeminiGenerate(apiKey, modelId, buildBody(true), timeoutMs);
+        if (out.httpStatus === 400 && JSON.stringify(out.data).toLowerCase().includes('thinking')) {
+          out = await transportGeminiGenerate(apiKey, modelId, buildBody(false), timeoutMs);
         }
 
-        if (!res.ok) {
-          const msg = (data && data.error && data.error.message) || ('HTTP ' + res.status);
-          const err = new Error(formatGeminiErrorArabic(res.status, msg, modelId));
-          err.httpStatus = res.status;
+        if (out.httpStatus < 200 || out.httpStatus >= 300) {
+          const msg = (out.data && out.data.error && out.data.error.message) || ('HTTP ' + out.httpStatus);
+          const err = new Error(formatGeminiErrorArabic(out.httpStatus, msg, modelId));
+          err.httpStatus = out.httpStatus;
           err.rawMsg = msg;
           throw err;
         }
-
-        return extractCleanTextFromGemini(data);
+        return extractCleanTextFromGemini(out.data);
       }
 
-      async function callGeminiWithSmartFallback(apiKey, parts, isJsonMode, onStatus) {
+      async function callGeminiWithSmartFallback(apiKey, parts, opts, onStatus) {
         const primary = state.settings.geminiModel || DEFAULTS.geminiModel;
         const allowFallback = (state.settings.autoFallback !== 'off');
-        const queue = allowFallback
-          ? [primary].concat(FALLBACK_CHAIN.filter((m) => m !== primary))
-          : [primary];
+        const queue = allowFallback ? [primary].concat(FALLBACK_CHAIN.filter((m) => m !== primary)) : [primary];
 
         let lastErr = null;
         for (let i = 0; i < queue.length; i++) {
@@ -1608,15 +1390,21 @@
           if (onStatus) {
             onStatus(i === 0
               ? ('جارٍ المعالجة عبر ' + modelId + '...')
-              : ('تعذّر النموذج السابق؛ جارٍ التحويل التلقائي إلى ' + modelId + '...'));
+              : ('تحويل تلقائي سريع إلى ' + modelId + '...'));
           }
           try {
-            const text = await callGeminiSingleModel(apiKey, modelId, parts, isJsonMode);
+            const text = await callGeminiSingleModel(apiKey, modelId, parts, opts);
             return { text: text, usedModel: modelId, fallbackUsed: i > 0 };
           } catch (err) {
             lastErr = err;
-            // إذا كان المفتاح نفسه خاطئاً لا فائدة من تبديل النماذج
-            if (err.httpStatus === 400 && String(err.rawMsg || '').toLowerCase().includes('api key')) {
+            const rawLow = String(err.rawMsg || err.message || '').toLowerCase();
+            // أوقف المحاولات فوراً في حالات الخطأ القاطع (مفتاح خاطئ، شبكة محجوبة HTML، أو خادم غير محدّث)
+            if (
+              (err.httpStatus === 400 && rawLow.includes('api key')) ||
+              rawLow.includes('html') ||
+              rawLow.includes('apps script') ||
+              rawLow.includes('حجبت')
+            ) {
               throw err;
             }
           }
@@ -1628,7 +1416,7 @@
         showDiag('create-ai-status', '', '');
         const apiKey = cleanApiKey(state.settings.geminiKey);
         if (!apiKey) {
-          showDiag('create-ai-status', 'warn', '⚠️ أدخل مفتاح Google Gemini API في صفحة الإعدادات أولاً.');
+          showDiag('create-ai-status', 'warn', '⚠️ أدخل مفتاح Google Gemini API في الإعدادات أولاً.');
           goTab('settings');
           return;
         }
@@ -1653,46 +1441,30 @@
 
         const promptText =
           'أنت أستاذ متخصص في القياس والتقويم التربوي وفق أعلى المعايير الأكاديمية العالمية.\n' +
-          'المطلوب: استخراج وصياغة اختبار علمي رصين معتمد حصراً على المادة المرفقة (الصور أو ملف PDF أو النص) دون أي اختلاق خارجي.\n' +
+          'المطلوب: استخراج وصياغة اختبار علمي رصين معتمد حصراً على المادة المرفقة (الصور أو PDF أو النص) دون اختلاق خارجي.\n' +
           'الشروط الصارمة:\n' +
           '1. العدد الدقيق للأسئلة: ' + qCount + ' سؤالاً.\n' +
-          '2. المادة: ' + subject + ' | الصف/الفئة: ' + grade + '.\n' +
+          '2. المادة: ' + subject + ' | الصف: ' + grade + '.\n' +
           '3. الصعوبة: ' + diff + ' | معيار بلوم: ' + bloom + '.\n' +
           '4. الأنماط: ' + typeInstruction + '\n' +
-          '5. جودة الصياغة: لغة عربية فصيحة سليمة واضحة ومناسبة للأطفال، إجابة واحدة فقط صحيحة بلا أي غموض، خيارات متزنة الطول، وتوضيح تربوي موجز لكل سؤال.\n' +
+          '5. جودة الصياغة: لغة عربية فصيحة سليمة واضحة ومناسبة للأطفال، إجابة واحدة فقط صحيحة بلا لبس، وتوضيح تربوي موجز لكل سؤال.\n' +
           (sourceText ? ('\nتوجيهات ونص المعلم:\n' + sourceText + '\n') : '') +
-          '\nأرجع كائن JSON صالحاً فقط (بدون أي مقدمة أو شرح) وفق المخطط التالي حرفياً:\n' +
-          '{\n' +
-          '  "suggestedTitle": "عنوان واضح للاختبار",\n' +
-          '  "suggestedSubject": "اسم المادة",\n' +
-          '  "questions": [\n' +
-          '    {\n' +
-          '      "type": "mcq",\n' +
-          '      "text": "نص السؤال",\n' +
-          '      "options": ["أ", "ب", "ج", "د"],\n' +
-          '      "correctIndex": 0,\n' +
-          '      "correctAnswer": "",\n' +
-          '      "points": 1,\n' +
-          '      "bloom": "فهم",\n' +
-          '      "explanation": "توضيح تربوي مختصر"\n' +
-          '    }\n' +
-          '  ]\n' +
-          '}';
+          '\nأرجع كائن JSON صالحاً فقط وفق المخطط التالي حرفياً:\n' +
+          '{"suggestedTitle":"عنوان الاختبار","suggestedSubject":"المادة","questions":[{"type":"mcq","text":"نص السؤال","options":["أ","ب","ج","د"],"correctIndex":0,"correctAnswer":"","points":1,"bloom":"فهم","explanation":"توضيح مختصر"}]}';
 
         const parts = [{ text: promptText }];
-        state.attachedFiles.forEach((f) => {
-          parts.push({ inline_data: { mime_type: f.mimeType, data: f.data } });
-        });
+        state.attachedFiles.forEach((f) => parts.push({ inline_data: { mime_type: f.mimeType, data: f.data } }));
 
+        const t0 = Date.now();
         setBusy(true, 'جارٍ تحليل المادة العلمية وتأليف الأسئلة...');
         try {
-          const out = await callGeminiWithSmartFallback(apiKey, parts, true, (statusMsg) => {
-            $('busy-text').textContent = statusMsg;
+          const out = await callGeminiWithSmartFallback(apiKey, parts, { isJsonMode: true, timeoutMs: 95000 }, (msg) => {
+            $('busy-text').textContent = msg;
           });
 
           const parsed = safeParseAIJson(out.text);
           if (!parsed || !Array.isArray(parsed.questions) || !parsed.questions.length) {
-            throw new Error('أعاد النموذج نصاً لم يمكن تحويله لأسئلة. جرّب صورة أوضح أو أعد الضغط.');
+            throw new Error('لم يتمكن النموذج من استخراج أسئلة صالحة. جرّب صورة أوضح أو أعد المحاولة.');
           }
 
           if (!$('ex-title').value.trim() && parsed.suggestedTitle) $('ex-title').value = parsed.suggestedTitle;
@@ -1702,15 +1474,16 @@
           renderQuestionsEditor();
           saveDraftAuto();
 
+          const sec = ((Date.now() - t0) / 1000).toFixed(1);
           const note = out.fallbackUsed
-            ? ('✅ تم توليد ' + state.draftQuestions.length + ' سؤالاً بنجاح عبر النموذج البديل (' + out.usedModel + ') لأن النموذج الأساسي غير متاح لمفتاحك.')
-            : ('✅ تم توليد ' + state.draftQuestions.length + ' سؤالاً أكاديمياً بدقة عبر (' + out.usedModel + '). راجعها ثم اضغط نشر.');
+            ? ('✅ تم توليد ' + state.draftQuestions.length + ' سؤالاً خلال ' + sec + ' ثانية عبر البديل (' + out.usedModel + ').')
+            : ('✅ تم توليد ' + state.draftQuestions.length + ' سؤالاً خلال ' + sec + ' ثانية عبر (' + out.usedModel + '). راجعها ثم اضغط نشر.');
           showDiag('create-ai-status', 'ok', note);
-          toast('✅ تم توليد الأسئلة بنجاح!');
+          toast('✅ تم توليد الأسئلة خلال ' + sec + ' ثانية!');
           haptic();
         } catch (err) {
           showDiag('create-ai-status', 'bad', '❌ ' + (err.message || 'فشل توليد الأسئلة'));
-          toast('⚠️ تعذّر التوليد — اقرأ تفاصيل السبب أعلى الصفحة');
+          toast('⚠️ تعذّر التوليد — راجع تفاصيل الرسالة أعلى الصفحة');
         } finally {
           setBusy(false);
         }
@@ -1720,15 +1493,10 @@
         let txt = String(raw || '').trim();
         txt = txt.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim();
         try { return JSON.parse(txt); } catch (_) {}
-
-        const start = txt.indexOf('{');
-        const end = txt.lastIndexOf('}');
+        const start = txt.indexOf('{'), end = txt.lastIndexOf('}');
         if (start !== -1 && end > start) {
-          const sliced = txt.slice(start, end + 1).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]+/g, ' ');
-          try { return JSON.parse(sliced); } catch (_) {}
+          try { return JSON.parse(txt.slice(start, end + 1).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]+/g, ' ')); } catch (_) {}
         }
-
-        // استرداد ذكي إذا قُطع آخر الرد
         const qKey = txt.indexOf('"questions"');
         if (qKey !== -1) {
           const arrStart = txt.indexOf('[', qKey);
@@ -1748,34 +1516,23 @@
         const type = (q.type === 'tf' || q.type === 'short') ? q.type : 'mcq';
         let opts = Array.isArray(q.options) ? q.options.map((x) => String(x || '')) : [];
         if (type === 'tf') opts = ['صح', 'خطأ'];
-        if (type === 'mcq') {
-          while (opts.length < 4) opts.push('خيار ' + (opts.length + 1));
-          opts = opts.slice(0, 4);
-        }
+        if (type === 'mcq') { while (opts.length < 4) opts.push('خيار ' + (opts.length + 1)); opts = opts.slice(0, 4); }
         let cIdx = Number(q.correctIndex);
         if (isNaN(cIdx) || cIdx < 0 || cIdx >= opts.length) cIdx = 0;
-
         return {
           id: 'Q' + (idx + 1) + '_' + Math.random().toString(36).slice(2, 6),
-          type: type,
-          text: String(q.text || ''),
-          options: type === 'short' ? [] : opts,
-          correctIndex: cIdx,
-          correctAnswer: String(q.correctAnswer || ''),
-          points: Math.max(1, Number(q.points) || 1),
-          bloom: String(q.bloom || 'فهم'),
-          explanation: String(q.explanation || '')
+          type: type, text: String(q.text || ''), options: type === 'short' ? [] : opts,
+          correctIndex: cIdx, correctAnswer: String(q.correctAnswer || ''),
+          points: Math.max(1, Number(q.points) || 1), bloom: String(q.bloom || 'فهم'), explanation: String(q.explanation || '')
         };
       }
 
       function addManualQuestion() {
         state.draftQuestions.push({
           id: 'Q' + (state.draftQuestions.length + 1) + '_' + Date.now().toString(36).slice(-3),
-          type: 'mcq', text: '', options: ['', '', '', ''], correctIndex: 0,
-          correctAnswer: '', points: 1, bloom: 'فهم', explanation: ''
+          type: 'mcq', text: '', options: ['', '', '', ''], correctIndex: 0, correctAnswer: '', points: 1, bloom: 'فهم', explanation: ''
         });
-        renderQuestionsEditor();
-        saveDraftAuto();
+        renderQuestionsEditor(); saveDraftAuto();
       }
 
       function moveQuestion(idx, dir) {
@@ -1784,67 +1541,35 @@
         const tmp = state.draftQuestions[idx];
         state.draftQuestions[idx] = state.draftQuestions[target];
         state.draftQuestions[target] = tmp;
-        renderQuestionsEditor();
-        saveDraftAuto();
+        renderQuestionsEditor(); saveDraftAuto();
       }
 
       function renderQuestionsEditor() {
         $('draft-q-count').textContent = state.draftQuestions.length;
-        const totalPts = state.draftQuestions.reduce((s, q) => s + (Number(q.points) || 1), 0);
-        $('draft-total-pts').textContent = totalPts;
-
+        $('draft-total-pts').textContent = state.draftQuestions.reduce((s, q) => s + (Number(q.points) || 1), 0);
         const wrap = $('questions-editor-list');
         wrap.innerHTML = '';
-
         if (!state.draftQuestions.length) {
           wrap.innerHTML = '<div class="empty-state"><p>لا توجد أسئلة بعد. أرفق صورة أو PDF واضغط زر التوليد الذكي، أو أضف سؤالاً يدوياً.</p></div>';
           return;
         }
-
         state.draftQuestions.forEach((q, idx) => {
-          const card = document.createElement('div');
-          card.className = 'q-edit-card';
-
-          const head = document.createElement('div');
-          head.className = 'q-edit-head';
-
-          const left = document.createElement('div');
-          left.style.display = 'flex';
-          left.style.gap = '6px';
-          left.style.alignItems = 'center';
-
-          const numBadge = document.createElement('span');
-          numBadge.className = 'badge badge-navy';
-          numBadge.textContent = 'سؤال ' + (idx + 1);
-          const bloomBadge = document.createElement('span');
-          bloomBadge.className = 'badge badge-gold';
-          bloomBadge.textContent = q.bloom || 'فهم';
+          const card = document.createElement('div'); card.className = 'q-edit-card';
+          const head = document.createElement('div'); head.className = 'q-edit-head';
+          const left = document.createElement('div'); left.style.display = 'flex'; left.style.gap = '6px'; left.style.alignItems = 'center';
+          const numBadge = document.createElement('span'); numBadge.className = 'badge badge-navy'; numBadge.textContent = 'سؤال ' + (idx + 1);
+          const bloomBadge = document.createElement('span'); bloomBadge.className = 'badge badge-gold'; bloomBadge.textContent = q.bloom || 'فهم';
           left.append(numBadge, bloomBadge);
 
-          const right = document.createElement('div');
-          right.style.display = 'flex';
-          right.style.gap = '5px';
-
-          const bUp = makeBtn('▲', 'btn-outline btn-xs', () => moveQuestion(idx, -1));
-          bUp.disabled = idx === 0;
-          const bDn = makeBtn('▼', 'btn-outline btn-xs', () => moveQuestion(idx, 1));
-          bDn.disabled = idx === state.draftQuestions.length - 1;
-          const bDel = document.createElement('button');
-          bDel.type = 'button';
-          bDel.className = 'chip-del';
-          bDel.textContent = 'حذف';
+          const right = document.createElement('div'); right.style.display = 'flex'; right.style.gap = '5px';
+          const bUp = makeBtn('▲', 'btn-outline btn-xs', () => moveQuestion(idx, -1)); bUp.disabled = idx === 0;
+          const bDn = makeBtn('▼', 'btn-outline btn-xs', () => moveQuestion(idx, 1)); bDn.disabled = idx === state.draftQuestions.length - 1;
+          const bDel = document.createElement('button'); bDel.type = 'button'; bDel.className = 'chip-del'; bDel.textContent = 'حذف';
           bDel.onclick = () => { state.draftQuestions.splice(idx, 1); renderQuestionsEditor(); saveDraftAuto(); };
+          right.append(bUp, bDn, bDel); head.append(left, right); card.appendChild(head);
 
-          right.append(bUp, bDn, bDel);
-          head.append(left, right);
-          card.appendChild(head);
-
-          const rowMeta = document.createElement('div');
-          rowMeta.className = 'grid-2';
-          rowMeta.style.marginBottom = '8px';
-
-          const typeSel = document.createElement('select');
-          typeSel.className = 'select';
+          const rowMeta = document.createElement('div'); rowMeta.className = 'grid-2'; rowMeta.style.marginBottom = '8px';
+          const typeSel = document.createElement('select'); typeSel.className = 'select';
           typeSel.innerHTML = '<option value="mcq">اختيار من متعدد</option><option value="tf">صح أو خطأ</option><option value="short">إجابة قصيرة</option>';
           typeSel.value = q.type;
           typeSel.onchange = () => {
@@ -1852,126 +1577,68 @@
             if (q.type === 'tf') { q.options = ['صح', 'خطأ']; q.correctIndex = 0; }
             else if (q.type === 'mcq') { q.options = ['', '', '', '']; q.correctIndex = 0; }
             else { q.options = []; }
-            renderQuestionsEditor();
-            saveDraftAuto();
+            renderQuestionsEditor(); saveDraftAuto();
           };
-
-          const ptsInp = document.createElement('input');
-          ptsInp.className = 'input';
-          ptsInp.type = 'number';
-          ptsInp.min = '1'; ptsInp.max = '20';
-          ptsInp.value = q.points || 1;
+          const ptsInp = document.createElement('input'); ptsInp.className = 'input'; ptsInp.type = 'number'; ptsInp.min = '1'; ptsInp.max = '20'; ptsInp.value = q.points || 1;
           ptsInp.oninput = () => {
             q.points = Math.max(1, Number(ptsInp.value) || 1);
             $('draft-total-pts').textContent = state.draftQuestions.reduce((s, x) => s + (Number(x.points) || 1), 0);
             saveDraftAuto();
           };
+          rowMeta.append(typeSel, ptsInp); card.appendChild(rowMeta);
 
-          rowMeta.append(typeSel, ptsInp);
-          card.appendChild(rowMeta);
-
-          const qTxt = document.createElement('textarea');
-          qTxt.className = 'textarea';
-          qTxt.style.minHeight = '62px';
-          qTxt.style.marginBottom = '8px';
-          qTxt.placeholder = 'اكتب نص السؤال بوضوح...';
-          qTxt.value = q.text;
+          const qTxt = document.createElement('textarea'); qTxt.className = 'textarea'; qTxt.style.minHeight = '62px'; qTxt.style.marginBottom = '8px';
+          qTxt.placeholder = 'اكتب نص السؤال بوضوح...'; qTxt.value = q.text;
           qTxt.oninput = () => { q.text = qTxt.value; saveDraftAuto(); };
           card.appendChild(qTxt);
 
           if (q.type === 'short') {
-            const ansInp = document.createElement('input');
-            ansInp.className = 'input';
-            ansInp.placeholder = 'الإجابة الصحيحة الدقيقة';
-            ansInp.value = q.correctAnswer || '';
-            ansInp.style.marginBottom = '8px';
+            const ansInp = document.createElement('input'); ansInp.className = 'input'; ansInp.placeholder = 'الإجابة الصحيحة الدقيقة';
+            ansInp.value = q.correctAnswer || ''; ansInp.style.marginBottom = '8px';
             ansInp.oninput = () => { q.correctAnswer = ansInp.value; saveDraftAuto(); };
             card.appendChild(ansInp);
           } else {
             q.options.forEach((optTxt, oIdx) => {
-              const orow = document.createElement('div');
-              orow.className = 'opt-edit-row';
-              const rad = document.createElement('input');
-              rad.type = 'radio';
-              rad.name = 'cor_' + q.id + '_' + idx;
-              rad.className = 'opt-radio';
-              rad.checked = (q.correctIndex === oIdx);
-              rad.onchange = () => { q.correctIndex = oIdx; saveDraftAuto(); };
-
-              const oInp = document.createElement('input');
-              oInp.className = 'input';
-              oInp.value = optTxt;
-              oInp.placeholder = 'الخيار ' + (oIdx + 1);
+              const orow = document.createElement('div'); orow.className = 'opt-edit-row';
+              const rad = document.createElement('input'); rad.type = 'radio'; rad.name = 'cor_' + q.id + '_' + idx; rad.className = 'opt-radio';
+              rad.checked = (q.correctIndex === oIdx); rad.onchange = () => { q.correctIndex = oIdx; saveDraftAuto(); };
+              const oInp = document.createElement('input'); oInp.className = 'input'; oInp.value = optTxt; oInp.placeholder = 'الخيار ' + (oIdx + 1);
               oInp.oninput = () => { q.options[oIdx] = oInp.value; saveDraftAuto(); };
-
-              orow.append(rad, oInp);
-              card.appendChild(orow);
+              orow.append(rad, oInp); card.appendChild(orow);
             });
           }
 
-          const expInp = document.createElement('input');
-          expInp.className = 'input';
-          expInp.placeholder = 'توضيح تربوي يظهر للطالب بعد الحل (اختياري)';
-          expInp.value = q.explanation || '';
-          expInp.oninput = () => { q.explanation = expInp.value; saveDraftAuto(); };
+          const expInp = document.createElement('input'); expInp.className = 'input'; expInp.placeholder = 'توضيح تربوي يظهر للطالب بعد الحل (اختياري)';
+          expInp.value = q.explanation || ''; expInp.oninput = () => { q.explanation = expInp.value; saveDraftAuto(); };
           card.appendChild(expInp);
-
           wrap.appendChild(card);
         });
       }
 
-      // معاينة الاختبار كما يراه الطالب
       function openStudentPreview() {
         if (!state.draftQuestions.length) { toast('⚠️ لا توجد أسئلة لمعاينتها بعد.'); return; }
-        const body = $('modal-preview-body');
-        body.innerHTML = '';
-
-        const intro = document.createElement('div');
-        intro.className = 'alert-box alert-ok';
-        intro.textContent = 'عنوان الاختبار: ' + ($('ex-title').value.trim() || 'بدون عنوان') + ' • عدد الأسئلة: ' + state.draftQuestions.length + ' • المدة: ' + $('ex-duration').value + ' دقيقة';
+        const body = $('modal-preview-body'); body.innerHTML = '';
+        const intro = document.createElement('div'); intro.className = 'alert-box alert-ok';
+        intro.textContent = 'عنوان الاختبار: ' + ($('ex-title').value.trim() || 'بدون عنوان') + ' • الأسئلة: ' + state.draftQuestions.length + ' • المدة: ' + $('ex-duration').value + ' د';
         body.appendChild(intro);
-
         const letters = ['أ', 'ب', 'ج', 'د'];
         state.draftQuestions.forEach((q, idx) => {
-          const box = document.createElement('div');
-          box.className = 'q-edit-card';
-
-          const h = document.createElement('div');
-          h.style.fontWeight = '900';
-          h.style.marginBottom = '8px';
-          h.textContent = (idx + 1) + '. ' + (q.text || '(سؤال فارغ)');
-          box.appendChild(h);
-
+          const box = document.createElement('div'); box.className = 'q-edit-card';
+          const h = document.createElement('div'); h.style.fontWeight = '900'; h.style.marginBottom = '8px';
+          h.textContent = (idx + 1) + '. ' + (q.text || '(سؤال فارغ)'); box.appendChild(h);
           if (q.type === 'short') {
-            const p = document.createElement('div');
-            p.className = 'meta-chip';
-            p.textContent = '✔️ الإجابة النموذجية: ' + (q.correctAnswer || '—');
-            box.appendChild(p);
+            const p = document.createElement('div'); p.className = 'meta-chip'; p.textContent = '✔️ الإجابة: ' + (q.correctAnswer || '—'); box.appendChild(p);
           } else {
             q.options.forEach((opt, oi) => {
               const row = document.createElement('div');
-              row.style.padding = '8px 10px';
-              row.style.borderRadius = '10px';
-              row.style.marginBottom = '5px';
-              row.style.fontSize = '0.86rem';
-              row.style.fontWeight = '800';
-              row.style.border = '1.5px solid ' + (oi === q.correctIndex ? 'var(--success)' : 'var(--border)');
-              row.style.background = oi === q.correctIndex ? 'var(--success-bg)' : 'var(--surface)';
+              row.style.cssText = 'padding:8px 10px;border-radius:10px;margin-bottom:5px;font-size:0.86rem;font-weight:800;border:1.5px solid ' + (oi === q.correctIndex ? 'var(--success)' : 'var(--border)') + ';background:' + (oi === q.correctIndex ? 'var(--success-bg)' : 'var(--surface)');
               row.textContent = (letters[oi] || (oi + 1)) + ') ' + opt + (oi === q.correctIndex ? '  ✓' : '');
               box.appendChild(row);
             });
           }
-
-          if (q.explanation) {
-            const ex = document.createElement('div');
-            ex.className = 'muted';
-            ex.style.marginTop = '6px';
-            ex.textContent = '💡 التوضيح: ' + q.explanation;
-            box.appendChild(ex);
-          }
+          if (q.explanation) { const ex = document.createElement('div'); ex.className = 'muted'; ex.style.marginTop = '6px'; ex.textContent = '💡 ' + q.explanation; box.appendChild(ex); }
           body.appendChild(box);
         });
-
         $('modal-preview').classList.remove('hidden');
       }
 
@@ -1979,71 +1646,51 @@
         const title = $('ex-title').value.trim();
         if (!title) { toast('⚠️ اكتب عنوان الاختبار أولاً.'); return; }
         if (!state.draftQuestions.length) { toast('⚠️ أضف سؤالاً واحداً على الأقل قبل النشر.'); return; }
-
         for (let i = 0; i < state.draftQuestions.length; i++) {
           const q = state.draftQuestions[i];
           if (!q.text.trim()) { toast('⚠️ نص السؤال رقم ' + (i + 1) + ' فارغ.'); return; }
           if (q.type === 'short' && !q.correctAnswer.trim()) { toast('⚠️ حدد الإجابة الصحيحة للسؤال رقم ' + (i + 1)); return; }
           if (q.type !== 'short' && q.options.some((o) => !o.trim())) { toast('⚠️ أكمل خيارات السؤال رقم ' + (i + 1)); return; }
         }
-
         const payload = {
           action: state.editingExamId ? 'updateExam' : 'createExam',
           examId: state.editingExamId || undefined,
-          title: title,
-          subject: $('ex-subject').value.trim() || 'عام',
-          grade: $('ex-grade').value.trim(),
+          title: title, subject: $('ex-subject').value.trim() || 'عام', grade: $('ex-grade').value.trim(),
           durationMin: Number($('ex-duration').value) || 15,
           antiCheat: {
-            allowRetake: !$('ac-noretry').checked,
-            shuffleQuestions: $('ac-shuffle-q').checked,
-            shuffleOptions: $('ac-shuffle-opt').checked,
-            showFeedbackAfterSubmit: $('ac-feedback').checked,
+            allowRetake: !$('ac-noretry').checked, shuffleQuestions: $('ac-shuffle-q').checked,
+            shuffleOptions: $('ac-shuffle-opt').checked, showFeedbackAfterSubmit: $('ac-feedback').checked,
             maxWarnings: Number($('ac-maxwarn').value) || 2
           },
           questions: state.draftQuestions
         };
-
-        setBusy(true, state.editingExamId ? 'جارٍ حفظ تعديلات الاختبار...' : 'جارٍ نشر الاختبار وتوليد الرابط القصير...');
+        setBusy(true, state.editingExamId ? 'جارٍ حفظ التعديلات...' : 'جارٍ النشر وتوليد الرابط القصير...');
         try {
-          const res = await cloudPost(payload);
-          const examId = res.examId;
-          const shortUrl = buildShortLink(examId);
-
-          state.lastPublished = { examId: examId, title: title, subject: payload.subject, durationMin: payload.durationMin, url: shortUrl };
+          const res = await cloudPost(payload, 30000);
+          const shortUrl = buildShortLink(res.examId);
+          state.lastPublished = { examId: res.examId, title: title, subject: payload.subject, durationMin: payload.durationMin, url: shortUrl };
           $('share-exam-link').value = shortUrl;
-
           resetCreateForm();
           await syncAll(false);
           $('modal-share-exam').classList.remove('hidden');
           haptic();
-        } catch (err) {
-          toast('⚠️ ' + (err.message || 'تعذّر نشر الاختبار'));
-        } finally {
-          setBusy(false);
-        }
+        } catch (err) { toast('⚠️ ' + (err.message || 'تعذّر النشر')); }
+        finally { setBusy(false); }
       }
 
       function resetCreateForm() {
-        state.editingExamId = null;
-        state.draftQuestions = [];
-        state.attachedFiles = [];
+        state.editingExamId = null; state.draftQuestions = []; state.attachedFiles = [];
         localStorage.removeItem('tawhid_exam_draft_v2');
         $('edit-mode-banner').classList.add('hidden');
         showDiag('create-ai-status', '', '');
         $('publish-btn-text').textContent = 'اعتماد ونشر الاختبار وتوليد الرابط القصير';
-        $('ex-title').value = '';
-        $('ex-subject').value = '';
-        $('ex-grade').value = '';
-        $('source-text').value = '';
-        renderAttachedFiles();
-        renderQuestionsEditor();
+        $('ex-title').value = ''; $('ex-subject').value = ''; $('ex-grade').value = ''; $('source-text').value = '';
+        renderAttachedFiles(); renderQuestionsEditor();
       }
 
       function confirmClearDraft() {
         askConfirm('مسح المسودة الحالية', 'سيتم حذف المرفقات والأسئلة غير المنشورة من هذه الصفحة. هل تريد المتابعة؟', 'نعم، امسح', () => {
-          resetCreateForm();
-          toast('تم مسح المسودة');
+          resetCreateForm(); toast('تم مسح المسودة');
         });
       }
 
@@ -2055,100 +1702,55 @@
         $('edit-mode-id').textContent = exam.examId;
         $('edit-mode-banner').classList.remove('hidden');
         $('publish-btn-text').textContent = 'حفظ التعديلات على نفس الرابط القصير';
-
-        $('ex-title').value = exam.title || '';
-        $('ex-subject').value = exam.subject || '';
-        $('ex-grade').value = exam.grade || '';
+        $('ex-title').value = exam.title || ''; $('ex-subject').value = exam.subject || ''; $('ex-grade').value = exam.grade || '';
         $('ex-duration').value = String(exam.durationMin || 15);
         const ac = exam.antiCheat || {};
-        $('ac-noretry').checked = !ac.allowRetake;
-        $('ac-shuffle-q').checked = ac.shuffleQuestions !== false;
-        $('ac-shuffle-opt').checked = ac.shuffleOptions !== false;
-        $('ac-feedback').checked = ac.showFeedbackAfterSubmit !== false;
+        $('ac-noretry').checked = !ac.allowRetake; $('ac-shuffle-q').checked = ac.shuffleQuestions !== false;
+        $('ac-shuffle-opt').checked = ac.shuffleOptions !== false; $('ac-feedback').checked = ac.showFeedbackAfterSubmit !== false;
         $('ac-maxwarn').value = String(ac.maxWarnings || 2);
-
-        renderQuestionsEditor();
-        goTab('create');
+        renderQuestionsEditor(); goTab('create');
       }
 
-      // ================= بنك الاختبارات =================
       function renderBank() {
         const q = ($('bank-search').value || '').trim().toLowerCase();
         const filt = $('bank-filter').value;
-        const wrap = $('bank-list');
-        wrap.innerHTML = '';
-
+        const wrap = $('bank-list'); wrap.innerHTML = '';
         const filtered = state.exams.filter((ex) => {
           if (filt !== 'all' && ex.status !== filt) return false;
           if (q && !(String(ex.title).toLowerCase().includes(q) || String(ex.subject).toLowerCase().includes(q) || String(ex.examId).toLowerCase().includes(q))) return false;
           return true;
         });
-
-        if (!filtered.length) {
-          wrap.innerHTML = '<div class="card empty-state"><p>لا توجد اختبارات مطابقة حالياً.</p></div>';
-          return;
-        }
-
+        if (!filtered.length) { wrap.innerHTML = '<div class="card empty-state"><p>لا توجد اختبارات مطابقة حالياً.</p></div>'; return; }
         filtered.forEach((ex) => {
-          const card = document.createElement('div');
-          card.className = 'item-card';
-          const isActive = ex.status === 'active';
-          const shortUrl = buildShortLink(ex.examId);
-
-          const top = document.createElement('div');
-          top.className = 'item-top';
-          const tEl = document.createElement('h3');
-          tEl.className = 'item-title';
-          tEl.textContent = ex.title;
-          const stBadge = document.createElement('span');
-          stBadge.className = 'badge ' + (isActive ? 'badge-ok' : 'badge-bad');
+          const card = document.createElement('div'); card.className = 'item-card';
+          const isActive = ex.status === 'active'; const shortUrl = buildShortLink(ex.examId);
+          const top = document.createElement('div'); top.className = 'item-top';
+          const tEl = document.createElement('h3'); tEl.className = 'item-title'; tEl.textContent = ex.title;
+          const stBadge = document.createElement('span'); stBadge.className = 'badge ' + (isActive ? 'badge-ok' : 'badge-bad');
           stBadge.textContent = isActive ? '🟢 نشط' : '🔴 مغلق';
-          top.append(tEl, stBadge);
-          card.appendChild(top);
+          top.append(tEl, stBadge); card.appendChild(top);
 
-          const meta = document.createElement('div');
-          meta.className = 'meta-strip';
-          [
-            '📚 ' + (ex.subject || 'عام'),
-            ex.grade ? ('🎓 ' + ex.grade) : '',
-            '❓ ' + ex.questionCount + ' سؤال',
-            '⏱ ' + ex.durationMin + ' د',
-            '👥 ' + (ex.submissionsCount || 0) + ' طالب',
-            '📊 متوسط ' + (ex.averagePercentage || 0) + '%'
-          ].filter(Boolean).forEach((m) => {
-            const sp = document.createElement('span');
-            sp.className = 'meta-chip';
-            sp.textContent = m;
-            meta.appendChild(sp);
+          const meta = document.createElement('div'); meta.className = 'meta-strip';
+          ['📚 ' + (ex.subject || 'عام'), ex.grade ? ('🎓 ' + ex.grade) : '', '❓ ' + ex.questionCount + ' سؤال', '⏱ ' + ex.durationMin + ' د', '👥 ' + (ex.submissionsCount || 0) + ' طالب', '📊 متوسط ' + (ex.averagePercentage || 0) + '%'].filter(Boolean).forEach((m) => {
+            const sp = document.createElement('span'); sp.className = 'meta-chip'; sp.textContent = m; meta.appendChild(sp);
           });
           card.appendChild(meta);
 
-          const actions = document.createElement('div');
-          actions.className = 'btn-row';
+          const actions = document.createElement('div'); actions.className = 'btn-row';
           actions.append(
             makeBtn('نسخ الرابط', 'btn-primary btn-sm', () => copyText(shortUrl, '✅ تم نسخ الرابط القصير')),
             makeBtn('واتساب', 'btn-success btn-sm', () => shareExamInvite(ex)),
-            makeBtn('النتائج (' + (ex.submissionsCount || 0) + ')', 'btn-gold btn-sm', () => {
-              $('res-exam-filter').value = ex.examId;
-              renderResults();
-              goTab('results');
-            }),
+            makeBtn('النتائج (' + (ex.submissionsCount || 0) + ')', 'btn-gold btn-sm', () => { $('res-exam-filter').value = ex.examId; renderResults(); goTab('results'); }),
             makeBtn(isActive ? 'إغلاق' : 'فتح', 'btn-outline btn-sm', () => toggleExamStatus(ex)),
             makeBtn('تعديل', 'btn-outline btn-sm', () => loadExamForEdit(ex)),
             makeBtn('حذف', 'btn-danger btn-sm', () => deleteExam(ex))
           );
-          card.appendChild(actions);
-          wrap.appendChild(card);
+          card.appendChild(actions); wrap.appendChild(card);
         });
       }
 
       function makeBtn(label, cls, fn) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'btn ' + cls;
-        b.textContent = label;
-        b.onclick = fn;
-        return b;
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + cls; b.textContent = label; b.onclick = fn; return b;
       }
 
       async function toggleExamStatus(ex) {
@@ -2156,23 +1758,19 @@
         try {
           const next = ex.status === 'active' ? 'closed' : 'active';
           await cloudPost({ action: 'toggleExam', examId: ex.examId, status: next });
-          ex.status = next;
-          saveLocal();
-          renderBank();
-          toast(next === 'active' ? '🟢 تم فتح الاختبار للطلاب' : '🔴 تم إغلاق الاختبار');
+          ex.status = next; saveLocal(); renderBank();
+          toast(next === 'active' ? '🟢 تم فتح الاختبار' : '🔴 تم إغلاق الاختبار');
         } catch (err) { toast('⚠️ ' + err.message); }
         finally { setBusy(false); }
       }
 
       function deleteExam(ex) {
-        askConfirm('حذف الاختبار', 'هل تريد حذف الاختبار «' + ex.title + '» نهائياً من السحابة؟', 'حذف نهائي', async () => {
+        askConfirm('حذف الاختبار', 'هل تريد حذف الاختبار «' + ex.title + '» نهائياً؟', 'حذف نهائي', async () => {
           setBusy(true, 'جارٍ حذف الاختبار...');
           try {
             await cloudPost({ action: 'deleteExam', examId: ex.examId });
             state.exams = state.exams.filter((x) => x.examId !== ex.examId);
-            saveLocal();
-            renderAllData();
-            toast('تم حذف الاختبار');
+            saveLocal(); renderAllData(); toast('تم حذف الاختبار');
           } catch (err) { toast('⚠️ ' + err.message); }
           finally { setBusy(false); }
         });
@@ -2180,26 +1778,15 @@
 
       function shareExamInvite(ex) {
         const url = buildShortLink(ex.examId);
-        const text =
-          '📘 *' + state.settings.schoolName + '*\n' +
-          '📝 *اختبار إلكتروني:* ' + ex.title + '\n' +
-          '📚 *المادة:* ' + (ex.subject || 'عام') + (ex.grade ? (' | ' + ex.grade) : '') + '\n' +
-          '⏱ *المدة:* ' + (ex.durationMin || 15) + ' دقيقة\n\n' +
-          '👇 اضغط على الرابط للدخول المباشر وحل الاختبار:\n' + url + '\n\n' +
-          '✍️ إشراف: ' + state.settings.signature;
+        const text = '📘 *' + state.settings.schoolName + '*\n📝 *اختبار إلكتروني:* ' + ex.title + '\n📚 *المادة:* ' + (ex.subject || 'عام') + (ex.grade ? (' | ' + ex.grade) : '') + '\n⏱ *المدة:* ' + (ex.durationMin || 15) + ' دقيقة\n\n👇 اضغط على الرابط للدخول المباشر وحل الاختبار:\n' + url + '\n\n✍️ إشراف: ' + state.settings.signature;
         sharePlainText('اختبار: ' + ex.title, text);
       }
 
-      // ================= النتائج والتحليل السيكومتري =================
       function renderResultsFilterOptions() {
-        const sel = $('res-exam-filter');
-        const cur = sel.value;
+        const sel = $('res-exam-filter'); const cur = sel.value;
         sel.innerHTML = '<option value="">جميع الاختبارات (' + state.results.length + ')</option>';
         state.exams.forEach((ex) => {
-          const opt = document.createElement('option');
-          opt.value = ex.examId;
-          opt.textContent = ex.title + ' (' + (ex.submissionsCount || 0) + ')';
-          sel.appendChild(opt);
+          const opt = document.createElement('option'); opt.value = ex.examId; opt.textContent = ex.title + ' (' + (ex.submissionsCount || 0) + ')'; sel.appendChild(opt);
         });
         sel.value = cur;
       }
@@ -2208,165 +1795,100 @@
         const examId = $('res-exam-filter').value;
         const q = ($('res-search').value || '').trim().toLowerCase();
         const sort = $('res-sort').value;
-
         let list = state.results.filter((r) => {
           if (examId && r.examId !== examId) return false;
           if (q && !(String(r.studentName).toLowerCase().includes(q) || String(r.examTitle).toLowerCase().includes(q))) return false;
           return true;
         });
-
         if (sort === 'highest') list.sort((a, b) => (b.percentage - a.percentage) || (a.timeSpentSec - b.timeSpentSec));
         else if (sort === 'name') list.sort((a, b) => String(a.studentName).localeCompare(String(b.studentName), 'ar'));
         return list;
       }
 
-      function toggleAnalyticsDetails() {
-        $('rs-item-analysis').classList.toggle('hidden');
-      }
+      function toggleAnalyticsDetails() { $('rs-item-analysis').classList.toggle('hidden'); }
 
       function renderResults() {
         const list = getFilteredResults();
-        const card = $('res-analytics-card');
-        const wrap = $('results-list');
-        wrap.innerHTML = '';
-
-        if (!list.length) {
-          card.classList.add('hidden');
-          wrap.innerHTML = '<div class="card empty-state"><p>لا توجد نتائج طلاب مطابقة بعد.</p></div>';
-          return;
-        }
+        const card = $('res-analytics-card'); const wrap = $('results-list'); wrap.innerHTML = '';
+        if (!list.length) { card.classList.add('hidden'); wrap.innerHTML = '<div class="card empty-state"><p>لا توجد نتائج طلاب مطابقة بعد.</p></div>'; return; }
 
         card.classList.remove('hidden');
         const total = list.length;
-        const avg = Math.round(list.reduce((s, r) => s + (Number(r.percentage) || 0), 0) / total);
-        const passRate = Math.round((list.filter((r) => (Number(r.percentage) || 0) >= 60).length / total) * 100);
-        const cleanRate = Math.round((list.filter((r) => (Number(r.violations) || 0) === 0).length / total) * 100);
-
         $('rs-count').textContent = total;
-        $('rs-avg').textContent = avg + '%';
-        $('rs-pass').textContent = passRate + '%';
-        $('rs-clean').textContent = cleanRate + '%';
+        $('rs-avg').textContent = Math.round(list.reduce((s, r) => s + (Number(r.percentage) || 0), 0) / total) + '%';
+        $('rs-pass').textContent = Math.round((list.filter((r) => (Number(r.percentage) || 0) >= 60).length / total) * 100) + '%';
+        $('rs-clean').textContent = Math.round((list.filter((r) => (Number(r.violations) || 0) === 0).length / total) * 100) + '%';
 
-        // تحليل دقة كل سؤال (معيار أوكسفورد لمعرفة أصعب الأسئلة على الطلاب)
         const itemStats = {};
         list.forEach((r) => {
           (Array.isArray(r.review) ? r.review : []).forEach((it) => {
-            const key = String(it.text || '').trim();
-            if (!key) return;
+            const key = String(it.text || '').trim(); if (!key) return;
             if (!itemStats[key]) itemStats[key] = { text: key, ok: 0, total: 0 };
-            itemStats[key].total += 1;
-            if (it.isCorrect) itemStats[key].ok += 1;
+            itemStats[key].total += 1; if (it.isCorrect) itemStats[key].ok += 1;
           });
         });
 
-        const itemBox = $('rs-item-analysis');
-        itemBox.innerHTML = '';
-        const rankedItems = Object.values(itemStats)
-          .map((x) => ({ text: x.text, pct: Math.round((x.ok / x.total) * 100), total: x.total }))
-          .sort((a, b) => a.pct - b.pct)
-          .slice(0, 6);
-
+        const itemBox = $('rs-item-analysis'); itemBox.innerHTML = '';
+        const rankedItems = Object.values(itemStats).map((x) => ({ text: x.text, pct: Math.round((x.ok / x.total) * 100) })).sort((a, b) => a.pct - b.pct).slice(0, 6);
         if (rankedItems.length) {
-          const ttl = document.createElement('p');
-          ttl.style.fontWeight = '900';
-          ttl.style.fontSize = '0.84rem';
-          ttl.style.margin = '0 0 10px';
-          ttl.textContent = '🎯 تحليل أداء الأسئلة (مرتّبة من الأصعب للأسهل):';
-          itemBox.appendChild(ttl);
-
+          const ttl = document.createElement('p'); ttl.style.cssText = 'font-weight:900;font-size:0.84rem;margin:0 0 10px;';
+          ttl.textContent = '🎯 تحليل أداء الأسئلة (مرتّبة من الأصعب للأسهل):'; itemBox.appendChild(ttl);
           rankedItems.forEach((it) => {
-            const row = document.createElement('div');
-            row.className = 'bar-row';
-            const hd = document.createElement('div');
-            hd.className = 'bar-head';
-            const s1 = document.createElement('span');
-            s1.textContent = it.text.slice(0, 56) + (it.text.length > 56 ? '...' : '');
-            const s2 = document.createElement('span');
-            s2.textContent = it.pct + '% صحيح';
+            const row = document.createElement('div'); row.className = 'bar-row';
+            const hd = document.createElement('div'); hd.className = 'bar-head';
+            const s1 = document.createElement('span'); s1.textContent = it.text.slice(0, 56) + (it.text.length > 56 ? '...' : '');
+            const s2 = document.createElement('span'); s2.textContent = it.pct + '% صحيح';
             s2.style.color = it.pct >= 70 ? 'var(--success)' : (it.pct >= 45 ? 'var(--warn)' : 'var(--danger)');
             hd.append(s1, s2);
-
-            const tr = document.createElement('div');
-            tr.className = 'bar-track';
-            const fl = document.createElement('div');
-            fl.className = 'bar-fill';
-            fl.style.width = it.pct + '%';
+            const tr = document.createElement('div'); tr.className = 'bar-track';
+            const fl = document.createElement('div'); fl.className = 'bar-fill'; fl.style.width = it.pct + '%';
             fl.style.background = it.pct >= 70 ? 'var(--success)' : (it.pct >= 45 ? 'var(--warn)' : 'var(--danger)');
-            tr.appendChild(fl);
-
-            row.append(hd, tr);
-            itemBox.appendChild(row);
+            tr.appendChild(fl); row.append(hd, tr); itemBox.appendChild(row);
           });
-        } else {
-          itemBox.innerHTML = '<p class="muted">اختر اختباراً محدداً لعرض تحليل صعوبة الأسئلة.</p>';
-        }
+        } else { itemBox.innerHTML = '<p class="muted">اختر اختباراً محدداً لعرض تحليل صعوبة الأسئلة.</p>'; }
 
         list.forEach((r) => wrap.appendChild(createResultCardNode(r, false)));
       }
 
       function createResultCardNode(r, compact) {
-        const card = document.createElement('div');
-        card.className = 'item-card';
-
-        const top = document.createElement('div');
-        top.className = 'item-top';
-
+        const card = document.createElement('div'); card.className = 'item-card';
+        const top = document.createElement('div'); top.className = 'item-top';
         const left = document.createElement('div');
-        const nameEl = document.createElement('h3');
-        nameEl.className = 'item-title';
+        const nameEl = document.createElement('h3'); nameEl.className = 'item-title';
         nameEl.textContent = r.studentName + (r.studentCode ? (' — ' + r.studentCode) : '');
-        const subEl = document.createElement('p');
-        subEl.className = 'muted';
-        subEl.textContent = r.examTitle;
+        const subEl = document.createElement('p'); subEl.className = 'muted'; subEl.textContent = r.examTitle;
         left.append(nameEl, subEl);
 
         const pct = Number(r.percentage) || 0;
         const sc = document.createElement('span');
         sc.className = 'score-pill ' + (pct >= 85 ? 'badge-ok' : (pct >= 60 ? 'badge-gold' : 'badge-bad'));
         sc.textContent = r.score + '/' + r.totalPoints + ' (' + pct + '%)';
+        top.append(left, sc); card.appendChild(top);
 
-        top.append(left, sc);
-        card.appendChild(top);
-
-        const meta = document.createElement('div');
-        meta.className = 'meta-strip';
-        const mins = Math.floor((Number(r.timeSpentSec) || 0) / 60);
-        const secs = (Number(r.timeSpentSec) || 0) % 60;
+        const meta = document.createElement('div'); meta.className = 'meta-strip';
+        const mins = Math.floor((Number(r.timeSpentSec) || 0) / 60), secs = (Number(r.timeSpentSec) || 0) % 60;
         const viol = Number(r.violations) || 0;
-
-        [
-          '🏅 ' + (r.gradeLabel || ''),
-          '⏱ ' + mins + 'د ' + secs + 'ث',
-          viol === 0 ? '🛡️ نزيه 100%' : ('⚠️ ' + viol + ' خروج'),
-          '📅 ' + (r.submittedAt || '')
-        ].forEach((m) => {
-          const sp = document.createElement('span');
-          sp.className = 'meta-chip';
-          sp.textContent = m;
-          meta.appendChild(sp);
+        ['🏅 ' + (r.gradeLabel || ''), '⏱ ' + mins + 'د ' + secs + 'ث', viol === 0 ? '🛡️ نزيه 100%' : ('⚠️ ' + viol + ' خروج'), '📅 ' + (r.submittedAt || '')].forEach((m) => {
+          const sp = document.createElement('span'); sp.className = 'meta-chip'; sp.textContent = m; meta.appendChild(sp);
         });
         card.appendChild(meta);
 
-        const actions = document.createElement('div');
-        actions.className = 'btn-row';
+        const actions = document.createElement('div'); actions.className = 'btn-row';
         actions.appendChild(makeBtn('🏆 بطاقة تحفيزية', 'btn-gold btn-sm', () => openSingleCardModal(r)));
         if (!compact) {
           actions.appendChild(makeBtn('📋 الورقة', 'btn-outline btn-sm', () => openPaperModal(r)));
           actions.appendChild(makeBtn('سماح بالإعادة', 'btn-danger btn-sm', () => deleteSubmission(r)));
         }
-        card.appendChild(actions);
-        return card;
+        card.appendChild(actions); return card;
       }
 
       function deleteSubmission(r) {
-        askConfirm('السماح بإعادة الاختبار', 'سيتم حذف سجل «' + r.studentName + '» ليتمكن من التقديم مرة أخرى. هل تريد المتابعة؟', 'نعم، احذف السجل', async () => {
+        askConfirm('السماح بإعادة الاختبار', 'سيتم حذف سجل «' + r.studentName + '» ليتمكن من التقديم مرة أخرى.', 'نعم، احذف السجل', async () => {
           setBusy(true, 'جارٍ حذف السجل...');
           try {
             await cloudPost({ action: 'deleteResult', submissionId: r.submissionId });
             state.results = state.results.filter((x) => x.submissionId !== r.submissionId);
-            saveLocal();
-            renderAllData();
-            toast('✅ تم حذف السجل ويمكن للطالب الإعادة الآن');
+            saveLocal(); renderAllData(); toast('✅ تم حذف السجل ويمكن للطالب الإعادة الآن');
           } catch (err) { toast('⚠️ ' + err.message); }
           finally { setBusy(false); }
         });
@@ -2374,93 +1896,53 @@
 
       function openPaperModal(r) {
         $('modal-paper-title').textContent = 'ورقة الطالب: ' + r.studentName;
-        const body = $('modal-paper-body');
-        body.innerHTML = '';
-
+        const body = $('modal-paper-body'); body.innerHTML = '';
         const header = document.createElement('div');
         header.className = 'alert-box ' + (r.percentage >= 60 ? 'alert-ok' : 'alert-bad');
         header.textContent = 'الاختبار: ' + r.examTitle + ' • الدرجة: ' + r.score + '/' + r.totalPoints + ' (' + r.percentage + '%) • تنبيهات الخروج: ' + (r.violations || 0);
         body.appendChild(header);
-
         const rev = Array.isArray(r.review) ? r.review : [];
-        if (!rev.length) {
-          const p = document.createElement('p');
-          p.className = 'muted';
-          p.textContent = 'لا توجد تفاصيل مسجلة لهذا التسليم.';
-          body.appendChild(p);
-        } else {
+        if (!rev.length) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'لا توجد تفاصيل مسجلة.'; body.appendChild(p); }
+        else {
           rev.forEach((item, idx) => {
-            const d = document.createElement('div');
-            d.className = 'q-edit-card';
+            const d = document.createElement('div'); d.className = 'q-edit-card';
             d.style.borderRight = '4px solid ' + (item.isCorrect ? 'var(--success)' : 'var(--danger)');
-
-            const p1 = document.createElement('div');
-            p1.style.fontWeight = '900';
-            p1.style.marginBottom = '5px';
-            p1.textContent = (idx + 1) + '. ' + item.text;
-
-            const p2 = document.createElement('div');
-            p2.style.fontSize = '0.84rem';
-            p2.style.fontWeight = '800';
-            p2.style.color = item.isCorrect ? 'var(--success)' : 'var(--danger)';
+            const p1 = document.createElement('div'); p1.style.cssText = 'font-weight:900;margin-bottom:5px;'; p1.textContent = (idx + 1) + '. ' + item.text;
+            const p2 = document.createElement('div'); p2.style.cssText = 'font-size:0.84rem;font-weight:800;color:' + (item.isCorrect ? 'var(--success)' : 'var(--danger)');
             p2.textContent = (item.isCorrect ? '✅ إجابة الطالب: ' : '❌ إجابة الطالب: ') + item.studentAnswer;
-
             d.append(p1, p2);
             if (!item.isCorrect && item.correctAnswer) {
-              const p3 = document.createElement('div');
-              p3.style.fontSize = '0.84rem';
-              p3.style.fontWeight = '800';
-              p3.textContent = '✔️ الصحيح: ' + item.correctAnswer;
-              d.appendChild(p3);
+              const p3 = document.createElement('div'); p3.style.cssText = 'font-size:0.84rem;font-weight:800;'; p3.textContent = '✔️ الصحيح: ' + item.correctAnswer; d.appendChild(p3);
             }
             body.appendChild(d);
           });
         }
-
         $('modal-paper').classList.remove('hidden');
       }
 
-      // ================= محرك البطاقات التحفيزية الفردية والجماعية =================
+      // ================= محرك البطاقات =================
       async function openSingleCardModal(resultObj) {
-        state.cardMode = 'single';
-        state.cardTarget = resultObj;
+        state.cardMode = 'single'; state.cardTarget = resultObj;
         $('modal-card-title').textContent = 'بطاقة تحفيزية: ' + resultObj.studentName;
-        $('custom-note-wrap').classList.remove('hidden');
-        $('card-custom-note').value = '';
-        updateCardStylePills();
-        await renderCurrentCard();
-        $('modal-card').classList.remove('hidden');
+        $('custom-note-wrap').classList.remove('hidden'); $('card-custom-note').value = '';
+        updateCardStylePills(); await renderCurrentCard(); $('modal-card').classList.remove('hidden');
       }
 
       async function openGroupCardModal() {
         const list = getFilteredResults();
         if (!list.length) { toast('⚠️ لا توجد نتائج طلاب لتوليد البطاقة الجماعية.'); return; }
-
         const ranked = list.slice().sort((a, b) => (b.percentage - a.percentage) || (a.timeSpentSec - b.timeSpentSec));
-        const selectedExamId = $('res-exam-filter').value;
-        const examObj = state.exams.find((e) => e.examId === selectedExamId);
-        const title = examObj ? examObj.title : (ranked.every((x) => x.examId === ranked[0].examId) ? ranked[0].examTitle : 'ملخص نتائج اختبارات ' + state.settings.schoolName);
-
-        state.cardMode = 'group';
-        state.cardTarget = { title: title, list: ranked };
+        const selId = $('res-exam-filter').value;
+        const ex = state.exams.find((e) => e.examId === selId);
+        const title = ex ? ex.title : (ranked.every((x) => x.examId === ranked[0].examId) ? ranked[0].examTitle : 'ملخص نتائج اختبارات ' + state.settings.schoolName);
+        state.cardMode = 'group'; state.cardTarget = { title: title, list: ranked };
         $('modal-card-title').textContent = 'لوحة شرف ونتائج المجموعة (' + ranked.length + ' طالب)';
         $('custom-note-wrap').classList.add('hidden');
-        updateCardStylePills();
-        await renderCurrentCard();
-        $('modal-card').classList.remove('hidden');
+        updateCardStylePills(); await renderCurrentCard(); $('modal-card').classList.remove('hidden');
       }
 
-      async function switchCardStyle(st) {
-        state.cardStyle = st;
-        updateCardStylePills();
-        await renderCurrentCard();
-      }
-
-      function updateCardStylePills() {
-        document.querySelectorAll('.style-pill').forEach((p) => {
-          p.classList.toggle('active', p.getAttribute('data-cstyle') === state.cardStyle);
-        });
-      }
+      async function switchCardStyle(st) { state.cardStyle = st; updateCardStylePills(); await renderCurrentCard(); }
+      function updateCardStylePills() { document.querySelectorAll('.style-pill').forEach((p) => p.classList.toggle('active', p.getAttribute('data-cstyle') === state.cardStyle)); }
 
       async function renderCurrentCard() {
         try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (_) {}
@@ -2471,75 +1953,34 @@
 
       function fitFontText(ctx, text, maxW, startSize, minSize, weight) {
         let size = startSize;
-        while (size > minSize) {
-          ctx.font = weight + ' ' + size + 'px Cairo, Tahoma, sans-serif';
-          if (ctx.measureText(text).width <= maxW) break;
-          size -= 2;
-        }
+        while (size > minSize) { ctx.font = weight + ' ' + size + 'px Cairo, Tahoma, sans-serif'; if (ctx.measureText(text).width <= maxW) break; size -= 2; }
         return size;
       }
 
       function drawCornerOrnament(ctx, x, y, dx, dy, color) {
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.moveTo(x, y + dy * 36);
-        ctx.lineTo(x, y);
-        ctx.lineTo(x + dx * 36, y);
-        ctx.stroke();
+        ctx.strokeStyle = color; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x, y + dy * 36); ctx.lineTo(x, y); ctx.lineTo(x + dx * 36, y); ctx.stroke();
       }
 
       function drawSingleMotivationalCard(r) {
         const p = CARD_PALETTES[state.cardStyle] || CARD_PALETTES.royal;
-        const canvas = $('render-canvas');
-        const W = 1080, H = 1350;
-        canvas.width = W; canvas.height = H;
+        const canvas = $('render-canvas'); const W = 1080, H = 1350; canvas.width = W; canvas.height = H;
         const ctx = canvas.getContext('2d');
-
-        const bg = ctx.createLinearGradient(0, 0, W, H);
-        bg.addColorStop(0, p.bg1);
-        bg.addColorStop(0.55, p.bg2);
-        bg.addColorStop(1, p.bg1);
-        ctx.fillStyle = bg;
-        ctx.fillRect(0, 0, W, H);
+        const bg = ctx.createLinearGradient(0, 0, W, H); bg.addColorStop(0, p.bg1); bg.addColorStop(0.55, p.bg2); bg.addColorStop(1, p.bg1);
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
 
         const glow = ctx.createRadialGradient(W / 2, 270, 30, W / 2, 270, 500);
-        glow.addColorStop(0, 'rgba(212, 163, 62, 0.24)');
-        glow.addColorStop(1, 'rgba(212, 163, 62, 0)');
-        ctx.fillStyle = glow;
-        ctx.fillRect(0, 0, W, H);
+        glow.addColorStop(0, 'rgba(212, 163, 62, 0.24)'); glow.addColorStop(1, 'rgba(212, 163, 62, 0)');
+        ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
 
-        // إطارات أكاديمية مزدوجة وزوايا زخرفية
-        ctx.strokeStyle = p.accent;
-        ctx.lineWidth = 5;
-        roundRect(ctx, 40, 40, W - 80, H - 80, 34);
-        ctx.stroke();
+        ctx.strokeStyle = p.accent; ctx.lineWidth = 5; roundRect(ctx, 40, 40, W - 80, H - 80, 34); ctx.stroke();
+        ctx.save(); ctx.globalAlpha = 0.35; ctx.lineWidth = 2; roundRect(ctx, 60, 60, W - 120, H - 120, 26); ctx.stroke(); ctx.restore();
+        drawCornerOrnament(ctx, 76, 76, 1, 1, p.accent); drawCornerOrnament(ctx, W - 76, 76, -1, 1, p.accent);
+        drawCornerOrnament(ctx, 76, H - 76, 1, -1, p.accent); drawCornerOrnament(ctx, W - 76, H - 76, -1, -1, p.accent);
 
-        ctx.save();
-        ctx.globalAlpha = 0.35;
-        ctx.lineWidth = 2;
-        roundRect(ctx, 60, 60, W - 120, H - 120, 26);
-        ctx.stroke();
-        ctx.restore();
-
-        drawCornerOrnament(ctx, 76, 76, 1, 1, p.accent);
-        drawCornerOrnament(ctx, W - 76, 76, -1, 1, p.accent);
-        drawCornerOrnament(ctx, 76, H - 76, 1, -1, p.accent);
-        drawCornerOrnament(ctx, W - 76, H - 76, -1, -1, p.accent);
-
-        ctx.direction = 'rtl';
-        ctx.textAlign = 'center';
-
-        ctx.fillStyle = p.accentSoft;
-        ctx.font = '900 46px Cairo, Tahoma, sans-serif';
-        ctx.fillText(state.settings.schoolName, W / 2, 146);
-
-        ctx.fillStyle = p.accent;
-        ctx.font = '800 27px Cairo, Tahoma, sans-serif';
-        ctx.fillText('بطاقة شكر وتقدير — نتيجة اختبار إلكتروني', W / 2, 198);
-
-        ctx.fillStyle = p.accent;
-        ctx.fillRect(W / 2 - 155, 224, 310, 4);
+        ctx.direction = 'rtl'; ctx.textAlign = 'center';
+        ctx.fillStyle = p.accentSoft; ctx.font = '900 46px Cairo, Tahoma, sans-serif'; ctx.fillText(state.settings.schoolName, W / 2, 146);
+        ctx.fillStyle = p.accent; ctx.font = '800 27px Cairo, Tahoma, sans-serif'; ctx.fillText('بطاقة شكر وتقدير — نتيجة اختبار إلكتروني', W / 2, 198);
+        ctx.fillStyle = p.accent; ctx.fillRect(W / 2 - 155, 224, 310, 4);
 
         const pct = Number(r.percentage) || 0;
         let medal = '🌟', praise = 'أحسنت المحاولة يا بطل! بالاستمرار والمراجعة ستصل قريباً إلى القمة.';
@@ -2547,57 +1988,26 @@
         else if (pct >= 85) { medal = '🥇'; praise = 'أداء ممتاز جداً يدل على ذكائك واجتهادك، بارك الله في همتك العالية.'; }
         else if (pct >= 75) { medal = '🥈'; praise = 'نتيجة جميلة ومشجعة جداً! خطوة واحدة إضافية وتصل إلى العلامة الكاملة.'; }
         else if (pct >= 60) { medal = '🥉'; praise = 'أداء جيد ومبشّر! راجع النقاط البسيطة التي أخطأت بها وستتألق في القادم.'; }
-
         const customNote = ($('card-custom-note') && $('card-custom-note').value.trim()) || '';
         if (customNote) praise = customNote;
 
-        ctx.beginPath();
-        ctx.arc(W / 2, 336, 76, 0, Math.PI * 2);
-        ctx.fillStyle = p.boxBg;
-        ctx.fill();
-        ctx.lineWidth = 4;
-        ctx.strokeStyle = p.accent;
-        ctx.stroke();
+        ctx.beginPath(); ctx.arc(W / 2, 336, 76, 0, Math.PI * 2); ctx.fillStyle = p.boxBg; ctx.fill();
+        ctx.lineWidth = 4; ctx.strokeStyle = p.accent; ctx.stroke();
+        ctx.font = '74px sans-serif'; ctx.fillStyle = p.text; ctx.fillText(medal, W / 2, 362);
 
-        ctx.font = '74px sans-serif';
-        ctx.fillStyle = p.text;
-        ctx.fillText(medal, W / 2, 362);
-
-        ctx.fillStyle = p.sub;
-        ctx.font = '700 28px Cairo, Tahoma, sans-serif';
-        ctx.fillText('تُمنح هذه البطاقة التحفيزية للطالب:', W / 2, 472);
-
-        ctx.fillStyle = p.text;
-        fitFontText(ctx, r.studentName || '', W - 180, 54, 34, 900);
-        ctx.fillText(r.studentName || '', W / 2, 546);
-
-        ctx.fillStyle = p.accentSoft;
-        ctx.font = '700 31px Cairo, Tahoma, sans-serif';
+        ctx.fillStyle = p.sub; ctx.font = '700 28px Cairo, Tahoma, sans-serif'; ctx.fillText('تُمنح هذه البطاقة التحفيزية للطالب:', W / 2, 472);
+        ctx.fillStyle = p.text; fitFontText(ctx, r.studentName || '', W - 180, 54, 34, 900); ctx.fillText(r.studentName || '', W / 2, 546);
+        ctx.fillStyle = p.accentSoft; ctx.font = '700 31px Cairo, Tahoma, sans-serif';
         wrapCenteredText(ctx, 'في اختبار: ' + (r.examTitle || ''), W / 2, 616, W - 180, 44);
 
-        ctx.fillStyle = p.boxBg;
-        ctx.strokeStyle = p.accent;
-        ctx.lineWidth = 2.5;
-        roundRect(ctx, 110, 704, W - 220, 236, 26);
-        ctx.fill();
-        ctx.stroke();
+        ctx.fillStyle = p.boxBg; ctx.strokeStyle = p.accent; ctx.lineWidth = 2.5;
+        roundRect(ctx, 110, 704, W - 220, 236, 26); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = p.text; ctx.font = '900 80px Cairo, Tahoma, sans-serif'; ctx.fillText(r.score + ' / ' + r.totalPoints, W / 2, 800);
+        ctx.fillStyle = p.accent; roundRect(ctx, W / 2 - 235, 840, 470, 68, 34); ctx.fill();
+        ctx.fillStyle = p.badgeTxt; ctx.font = '900 33px Cairo, Tahoma, sans-serif'; ctx.fillText((r.gradeLabel || '') + '  •  ' + pct + '%', W / 2, 886);
 
-        ctx.fillStyle = p.text;
-        ctx.font = '900 80px Cairo, Tahoma, sans-serif';
-        ctx.fillText(r.score + ' / ' + r.totalPoints, W / 2, 800);
-
-        ctx.fillStyle = p.accent;
-        roundRect(ctx, W / 2 - 235, 840, 470, 68, 34);
-        ctx.fill();
-
-        ctx.fillStyle = p.badgeTxt;
-        ctx.font = '900 33px Cairo, Tahoma, sans-serif';
-        ctx.fillText((r.gradeLabel || '') + '  •  ' + pct + '%', W / 2, 886);
-
-        ctx.fillStyle = p.text;
-        ctx.font = '700 29px Cairo, Tahoma, sans-serif';
+        ctx.fillStyle = p.text; ctx.font = '700 29px Cairo, Tahoma, sans-serif';
         wrapCenteredText(ctx, praise, W / 2, 1020, W - 200, 46);
-
         drawCardFooter(ctx, W, H, p, r.submittedAt || '');
 
         state.cardDataUrl = canvas.toDataURL('image/png');
@@ -2607,104 +2017,48 @@
 
       function drawGroupHonorRollCard(groupObj) {
         const p = CARD_PALETTES[state.cardStyle] || CARD_PALETTES.royal;
-        const rows = groupObj.list || [];
-        const maxDisplay = Math.min(rows.length, 45);
-        const rowH = 74;
-        const W = 1080;
-        const H = Math.max(1080, 480 + maxDisplay * rowH + 190);
-
-        const canvas = $('render-canvas');
-        canvas.width = W; canvas.height = H;
+        const rows = groupObj.list || []; const maxDisplay = Math.min(rows.length, 45);
+        const rowH = 74, W = 1080, H = Math.max(1080, 480 + maxDisplay * rowH + 190);
+        const canvas = $('render-canvas'); canvas.width = W; canvas.height = H;
         const ctx = canvas.getContext('2d');
+        const bg = ctx.createLinearGradient(0, 0, W, H); bg.addColorStop(0, p.bg1); bg.addColorStop(0.5, p.bg2); bg.addColorStop(1, p.bg1);
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+        ctx.strokeStyle = p.accent; ctx.lineWidth = 5; roundRect(ctx, 36, 36, W - 72, H - 72, 30); ctx.stroke();
 
-        const bg = ctx.createLinearGradient(0, 0, W, H);
-        bg.addColorStop(0, p.bg1);
-        bg.addColorStop(0.5, p.bg2);
-        bg.addColorStop(1, p.bg1);
-        ctx.fillStyle = bg;
-        ctx.fillRect(0, 0, W, H);
-
-        ctx.strokeStyle = p.accent;
-        ctx.lineWidth = 5;
-        roundRect(ctx, 36, 36, W - 72, H - 72, 30);
-        ctx.stroke();
-
-        ctx.direction = 'rtl';
-        ctx.textAlign = 'center';
-
-        ctx.fillStyle = p.accentSoft;
-        ctx.font = '900 44px Cairo, Tahoma, sans-serif';
-        ctx.fillText(state.settings.schoolName, W / 2, 120);
-
-        ctx.fillStyle = p.accent;
-        ctx.font = '800 30px Cairo, Tahoma, sans-serif';
-        ctx.fillText('🏆 لوحة الشرف ونتائج الاختبار الجماعية 🏆', W / 2, 174);
-
-        ctx.fillStyle = p.text;
-        fitFontText(ctx, groupObj.title, W - 160, 34, 24, 800);
-        ctx.fillText(groupObj.title, W / 2, 238);
+        ctx.direction = 'rtl'; ctx.textAlign = 'center';
+        ctx.fillStyle = p.accentSoft; ctx.font = '900 44px Cairo, Tahoma, sans-serif'; ctx.fillText(state.settings.schoolName, W / 2, 120);
+        ctx.fillStyle = p.accent; ctx.font = '800 30px Cairo, Tahoma, sans-serif'; ctx.fillText('🏆 لوحة الشرف ونتائج الاختبار الجماعية 🏆', W / 2, 174);
+        ctx.fillStyle = p.text; fitFontText(ctx, groupObj.title, W - 160, 34, 24, 800); ctx.fillText(groupObj.title, W / 2, 238);
 
         const avg = rows.length ? Math.round(rows.reduce((s, r) => s + (Number(r.percentage) || 0), 0) / rows.length) : 0;
         const topPct = rows.length ? rows[0].percentage : 0;
-
-        ctx.fillStyle = p.boxBg;
-        ctx.strokeStyle = p.accent;
-        ctx.lineWidth = 2;
-        roundRect(ctx, 84, 286, W - 168, 76, 18);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = p.text;
-        ctx.font = '800 25px Cairo, Tahoma, sans-serif';
+        ctx.fillStyle = p.boxBg; ctx.strokeStyle = p.accent; ctx.lineWidth = 2; roundRect(ctx, 84, 286, W - 168, 76, 18); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = p.text; ctx.font = '800 25px Cairo, Tahoma, sans-serif';
         ctx.fillText('عدد المشاركين: ' + rows.length + '   •   متوسط الصف: ' + avg + '%   •   أعلى نسبة: ' + topPct + '%', W / 2, 334);
 
-        const tblX = 84, tblW = W - 168;
-        let y = 394;
-
-        ctx.fillStyle = p.accent;
-        roundRect(ctx, tblX, y, tblW, 56, 14);
-        ctx.fill();
-
-        ctx.fillStyle = p.badgeTxt;
-        ctx.font = '900 24px Cairo, Tahoma, sans-serif';
-        ctx.textAlign = 'right';
-        ctx.fillText('الترتيب واسم الطالب', tblX + tblW - 22, y + 37);
-        ctx.textAlign = 'center';
-        ctx.fillText('العلامة والنسبة', tblX + 300, y + 37);
-        ctx.textAlign = 'left';
-        ctx.fillText('التقدير', tblX + 22, y + 37);
-
+        const tblX = 84, tblW = W - 168; let y = 394;
+        ctx.fillStyle = p.accent; roundRect(ctx, tblX, y, tblW, 56, 14); ctx.fill();
+        ctx.fillStyle = p.badgeTxt; ctx.font = '900 24px Cairo, Tahoma, sans-serif';
+        ctx.textAlign = 'right'; ctx.fillText('الترتيب واسم الطالب', tblX + tblW - 22, y + 37);
+        ctx.textAlign = 'center'; ctx.fillText('العلامة والنسبة', tblX + 300, y + 37);
+        ctx.textAlign = 'left'; ctx.fillText('التقدير', tblX + 22, y + 37);
         y += 66;
 
         for (let i = 0; i < maxDisplay; i++) {
           const r = rows[i];
           ctx.fillStyle = i % 2 === 0 ? p.boxBg : (state.cardStyle === 'ivory' ? 'rgba(15,23,42,0.025)' : 'rgba(255,255,255,0.03)');
-          roundRect(ctx, tblX, y, tblW, rowH - 10, 14);
-          ctx.fill();
-
+          roundRect(ctx, tblX, y, tblW, rowH - 10, 14); ctx.fill();
           const rankIcon = i === 0 ? '🥇 ' : (i === 1 ? '🥈 ' : (i === 2 ? '🥉 ' : (i + 1) + '. '));
           const dispName = rankIcon + String(r.studentName || '').slice(0, 26);
-
-          ctx.fillStyle = p.text;
-          fitFontText(ctx, dispName, 430, 25, 18, i < 3 ? 900 : 700);
-          ctx.textAlign = 'right';
-          ctx.fillText(dispName, tblX + tblW - 20, y + 42);
-
-          ctx.fillStyle = p.accentSoft;
-          ctx.font = '900 24px Cairo, Tahoma, sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText(r.score + '/' + r.totalPoints + ' (' + r.percentage + '%)', tblX + 300, y + 42);
-
-          ctx.fillStyle = p.sub;
-          ctx.font = '800 21px Cairo, Tahoma, sans-serif';
-          ctx.textAlign = 'left';
-          ctx.fillText(r.gradeLabel || '', tblX + 20, y + 42);
-
+          ctx.fillStyle = p.text; fitFontText(ctx, dispName, 430, 25, 18, i < 3 ? 900 : 700);
+          ctx.textAlign = 'right'; ctx.fillText(dispName, tblX + tblW - 20, y + 42);
+          ctx.fillStyle = p.accentSoft; ctx.font = '900 24px Cairo, Tahoma, sans-serif';
+          ctx.textAlign = 'center'; ctx.fillText(r.score + '/' + r.totalPoints + ' (' + r.percentage + '%)', tblX + 300, y + 42);
+          ctx.fillStyle = p.sub; ctx.font = '800 21px Cairo, Tahoma, sans-serif';
+          ctx.textAlign = 'left'; ctx.fillText(r.gradeLabel || '', tblX + 20, y + 42);
           y += rowH;
         }
-
         drawCardFooter(ctx, W, H, p, new Date().toLocaleDateString('ar-SY'));
-
         state.cardDataUrl = canvas.toDataURL('image/png');
         state.cardFileName = 'نتائج_جماعية_مدرسة_التوحيد.png';
         state.cardCaption = '🏆 ' + state.settings.schoolName + ' — لوحة شرف ونتائج اختبار: ' + groupObj.title + ' (عدد الطلاب: ' + rows.length + ')';
@@ -2712,57 +2066,29 @@
 
       function drawCardFooter(ctx, W, H, p, dateTxt) {
         const lineY = H - 150;
-        ctx.save();
-        ctx.strokeStyle = p.accent;
-        ctx.globalAlpha = 0.35;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(90, lineY);
-        ctx.lineTo(W - 90, lineY);
-        ctx.stroke();
-        ctx.restore();
-
-        // التاريخ يميناً
-        ctx.textAlign = 'right';
-        ctx.fillStyle = p.sub;
-        ctx.font = '700 23px Cairo, Tahoma, sans-serif';
+        ctx.save(); ctx.strokeStyle = p.accent; ctx.globalAlpha = 0.35; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(90, lineY); ctx.lineTo(W - 90, lineY); ctx.stroke(); ctx.restore();
+        ctx.textAlign = 'right'; ctx.fillStyle = p.sub; ctx.font = '700 23px Cairo, Tahoma, sans-serif';
         ctx.fillText('التاريخ: ' + dateTxt, W - 90, lineY + 56);
-
-        // التوقيع في الزاوية السفلى اليسرى بوضوح احترافي
-        ctx.textAlign = 'left';
-        ctx.fillStyle = p.accentSoft;
-        ctx.font = '900 31px Cairo, Tahoma, sans-serif';
+        ctx.textAlign = 'left'; ctx.fillStyle = p.accentSoft; ctx.font = '900 31px Cairo, Tahoma, sans-serif';
         ctx.fillText(state.settings.signature, 90, lineY + 56);
-
-        ctx.fillStyle = p.sub;
-        ctx.font = '700 20px Cairo, Tahoma, sans-serif';
+        ctx.fillStyle = p.sub; ctx.font = '700 20px Cairo, Tahoma, sans-serif';
         ctx.fillText('إشراف أكاديمي — ' + state.settings.schoolName, 90, lineY + 90);
       }
 
       function roundRect(ctx, x, y, w, h, r) {
-        ctx.beginPath();
-        ctx.moveTo(x + r, y);
-        ctx.lineTo(x + w - r, y);
-        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-        ctx.lineTo(x + w, y + h - r);
-        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-        ctx.lineTo(x + r, y + h);
-        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-        ctx.lineTo(x, y + r);
-        ctx.quadraticCurveTo(x, y, x + r, y);
-        ctx.closePath();
+        ctx.beginPath(); ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
       }
 
       function wrapCenteredText(ctx, text, x, y, maxWidth, lineHeight) {
-        const words = String(text || '').split(' ');
-        let line = '', curY = y;
+        const words = String(text || '').split(' '); let line = '', curY = y;
         for (let i = 0; i < words.length; i++) {
           const test = line + words[i] + ' ';
-          if (ctx.measureText(test).width > maxWidth && i > 0) {
-            ctx.fillText(line.trim(), x, curY);
-            line = words[i] + ' ';
-            curY += lineHeight;
-          } else { line = test; }
+          if (ctx.measureText(test).width > maxWidth && i > 0) { ctx.fillText(line.trim(), x, curY); line = words[i] + ' '; curY += lineHeight; }
+          else { line = test; }
         }
         if (line.trim()) ctx.fillText(line.trim(), x, curY);
       }
@@ -2781,17 +2107,10 @@
           if (navigator.canShare) {
             const blob = await (await fetch(state.cardDataUrl)).blob();
             const file = new File([blob], state.cardFileName, { type: 'image/png' });
-            if (navigator.canShare({ files: [file] })) {
-              await navigator.share({ title: state.settings.schoolName, text: state.cardCaption, files: [file] });
-              return;
-            }
+            if (navigator.canShare({ files: [file] })) { await navigator.share({ title: state.settings.schoolName, text: state.cardCaption, files: [file] }); return; }
           }
           downloadCurrentCardImage();
-          toast('تم حفظ الصورة، يمكنك مشاركتها مباشرة من المعرض على واتساب');
-        } catch (err) {
-          if (String(err).toLowerCase().includes('cancel')) return;
-          downloadCurrentCardImage();
-        }
+        } catch (err) { if (!String(err).toLowerCase().includes('cancel')) downloadCurrentCardImage(); }
       }
 
       async function downloadCurrentCardImage() {
@@ -2799,20 +2118,12 @@
         try {
           const Cap = window.Capacitor && window.Capacitor.Plugins;
           if (Cap && Cap.Filesystem) {
-            const b64 = state.cardDataUrl.split(',')[1];
-            await Cap.Filesystem.writeFile({ path: 'Tawhid_' + Date.now() + '.png', data: b64, directory: 'DOCUMENTS' });
-            toast('✅ تم حفظ البطاقة في مجلد المستندات (Documents)');
-            return;
+            await Cap.Filesystem.writeFile({ path: 'Tawhid_' + Date.now() + '.png', data: state.cardDataUrl.split(',')[1], directory: 'DOCUMENTS' });
+            toast('✅ تم حفظ البطاقة في مجلد المستندات'); return;
           }
         } catch (_) {}
-
-        const a = document.createElement('a');
-        a.href = state.cardDataUrl;
-        a.download = state.cardFileName;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        toast('✅ تم حفظ البطاقة كصورة');
+        const a = document.createElement('a'); a.href = state.cardDataUrl; a.download = state.cardFileName;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a); toast('✅ تم حفظ البطاقة');
       }
 
       function shareGroupTextWhatsApp() {
@@ -2823,34 +2134,23 @@
         const ex = state.exams.find((e) => e.examId === selId);
         const title = ex ? ex.title : 'نتائج اختبارات ' + state.settings.schoolName;
         const avg = Math.round(ranked.reduce((s, r) => s + r.percentage, 0) / ranked.length);
-
-        const lines = [
-          '🏆 *' + state.settings.schoolName + '*',
-          '📊 *نتائج اختبار:* ' + title,
-          '👥 *عدد الطلاب:* ' + ranked.length + '  |  📈 *المتوسط:* ' + avg + '%',
-          '━━━━━━━━━━━━━━━━━━'
-        ];
+        const lines = ['🏆 *' + state.settings.schoolName + '*', '📊 *نتائج اختبار:* ' + title, '👥 *عدد الطلاب:* ' + ranked.length + '  |  📈 *المتوسط:* ' + avg + '%', '━━━━━━━━━━━━━━━━━━'];
         ranked.forEach((r, i) => {
           const ic = i === 0 ? '🥇' : (i === 1 ? '🥈' : (i === 2 ? '🥉' : '🔹'));
           lines.push(ic + ' *' + r.studentName + '*: ' + r.score + '/' + r.totalPoints + ' (' + r.percentage + '%) — ' + r.gradeLabel);
         });
-        lines.push('━━━━━━━━━━━━━━━━━━');
-        lines.push('✍️ إشراف وتوقيع: *' + state.settings.signature + '*');
+        lines.push('━━━━━━━━━━━━━━━━━━', '✍️ إشراف وتوقيع: *' + state.settings.signature + '*');
         sharePlainText(title, lines.join('\n'));
       }
 
-      // ================= النسخ والمشاركة والتصدير =================
       async function copyText(str, okMsg) {
         try {
           const Cap = window.Capacitor && window.Capacitor.Plugins;
           if (Cap && Cap.Clipboard) { await Cap.Clipboard.write({ string: str }); toast(okMsg || '✅ تم النسخ'); return; }
-          await navigator.clipboard.writeText(str);
-          toast(okMsg || '✅ تم النسخ');
+          await navigator.clipboard.writeText(str); toast(okMsg || '✅ تم النسخ');
         } catch (_) {
-          const ta = document.createElement('textarea');
-          ta.value = str; document.body.appendChild(ta); ta.select();
-          document.execCommand('copy'); document.body.removeChild(ta);
-          toast(okMsg || '✅ تم النسخ');
+          const ta = document.createElement('textarea'); ta.value = str; document.body.appendChild(ta); ta.select();
+          document.execCommand('copy'); document.body.removeChild(ta); toast(okMsg || '✅ تم النسخ');
         }
       }
 
@@ -2863,13 +2163,8 @@
         window.open('[https://wa.me/?text=](https://wa.me/?text=)' + encodeURIComponent(text), '_blank');
       }
 
-      function copyPublishedLink() {
-        if (state.lastPublished) copyText(state.lastPublished.url, '✅ تم نسخ الرابط القصير');
-      }
-
-      function sharePublishedToWhatsApp() {
-        if (state.lastPublished) shareExamInvite(state.lastPublished);
-      }
+      function copyPublishedLink() { if (state.lastPublished) copyText(state.lastPublished.url, '✅ تم نسخ الرابط القصير'); }
+      function sharePublishedToWhatsApp() { if (state.lastPublished) shareExamInvite(state.lastPublished); }
 
       async function exportResultsCSV() {
         const list = getFilteredResults();
@@ -2877,53 +2172,31 @@
         const headers = ['اسم الطالب', 'الشعبة', 'الاختبار', 'العلامة', 'من', 'النسبة %', 'التقدير', 'تنبيهات الخروج', 'الزمن بالثانية', 'وقت التسليم'];
         const csvRows = [headers.join(',')];
         list.forEach((r) => {
-          const row = [r.studentName, r.studentCode || '', r.examTitle, r.score, r.totalPoints, r.percentage, r.gradeLabel, r.violations || 0, r.timeSpentSec || 0, r.submittedAt || '']
-            .map((v) => '"' + String(v).replace(/"/g, '""') + '"');
-          csvRows.push(row.join(','));
+          csvRows.push([r.studentName, r.studentCode || '', r.examTitle, r.score, r.totalPoints, r.percentage, r.gradeLabel, r.violations || 0, r.timeSpentSec || 0, r.submittedAt || ''].map((v) => '"' + String(v).replace(/"/g, '""') + '"').join(','));
         });
         const csvContent = '\uFEFF' + csvRows.join('\n');
-
         try {
           const Cap = window.Capacitor && window.Capacitor.Plugins;
           if (Cap && Cap.Filesystem && Cap.Share) {
             const saved = await Cap.Filesystem.writeFile({ path: 'Tawhid_Results_' + Date.now() + '.csv', data: utf8ToBase64(csvContent), directory: 'CACHE' });
-            await Cap.Share.share({ title: 'نتائج مدرسة التوحيد (إكسل)', files: [saved.uri] });
-            return;
+            await Cap.Share.share({ title: 'نتائج مدرسة التوحيد (إكسل)', files: [saved.uri] }); return;
           }
         } catch (_) {}
-
-        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = 'نتائج_مدرسة_التوحيد.csv';
-        document.body.appendChild(a); a.click(); document.body.removeChild(a);
-        toast('✅ تم تصدير ملف إكسل (CSV)');
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csvContent], { type: 'text/csv;charset=utf-8;' }));
+        a.download = 'نتائج_مدرسة_التوحيد.csv'; document.body.appendChild(a); a.click(); document.body.removeChild(a); toast('✅ تم تصدير ملف إكسل');
       }
 
       async function exportBackupJSON() {
-        const backup = {
-          version: '2.0',
-          exportedAt: new Date().toISOString(),
-          settings: Object.assign({}, state.settings, { geminiKey: '' }), // لا نُدرج المفتاح السري في النسخة القابلة للمشاركة
-          exams: state.exams,
-          results: state.results
-        };
-        const jsonStr = JSON.stringify(backup, null, 2);
+        const jsonStr = JSON.stringify({ version: '2.1', exportedAt: new Date().toISOString(), settings: Object.assign({}, state.settings, { geminiKey: '' }), exams: state.exams, results: state.results }, null, 2);
         try {
           const Cap = window.Capacitor && window.Capacitor.Plugins;
           if (Cap && Cap.Filesystem && Cap.Share) {
             const saved = await Cap.Filesystem.writeFile({ path: 'Tawhid_Backup_' + Date.now() + '.json', data: utf8ToBase64(jsonStr), directory: 'CACHE' });
-            await Cap.Share.share({ title: 'نسخة احتياطية — مدرسة التوحيد', files: [saved.uri] });
-            return;
+            await Cap.Share.share({ title: 'نسخة احتياطية — مدرسة التوحيد', files: [saved.uri] }); return;
           }
         } catch (_) {}
-
-        const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8;' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = 'Tawhid_Backup.json';
-        document.body.appendChild(a); a.click(); document.body.removeChild(a);
-        toast('✅ تم حفظ النسخة الاحتياطية');
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([jsonStr], { type: 'application/json;charset=utf-8;' }));
+        a.download = 'Tawhid_Backup.json'; document.body.appendChild(a); a.click(); document.body.removeChild(a); toast('✅ تم حفظ النسخة الاحتياطية');
       }
 
       function handleRestoreBackup(file) {
@@ -2938,20 +2211,14 @@
             }
             if (Array.isArray(parsed.exams)) state.exams = parsed.exams;
             if (Array.isArray(parsed.results)) state.results = parsed.results;
-            saveLocal();
-            applyAppearance();
-            populateSettingsForm();
-            renderAllData();
+            saveLocal(); applyAppearance(); populateSettingsForm(); renderAllData();
             toast('✅ تمت استعادة النسخة الاحتياطية بنجاح');
-          } catch (_) {
-            toast('⚠️ ملف النسخة الاحتياطية غير صالح.');
-          }
+          } catch (_) { toast('⚠️ ملف النسخة الاحتياطية غير صالح.'); }
         };
-        reader.readAsText(file);
-        $('restore-json-picker').value = '';
+        reader.readAsText(file); $('restore-json-picker').value = '';
       }
 
-      // ================= الإعدادات وفحص الذكاء الاصطناعي واكتشاف النماذج =================
+      // ================= الإعدادات والفحص السريع =================
       function saveSettings() {
         state.settings.schoolName = $('set-school').value.trim() || DEFAULTS.schoolName;
         state.settings.signature = $('set-signature').value.trim() || DEFAULTS.signature;
@@ -2959,127 +2226,104 @@
         state.settings.portalUrl = $('set-portal-url').value.trim() || DEFAULTS.portalUrl;
         state.settings.adminKey = $('set-admin-key').value.trim() || DEFAULTS.adminKey;
         state.settings.geminiKey = cleanApiKey($('set-gemini-key').value);
+        state.settings.connectionMode = $('set-connection-mode').value || 'relay';
         state.settings.geminiModel = $('set-gemini-model').value || DEFAULTS.geminiModel;
-        state.settings.thinkingLevel = $('set-thinking-level').value || 'medium';
+        state.settings.thinkingLevel = $('set-thinking-level').value || 'low';
         state.settings.autoFallback = $('set-auto-fallback').value || 'on';
-
         $('set-gemini-key').value = state.settings.geminiKey;
-        saveLocal();
-        applyAppearance();
-        toast('✅ تم حفظ الإعدادات بنجاح');
+        saveLocal(); applyAppearance(); toast('✅ تم حفظ الإعدادات');
       }
 
       async function testCloudConnection() {
         saveSettings();
-        setBusy(true, 'جارٍ فحص اتصال خادم مدرسة التوحيد...');
+        setBusy(true, 'جارٍ فحص خادم السحابة وجسر Gemini...');
         try {
-          const r = await cloudPost({ action: 'verifyAdmin' });
-          toast('✅ متصل بالسحابة: ' + r.school + ' (v' + r.version + ')');
+          const r = await cloudPost({ action: 'verifyAdmin' }, 15000);
+          const relayTxt = r.relayReady ? 'وجسر Gemini السحابي مفعّل ⚡' : '⚠️ يرجى تحديث Code.gs للإصدار 1.1 لتفعيل الجسر';
+          showDiag('ai-diag-box', r.relayReady ? 'ok' : 'warn', '✅ متصل بالسحابة: ' + r.school + ' (v' + r.version + ') — ' + relayTxt);
           await syncAll(false);
-        } catch (err) { toast('⚠️ ' + err.message); }
+        } catch (err) { showDiag('ai-diag-box', 'bad', '❌ ' + err.message); }
         finally { setBusy(false); }
       }
 
       async function testGeminiKey() {
         saveSettings();
         const key = state.settings.geminiKey;
-        if (!key) {
-          showDiag('ai-diag-box', 'warn', '⚠️ يرجى لصق مفتاح Google Gemini API في الخانة أعلاه أولاً.');
-          return;
-        }
-        setBusy(true, 'جارٍ اختبار المفتاح مع ' + state.settings.geminiModel + '...');
+        if (!key) { showDiag('ai-diag-box', 'warn', '⚠️ يرجى لصق مفتاح Google Gemini API أولاً.'); return; }
+        const t0 = Date.now();
+        setBusy(true, 'جارٍ الفحص السريع مع ' + state.settings.geminiModel + '...');
         try {
-          const out = await callGeminiWithSmartFallback(key, [{ text: 'أجب بكلمة واحدة فقط: جاهز' }], false, (m) => {
-            $('busy-text').textContent = m;
-          });
+          const out = await callGeminiWithSmartFallback(
+            key,
+            [{ text: 'أجب بكلمة واحدة: جاهز' }],
+            { isJsonMode: false, forceLowThinking: true, timeoutMs: 18000 },
+            (m) => { $('busy-text').textContent = m; }
+          );
+          const sec = ((Date.now() - t0) / 1000).toFixed(1);
           if (out.fallbackUsed) {
-            state.settings.geminiModel = out.usedModel;
-            saveLocal();
-            populateSettingsForm();
-            applyAppearance();
-            showDiag('ai-diag-box', 'warn', '⚠️ المفتاح سليم ويعمل، لكن النموذج الأساسي غير متاح لباقة هذا المفتاح. تم التبديل تلقائياً إلى (' + out.usedModel + ') ويعمل الآن 100%!');
+            state.settings.geminiModel = out.usedModel; saveLocal(); populateSettingsForm(); applyAppearance();
+            showDiag('ai-diag-box', 'warn', '✅ المفتاح يعمل (' + sec + ' ثانية)! تم التبديل تلقائياً إلى (' + out.usedModel + ') لأن النموذج السابق غير مفعّل لباقة هذا المفتاح.');
           } else {
-            showDiag('ai-diag-box', 'ok', '✅ ممتاز! المفتاح يعمل بكفاءة 100% مع النموذج (' + out.usedModel + ').');
+            showDiag('ai-diag-box', 'ok', '✅ ممتاز! المفتاح يعمل بكفاءة 100% مع (' + out.usedModel + ') خلال ' + sec + ' ثانية.');
           }
-          toast('✅ تم التحقق من المفتاح بنجاح');
+          toast('✅ الاتصال بـ Gemini سليم وسريع!');
         } catch (err) {
           showDiag('ai-diag-box', 'bad', '❌ ' + (err.message || 'فشل الفحص'));
-          toast('⚠️ فشل الفحص — راجع تفاصيل الرسالة الحمراء');
-        } finally {
-          setBusy(false);
-        }
+          toast('⚠️ راجع تفاصيل الرسالة في الصندوق الأحمر');
+        } finally { setBusy(false); }
       }
 
       async function discoverAvailableModels() {
         saveSettings();
         const key = state.settings.geminiKey;
-        if (!key) {
-          showDiag('ai-diag-box', 'warn', '⚠️ أدخل مفتاح Gemini API أولاً لجلب النماذج المتاحة له.');
-          return;
-        }
-        setBusy(true, 'جارٍ جلب قائمة النماذج المفعّلة لمفتاحك من Google...');
+        if (!key) { showDiag('ai-diag-box', 'warn', '⚠️ أدخل مفتاح Gemini API أولاً.'); return; }
+        const mode = state.settings.connectionMode || 'relay';
+        setBusy(true, mode === 'relay' ? 'جارٍ جلب النماذج عبر جسر Google السحابي...' : 'جارٍ جلب النماذج مباشرة...');
         try {
-          const url = '[https://generativelanguage.googleapis.com/v1beta/models?key=](https://generativelanguage.googleapis.com/v1beta/models?key=)' + encodeURIComponent(key);
-          const res = await fetch(url);
-          const data = await res.json();
-          if (!res.ok) throw new Error((data.error && data.error.message) || ('HTTP ' + res.status));
+          let httpStatus = 200, data = null;
+          if (mode === 'relay') {
+            const r = await cloudPost({ action: 'aiListModels', geminiKey: key }, 18000);
+            if (r.httpStatus === undefined) throw new Error('يرجى تحديث Code.gs للإصدار 1.1 ونشر إصدار جديد لتفعيل الجسر السحابي.');
+            httpStatus = r.httpStatus;
+            data = parseJsonOrExplainHtml(r.rawText, r.httpStatus, 'direct');
+          } else {
+            const res = await fetchWithTimeout('[https://generativelanguage.googleapis.com/v1beta/models?key=](https://generativelanguage.googleapis.com/v1beta/models?key=)' + encodeURIComponent(key), {}, 15000);
+            httpStatus = res.status;
+            data = parseJsonOrExplainHtml(await res.text(), res.status, 'direct');
+          }
+
+          if (httpStatus < 200 || httpStatus >= 300) {
+            throw new Error(formatGeminiErrorArabic(httpStatus, (data.error && data.error.message) || '', 'listModels'));
+          }
 
           const models = (data.models || [])
             .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
-            .map((m) => {
-              const id = String(m.name || '').replace(/^models\//, '');
-              return { id: id, label: (m.displayName || id) + ' (' + id + ')' };
-            })
+            .map((m) => { const id = String(m.name || '').replace(/^models\//, ''); return { id: id, label: (m.displayName || id) + ' (' + id + ')' }; })
             .filter((m) => /^gemini-/i.test(m.id) && !/(tts|live|image|embedding|aqa|robotics)/i.test(m.id));
 
-          state.discoveredModels = models;
-          saveLocal();
-          populateModelSelect();
-          showDiag('ai-diag-box', 'ok', '✅ تم اكتشاف ' + models.length + ' نموذج متاح على مفتاحك وتحديث القائمة بنجاح.');
-          toast('✅ تم تحديث قائمة النماذج تلقائياً');
+          state.discoveredModels = models; saveLocal(); populateModelSelect();
+          showDiag('ai-diag-box', 'ok', '✅ تم جلب ' + models.length + ' نموذج متاح لمفتاحك بنجاح!');
+          toast('✅ تم تحديث القائمة بنجاح');
         } catch (err) {
-          showDiag('ai-diag-box', 'bad', '❌ تعذّر جلب النماذج: ' + (err.message || 'خطأ في الاتصال'));
-        } finally {
-          setBusy(false);
-        }
+          showDiag('ai-diag-box', 'bad', '❌ ' + (err.message || 'تعذّر جلب النماذج'));
+        } finally { setBusy(false); }
       }
 
       function closeModal(id) { $(id).classList.add('hidden'); }
 
       function init() {
-        loadLocal();
-        applyAppearance();
-        populateSettingsForm();
-        restoreDraftAuto();
-        renderQuestionsEditor();
-        renderAllData();
-
+        loadLocal(); applyAppearance(); populateSettingsForm(); restoreDraftAuto(); renderQuestionsEditor(); renderAllData();
         $('btn-sync-top').onclick = () => syncAll(true);
         $('file-picker').onchange = (e) => handleFilesSelected(e.target.files);
         $('restore-json-picker').onchange = (e) => handleRestoreBackup(e.target.files[0]);
         $('btn-generate-ai').onclick = generateQuestionsWithAI;
         $('btn-publish-exam').onclick = publishExam;
-        $('bank-search').oninput = renderBank;
-        $('bank-filter').onchange = renderBank;
-        $('res-exam-filter').onchange = renderResults;
-        $('res-search').oninput = renderResults;
-        $('res-sort').onchange = renderResults;
-
-        ['ex-title', 'ex-subject', 'ex-grade', 'ex-duration', 'source-text'].forEach((id) => {
-          $(id).addEventListener('input', saveDraftAuto);
-        });
-
+        $('bank-search').oninput = renderBank; $('bank-filter').onchange = renderBank;
+        $('res-exam-filter').onchange = renderResults; $('res-search').oninput = renderResults; $('res-sort').onchange = renderResults;
+        ['ex-title', 'ex-subject', 'ex-grade', 'ex-duration', 'source-text'].forEach((id) => $(id).addEventListener('input', saveDraftAuto));
         let noteTimer = null;
-        $('card-custom-note').addEventListener('input', () => {
-          clearTimeout(noteTimer);
-          noteTimer = setTimeout(() => { if (state.cardMode === 'single') renderCurrentCard(); }, 250);
-        });
-
-        // مزامنة تلقائية هادئة فور العودة للتطبيق من واتساب
-        document.addEventListener('visibilitychange', () => {
-          if (!document.hidden) syncAll(false);
-        });
-
+        $('card-custom-note').addEventListener('input', () => { clearTimeout(noteTimer); noteTimer = setTimeout(() => { if (state.cardMode === 'single') renderCurrentCard(); }, 250); });
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) syncAll(false); });
         syncAll(false);
       }
 
