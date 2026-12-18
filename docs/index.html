@@ -4,20 +4,32 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0B1F3A" />
-  <title>منصة الاختبارات الأكاديمية — مدرسة التوحيد</title>
+  <title>بوابة الاختبارات التفاعلية — مدرسة التوحيد</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --navy: #0B1F3A; --navy-mid: #13315C; --navy-soft: #1E4477;
-      --gold: #C89B3C; --gold-light: #F3E5C2; --gold-dark: #9B7423;
-      --bg: #EEF3F9; --surface: #FFFFFF; --surface-alt: #F7FAFD;
-      --text: #0F172A; --muted: #526076; --border: #D7E1EE;
-      --success: #0F8A5F; --success-bg: #E7F7F0;
-      --danger: #C92A2A; --danger-bg: #FDECEC;
-      --warn: #B76E00; --warn-bg: #FFF5E0;
-      --shadow-3d: 0 16px 34px rgba(11, 31, 58, 0.10), 0 4px 10px rgba(11, 31, 58, 0.05);
+      --navy: #0B1F3A;
+      --navy-mid: #143666;
+      --navy-soft: #1E4E8C;
+      --gold: #D49B2A;
+      --gold-light: #FFF3D1;
+      --gold-dark: #9B6E14;
+      --bg: #EEF4FB;
+      --surface: #FFFFFF;
+      --surface-alt: #F6F9FE;
+      --text: #0F172A;
+      --muted: #526178;
+      --border: #D5E0EF;
+      --success: #0E8A5F;
+      --success-bg: #E6F7F0;
+      --danger: #C92A2A;
+      --danger-bg: #FDECEC;
+      --warn: #B76E00;
+      --warn-bg: #FFF5E0;
+      --shadow-3d: 0 18px 38px rgba(11, 31, 58, 0.11), 0 4px 10px rgba(11, 31, 58, 0.05), inset 0 1px 0 rgba(255,255,255,0.9);
+      --btn-3d: 0 5px 0 rgba(0, 0, 0, 0.22), 0 10px 20px rgba(11, 31, 58, 0.16);
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -30,40 +42,46 @@
 
     body.exam-locked { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 
+    /* الترويسة المبهجة الأكاديمية */
     .top-banner {
-      background: linear-gradient(145deg, var(--navy) 0%, var(--navy-mid) 65%, var(--navy-soft) 100%);
-      color: #FFFFFF; padding: 20px 16px 52px; text-align: center;
-      position: relative; overflow: hidden; border-bottom: 3px solid var(--gold);
+      background: linear-gradient(145deg, var(--navy) 0%, var(--navy-mid) 58%, var(--navy-soft) 100%);
+      color: #FFFFFF; padding: 20px 16px 56px; text-align: center;
+      position: relative; overflow: hidden; border-bottom: 4px solid var(--gold);
     }
     .top-banner::before {
       content: ""; position: absolute; inset: 0;
-      background: radial-gradient(circle at 18% 20%, rgba(200, 155, 60, 0.2), transparent 45%),
-                  radial-gradient(circle at 85% 80%, rgba(255, 255, 255, 0.08), transparent 50%);
+      background: radial-gradient(circle at 15% 22%, rgba(244, 196, 78, 0.25), transparent 42%),
+                  radial-gradient(circle at 86% 78%, rgba(56, 189, 248, 0.20), transparent 45%);
       pointer-events: none;
     }
-    .brand-wrap { position: relative; z-index: 1; max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 5px; }
-    .crest-badge {
-      width: 60px; height: 60px; border-radius: 18px;
-      background: linear-gradient(135deg, rgba(200, 155, 60, 0.26), rgba(255, 255, 255, 0.08));
-      border: 1.5px solid rgba(200, 155, 60, 0.7);
-      display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.24); margin-bottom: 3px;
+    .brand-wrap {
+      position: relative; z-index: 1; max-width: 560px; margin: 0 auto;
+      display: flex; flex-direction: column; align-items: center; gap: 5px;
     }
-    .brand-title { margin: 0; font-size: 1.35rem; font-weight: 900; color: #FFFFFF; }
-    .brand-sub { margin: 0; font-size: 0.84rem; color: var(--gold-light); font-weight: 600; }
+    .crest-badge {
+      width: 64px; height: 64px; border-radius: 20px;
+      background: linear-gradient(145deg, rgba(244, 196, 78, 0.30), rgba(255, 255, 255, 0.10));
+      border: 2px solid rgba(244, 196, 78, 0.8);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255,255,255,0.4);
+      margin-bottom: 3px;
+    }
+    .brand-title { margin: 0; font-size: 1.4rem; font-weight: 900; color: #FFFFFF; }
+    .brand-sub { margin: 0; font-size: 0.85rem; color: var(--gold-light); font-weight: 700; }
 
-    .container { max-width: 560px; margin: -34px auto 28px; padding: 0 14px; position: relative; z-index: 2; }
+    /* الحاوية - عمود واحد مريح للجوال */
+    .container { max-width: 560px; margin: -36px auto 28px; padding: 0 13px; position: relative; z-index: 2; }
     .card {
-      background: var(--surface); border-radius: 22px; box-shadow: var(--shadow-3d);
-      border: 1px solid rgba(215, 225, 238, 0.95); padding: 22px 17px; margin-bottom: 16px;
-      animation: fadeUp 0.25s ease-out;
+      background: var(--surface); border-radius: 24px; box-shadow: var(--shadow-3d);
+      border: 1px solid rgba(213, 224, 239, 0.95); padding: 22px 17px; margin-bottom: 16px;
+      animation: fadeUp 0.26s ease-out;
     }
     @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
     .hidden { display: none !important; }
 
-    .loader-box { text-align: center; padding: 36px 12px; }
+    .loader-box { text-align: center; padding: 38px 12px; }
     .spinner {
-      width: 44px; height: 44px; border: 4px solid var(--border);
+      width: 46px; height: 46px; border: 4px solid var(--border);
       border-top-color: var(--navy); border-right-color: var(--gold);
       border-radius: 50%; margin: 0 auto 14px; animation: spin 0.8s linear infinite;
     }
@@ -71,16 +89,57 @@
 
     .exam-pill {
       display: inline-flex; align-items: center; gap: 6px;
-      background: var(--gold-light); color: #6B4D0C;
-      padding: 4px 12px; border-radius: 999px; font-size: 0.79rem; font-weight: 800; margin-bottom: 8px;
+      background: var(--gold-light); color: #754E07;
+      padding: 4px 13px; border-radius: 999px; font-size: 0.8rem; font-weight: 800; margin-bottom: 8px;
     }
-    .section-title { margin: 0 0 8px; font-size: 1.25rem; font-weight: 900; color: var(--navy); line-height: 1.4; }
+    .section-title { margin: 0 0 8px; font-size: 1.26rem; font-weight: 900; color: var(--navy); line-height: 1.4; }
     .muted { color: var(--muted); font-size: 0.9rem; margin: 0; }
 
     .meta-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0; }
-    .meta-item { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 15px; padding: 10px 6px; text-align: center; }
+    .meta-item {
+      background: linear-gradient(180deg, #FFFFFF, var(--surface-alt));
+      border: 1.5px solid var(--border); border-radius: 16px; padding: 10px 6px; text-align: center;
+    }
     .meta-val { display: block; font-size: 1.02rem; font-weight: 900; color: var(--navy); }
     .meta-lbl { display: block; font-size: 0.72rem; color: var(--muted); font-weight: 700; }
+
+    /* بطاقات اختيار المستوى العمري الـ 3 */
+    .levels-wrap { margin: 16px 0; }
+    .levels-title { font-size: 0.95rem; font-weight: 900; color: var(--navy); margin: 0 0 10px; }
+    .level-cards { display: flex; flex-direction: column; gap: 10px; }
+    .level-card {
+      width: 100%; text-align: right; font-family: inherit; cursor: pointer;
+      border-radius: 18px; padding: 13px 14px; border: 2.5px solid var(--border);
+      background: #FFFFFF; display: flex; align-items: center; gap: 12px;
+      transition: transform 0.14s, border-color 0.2s, box-shadow 0.2s;
+      box-shadow: 0 4px 12px rgba(11, 31, 58, 0.06);
+    }
+    .level-card:active { transform: scale(0.985); }
+    .level-card.lv-1 { border-right: 6px solid #10B981; }
+    .level-card.lv-2 { border-right: 6px solid #F59E0B; }
+    .level-card.lv-3 { border-right: 6px solid #6366F1; }
+
+    .level-card.selected.lv-1 { border-color: #10B981; background: #ECFDF5; box-shadow: 0 8px 20px rgba(16, 185, 129, 0.20); }
+    .level-card.selected.lv-2 { border-color: #F59E0B; background: #FFFBEB; box-shadow: 0 8px 20px rgba(245, 158, 11, 0.22); }
+    .level-card.selected.lv-3 { border-color: #6366F1; background: #EEF2FF; box-shadow: 0 8px 20px rgba(99, 102, 241, 0.20); }
+
+    .level-emoji {
+      width: 48px; height: 48px; border-radius: 15px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; font-size: 1.65rem;
+      background: var(--surface-alt); border: 1.5px solid var(--border);
+    }
+    .level-info { flex: 1; min-width: 0; }
+    .level-name { display: block; font-size: 1rem; font-weight: 900; color: var(--navy); }
+    .level-age { display: block; font-size: 0.82rem; font-weight: 700; color: var(--muted); }
+    .level-qbadge {
+      flex-shrink: 0; font-size: 0.75rem; font-weight: 900;
+      padding: 4px 10px; border-radius: 999px; background: var(--navy); color: #FFFFFF;
+    }
+
+    .family-note {
+      background: var(--success-bg); color: var(--success); border: 1.5px solid #B6E8D3;
+      border-radius: 14px; padding: 10px 13px; font-size: 0.83rem; font-weight: 800; margin-bottom: 14px;
+    }
 
     .integrity-box {
       background: #F4F8FF; border: 1px solid #CFDFEE; border-right: 4px solid var(--navy);
@@ -90,19 +149,14 @@
     .integrity-list { margin: 0; padding: 0 18px 0 0; font-size: 0.83rem; color: #2B3B52; }
     .integrity-list li { margin-bottom: 4px; }
 
-    .family-note {
-      background: var(--success-bg); color: var(--success); border: 1px solid #B6E8D3;
-      border-radius: 13px; padding: 9px 12px; font-size: 0.82rem; font-weight: 800; margin-bottom: 14px;
-    }
-
     .field { margin-bottom: 14px; }
     .field label { display: block; font-size: 0.89rem; font-weight: 800; color: var(--navy); margin-bottom: 6px; }
     .input {
-      width: 100%; padding: 13px 14px; border: 2px solid var(--border); border-radius: 14px;
+      width: 100%; padding: 13px 14px; border: 2px solid var(--border); border-radius: 15px;
       font-family: inherit; font-size: 1rem; font-weight: 700; color: var(--text);
       background: #FFFFFF; outline: none; transition: border-color 0.2s, box-shadow 0.2s;
     }
-    .input:focus { border-color: var(--navy); box-shadow: 0 0 0 4px rgba(11, 31, 58, 0.1); }
+    .input:focus { border-color: var(--navy); box-shadow: 0 0 0 4px rgba(11, 31, 58, 0.10); }
     .input.code-input { text-align: center; letter-spacing: 3px; text-transform: uppercase; font-size: 1.25rem; direction: ltr; }
 
     .btn {
@@ -110,44 +164,47 @@
       font-size: 1rem; font-weight: 800; cursor: pointer;
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
       transition: transform 0.1s, opacity 0.2s; padding: 12px 18px;
-      box-shadow: 0 5px 0 rgba(0, 0, 0, 0.2), 0 10px 18px rgba(11, 31, 58, 0.16);
+      box-shadow: var(--btn-3d);
     }
-    .btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16); }
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
-    .btn-primary { background: linear-gradient(135deg, var(--navy-soft) 0%, var(--navy) 100%); color: #FFFFFF; }
-    .btn-gold { background: linear-gradient(135deg, var(--gold) 0%, var(--gold-dark) 100%); color: #FFFFFF; }
-    .btn-success { background: linear-gradient(135deg, #10A06D 0%, #0A734E 100%); color: #FFFFFF; }
+    .btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 6px rgba(0,0,0,0.16); }
+    .btn:disabled { opacity: 0.48; cursor: not-allowed; box-shadow: none; }
+    .btn-primary { background: linear-gradient(145deg, var(--navy-soft) 0%, var(--navy) 100%); color: #FFFFFF; }
+    .btn-gold { background: linear-gradient(145deg, #E5AC34 0%, var(--gold-dark) 100%); color: #FFFFFF; }
+    .btn-success { background: linear-gradient(145deg, #10A06D 0%, #0A734E 100%); color: #FFFFFF; }
     .btn-outline { background: #FFFFFF; color: var(--navy); border: 2px solid var(--border); box-shadow: 0 3px 0 var(--border); }
 
-    .exam-hud { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
-    .q-counter { font-size: 0.9rem; font-weight: 800; color: var(--navy); background: #EDF2FA; padding: 6px 12px; border-radius: 10px; }
+    /* واجهة الاختبار */
+    .exam-hud { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 11px; padding-bottom: 11px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+    .q-counter { font-size: 0.9rem; font-weight: 800; color: var(--navy); background: #EDF2FA; padding: 6px 12px; border-radius: 11px; }
+    .lv-active-pill { font-size: 0.78rem; font-weight: 800; color: #754E07; background: var(--gold-light); padding: 5px 10px; border-radius: 10px; }
     .timer-pill {
-      display: inline-flex; align-items: center; gap: 6px; font-size: 0.95rem; font-weight: 900;
-      padding: 6px 13px; border-radius: 10px; background: var(--navy); color: #FFFFFF;
+      display: inline-flex; align-items: center; gap: 6px; font-size: 0.94rem; font-weight: 900;
+      padding: 6px 13px; border-radius: 11px; background: var(--navy); color: #FFFFFF;
       direction: ltr; font-variant-numeric: tabular-nums;
     }
     .timer-pill.warn { background: var(--warn); }
     .timer-pill.danger { background: var(--danger); animation: pulse 1s infinite; }
     @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.04); } }
 
-    .progress-track { width: 100%; height: 10px; background: #E5ECF5; border-radius: 999px; overflow: hidden; margin-bottom: 18px; }
-    .progress-fill { height: 100%; background: linear-gradient(90deg, var(--gold) 0%, var(--navy) 100%); border-radius: 999px; transition: width 0.35s ease; }
+    .progress-track { width: 100%; height: 12px; background: #E3ECF6; border-radius: 999px; overflow: hidden; margin-bottom: 18px; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, #F59E0B 0%, #10B981 55%, #0B1F3A 100%); border-radius: 999px; transition: width 0.35s ease; }
 
     .q-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
     .q-tag { font-size: 0.75rem; font-weight: 800; padding: 3px 10px; border-radius: 8px; background: var(--surface-alt); border: 1px solid var(--border); color: var(--muted); }
-    .q-text { font-size: 1.15rem; font-weight: 800; color: var(--text); margin: 0 0 18px; line-height: 1.75; }
+    .q-text { font-size: 1.16rem; font-weight: 800; color: var(--text); margin: 0 0 18px; line-height: 1.75; }
 
     .options-list { display: flex; flex-direction: column; gap: 11px; margin-bottom: 20px; }
     .option-btn {
-      width: 100%; text-align: right; background: #FFFFFF; border: 2px solid var(--border); border-radius: 16px;
-      padding: 14px; min-height: 58px; font-family: inherit; font-size: 1rem; font-weight: 700; color: var(--text);
+      width: 100%; text-align: right; background: #FFFFFF; border: 2px solid var(--border); border-radius: 17px;
+      padding: 14px; min-height: 60px; font-family: inherit; font-size: 1.02rem; font-weight: 700; color: var(--text);
       cursor: pointer; display: flex; align-items: center; gap: 12px; transition: all 0.16s ease;
+      box-shadow: 0 3px 0 rgba(11, 31, 58, 0.05);
     }
     .option-btn:hover { border-color: var(--navy-soft); background: #F8FBFF; }
-    .option-btn.selected { border-color: var(--navy); background: #EEF4FC; box-shadow: 0 4px 14px rgba(11, 31, 58, 0.12); }
+    .option-btn.selected { border-color: var(--navy); background: #EBF3FD; box-shadow: 0 5px 15px rgba(11, 31, 58, 0.13); transform: translateY(-1px); }
     .opt-letter {
-      width: 34px; height: 34px; flex-shrink: 0; border-radius: 10px; background: #EEF2F8; color: var(--navy);
-      font-weight: 900; font-size: 0.92rem; display: flex; align-items: center; justify-content: center;
+      width: 36px; height: 36px; flex-shrink: 0; border-radius: 11px; background: #EEF2F8; color: var(--navy);
+      font-weight: 900; font-size: 0.94rem; display: flex; align-items: center; justify-content: center;
     }
     .option-btn.selected .opt-letter { background: var(--navy); color: #FFFFFF; }
     .opt-text { flex: 1; line-height: 1.5; }
@@ -160,19 +217,20 @@
 
     .score-hero { text-align: center; padding: 12px 6px 6px; }
     .medal-circle {
-      width: 88px; height: 88px; border-radius: 50%; margin: 0 auto 12px;
-      display: flex; align-items: center; justify-content: center; font-size: 2.5rem;
+      width: 90px; height: 90px; border-radius: 50%; margin: 0 auto 12px;
+      display: flex; align-items: center; justify-content: center; font-size: 2.6rem;
       background: linear-gradient(135deg, #FFF7DF 0%, #F3D991 100%);
-      border: 3px solid var(--gold); box-shadow: 0 10px 24px rgba(200, 155, 60, 0.28);
+      border: 3px solid var(--gold); box-shadow: 0 12px 26px rgba(200, 155, 60, 0.28);
     }
     .score-big { font-size: 2.3rem; font-weight: 900; color: var(--navy); line-height: 1.15; margin: 4px 0; }
-    .grade-chip { display: inline-block; background: var(--navy); color: var(--gold-light); padding: 5px 18px; border-radius: 999px; font-size: 0.94rem; font-weight: 800; margin: 6px 0 12px; }
-    .encourage-msg { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 14px; padding: 13px 14px; font-size: 0.92rem; font-weight: 700; color: var(--navy); margin-bottom: 16px; }
+    .grade-chip { display: inline-block; background: var(--navy); color: var(--gold-light); padding: 5px 18px; border-radius: 999px; font-size: 0.94rem; font-weight: 800; margin: 6px 0 10px; }
+    .level-result-chip { display: inline-block; background: #EEF2FF; color: #3730A3; border: 1px solid #C7D2FE; padding: 3px 13px; border-radius: 999px; font-size: 0.8rem; font-weight: 800; margin-bottom: 10px; }
+    .encourage-msg { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 15px; padding: 13px 14px; font-size: 0.92rem; font-weight: 700; color: var(--navy); margin-bottom: 16px; }
 
-    .cert-preview-wrap { margin: 14px 0; border-radius: 16px; overflow: hidden; border: 2px solid var(--border); background: #0B1F3A; }
+    .cert-preview-wrap { margin: 14px 0; border-radius: 18px; overflow: hidden; border: 2px solid var(--gold); background: #0B1F3A; }
     .cert-preview-wrap img { display: block; width: 100%; height: auto; }
 
-    .review-item { border: 1px solid var(--border); border-radius: 14px; padding: 13px 14px; margin-bottom: 10px; background: #FFFFFF; }
+    .review-item { border: 1px solid var(--border); border-radius: 15px; padding: 13px 14px; margin-bottom: 10px; background: #FFFFFF; }
     .review-item.ok { border-right: 4px solid var(--success); }
     .review-item.bad { border-right: 4px solid var(--danger); }
     .review-q { font-weight: 800; font-size: 0.94rem; color: var(--text); margin: 0 0 6px; }
@@ -180,18 +238,18 @@
     .review-exp { margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--border); font-size: 0.81rem; color: var(--muted); }
 
     .modal-backdrop { position: fixed; inset: 0; background: rgba(11, 31, 58, 0.74); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; padding: 18px; z-index: 999; }
-    .modal-box { width: 100%; max-width: 420px; background: #FFFFFF; border-radius: 22px; padding: 22px 18px; text-align: center; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3); }
-    .modal-icon { font-size: 2.4rem; margin-bottom: 6px; }
-    .modal-title { margin: 0 0 8px; font-size: 1.14rem; font-weight: 900; color: var(--navy); }
+    .modal-box { width: 100%; max-width: 420px; background: #FFFFFF; border-radius: 24px; padding: 22px 18px; text-align: center; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3); }
+    .modal-icon { font-size: 2.5rem; margin-bottom: 6px; }
+    .modal-title { margin: 0 0 8px; font-size: 1.15rem; font-weight: 900; color: var(--navy); }
     .modal-text { margin: 0 0 18px; font-size: 0.91rem; color: var(--muted); font-weight: 600; }
     .modal-actions { display: flex; gap: 10px; }
 
     .toast {
       position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(90px);
-      background: var(--navy); color: #FFFFFF; padding: 11px 18px; border-radius: 12px;
+      background: var(--navy); color: #FFFFFF; padding: 11px 18px; border-radius: 13px;
       font-size: 0.85rem; font-weight: 700; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
       z-index: 1000; max-width: 92%; text-align: center; transition: transform 0.25s ease;
-      border: 1px solid rgba(200, 155, 60, 0.5);
+      border: 1.5px solid rgba(212, 155, 42, 0.65);
     }
     .toast.show { transform: translateX(-50%) translateY(0); }
     .footer-sign { text-align: center; font-size: 0.8rem; color: var(--muted); padding: 8px 10px 24px; font-weight: 700; }
@@ -203,13 +261,13 @@
   <header class="top-banner">
     <div class="brand-wrap">
       <div class="crest-badge" aria-hidden="true">
-        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#F3E5C2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#FFF3D1" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 2L3 6v6c0 5.5 3.8 9.8 9 11 5.2-1.2 9-5.5 9-11V6l-9-4z"/>
-          <path d="M8 11l3 3 5-6" stroke="#C89B3C" stroke-width="2.2"/>
+          <path d="M8 11l3 3 5-6" stroke="#F5C451" stroke-width="2.3"/>
         </svg>
       </div>
       <h1 class="brand-title">مدرسة التوحيد</h1>
-      <p class="brand-sub">بوابة الاختبارات الإلكترونية المعتمدة</p>
+      <p class="brand-sub">بوابة الاختبارات التفاعلية المعتمدة</p>
     </div>
   </header>
 
@@ -224,7 +282,7 @@
 
     <section id="view-code" class="card hidden">
       <span class="exam-pill">الدخول السريع للاختبار</span>
-      <h2 class="section-title">أهلاً بك يا بطل في اختبارك</h2>
+      <h2 class="section-title">أهلاً بك في اختبارك</h2>
       <p class="muted" style="margin-bottom:16px;">أدخل رمز الاختبار الذي أرسله لك المعلم، ثم اضغط متابعة.</p>
       <div id="code-error" class="alert alert-danger hidden"></div>
       <div class="field">
@@ -254,12 +312,18 @@
 
       <div id="family-device-note" class="family-note hidden"></div>
 
+      <!-- قسم اختيار المستوى العمري (يظهر تلقائياً في الاختبارات ثلاثية المستويات) -->
+      <div id="levels-picker-wrap" class="levels-wrap hidden">
+        <p class="levels-title">🎯 اختر مستواك العمري قبل البدء:</p>
+        <div id="level-cards-container" class="level-cards"></div>
+      </div>
+
       <div class="integrity-box">
         <div class="integrity-title">🛡️ تعليمات الاختبار قبل البدء:</div>
         <ul class="integrity-list">
           <li>يظهر سؤال واحد في كل شاشة، و<strong>لا يمكن الرجوع</strong> للسؤال السابق.</li>
           <li>يُسمح بتقديم الاختبار <strong>مرة واحدة فقط</strong> لنفس الاسم الثلاثي.</li>
-          <li>حافظ على بقاء صفحة الاختبار مفتوحة حتى إرسال إجاباتك.</li>
+          <li>حافظ على بقاء صفحة الاختبار مفتوحة حتى تسليم إجاباتك.</li>
           <li>عند انتهاء الوقت تُرسل إجاباتك تلقائياً دون فقدان أي سؤال.</li>
         </ul>
       </div>
@@ -276,12 +340,13 @@
         <input id="student-code" class="input" type="text" placeholder="مثال: الشعبة أ" autocomplete="off" />
       </div>
 
-      <button id="btn-start-exam" class="btn btn-primary" type="button">ابدأ الاختبار الآن</button>
+      <button id="btn-start-exam" class="btn btn-primary" type="button">ابدأ الاختبار الآن 🚀</button>
     </section>
 
     <section id="view-exam" class="card hidden">
       <div class="exam-hud">
         <span class="q-counter" id="q-counter">السؤال 1 من 10</span>
+        <span class="lv-active-pill hidden" id="exam-level-pill"></span>
         <span class="timer-pill" id="timer-pill">⏱ 15:00</span>
       </div>
 
@@ -316,6 +381,7 @@
       <div class="score-hero">
         <div class="medal-circle" id="res-medal">🏆</div>
         <h2 class="section-title" id="res-student-name">اسم الطالب</h2>
+        <div class="level-result-chip hidden" id="res-level-chip"></div>
         <div class="score-big" id="res-score">0 / 0</div>
         <div class="grade-chip" id="res-grade-chip">ممتاز — 100%</div>
         <div class="encourage-msg" id="res-encourage"></div>
@@ -367,10 +433,18 @@
 
       const API_URL = 'https://script.google.com/macros/s/AKfycbxqki77h-hXj0DL-xRaFDIuZ3NsSWdA9BqpH9ILVnXE4AEX8HberBvk4ap8fVK_9AXT/exec';
       const ARABIC_LETTERS = ['أ', 'ب', 'ج', 'د', 'هـ', 'و'];
+      const LEVEL_EMOJIS = { L1: '🌱', L2: '🌟', L3: '🦅' };
 
       const state = {
-        examId: '', exam: null, session: null, timerHandle: null,
-        isSubmitting: false, lastViolationTs: 0, lastResult: null, certDataUrl: ''
+        examId: '',
+        exam: null,
+        selectedLevelId: '',
+        session: null,
+        timerHandle: null,
+        isSubmitting: false,
+        lastViolationTs: 0,
+        lastResult: null,
+        certDataUrl: ''
       };
 
       const $ = (id) => document.getElementById(id);
@@ -444,6 +518,7 @@
 
       async function loadExam(examId) {
         state.examId = examId.trim().toUpperCase();
+        state.selectedLevelId = '';
         $('loading-text').textContent = 'جارٍ تحميل بيانات الاختبار...';
         showView('view-loading');
 
@@ -455,17 +530,22 @@
           }
 
           state.exam = data.exam;
-          if (!state.exam.questions || !state.exam.questions.length) {
+          const isMulti = state.exam.isMultiLevel === true && Array.isArray(state.exam.levels) && state.exam.levels.length > 0;
+          const hasAnyQuestions = isMulti
+            ? state.exam.levels.some((lv) => Array.isArray(lv.questions) && lv.questions.length > 0)
+            : (Array.isArray(state.exam.questions) && state.exam.questions.length > 0);
+
+          if (!hasAnyQuestions) {
             showError('الاختبار فارغ', 'لا توجد أسئلة مضافة في هذا الاختبار حالياً.');
             return;
           }
 
-          // استئناف جلسة غير مكتملة (منع التحايل بإعادة تحميل الصفحة)
+          // استئناف جلسة غير مكتملة
           const savedSessionRaw = safeGet(sessionKey(state.examId));
           if (savedSessionRaw) {
             try {
               const saved = JSON.parse(savedSessionRaw);
-              if (saved && !saved.submitted) {
+              if (saved && !saved.submitted && Array.isArray(saved.questions) && saved.questions.length) {
                 state.session = saved;
                 activateExamLock();
                 if (Date.now() >= saved.endTimeMs) { await submitCurrentExam('انتهى الوقت المحدد وتم تسليم إجاباتك تلقائياً.'); return; }
@@ -476,7 +556,7 @@
             } catch (_) { safeRemove(sessionKey(state.examId)); }
           }
 
-          // فحص حد الهاتف المشترك عبر الخادم
+          // فحص حد الهاتف المشترك
           const ac = state.exam.antiCheat || {};
           const maxPerDev = ac.maxStudentsPerDevice !== undefined ? Number(ac.maxStudentsPerDevice) : (ac.allowSharedDevice === false ? 1 : 10);
 
@@ -507,16 +587,68 @@
 
       function populateStartScreen() {
         const ex = state.exam, ac = ex.antiCheat || {};
+        const isMulti = ex.isMultiLevel === true && Array.isArray(ex.levels) && ex.levels.length > 0;
+
         $('start-subject').textContent = ex.subject || 'اختبار إلكتروني';
         $('start-title').textContent = ex.title || 'اختبار مدرسة التوحيد';
-        $('start-grade').textContent = ex.grade ? ('الصف / المرحلة: ' + ex.grade) : 'اختبار رسمي — مدرسة التوحيد';
-        $('meta-qcount').textContent = ex.questions.length;
+        $('start-grade').textContent = isMulti
+          ? 'اختبار متعدد المستويات العمرية — اختر مستواك المناسب'
+          : (ex.grade ? ('الصف / المرحلة: ' + ex.grade) : 'اختبار رسمي — مدرسة التوحيد');
+
         $('meta-duration').textContent = (ex.durationMin || 15) + ' د';
         $('start-alert').classList.add('hidden');
         $('student-name').value = '';
         $('student-code').value = '';
 
-        // توضيح ميزة الهاتف المشترك للإخوة
+        // عرض بطاقات المستويات العمرية الثلاثة عند التفعيل
+        const lvWrap = $('levels-picker-wrap');
+        const lvBox = $('level-cards-container');
+        lvBox.innerHTML = '';
+
+        if (isMulti) {
+          lvWrap.classList.remove('hidden');
+          const validLevels = ex.levels.filter((lv) => Array.isArray(lv.questions) && lv.questions.length > 0);
+          $('meta-qcount').textContent = validLevels[0] ? validLevels[0].questions.length : 0;
+
+          validLevels.forEach((lv, idx) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'level-card lv-' + ((idx % 3) + 1);
+            btn.setAttribute('data-lvid', lv.id);
+
+            const emo = document.createElement('span');
+            emo.className = 'level-emoji';
+            emo.textContent = lv.badge || LEVEL_EMOJIS[lv.id] || (idx === 0 ? '🌱' : (idx === 1 ? '🌟' : '🦅'));
+
+            const info = document.createElement('span');
+            info.className = 'level-info';
+            const nm = document.createElement('span');
+            nm.className = 'level-name';
+            nm.textContent = lv.label || ('المستوى ' + (idx + 1));
+            const ag = document.createElement('span');
+            ag.className = 'level-age';
+            ag.textContent = lv.ageRange || '';
+            info.append(nm, ag);
+
+            const qb = document.createElement('span');
+            qb.className = 'level-qbadge';
+            qb.textContent = lv.questions.length + ' سؤال';
+
+            btn.append(emo, info, qb);
+            btn.onclick = () => {
+              state.selectedLevelId = lv.id;
+              $('meta-qcount').textContent = lv.questions.length;
+              Array.from(lvBox.children).forEach((el) => el.classList.toggle('selected', el.getAttribute('data-lvid') === lv.id));
+              $('start-alert').classList.add('hidden');
+            };
+            lvBox.appendChild(btn);
+          });
+        } else {
+          lvWrap.classList.add('hidden');
+          $('meta-qcount').textContent = (ex.questions || []).length;
+        }
+
+        // تنبيه الهاتف المشترك
         const maxPerDev = ac.maxStudentsPerDevice !== undefined ? Number(ac.maxStudentsPerDevice) : (ac.allowSharedDevice === false ? 1 : 10);
         const famNote = $('family-device-note');
         if (maxPerDev === 0) {
@@ -538,14 +670,25 @@
       async function handleStartClick() {
         const nameInput = $('student-name'), codeInput = $('student-code'), alertBox = $('start-alert'), btn = $('btn-start-exam');
         const ac = (state.exam && state.exam.antiCheat) || {};
+        const isMulti = state.exam.isMultiLevel === true && Array.isArray(state.exam.levels) && state.exam.levels.length > 0;
         const studentName = nameInput.value.trim().replace(/\s+/g, ' ');
         const studentCode = codeInput.value.trim();
 
         alertBox.classList.add('hidden');
 
+        let chosenLevel = null;
+        if (isMulti) {
+          chosenLevel = state.exam.levels.find((lv) => lv.id === state.selectedLevelId);
+          if (!chosenLevel) {
+            alertBox.textContent = '🎯 يرجى اختيار مستواك العمري من البطاقات الثلاث أعلاه أولاً.';
+            alertBox.classList.remove('hidden');
+            $('levels-picker-wrap').scrollIntoView({ behavior: 'smooth' });
+            return;
+          }
+        }
+
         if (ac.requireTripleName !== false) {
-          const words = studentName.split(' ').filter(Boolean);
-          if (words.length < 3) {
+          if (studentName.split(' ').filter(Boolean).length < 3) {
             alertBox.textContent = 'يرجى كتابة الاسم الثلاثي الكامل (الاسم الأول + اسم الأب + الكنية) مثل: خالد جمال قطريب.';
             alertBox.classList.remove('hidden'); nameInput.focus(); return;
           }
@@ -559,10 +702,11 @@
           const check = await apiGet({ action: 'checkStudent', id: state.examId, name: studentName, device: getDeviceToken() });
           if (!check || !check.ok) {
             alertBox.textContent = (check && check.message) || 'عذراً، لا يمكنك بدء الاختبار حالياً.';
-            alertBox.classList.remove('hidden'); btn.disabled = false; btn.textContent = 'ابدأ الاختبار الآن'; return;
+            alertBox.classList.remove('hidden'); btn.disabled = false; btn.textContent = 'ابدأ الاختبار الآن 🚀'; return;
           }
 
-          let prepared = state.exam.questions.map((q, idx) => {
+          const rawQuestions = isMulti ? (chosenLevel.questions || []) : (state.exam.questions || []);
+          let prepared = rawQuestions.map((q, idx) => {
             const opts = Array.isArray(q.options) ? q.options.map((txt, origIdx) => ({ text: txt, origIdx: origIdx })) : [];
             const shouldShuffleOpts = (ac.shuffleOptions !== false) && q.type !== 'short' && opts.length > 2;
             return {
@@ -575,7 +719,10 @@
 
           const now = Date.now(), durationMs = (Number(state.exam.durationMin) || 15) * 60 * 1000;
           state.session = {
-            examId: state.examId, studentName: studentName, studentCode: studentCode,
+            examId: state.examId,
+            levelId: chosenLevel ? chosenLevel.id : '',
+            levelLabel: chosenLevel ? (chosenLevel.label + (chosenLevel.ageRange ? (' • ' + chosenLevel.ageRange) : '')) : '',
+            studentName: studentName, studentCode: studentCode,
             deviceToken: getDeviceToken(), questions: prepared, currentIndex: 0,
             answers: {}, violations: 0, startTimeMs: now, endTimeMs: now + durationMs, submitted: false
           };
@@ -585,7 +732,7 @@
           alertBox.textContent = 'تعذّر الاتصال بالخادم للتحقق من الاسم. تأكد من الإنترنت وحاول مجدداً.';
           alertBox.classList.remove('hidden');
         } finally {
-          btn.disabled = false; btn.textContent = 'ابدأ الاختبار الآن';
+          btn.disabled = false; btn.textContent = 'ابدأ الاختبار الآن 🚀';
         }
       }
 
@@ -657,6 +804,10 @@
 
         $('q-counter').textContent = 'السؤال ' + (idx + 1) + ' من ' + total;
         $('progress-fill').style.width = Math.round(((idx + 1) / total) * 100) + '%';
+
+        const lvPill = $('exam-level-pill');
+        if (s.levelLabel) { lvPill.textContent = s.levelLabel; lvPill.classList.remove('hidden'); }
+        else { lvPill.classList.add('hidden'); }
 
         const showPts = ac.showPoints !== false;
         $('q-points-tag').classList.toggle('hidden', !showPts);
@@ -730,7 +881,8 @@
 
         const s = state.session;
         const payload = {
-          action: 'submitExam', examId: s.examId, studentName: s.studentName, studentCode: s.studentCode,
+          action: 'submitExam', examId: s.examId, levelId: s.levelId || '',
+          studentName: s.studentName, studentCode: s.studentCode,
           deviceToken: s.deviceToken, answers: s.answers, violations: s.violations || 0,
           timeSpentSec: Math.max(1, Math.round((Date.now() - s.startTimeMs) / 1000))
         };
@@ -766,6 +918,10 @@
         state.lastResult = res;
         $('res-student-name').textContent = res.studentName || '';
 
+        const lvChip = $('res-level-chip');
+        if (res.levelLabel) { lvChip.textContent = '🎯 ' + res.levelLabel; lvChip.classList.remove('hidden'); }
+        else { lvChip.classList.add('hidden'); }
+
         const scoreEl = $('res-score'), gradeEl = $('res-grade-chip'), encEl = $('res-encourage');
         const certWrap = $('cert-preview-wrap'), certBtn = $('btn-download-cert');
         const revSec = $('review-section'), revList = $('review-list');
@@ -777,25 +933,23 @@
         broBtn.classList.toggle('hidden', res.allowAnotherOnDevice !== true);
 
         if (res.scoreHidden === true) {
-          // وضع التشويق: النتيجة والبطاقة مخفيتان بقرار المعلم
           $('res-medal').textContent = '🎉';
           scoreEl.classList.add('hidden');
           gradeEl.classList.remove('hidden');
           gradeEl.textContent = 'تم استلام ورقتك بنجاح ✓';
-          encEl.textContent = res.customEndMessage || ('أحسنت يا بطل! وصلت إجاباتك إلى الأستاذ ' + (res.signature || 'جمال خالد قطريب') + '، ترقّب إعلان نتيجتك وبطاقتك التحفيزية على المجموعة!');
-          delivNote.textContent = '🔒 قرّر المعلم إخفاء النتيجة مؤقتاً وسيقوم بإرسال البطاقات والنتائج إليكم قريباً.';
+          encEl.textContent = res.customEndMessage || ('أحسنت! وصلت إجاباتك إلى الأستاذ ' + (res.signature || 'جمال خالد قطريب') + '، ترقّب إعلان نتيجتك وبطاقتك التحفيزية على المجموعة.');
+          delivNote.textContent = '🔒 النتيجة مخفية مؤقتاً بقرار المعلم، وسيتم إرسال النتائج والبطاقات إليكم قريباً.';
           revSec.classList.add('hidden');
           showView('view-result');
           return;
         }
 
-        // وضع إظهار النتيجة
         const pct = Number(res.percentage) || 0;
-        let medal = '🌟', encourage = 'أحسنت المحاولة! كل خطوة هي بداية التفوق القادم، استمر في المراجعة والمثابرة.';
-        if (pct >= 95) { medal = '🏆'; encourage = 'إنجاز استثنائي وتفوق باهر! نفخر بك في مدرسة التوحيد، واصل هذا التألق الرائع.'; }
-        else if (pct >= 85) { medal = '🥇'; encourage = 'ممتاز جداً! أظهرت فهماً متميزاً واجتهاداً يُحتذى به، بارك الله في همتك.'; }
-        else if (pct >= 75) { medal = '🥈'; encourage = 'أداء رائع وجيد جداً! أنت قريب جداً من القمة، خطوة إضافية وستصل للعلامة الكاملة.'; }
-        else if (pct >= 60) { medal = '🥉'; encourage = 'أداء جيد وجميل! بمراجعة بسيطة للنقاط التي أخطأت بها ستتفوق في القادم.'; }
+        let medal = '📘', encourage = 'شكراً لمشاركتك؛ راجع الدرس بهدوء وستتحسن نتيجتك في الاختبار القادم بإذن الله.';
+        if (pct >= 95) { medal = '🏆'; encourage = 'تفوق باهر وعلامة مشرّفة! نفخر بك في مدرسة التوحيد، واصل هذا المستوى المتميز.'; }
+        else if (pct >= 85) { medal = '🥇'; encourage = 'ممتاز جداً! أظهرت فهماً متقناً واجتهاداً واضحاً، بارك الله في همتك.'; }
+        else if (pct >= 75) { medal = '🥈'; encourage = 'أداء جيد جداً ومشجع، بمراجعة بسيطة للنقاط القليلة المتبقية تصل للعلامة الكاملة.'; }
+        else if (pct >= 60) { medal = '🥉'; encourage = 'نتيجة جيدة ومقبولة؛ خصّص وقتاً إضافياً لمراجعة الدرس لترفع مستواك في المرة القادمة.'; }
         if (res.customEndMessage) encourage = res.customEndMessage;
 
         $('res-medal').textContent = medal;
@@ -806,7 +960,7 @@
         encEl.textContent = encourage;
         delivNote.textContent = res.showCard
           ? '✅ تم تسجيل نتيجتك وإرسالها بنجاح إلى تطبيق المعلم.'
-          : '✅ تم تسجيل نتيجتك وإرسالها إلى الأستاذ ' + (res.signature || 'جمال خالد قطريب') + ' لإرسال بطاقتك التحفيزية على المجموعة.';
+          : '✅ تم تسجيل نتيجتك وإرسالها إلى الأستاذ ' + (res.signature || 'جمال خالد قطريب') + ' لإرسال بطاقتك على المجموعة.';
 
         if (Array.isArray(res.review) && res.review.length > 0) {
           res.review.forEach((item, idx) => {
@@ -820,7 +974,7 @@
             }
             if (item.explanation) {
               const expEl = document.createElement('div'); expEl.className = 'review-exp';
-              expEl.textContent = '💡 التوضيح التربوي: ' + item.explanation; box.appendChild(expEl);
+              expEl.textContent = '💡 التوضيح: ' + item.explanation; box.appendChild(expEl);
             }
             revList.appendChild(box);
           });
@@ -829,7 +983,6 @@
 
         showView('view-result');
 
-        // رسم البطاقة فقط إذا سمح المعلم بإظهارها للطالب
         if (res.showCard === true) {
           await drawCertificateCard(res, encourage, medal);
           certWrap.classList.remove('hidden');
@@ -841,43 +994,56 @@
         try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (_) {}
         const canvas = $('cert-canvas'), ctx = canvas.getContext('2d'), W = 1080, H = 1350;
         const bgGrad = ctx.createLinearGradient(0, 0, W, H);
-        bgGrad.addColorStop(0, '#08182E'); bgGrad.addColorStop(0.55, '#112B4F'); bgGrad.addColorStop(1, '#08182E');
+        bgGrad.addColorStop(0, '#0B2447'); bgGrad.addColorStop(0.55, '#19376D'); bgGrad.addColorStop(1, '#0B2447');
         ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, W, H);
 
-        ctx.strokeStyle = '#C89B3C'; ctx.lineWidth = 5; roundRect(ctx, 42, 42, W - 84, H - 84, 34); ctx.stroke();
-        ctx.strokeStyle = 'rgba(243, 229, 194, 0.35)'; ctx.lineWidth = 2; roundRect(ctx, 62, 62, W - 124, H - 124, 26); ctx.stroke();
+        // نجوم مبهجة في الخلفية
+        ctx.save();
+        for (let i = 0; i < 34; i++) {
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(250, 204, 21, 0.22)' : 'rgba(56, 189, 248, 0.18)';
+          const x = ((i * 197 + 60) % (W - 120)) + 60;
+          const y = ((i * 263 + 80) % (H - 180)) + 80;
+          ctx.beginPath(); ctx.arc(x, y, i % 3 === 0 ? 7 : 4, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+
+        ctx.strokeStyle = '#F5C451'; ctx.lineWidth = 6; roundRect(ctx, 40, 40, W - 80, H - 80, 36); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255, 243, 209, 0.35)'; ctx.lineWidth = 2; roundRect(ctx, 62, 62, W - 124, H - 124, 28); ctx.stroke();
 
         ctx.direction = 'rtl'; ctx.textAlign = 'center';
-        ctx.fillStyle = '#F3E5C2'; ctx.font = '800 44px Cairo, Tahoma, sans-serif'; ctx.fillText(res.school || 'مدرسة التوحيد', W / 2, 148);
-        ctx.fillStyle = '#C89B3C'; ctx.font = '700 26px Cairo, Tahoma, sans-serif'; ctx.fillText('بطاقة تقدير ونتيجة اختبار إلكتروني', W / 2, 198);
-        ctx.fillRect(W / 2 - 140, 224, 280, 4);
+        ctx.fillStyle = '#FFF3D1'; ctx.font = '900 46px Cairo, Tahoma, sans-serif'; ctx.fillText(res.school || 'مدرسة التوحيد', W / 2, 146);
+        ctx.fillStyle = '#F5C451'; ctx.font = '800 27px Cairo, Tahoma, sans-serif'; ctx.fillText('بطاقة تقدير ونتيجة اختبار إلكتروني', W / 2, 198);
+        ctx.fillRect(W / 2 - 145, 224, 290, 4);
 
-        ctx.beginPath(); ctx.arc(W / 2, 330, 74, 0, Math.PI * 2); ctx.fillStyle = 'rgba(200, 155, 60, 0.18)'; ctx.fill();
-        ctx.lineWidth = 4; ctx.strokeStyle = '#C89B3C'; ctx.stroke();
-        ctx.font = '74px sans-serif'; ctx.fillStyle = '#FFFFFF'; ctx.fillText(medal, W / 2, 355);
+        ctx.beginPath(); ctx.arc(W / 2, 326, 74, 0, Math.PI * 2); ctx.fillStyle = 'rgba(245, 196, 81, 0.18)'; ctx.fill();
+        ctx.lineWidth = 4; ctx.strokeStyle = '#F5C451'; ctx.stroke();
+        ctx.font = '74px sans-serif'; ctx.fillStyle = '#FFFFFF'; ctx.fillText(medal, W / 2, 352);
 
-        ctx.fillStyle = '#CBD5E1'; ctx.font = '700 28px Cairo, Tahoma, sans-serif'; ctx.fillText('تُمنح هذه البطاقة للطالب المتألق:', W / 2, 466);
-        ctx.fillStyle = '#FFFFFF'; ctx.font = '900 52px Cairo, Tahoma, sans-serif'; ctx.fillText(res.studentName || '', W / 2, 540);
-        ctx.fillStyle = '#F3E5C2'; ctx.font = '700 32px Cairo, Tahoma, sans-serif';
-        wrapCenteredText(ctx, 'في اختبار: ' + (res.examTitle || ''), W / 2, 610, W - 180, 46);
+        ctx.fillStyle = '#CBD5E1'; ctx.font = '700 28px Cairo, Tahoma, sans-serif'; ctx.fillText('تُمنح هذه البطاقة للطالب:', W / 2, 460);
+        ctx.fillStyle = '#FFFFFF'; ctx.font = '900 52px Cairo, Tahoma, sans-serif'; ctx.fillText(res.studentName || '', W / 2, 534);
+        ctx.fillStyle = '#FFF3D1'; ctx.font = '700 30px Cairo, Tahoma, sans-serif';
+        const subTitle = res.levelLabel ? ('في اختبار: ' + (res.examTitle || '') + ' (' + res.levelLabel + ')') : ('في اختبار: ' + (res.examTitle || ''));
+        wrapCenteredText(ctx, subTitle, W / 2, 602, W - 180, 44);
 
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.08)'; ctx.strokeStyle = 'rgba(200, 155, 60, 0.55)'; ctx.lineWidth = 2.5;
-        roundRect(ctx, 110, 695, W - 220, 240, 26); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#FFFFFF'; ctx.font = '900 78px Cairo, Tahoma, sans-serif'; ctx.fillText(res.score + ' / ' + res.totalPoints, W / 2, 792);
-        ctx.fillStyle = '#C89B3C'; roundRect(ctx, W / 2 - 220, 832, 440, 68, 34); ctx.fill();
-        ctx.fillStyle = '#08182E'; ctx.font = '900 34px Cairo, Tahoma, sans-serif'; ctx.fillText((res.gradeLabel || '') + '  •  ' + (res.percentage || 0) + '%', W / 2, 878);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.09)'; ctx.strokeStyle = 'rgba(245, 196, 81, 0.6)'; ctx.lineWidth = 2.5;
+        roundRect(ctx, 110, 704, W - 220, 232, 26); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#FFFFFF'; ctx.font = '900 78px Cairo, Tahoma, sans-serif'; ctx.fillText(res.score + ' / ' + res.totalPoints, W / 2, 798);
+        ctx.fillStyle = '#F5C451'; roundRect(ctx, W / 2 - 225, 838, 450, 66, 33); ctx.fill();
+        ctx.fillStyle = '#0B2447'; ctx.font = '900 33px Cairo, Tahoma, sans-serif'; ctx.fillText((res.gradeLabel || '') + '  •  ' + (res.percentage || 0) + '%', W / 2, 883);
 
         ctx.fillStyle = '#E2E8F0'; ctx.font = '700 29px Cairo, Tahoma, sans-serif';
         wrapCenteredText(ctx, encourage, W / 2, 1020, W - 200, 46);
 
-        ctx.strokeStyle = 'rgba(243, 229, 194, 0.28)'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(110, 1170); ctx.lineTo(W - 110, 1170); ctx.stroke();
-        ctx.textAlign = 'right'; ctx.fillStyle = '#94A3B8'; ctx.font = '700 24px Cairo, Tahoma, sans-serif';
-        ctx.fillText('التاريخ: ' + (res.submittedAt || ''), W - 110, 1228);
-        ctx.textAlign = 'left'; ctx.fillStyle = '#F3E5C2'; ctx.font = '800 30px Cairo, Tahoma, sans-serif';
-        ctx.fillText(res.signature || 'جمال خالد قطريب', 110, 1230);
-        ctx.fillStyle = '#94A3B8'; ctx.font = '600 20px Cairo, Tahoma, sans-serif';
-        ctx.fillText('المعلم المشرف — مدرسة التوحيد', 110, 1264);
+        ctx.strokeStyle = 'rgba(255, 243, 209, 0.30)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(100, 1170); ctx.lineTo(W - 100, 1170); ctx.stroke();
+
+        ctx.textAlign = 'right'; ctx.fillStyle = '#94A3B8'; ctx.font = '700 23px Cairo, Tahoma, sans-serif';
+        ctx.fillText('التاريخ: ' + (res.submittedAt || ''), W - 100, 1228);
+
+        ctx.textAlign = 'left'; ctx.fillStyle = '#FFF3D1'; ctx.font = '900 31px Cairo, Tahoma, sans-serif';
+        ctx.fillText(res.signature || 'جمال خالد قطريب', 100, 1228);
+        ctx.fillStyle = '#94A3B8'; ctx.font = '700 20px Cairo, Tahoma, sans-serif';
+        ctx.fillText('المعلم المشرف — مدرسة التوحيد', 100, 1262);
 
         state.certDataUrl = canvas.toDataURL('image/png');
         $('cert-img').src = state.certDataUrl;
@@ -911,7 +1077,7 @@
       $('btn-start-exam').onclick = handleStartClick;
       $('btn-next').onclick = handleNextClick;
       $('btn-resend').onclick = () => submitCurrentExam('');
-      $('btn-another-brother').onclick = () => { state.session = null; state.lastResult = null; loadExam(state.examId); };
+      $('btn-another-brother').onclick = () => { state.session = null; state.lastResult = null; state.selectedLevelId = ''; loadExam(state.examId); };
       $('btn-download-cert').onclick = () => {
         if (!state.certDataUrl) return;
         const a = document.createElement('a'); a.href = state.certDataUrl;
