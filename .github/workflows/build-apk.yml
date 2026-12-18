@@ -1,4 +1,4 @@
-name: Build Signed Tawhid APK
+name: Build Signed Tawhid APK (12 Dynamic Launcher Icons)
 
 on:
   workflow_dispatch:
@@ -24,28 +24,24 @@ jobs:
       - name: Verify Teacher App Exists
         run: |
           if [ ! -f "www/index.html" ]; then
-            echo "INFO: www/index.html not added yet. Ready for Stage 4."
+            echo "INFO: www/index.html not found."
             exit 0
           fi
 
       - name: Setup Node.js 20
-        if: hashFiles('www/index.html') != ''
         uses: actions/setup-node@v4
         with:
           node-version: '20'
 
       - name: Setup Java 17
-        if: hashFiles('www/index.html') != ''
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
 
       - name: Auto-Create Permanent Signing Key (First Time Only)
-        if: hashFiles('www/index.html') != ''
         run: |
           if [ ! -f "signing/tawhid-release.jks" ]; then
-            echo "Generating permanent signing key for the first time..."
             mkdir -p signing
             keytool -genkeypair -v \
               -keystore signing/tawhid-release.jks \
@@ -64,26 +60,140 @@ jobs:
             git commit -m "Add permanent signing key [skip ci]"
             git pull --rebase origin "${{ github.ref_name }}"
             git push origin "${{ github.ref_name }}"
-            echo "Permanent signing key saved to repository."
           else
             echo "Using existing permanent signing key."
           fi
 
       - name: Install Dependencies & Add Android Platform
-        if: hashFiles('www/index.html') != ''
         run: |
           npm install
           npx cap add android
 
-      - name: Apply Custom App Icon (if assets/icon.png exists)
-        if: hashFiles('www/index.html') != '' && hashFiles('assets/icon.png') != ''
+      - name: Generate 12 External Launcher Icons & Native Switcher Plugin
         run: |
-          pip install pillow --quiet
+          python3 -m pip install --break-system-packages pillow --quiet || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil)
           python3 - << 'EOF'
-          import os, shutil
-          from PIL import Image
+          import os, re, math, shutil
+          import xml.etree.ElementTree as ET
+          from PIL import Image, ImageDraw
 
-          src = Image.open("assets/icon.png").convert("RGBA")
+          RESAMPLE = getattr(Image, "Resampling", Image).LANCZOS
+          res_dir = "android/app/src/main/res"
+          anydpi = os.path.join(res_dir, "mipmap-anydpi-v26")
+          if os.path.exists(anydpi):
+              shutil.rmtree(anydpi)
+
+          ICONS = [
+              ("01", "مدرسة التوحيد", "#0B1F3A", "#193F75", "#E5B94B", "shield"),
+              ("02", "اختبارات التوحيد", "#7C2D12", "#C2590A", "#FDE047", "book"),
+              ("03", "المعلم الذكي", "#064E3B", "#0F766E", "#F5C451", "grad"),
+              ("04", "أكاديمية التوحيد", "#6B0F1A", "#A61C31", "#E8C05A", "trophy"),
+              ("05", "منصة الاختبارات", "#075985", "#0284C7", "#FDE047", "star"),
+              ("06", "الاختبار الذكي", "#31105E", "#5B21B6", "#FBBF24", "rocket"),
+              ("07", "صانع الاختبارات", "#115E59", "#0D9488", "#FDE047", "check"),
+              ("08", "مدرستي الذكية", "#18181B", "#2E2E36", "#EAB308", "crown"),
+              ("09", "مسابقات التوحيد", "#9A3412", "#EA580C", "#FEF08A", "medal"),
+              ("10", "واحة العلم", "#14532D", "#15803D", "#FACC15", "bulb"),
+              ("11", "بوابة النجاح", "#1E3A8A", "#2563EB", "#FBBF24", "target"),
+              ("12", "مكتبي التربوي", "#5C4033", "#8B5E3C", "#F5B041", "pen"),
+          ]
+
+          def hex_rgb(h):
+              h = h.lstrip("#")
+              return tuple(int(h[i:i+2], 16) for i in (0, 2, 4))
+
+          def make_icon(c1, c2, acc, shape):
+              S = 512
+              img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+              r1, g1, b1 = hex_rgb(c1)
+              r2, g2, b2 = hex_rgb(c2)
+              ar, ag, ab = hex_rgb(acc)
+
+              # Gradient background inside rounded squircle
+              grad = Image.new("RGBA", (S, S))
+              gdraw = ImageDraw.Draw(grad)
+              for y in range(S):
+                  t = y / float(S - 1)
+                  col = (int(r1 + (r2 - r1) * t), int(g1 + (g2 - g1) * t), int(b1 + (b2 - b1) * t), 255)
+                  gdraw.line([(0, y), (S, y)], fill=col)
+
+              mask = Image.new("L", (S, S), 0)
+              mdraw = ImageDraw.Draw(mask)
+              mdraw.rounded_rectangle([18, 18, S - 18, S - 18], radius=112, fill=255)
+              img.paste(grad, (0, 0), mask)
+
+              d = ImageDraw.Draw(img)
+              # Subtle 3D top highlight & gold inner border
+              d.rounded_rectangle([24, 24, S - 24, S - 24], radius=106, outline=(ar, ag, ab, 235), width=14)
+              d.rounded_rectangle([46, 46, S - 46, S - 46], radius=86, outline=(255, 255, 255, 55), width=4)
+
+              W = (255, 255, 255, 255)
+              A = (ar, ag, ab, 255)
+              cx, cy = S // 2, S // 2
+
+              if shape == "shield":
+                  pts = [(cx, 108), (382, 158), (366, 294), (cx, 404), (146, 294), (130, 158)]
+                  d.polygon(pts, fill=(255, 255, 255, 28), outline=A)
+                  d.line(pts + [pts[0]], fill=A, width=16)
+                  d.line([(194, 260), (240, 308), (332, 202)], fill=W, width=24)
+              elif shape == "book":
+                  d.rounded_rectangle([118, 150, 248, 366], radius=22, fill=W, outline=A, width=10)
+                  d.rounded_rectangle([264, 150, 394, 366], radius=22, fill=W, outline=A, width=10)
+                  for yy in [200, 242, 284, 326]:
+                      d.line([(146, yy), (222, yy)], fill=(r1, g1, b1, 200), width=10)
+                      d.line([(290, yy), (366, yy)], fill=(r1, g1, b1, 200), width=10)
+              elif shape == "grad":
+                  d.polygon([(cx, 134), (402, 212), (cx, 290), (110, 212)], fill=W, outline=A)
+                  d.rounded_rectangle([176, 270, 336, 356], radius=28, fill=A)
+                  d.line([(386, 218), (386, 334)], fill=A, width=14)
+                  d.ellipse([368, 324, 404, 360], fill=W)
+              elif shape == "trophy":
+                  d.rounded_rectangle([168, 128, 344, 278], radius=52, fill=A)
+                  d.arc([106, 152, 188, 248], 90, 270, fill=W, width=16)
+                  d.arc([324, 152, 406, 248], 270, 90, fill=W, width=16)
+                  d.rectangle([232, 276, 280, 340], fill=W)
+                  d.rounded_rectangle([170, 336, 342, 382], radius=16, fill=A)
+              elif shape == "star":
+                  pts = []
+                  for i in range(10):
+                      ang = math.radians(i * 36 - 90)
+                      rad = 148 if i % 2 == 0 else 66
+                      pts.append((cx + rad * math.cos(ang), cy + rad * math.sin(ang)))
+                  d.polygon(pts, fill=A, outline=W)
+              elif shape == "rocket":
+                  d.polygon([(cx, 96), (316, 214), (304, 332), (208, 332), (196, 214)], fill=W)
+                  d.ellipse([222, 184, 290, 252], fill=A)
+                  d.polygon([(196, 266), (138, 342), (208, 328)], fill=A)
+                  d.polygon([(316, 266), (374, 342), (304, 328)], fill=A)
+                  d.polygon([(224, 336), (cx, 412), (288, 336)], fill=A)
+              elif shape == "check":
+                  d.rounded_rectangle([136, 118, 376, 394], radius=34, fill=W)
+                  d.rounded_rectangle([200, 96, 312, 146], radius=18, fill=A)
+                  d.line([(186, 266), (236, 316), (332, 212)], fill=(r1, g1, b1, 255), width=24)
+              elif shape == "crown":
+                  d.polygon([(112, 344), (112, 178), (190, 248), (cx, 134), (322, 248), (400, 178), (400, 344)], fill=A)
+                  d.rounded_rectangle([112, 340, 400, 384], radius=16, fill=W)
+              elif shape == "medal":
+                  d.polygon([(180, 100), (242, 100), (256, 214), (196, 214)], fill=W)
+                  d.polygon([(270, 100), (332, 100), (316, 214), (256, 214)], fill=W)
+                  d.ellipse([156, 186, 356, 386], fill=A, outline=W, width=14)
+                  d.ellipse([198, 228, 314, 344], fill=(r1, g1, b1, 255))
+              elif shape == "bulb":
+                  d.ellipse([162, 110, 350, 298], fill=A)
+                  d.rounded_rectangle([204, 286, 308, 348], radius=16, fill=W)
+                  d.rounded_rectangle([218, 356, 294, 390], radius=14, fill=A)
+              elif shape == "target":
+                  d.ellipse([116, 116, 396, 396], fill=W)
+                  d.ellipse([162, 162, 350, 350], fill=(r1, g1, b1, 255))
+                  d.ellipse([206, 206, 306, 306], fill=A)
+                  d.ellipse([236, 236, 276, 276], fill=W)
+              elif shape == "pen":
+                  d.polygon([(344, 120), (392, 168), (218, 342), (144, 368), (170, 294)], fill=W)
+                  d.polygon([(322, 142), (370, 190), (392, 168), (344, 120)], fill=A)
+                  d.line([(134, 388), (378, 388)], fill=A, width=16)
+
+              return img
+
           sizes = {
               "mipmap-mdpi": 48,
               "mipmap-hdpi": 72,
@@ -91,23 +201,160 @@ jobs:
               "mipmap-xxhdpi": 144,
               "mipmap-xxxhdpi": 192
           }
-          res_dir = "android/app/src/main/res"
-          anydpi = os.path.join(res_dir, "mipmap-anydpi-v26")
-          if os.path.exists(anydpi):
-              shutil.rmtree(anydpi)
 
-          for folder, sz in sizes.items():
-              target = os.path.join(res_dir, folder)
-              os.makedirs(target, exist_ok=True)
-              resized = src.resize((sz, sz), Image.Resampling.LANCZOS)
-              resized.save(os.path.join(target, "ic_launcher.png"))
-              resized.save(os.path.join(target, "ic_launcher_round.png"))
-              resized.save(os.path.join(target, "ic_launcher_foreground.png"))
-          print("Custom icons applied successfully.")
+          for idx, label, c1, c2, acc, shape in ICONS:
+              base_img = make_icon(c1, c2, acc, shape)
+              for folder, sz in sizes.items():
+                  target_dir = os.path.join(res_dir, folder)
+                  os.makedirs(target_dir, exist_ok=True)
+                  resized = base_img.resize((sz, sz), RESAMPLE)
+                  resized.save(os.path.join(target_dir, f"ic_alt_{idx}.png"))
+                  if idx == "01":
+                      resized.save(os.path.join(target_dir, "ic_launcher.png"))
+                      resized.save(os.path.join(target_dir, "ic_launcher_round.png"))
+                      resized.save(os.path.join(target_dir, "ic_launcher_foreground.png"))
+
+          # Patch AndroidManifest.xml with 12 activity-aliases
+          manifest_path = "android/app/src/main/AndroidManifest.xml"
+          with open(manifest_path, "r", encoding="utf-8") as f:
+              manifest = f.read()
+
+          # Remove default LAUNCHER intent-filter from MainActivity so aliases control launcher icon/name
+          manifest_new, count = re.subn(
+              r"<intent-filter>\s*<action[^>]*android\.intent\.action\.MAIN[^>]*/>\s*<category[^>]*android\.intent\.category\.LAUNCHER[^>]*/>\s*</intent-filter>",
+              "",
+              manifest,
+              flags=re.DOTALL
+          )
+          assert count >= 1, "Failed to locate default LAUNCHER intent-filter in AndroidManifest.xml"
+
+          aliases_xml = []
+          for idx, label, *_ in ICONS:
+              enabled = "true" if idx == "01" else "false"
+              aliases_xml.append(f'''
+        <activity-alias
+            android:name=".Launcher{idx}"
+            android:enabled="{enabled}"
+            android:exported="true"
+            android:icon="@mipmap/ic_alt_{idx}"
+            android:roundIcon="@mipmap/ic_alt_{idx}"
+            android:label="{label}"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>''')
+
+          manifest_final = manifest_new.replace("</application>", "\n".join(aliases_xml) + "\n    </application>")
+          ET.fromstring(manifest_final)  # Validate XML strictly
+          with open(manifest_path, "w", encoding="utf-8") as f:
+              f.write(manifest_final)
+
+          # Write native Capacitor plugin for dynamic external launcher icon/name switching
+          java_dir = "android/app/src/main/java/com/tawhid/exams"
+          os.makedirs(java_dir, exist_ok=True)
+
+          plugin_java = '''package com.tawhid.exams;
+
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.pm.PackageManager;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+
+@CapacitorPlugin(name = "LauncherIcon")
+public class LauncherIconPlugin extends Plugin {
+    private static final String[] ALIASES = {
+        ".Launcher01", ".Launcher02", ".Launcher03", ".Launcher04",
+        ".Launcher05", ".Launcher06", ".Launcher07", ".Launcher08",
+        ".Launcher09", ".Launcher10", ".Launcher11", ".Launcher12"
+    };
+
+    @PluginMethod
+    public void setAlias(PluginCall call) {
+        String target = call.getString("alias", ".Launcher01");
+        boolean valid = false;
+        for (String a : ALIASES) {
+            if (a.equals(target)) { valid = true; break; }
+        }
+        if (!valid) {
+            call.reject("Invalid alias");
+            return;
+        }
+        try {
+            Context ctx = getContext();
+            PackageManager pm = ctx.getPackageManager();
+            String pkg = ctx.getPackageName();
+
+            pm.setComponentEnabledSetting(
+                new ComponentName(pkg, pkg + target),
+                PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                PackageManager.DONT_KILL_APP
+            );
+            for (String a : ALIASES) {
+                if (!a.equals(target)) {
+                    pm.setComponentEnabledSetting(
+                        new ComponentName(pkg, pkg + a),
+                        PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                        PackageManager.DONT_KILL_APP
+                    );
+                }
+            }
+            JSObject ret = new JSObject();
+            ret.put("ok", true);
+            ret.put("activeAlias", target);
+            call.resolve(ret);
+        } catch (Exception e) {
+            call.reject(e.getMessage());
+        }
+    }
+
+    @PluginMethod
+    public void getActiveAlias(PluginCall call) {
+        Context ctx = getContext();
+        PackageManager pm = ctx.getPackageManager();
+        String pkg = ctx.getPackageName();
+        String active = ".Launcher01";
+        for (String a : ALIASES) {
+            int st = pm.getComponentEnabledSetting(new ComponentName(pkg, pkg + a));
+            if (st == PackageManager.COMPONENT_ENABLED_STATE_ENABLED) {
+                active = a;
+                break;
+            }
+        }
+        JSObject ret = new JSObject();
+        ret.put("activeAlias", active);
+        call.resolve(ret);
+    }
+}
+'''
+          with open(os.path.join(java_dir, "LauncherIconPlugin.java"), "w", encoding="utf-8") as f:
+              f.write(plugin_java)
+
+          main_activity_java = '''package com.tawhid.exams;
+
+import android.os.Bundle;
+import com.getcapacitor.BridgeActivity;
+
+public class MainActivity extends BridgeActivity {
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(LauncherIconPlugin.class);
+        super.onCreate(savedInstanceState);
+    }
+}
+'''
+          with open(os.path.join(java_dir, "MainActivity.java"), "w", encoding="utf-8") as f:
+              f.write(main_activity_java)
+
+          print("12 external launcher icons & LauncherIconPlugin injected successfully.")
           EOF
 
       - name: Auto-Increment VersionCode for Seamless Updates
-        if: hashFiles('www/index.html') != ''
         env:
           RUN_NUM: ${{ github.run_number }}
         run: |
@@ -119,7 +366,7 @@ jobs:
 
           run_num = int(os.environ.get("RUN_NUM", "1"))
           vcode = 100 + run_num
-          vname = f"1.0.{run_num}"
+          vname = f"4.0.{run_num}"
 
           content = re.sub(r"versionCode\s+\d+", f"versionCode {vcode}", content)
           content = re.sub(r'versionName\s+"[^"]+"', f'versionName "{vname}"', content)
@@ -130,7 +377,6 @@ jobs:
           EOF
 
       - name: Sync Capacitor & Build Release APK
-        if: hashFiles('www/index.html') != ''
         run: |
           npx cap sync android
           cd android
@@ -138,7 +384,6 @@ jobs:
           ./gradlew assembleRelease
 
       - name: Align and Sign Release APK Permanently
-        if: hashFiles('www/index.html') != ''
         env:
           RUN_NUM: ${{ github.run_number }}
         run: |
@@ -150,14 +395,13 @@ jobs:
             --ks-key-alias tawhidkey \
             --ks-pass "pass:TawhidKey2026Safe" \
             --key-pass "pass:TawhidKey2026Safe" \
-            --out "Tawhid-Exams-v1.0.${RUN_NUM}.apk" \
+            --out "Tawhid-Exams-v4.0.${RUN_NUM}.apk" \
             app-aligned.apk
-          "$BUILD_TOOLS/apksigner" verify --verbose "Tawhid-Exams-v1.0.${RUN_NUM}.apk"
+          "$BUILD_TOOLS/apksigner" verify --verbose "Tawhid-Exams-v4.0.${RUN_NUM}.apk"
           rm -f app-aligned.apk
 
       - name: Upload Signed APK
-        if: hashFiles('www/index.html') != ''
         uses: actions/upload-artifact@v4
         with:
-          name: Tawhid-Exams-APK-v1.0.${{ github.run_number }}
-          path: Tawhid-Exams-v1.0.${{ github.run_number }}.apk
+          name: Tawhid-Exams-APK-v4.0.${{ github.run_number }}
+          path: Tawhid-Exams-v4.0.${{ github.run_number }}.apk
