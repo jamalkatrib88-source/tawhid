@@ -1,0 +1,149 @@
+name: Build Signed Tawhid APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'www/**'
+      - 'assets/**'
+      - 'package.json'
+      - 'capacitor.config.json'
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Verify Signing Secrets Exist
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "ERROR: Signing secrets are missing. Add KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, and KEY_PASSWORD in Repository Secrets."
+            exit 1
+          fi
+
+      - name: Verify Teacher App Exists
+        run: |
+          if [ ! -f "www/index.html" ]; then
+            echo "INFO: www/index.html not added yet. Waiting for Stage 4."
+            exit 0
+          fi
+
+      - name: Setup Node.js 20
+        if: hashFiles('www/index.html') != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17
+        if: hashFiles('www/index.html') != ''
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install Dependencies & Add Android Platform
+        if: hashFiles('www/index.html') != ''
+        run: |
+          npm install
+          npx cap add android
+
+      - name: Apply Custom App Icon (if assets/icon.png exists)
+        if: hashFiles('www/index.html') != '' && hashFiles('assets/icon.png') != ''
+        run: |
+          pip install pillow --quiet
+          python3 - << 'EOF'
+          import os, shutil
+          from PIL import Image
+
+          src = Image.open("assets/icon.png").convert("RGBA")
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192
+          }
+          res_dir = "android/app/src/main/res"
+          anydpi = os.path.join(res_dir, "mipmap-anydpi-v26")
+          if os.path.exists(anydpi):
+              shutil.rmtree(anydpi)
+
+          for folder, sz in sizes.items():
+              target = os.path.join(res_dir, folder)
+              os.makedirs(target, exist_ok=True)
+              resized = src.resize((sz, sz), Image.Resampling.LANCZOS)
+              resized.save(os.path.join(target, "ic_launcher.png"))
+              resized.save(os.path.join(target, "ic_launcher_round.png"))
+              resized.save(os.path.join(target, "ic_launcher_foreground.png"))
+          print("Custom icons applied successfully.")
+          EOF
+
+      - name: Auto-Increment VersionCode for Seamless Updates
+        if: hashFiles('www/index.html') != ''
+        env:
+          RUN_NUM: ${{ github.run_number }}
+        run: |
+          python3 - << 'EOF'
+          import os, re
+          path = "android/app/build.gradle"
+          with open(path, "r", encoding="utf-8") as f:
+              content = f.read()
+
+          run_num = int(os.environ.get("RUN_NUM", "1"))
+          vcode = 100 + run_num
+          vname = f"1.0.{run_num}"
+
+          content = re.sub(r"versionCode\s+\d+", f"versionCode {vcode}", content)
+          content = re.sub(r'versionName\s+"[^"]+"', f'versionName "{vname}"', content)
+
+          with open(path, "w", encoding="utf-8") as f:
+              f.write(content)
+          print(f"Updated to versionCode={vcode}, versionName={vname}")
+          EOF
+
+      - name: Sync Capacitor & Build Release APK
+        if: hashFiles('www/index.html') != ''
+        run: |
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease
+
+      - name: Align and Sign Release APK Permanently
+        if: hashFiles('www/index.html') != ''
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          RUN_NUM: ${{ github.run_number }}
+        run: |
+          echo "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > release.jks
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          UNSIGNED_APK="android/app/build/outputs/apk/release/app-release-unsigned.apk"
+          "$BUILD_TOOLS/zipalign" -p -f 4 "$UNSIGNED_APK" app-aligned.apk
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks release.jks \
+            --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass "pass:$KEYSTORE_PASSWORD" \
+            --key-pass "pass:$KEY_PASSWORD" \
+            --out "Tawhid-Exams-v1.0.${RUN_NUM}.apk" \
+            app-aligned.apk
+          "$BUILD_TOOLS/apksigner" verify --verbose "Tawhid-Exams-v1.0.${RUN_NUM}.apk"
+          rm -f release.jks app-aligned.apk
+
+      - name: Upload Signed APK
+        if: hashFiles('www/index.html') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tawhid-Exams-APK-v1.0.${{ github.run_number }}
+          path: Tawhid-Exams-v1.0.${{ github.run_number }}.apk
