@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0B1F3A" />
-  <title>مدرسة التوحيد — المنصة الأكاديمية الشاملة v3.0 3D</title>
+  <title>مدرسة التوحيد — المنصة الأكاديمية الشاملة v3.1 3D</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
@@ -52,7 +52,6 @@
     }
     body { padding-bottom: 100px; }
 
-    /* ترويسة ثلاثية الأبعاد */
     .app-header {
       background: linear-gradient(145deg, var(--primary) 0%, var(--primary-2) 100%);
       color: #FFFFFF;
@@ -90,7 +89,6 @@
     @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    /* البطاقات ثلاثية الأبعاد */
     .card {
       background: var(--surface); border: 1px solid var(--border);
       border-radius: var(--radius); padding: 15px; margin-bottom: 14px;
@@ -101,7 +99,6 @@
     .card-title svg { color: var(--accent); flex-shrink: 0; }
     .muted { color: var(--muted); font-size: 0.82rem; margin: 0; }
 
-    /* KPI ثلاثية الأبعاد */
     .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
     .kpi-card {
       background: linear-gradient(160deg, var(--surface) 0%, var(--surface-2) 100%);
@@ -113,7 +110,6 @@
     [data-theme="midnight"] .kpi-val, [data-theme="obsidian-gold"] .kpi-val { color: var(--accent); }
     .kpi-lbl { font-size: 0.76rem; font-weight: 700; color: var(--muted); margin-top: 3px; }
 
-    /* أزرار ثلاثية الأبعاد متفاعلة */
     .btn {
       min-height: 46px; border: none; border-radius: 15px; font-family: inherit; font-size: 0.88rem; font-weight: 800;
       padding: 10px 14px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
@@ -133,7 +129,6 @@
     .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
     .btn-row > .btn { flex: 1; min-width: 110px; }
 
-    /* الحقول */
     .field { margin-bottom: 12px; }
     .field label { display: block; font-size: 0.82rem; font-weight: 800; color: var(--text); margin-bottom: 5px; }
     .input, .select, .textarea {
@@ -146,7 +141,6 @@
     .textarea { min-height: 78px; resize: vertical; }
     .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; }
 
-    /* منطقة رفع الملفات */
     .upload-zone {
       border: 2px dashed var(--accent); background: var(--surface-2);
       border-radius: 18px; padding: 18px 14px; text-align: center; cursor: pointer; margin-bottom: 11px;
@@ -172,7 +166,6 @@
     .file-chip-size { display: block; font-size: 0.71rem; color: var(--muted); }
     .chip-del { background: var(--danger-bg); color: var(--danger); border: none; border-radius: 9px; padding: 5px 9px; font-weight: 800; cursor: pointer; font-family: inherit; }
 
-    /* مفاتيح التبديل */
     .toggle-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
     .toggle-item:last-child { border-bottom: none; }
     .toggle-lbl { font-size: 0.84rem; font-weight: 800; }
@@ -187,7 +180,6 @@
     .switch input:checked + .slider { background: var(--success); }
     .switch input:checked + .slider::before { transform: translateX(21px); }
 
-    /* محرر الأسئلة والبطاقات */
     .q-edit-card { background: var(--surface-2); border: 1.5px solid var(--border); border-radius: 16px; padding: 13px; margin-bottom: 11px; }
     .q-edit-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 9px; gap: 6px; flex-wrap: wrap; }
     .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 800; }
@@ -212,7 +204,6 @@
     .bar-track { height: 9px; background: var(--border); border-radius: 99px; overflow: hidden; }
     .bar-fill { height: 100%; border-radius: 99px; }
 
-    /* السمات والأيقونات */
     .theme-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
     .theme-btn {
       border: 2px solid var(--border); border-radius: 14px; background: var(--surface-2);
@@ -230,7 +221,6 @@
     }
     .icon-choice.active { border-color: var(--accent); background: var(--accent-soft); color: var(--primary); }
 
-    /* شريط التنقل السفلي العائم ثلاثي الأبعاد */
     .bottom-nav {
       position: fixed; bottom: 8px; left: 10px; right: 10px; max-width: 580px; margin: 0 auto;
       background: var(--nav-bg); backdrop-filter: blur(14px);
@@ -248,7 +238,6 @@
     .nav-btn.active { background: var(--accent-soft); color: var(--primary); transform: translateY(-2px); }
     [data-theme="midnight"] .nav-btn.active, [data-theme="obsidian-gold"] .nav-btn.active { color: var(--accent); }
 
-    /* النوافذ المنبثقة */
     .modal-bg {
       position: fixed; inset: 0; background: rgba(6, 15, 30, 0.80); backdrop-filter: blur(6px); z-index: 90;
       display: flex; align-items: flex-end; justify-content: center; padding: 10px;
@@ -260,7 +249,6 @@
       border-radius: 26px; padding: 16px 14px 20px; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.42); animation: fadeIn 0.2s ease-out;
     }
 
-    /* استوديو البطاقات الـ 60 */
     .card-preview-box { border-radius: 18px; overflow: hidden; border: 2px solid var(--accent); margin: 10px 0 12px; background: #08182E; box-shadow: 0 12px 28px rgba(0,0,0,0.28); }
     .card-preview-box img { display: block; width: 100%; height: auto; }
 
@@ -324,7 +312,7 @@
         <div class="brand-icon-box" id="header-crest"></div>
         <div class="brand-meta">
           <h1 class="brand-name" id="header-school">مدرسة التوحيد</h1>
-          <p class="brand-teacher" id="header-teacher">إشراف: جمال خالد قطريب • v3.0 3D</p>
+          <p class="brand-teacher" id="header-teacher">إشراف: جمال خالد قطريب • v3.1 3D</p>
         </div>
       </div>
       <div class="header-actions">
@@ -498,21 +486,27 @@
         </button>
       </div>
 
-      <!-- 3. بروتوكول النزاهة والهاتف المشترك للعائلة -->
+      <!-- 3. النزاهة وعدد الطلاب على الهاتف الواحد -->
       <div class="card">
         <div class="card-head">
           <h2 class="card-title">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-            3. النزاهة والهاتف المشترك (خيارات شاملة)
+            3. النزاهة وعدد الطلاب على الهاتف الواحد
           </h2>
         </div>
 
-        <div class="toggle-item">
-          <div>
-            <span class="toggle-lbl">👨‍👩‍👧‍👦 السماح لعدة إخوة بنفس الهاتف (حتى 10 طلاب)</span>
-            <span class="toggle-sub">يسمح لكل أخ بحل الاختبار من نفس الجهاز مع منع تكرار الاسم الثلاثي نفسه</span>
-          </div>
-          <label class="switch"><input id="ac-shared-device" type="checkbox" checked /><span class="slider"></span></label>
+        <div class="field">
+          <label for="ac-max-per-device">👨‍👩‍👧‍👦 عدد الطلاب المسموح لهم بالتقديم من نفس الهاتف</label>
+          <select id="ac-max-per-device" class="select">
+            <option value="1">طالب واحد فقط لكل هاتف (قفل صارم على الجهاز)</option>
+            <option value="2">طالبان (أخوان) من نفس الهاتف</option>
+            <option value="3">حتى 3 طلاب من نفس الهاتف</option>
+            <option value="4">حتى 4 طلاب من نفس الهاتف</option>
+            <option value="5">حتى 5 طلاب من نفس الهاتف</option>
+            <option value="7">حتى 7 طلاب من نفس الهاتف</option>
+            <option value="10" selected>حتى 10 طلاب من نفس الهاتف (مُوصى به للعائلات)</option>
+            <option value="0">غير محدود من نفس الهاتف (المنع بالاسم الثلاثي فقط)</option>
+          </select>
         </div>
 
         <div class="toggle-item">
@@ -569,11 +563,11 @@
 
         <div class="field" style="margin-bottom:0;">
           <label for="ac-allowed-names">قائمة أسماء طلاب معتمدة فقط (اختياري — سطر لكل طالب)</label>
-          <textarea id="ac-allowed-names" class="textarea" style="min-height:62px;" placeholder="اتركه فارغاً ليكون مفتوحاً بالاسم الثلاثي. أو اكتب أسماء صفّك هنا ليُمنع أي اسم غريب أو وهمي من الدخول..."></textarea>
+          <textarea id="ac-allowed-names" class="textarea" style="min-height:62px;" placeholder="اتركه فارغاً ليكون مفتوحاً بالاسم الثلاثي. أو اكتب أسماء صفّك هنا ليُمنع أي اسم غريب من الدخول..."></textarea>
         </div>
       </div>
 
-      <!-- 4. التحكم الكامل بتقرير ونتيجة الطالب بعد التسليم -->
+      <!-- 4. التحكم الكامل بتقرير ونتيجة الطالب -->
       <div class="card">
         <div class="card-head">
           <h2 class="card-title">
@@ -585,7 +579,7 @@
         <div class="toggle-item">
           <div>
             <span class="toggle-lbl">🎯 إظهار النتيجة والدرجة للطالب فور التسليم</span>
-            <span class="toggle-sub">أطفئ هذا الخيار لإخفاء العلامة وإبقاء الطلاب متشوقين حتى تعلنها أنت!</span>
+            <span class="toggle-sub">أطفئه لإخفاء العلامة تماماً وإبقاء الطلاب متشوقين حتى تعلنها أنت</span>
           </div>
           <label class="switch"><input id="ac-show-score" type="checkbox" checked /><span class="slider"></span></label>
         </div>
@@ -601,7 +595,7 @@
         <div class="toggle-item">
           <div>
             <span class="toggle-lbl">📋 إظهار مراجعة الأسئلة والإجابات الصحيحة</span>
-            <span class="toggle-sub">أطفئه إذا أردت منع كشف الأسئلة لبقية الطلاب قبل انتهاء وقت الامتحان</span>
+            <span class="toggle-sub">أطفئه لمنع كشف الأسئلة لبقية الطلاب قبل انتهاء وقت الامتحان</span>
           </div>
           <label class="switch"><input id="ac-feedback" type="checkbox" /><span class="slider"></span></label>
         </div>
@@ -699,6 +693,53 @@
 
     <!-- ==================== 5. الإعدادات الشاملة ==================== -->
     <section id="page-settings" class="page">
+
+      <!-- الخيارات الافتراضية للاختبارات والتقارير -->
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">⚙️ الخيارات الافتراضية للاختبارات والتقارير</h2>
+        </div>
+        <p class="muted" style="margin-bottom:10px;">تُطبّق هذه الخيارات تلقائياً على كل اختبار جديد (ويمكنك تعديلها لأي اختبار منفرد داخل الصانع).</p>
+
+        <div class="field">
+          <label for="set-def-max-device">👨‍👩‍👧‍👦 العدد الافتراضي للطلاب على الهاتف الواحد</label>
+          <select id="set-def-max-device" class="select">
+            <option value="1">طالب واحد فقط لكل هاتف</option>
+            <option value="2">طالبان (أخوان) لكل هاتف</option>
+            <option value="3">حتى 3 طلاب لكل هاتف</option>
+            <option value="4">حتى 4 طلاب لكل هاتف</option>
+            <option value="5">حتى 5 طلاب لكل هاتف</option>
+            <option value="7">حتى 7 طلاب لكل هاتف</option>
+            <option value="10" selected>حتى 10 طلاب لكل هاتف (مُوصى به)</option>
+            <option value="0">غير محدود (المنع بالاسم الثلاثي فقط)</option>
+          </select>
+        </div>
+
+        <div class="toggle-item">
+          <div><span class="toggle-lbl">🎯 إظهار النتيجة والدرجة للطالب افتراضياً</span><span class="toggle-sub">أطفئه لإبقاء النتائج مخفية ومشوّقة بشكل دائم</span></div>
+          <label class="switch"><input id="set-def-show-score" type="checkbox" checked /><span class="slider"></span></label>
+        </div>
+
+        <div class="toggle-item">
+          <div><span class="toggle-lbl">🏅 إظهار بطاقة النتيجة للطالب افتراضياً</span><span class="toggle-sub">اتركه مطفأً لكي تُرسل البطاقات بنفسك من تطبيقك</span></div>
+          <label class="switch"><input id="set-def-show-card" type="checkbox" /><span class="slider"></span></label>
+        </div>
+
+        <div class="toggle-item">
+          <div><span class="toggle-lbl">📋 إظهار مراجعة الأسئلة للطالب افتراضياً</span><span class="toggle-sub">أطفئه لمنع تسريب الأسئلة بين الطلاب</span></div>
+          <label class="switch"><input id="set-def-feedback" type="checkbox" /><span class="slider"></span></label>
+        </div>
+
+        <div class="toggle-item">
+          <div><span class="toggle-lbl">📝 إلزام الاسم الثلاثي الكامل افتراضياً</span><span class="toggle-sub">يضمن منع التكرار بدقة على الهاتف المشترك</span></div>
+          <label class="switch"><input id="set-def-triple-name" type="checkbox" checked /><span class="slider"></span></label>
+        </div>
+
+        <button class="btn btn-primary btn-block" type="button" style="margin-top:10px;" onclick="App.saveSettings()">
+          💾 حفظ الخيارات الافتراضية وتطبيقها
+        </button>
+      </div>
+
       <div class="card">
         <div class="card-head">
           <h2 class="card-title">🧠 محرك الذكاء الاصطناعي (Gemini 4 / 3.8)</h2>
@@ -879,7 +920,7 @@
     </div>
   </div>
 
-  <!-- نافذة معاينة الاختبار (من الصانع أو من بنك الاختبارات) -->
+  <!-- نافذة معاينة الاختبار -->
   <div id="modal-preview" class="modal-bg hidden">
     <div class="modal-sheet">
       <div class="card-head">
@@ -928,7 +969,13 @@
         crestIcon: 'shield',
         fontSize: 'md',
         depthMode: '3d',
-        defaultCardTpl: 'c01'
+        defaultCardTpl: 'c01',
+        // الخيارات الافتراضية للاختبارات والتقارير
+        defMaxPerDevice: 10,
+        defShowScore: true,
+        defShowCard: false,
+        defShowFeedback: false,
+        defTripleName: true
       };
 
       const DEPRECATED_MAP = {
@@ -971,8 +1018,6 @@
         { id:'gem', label:'جوهرة', svg:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="6 3 18 3 22 9 12 22 2 9 6 3"/><line x1="2" y1="9" x2="22" y2="9"/></svg>' }
       ];
 
-      // 60 قالباً احترافياً مميزاً (6 فئات × 10 قوالب = 60 بطاقة)
-      // [id, name, cat, bg1, bg2, accent, accentSoft, text, sub, boxBg, badgeTxt, pattern, frame]
       const CARD_CATS = [
         { id:'all', label:'الكل (60)' },
         { id:'royal', label:'ملكي أكاديمي (10)' },
@@ -984,7 +1029,6 @@
       ];
 
       const CARD_TEMPLATES = [
-        // 1. ملكي أكاديمي (10)
         ['c01','أكسفورد الملكي','royal','#07172C','#143666','#C89B3C','#F4E6C3','#FFFFFF','#CBD5E1','rgba(255,255,255,0.08)','#07172C','radial','double'],
         ['c02','هارفارد القرمزي','royal','#4A0810','#851424','#E0B94B','#FCECEF','#FFFFFF','#F5D0D6','rgba(255,255,255,0.09)','#3B070C','rings','ornate'],
         ['c03','السوربون الكحلي','royal','#0C1938','#1D3F7A','#E2B857','#FEF3C7','#FFFFFF','#D4E2F5','rgba(255,255,255,0.08)','#0C1938','grid3d','ribbon'],
@@ -996,10 +1040,9 @@
         ['c09','العميد الأكاديمي','royal','#132238','#284166','#D9A441','#F7E7C4','#FFFFFF','#CBD5E1','rgba(255,255,255,0.08)','#132238','grid3d','ornate'],
         ['c10','ميامي الجامعي','royal','#003821','#00633C','#F47321','#FFE5D4','#FFFFFF','#C7E8D9','rgba(255,255,255,0.09)','#FFFFFF','rays','double'],
 
-        // 2. ذهبي ودافئ (10)
         ['c11','الذهب الدافئ','warm','#5A2107','#9A3412','#F59E0B','#FEF3C7','#FFFFFF','#FDE68A','rgba(255,255,255,0.10)','#451A03','rays','double'],
         ['c12','شروق العنبر','warm','#78350F','#D97706','#FDE047','#FEF9C3','#FFFFFF','#FDE68A','rgba(255,255,255,0.11)','#451A03','radial','modern3d'],
-        ['c13','الذهب العتيق','warm','#3B280D','#6E4E1B','#EAB308','#FEF08A','#FFFFFF','#EADBC0','rgba(255,255,255,0.09)','#2B1D08','ornate'==='x'?'rings':'rings','ornate'],
+        ['c13','الذهب العتيق','warm','#3B280D','#6E4E1B','#EAB308','#FEF08A','#FFFFFF','#EADBC0','rgba(255,255,255,0.09)','#2B1D08','rings','ornate'],
         ['c14','نحاس الفخامة','warm','#4A1C0A','#8C3B19','#F2A65A','#FDE8D0','#FFFFFF','#F2CCB2','rgba(255,255,255,0.09)','#3A1406','waves','ribbon'],
         ['c15','عسل التفوق','warm','#633B08','#B87714','#FFE066','#FFF8D6','#FFFFFF','#F7E3B5','rgba(255,255,255,0.10)','#422604','stars','double'],
         ['c16','الكراميل الملكي','warm','#3E2723','#6D4C41','#F5B041','#FDEBD0','#FFFFFF','#E6D2C9','rgba(255,255,255,0.09)','#2C1B18','grid3d','ornate'],
@@ -1008,7 +1051,6 @@
         ['c19','البرونز المصقول','warm','#2C1E15','#5C3D28','#D49A45','#F5E1BE','#FFFFFF','#DECBB9','rgba(255,255,255,0.09)','#21160F','rings','double'],
         ['c20','الصحراء الذهبية','warm','#6B4423','#B6783A','#FFE184','#FFF6D6','#FFFFFF','#F4DFC8','rgba(255,255,255,0.10)','#422811','rays','ornate'],
 
-        // 3. بهجة وأطفال (10)
         ['c21','نجوم البطل','kids','#1D4ED8','#0EA5E9','#FACC15','#FEF9C3','#FFFFFF','#E0F2FE','rgba(255,255,255,0.14)','#1E3A8A','stars','modern3d'],
         ['c22','بهجة الربيع','kids','#047857','#10B981','#FDE047','#FEF9C3','#FFFFFF','#D1FAE5','rgba(255,255,255,0.14)','#064E3B','confetti','modern3d'],
         ['c23','الخوخ الدافئ','kids','#FFF1E6','#FFD8BE','#EA580C','#9A3412','#3B1808','#7C4A32','rgba(234,88,12,0.08)','#FFFFFF','confetti','double'],
@@ -1020,7 +1062,6 @@
         ['c29','فراشات العلم','kids','#FCE7F3','#FBCFE8','#DB2777','#9D174D','#420A23','#7D3B59','rgba(219,39,119,0.08)','#FFFFFF','stars','modern3d'],
         ['c30','بالونات التفوق','kids','#4338CA','#6366F1','#FDE047','#FEF9C3','#FFFFFF','#E0E7FF','rgba(255,255,255,0.13)','#312E81','confetti','double'],
 
-        // 4. إسلامي وزخرفي (10)
         ['c31','الأندلس الزمردي','islamic','#053B2C','#0D6E59','#D4A33E','#DCFCE7','#FFFFFF','#BBF7D0','rgba(255,255,255,0.09)','#053B2C','islamic','ornate'],
         ['c32','الفسيفساء الدمشقية','islamic','#0E2A47','#1B4965','#D9A638','#F5E6C4','#FFFFFF','#CAE4F2','rgba(255,255,255,0.09)','#0E2A47','islamic','double'],
         ['c33','القبة الذهبية','islamic','#1B3B2B','#2E6348','#E8B949','#FFF2CC','#FFFFFF','#CDE5D6','rgba(255,255,255,0.09)','#142E21','islamic','ribbon'],
@@ -1032,7 +1073,6 @@
         ['c39','زخرفة المآذن','islamic','#36151E','#662638','#E5B74B','#FBECC8','#FFFFFF','#EED1D9','rgba(255,255,255,0.09)','#36151E','islamic','ornate'],
         ['c40','الزمرد والذهب','islamic','#03291E','#095740','#F2C94C','#FFF6D6','#FFFFFF','#B7E6D5','rgba(255,255,255,0.09)','#03291E','islamic','modern3d'],
 
-        // 5. 3D وحديث (10)
         ['c41','الأوبسيديان الذهبي','modern3d','#09090B','#1C1C22','#EAB308','#FEF08A','#FFFFFF','#A1A1AA','rgba(255,255,255,0.07)','#09090B','grid3d','modern3d'],
         ['c42','الكريستال الأزرق','modern3d','#09152B','#132F63','#38BDF8','#E0F2FE','#FFFFFF','#BAE6FD','rgba(56,189,248,0.12)','#09152B','grid3d','modern3d'],
         ['c43','المجرة السماوية','modern3d','#0F0C29','#302B63','#F472B6','#FCE7F3','#FFFFFF','#DDD6FE','rgba(255,255,255,0.09)','#1F0A24','stars','modern3d'],
@@ -1044,7 +1084,6 @@
         ['c49','النيون الملكي','modern3d','#0B0F2B','#1B235E','#FBBF24','#FEF3C7','#FFFFFF','#C7D2FE','rgba(255,255,255,0.09)','#0B0F2B','stars','modern3d'],
         ['c50','المعدن الكحلي','modern3d','#111827','#1F2937','#60A5FA','#DBEAFE','#FFFFFF','#D1D5DB','rgba(255,255,255,0.08)','#111827','waves','modern3d'],
 
-        // 6. كلاسيكي فاتح وشهادات رسمية (10)
         ['c51','الرقّ العاجي الفاخر','classic','#FDFBF7','#F3EBDF','#B08224','#7A5610','#0F172A','#475569','rgba(15,23,42,0.05)','#FFFFFF','radial','double'],
         ['c52','الشهادة الجامعية','classic','#FFFFFF','#F4F7FB','#0B1F3A','#0B1F3A','#0F172A','#475569','rgba(11,31,58,0.05)','#FFFFFF','rings','ornate'],
         ['c53','اللؤلؤي الذهبي','classic','#FAF9F5','#F1ECE1','#C4922B','#856015','#1E1B16','#5E5648','rgba(196,146,43,0.07)','#FFFFFF','rays','double'],
@@ -1062,29 +1101,16 @@
 
       const state = {
         settings: Object.assign({}, DEFAULTS),
-        exams: [],
-        results: [],
-        attachedFiles: [],
-        draftQuestions: [],
-        editingExamId: null,
-        lastPublished: null,
-        cardMode: 'single',
-        cardCat: 'all',
-        cardTplId: 'c01',
-        cardTarget: null,
-        cardDataUrl: '',
-        cardCaption: '',
-        cardFileName: 'card.png',
-        discoveredModels: []
+        exams: [], results: [], attachedFiles: [], draftQuestions: [],
+        editingExamId: null, lastPublished: null,
+        cardMode: 'single', cardCat: 'all', cardTplId: 'c01', cardTarget: null,
+        cardDataUrl: '', cardCaption: '', cardFileName: 'card.png', discoveredModels: []
       };
 
       const $ = (id) => document.getElementById(id);
 
       function haptic() {
-        try {
-          const H = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics;
-          if (H && H.impact) H.impact({ style: 'LIGHT' });
-        } catch (_) {}
+        try { const H = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics; if (H && H.impact) H.impact({ style:'LIGHT' }); } catch (_) {}
       }
 
       let toastTimer = null;
@@ -1141,6 +1167,22 @@
         try { return JSON.parse(txt); } catch (_) { throw new Error('تعذّرت قراءة رد الخادم.'); }
       }
 
+      function resolveMaxPerDevice(ac) {
+        if (ac && ac.maxStudentsPerDevice !== undefined && ac.maxStudentsPerDevice !== null && ac.maxStudentsPerDevice !== '') {
+          const n = Number(ac.maxStudentsPerDevice);
+          if (!isNaN(n) && n >= 0) return n;
+        }
+        if (ac && ac.allowSharedDevice === false) return 1;
+        return 10;
+      }
+
+      function formatMaxDeviceBadge(ac) {
+        const n = resolveMaxPerDevice(ac);
+        if (n === 0) return '👨‍👩‍👧‍👦 غير محدود/هاتف';
+        if (n === 1) return '📱 طالب واحد/هاتف';
+        return '👨‍👩‍👧‍👦 حتى ' + n + ' طلاب/هاتف';
+      }
+
       function loadLocal() {
         try {
           const s = JSON.parse(localStorage.getItem('tawhid_settings_v1') || 'null');
@@ -1165,6 +1207,15 @@
           localStorage.setItem('tawhid_cache_results_v1', JSON.stringify(state.results));
           localStorage.setItem('tawhid_discovered_models_v2', JSON.stringify(state.discoveredModels));
         } catch (_) {}
+      }
+
+      function applyDefaultExamPolicyToCreator() {
+        if (state.editingExamId) return;
+        $('ac-max-per-device').value = String(state.settings.defMaxPerDevice !== undefined ? state.settings.defMaxPerDevice : 10);
+        $('ac-triple-name').checked = state.settings.defTripleName !== false;
+        $('ac-show-score').checked = state.settings.defShowScore !== false;
+        $('ac-show-card').checked = state.settings.defShowCard === true;
+        $('ac-feedback').checked = state.settings.defShowFeedback === true;
       }
 
       function saveDraftAuto() {
@@ -1195,7 +1246,7 @@
         document.body.setAttribute('data-font', state.settings.fontSize || 'md');
         document.body.setAttribute('data-depth', state.settings.depthMode || '3d');
         $('header-school').textContent = state.settings.schoolName || DEFAULTS.schoolName;
-        $('header-teacher').textContent = 'إشراف: ' + (state.settings.signature || DEFAULTS.signature) + ' • v3.0 3D';
+        $('header-teacher').textContent = 'إشراف: ' + (state.settings.signature || DEFAULTS.signature) + ' • v3.1 3D';
         $('home-active-model-badge').textContent = state.settings.geminiModel || DEFAULTS.geminiModel;
 
         const iconObj = CREST_ICONS.find((i) => i.id === state.settings.crestIcon) || CREST_ICONS[0];
@@ -1216,8 +1267,7 @@
       function applyLiveDisplayPrefs() {
         state.settings.fontSize = $('set-font-size').value;
         state.settings.depthMode = $('set-depth-mode').value;
-        saveLocal(); applyAppearance();
-        toast('✅ تم تحديث العرض فوراً');
+        saveLocal(); applyAppearance(); toast('✅ تم تحديث العرض فوراً');
       }
 
       function populateModelSelect() {
@@ -1254,6 +1304,11 @@
         $('set-auto-fallback').value = state.settings.autoFallback || 'on';
         $('set-font-size').value = state.settings.fontSize || 'md';
         $('set-depth-mode').value = state.settings.depthMode || '3d';
+        $('set-def-max-device').value = String(state.settings.defMaxPerDevice !== undefined ? state.settings.defMaxPerDevice : 10);
+        $('set-def-show-score').checked = state.settings.defShowScore !== false;
+        $('set-def-show-card').checked = state.settings.defShowCard === true;
+        $('set-def-feedback').checked = state.settings.defShowFeedback === true;
+        $('set-def-triple-name').checked = state.settings.defTripleName !== false;
       }
 
       function renderThemeAndIconPickers() {
@@ -1329,7 +1384,6 @@
         state.results.slice(0, 5).forEach((r) => list.appendChild(createResultCardNode(r, true)));
       }
 
-      // ================= الملفات المرفقة =================
       async function handleFilesSelected(fileList) {
         const files = Array.from(fileList || []); if (!files.length) return;
         setBusy(true, 'جارٍ ضغط وتجهيز الملفات...');
@@ -1595,7 +1649,6 @@
         });
       }
 
-      // معاينة أي اختبار (مسودة أو منشور من البنك)
       function renderExamPreviewModal(examTitle, durationMin, antiCheat, questions) {
         $('modal-preview-title').textContent = '👁 معاينة: ' + (examTitle || 'اختبار');
         const body = $('modal-preview-body'); body.innerHTML = '';
@@ -1604,7 +1657,7 @@
         const badges = [
           '❓ ' + questions.length + ' سؤال',
           '⏱ ' + (durationMin || 15) + ' دقيقة',
-          ac.allowSharedDevice !== false ? '👨‍👩‍👧‍👦 هاتف مشترك للعائلة' : '📱 جهاز واحد لكل طالب',
+          formatMaxDeviceBadge(ac),
           ac.requireTripleName !== false ? '📝 إلزام الاسم الثلاثي' : '📝 اسم حر',
           ac.showScoreToStudent === false ? '🙈 النتيجة مخفية للتشويق' : '🎯 النتيجة ظاهرة',
           ac.showCardToStudent === true ? '🏅 البطاقة ظاهرة للطالب' : '🏅 البطاقة من المعلم فقط',
@@ -1644,8 +1697,10 @@
       function readCurrentAntiCheatFromForm() {
         const rawAllowed = $('ac-allowed-names').value.trim();
         const allowedList = rawAllowed ? rawAllowed.split(/\r?\n/).map((s) => s.trim()).filter(Boolean) : [];
+        const maxPerDev = Number($('ac-max-per-device').value);
         return {
-          allowSharedDevice: $('ac-shared-device').checked,
+          maxStudentsPerDevice: isNaN(maxPerDev) ? 10 : maxPerDev,
+          allowSharedDevice: maxPerDev !== 1,
           requireTripleName: $('ac-triple-name').checked,
           allowRetake: !$('ac-noretry').checked,
           shuffleQuestions: $('ac-shuffle-q').checked,
@@ -1706,6 +1761,7 @@
         $('publish-btn-text').textContent = 'اعتماد ونشر الاختبار وتوليد الرابط القصير';
         $('ex-title').value = ''; $('ex-subject').value = ''; $('ex-grade').value = ''; $('source-text').value = '';
         $('ac-allowed-names').value = ''; $('ac-end-msg').value = '';
+        applyDefaultExamPolicyToCreator();
         renderAttachedFiles(); renderQuestionsEditor();
       }
 
@@ -1729,7 +1785,7 @@
         $('ex-subject').value = exam.subject || ''; $('ex-grade').value = exam.grade || '';
         $('ex-duration').value = String(exam.durationMin || 15);
         const ac = exam.antiCheat || {};
-        $('ac-shared-device').checked = ac.allowSharedDevice !== false;
+        $('ac-max-per-device').value = String(resolveMaxPerDevice(ac));
         $('ac-triple-name').checked = ac.requireTripleName !== false;
         $('ac-noretry').checked = !ac.allowRetake;
         $('ac-shuffle-q').checked = ac.shuffleQuestions !== false;
@@ -1747,7 +1803,7 @@
         renderQuestionsEditor(); goTab('create');
       }
 
-      // ================= بنك الاختبارات (مع المعاينة والتكرار) =================
+      // ================= بنك الاختبارات =================
       function renderBank() {
         const q = ($('bank-search').value || '').trim().toLowerCase(), filt = $('bank-filter').value;
         const wrap = $('bank-list'); wrap.innerHTML = '';
@@ -1773,7 +1829,8 @@
             '❓ ' + ex.questionCount + ' سؤال', '⏱ ' + ex.durationMin + ' د',
             '👥 ' + (ex.submissionsCount || 0) + ' طالب',
             ac.showScoreToStudent === false ? '🙈 نتيجة مخفية' : '🎯 نتيجة ظاهرة',
-            ac.allowSharedDevice !== false ? '👨‍👩‍👧‍👦 هاتف مشترك' : '📱 جهاز واحد'
+            ac.showCardToStudent === true ? '🏅 بطاقة ظاهرة' : '🏅 بطاقة من المعلم',
+            formatMaxDeviceBadge(ac)
           ].filter(Boolean).forEach((m) => { const sp = document.createElement('span'); sp.className = 'meta-chip'; sp.textContent = m; meta.appendChild(sp); });
           card.appendChild(meta);
 
@@ -1931,7 +1988,7 @@
         $('modal-paper').classList.remove('hidden');
       }
 
-      // ================= استوديو الـ 60 بطاقة تحفيزية (فردية وجماعية) =================
+      // ================= استوديو الـ 60 بطاقة =================
       function renderCardStudioControls() {
         const cb = $('card-cat-bar'); cb.innerHTML = '';
         CARD_CATS.forEach((c) => {
@@ -2003,18 +2060,15 @@
           ctx.strokeStyle = p.accent; ctx.globalAlpha = 0.09; ctx.lineWidth = 2;
           for (let x = 90; x < W; x += 150) {
             for (let y = 90; y < H; y += 150) {
-              ctx.save(); ctx.translate(x, y);
-              ctx.strokeRect(-28, -28, 56, 56);
-              ctx.rotate(Math.PI / 4); ctx.strokeRect(-28, -28, 56, 56);
-              ctx.restore();
+              ctx.save(); ctx.translate(x, y); ctx.strokeRect(-28, -28, 56, 56);
+              ctx.rotate(Math.PI / 4); ctx.strokeRect(-28, -28, 56, 56); ctx.restore();
             }
           }
         } else if (p.pattern === 'stars') {
           ctx.fillStyle = p.accent; ctx.globalAlpha = 0.16;
           for (let i = 0; i < 42; i++) {
             const x = ((i * 197 + 73) % (W - 120)) + 60, y = ((i * 251 + 91) % (H - 160)) + 80;
-            const r = (i % 3 === 0) ? 7 : 4;
-            ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(x, y, i % 3 === 0 ? 7 : 4, 0, Math.PI * 2); ctx.fill();
           }
         } else if (p.pattern === 'rays') {
           ctx.translate(W/2, 330); ctx.fillStyle = p.accent; ctx.globalAlpha = 0.06;
@@ -2078,8 +2132,7 @@
         const bg = ctx.createLinearGradient(0, 0, W, H); bg.addColorStop(0, p.bg1); bg.addColorStop(0.55, p.bg2); bg.addColorStop(1, p.bg1);
         ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
 
-        drawCardPattern(ctx, W, H, p);
-        drawCardFrame(ctx, W, H, p);
+        drawCardPattern(ctx, W, H, p); drawCardFrame(ctx, W, H, p);
 
         ctx.direction = 'rtl'; ctx.textAlign = 'center';
         ctx.fillStyle = p.accentSoft; ctx.font = '900 46px Cairo, Tahoma, sans-serif'; ctx.fillText(state.settings.schoolName, W/2, 148);
@@ -2136,8 +2189,7 @@
         const bg = ctx.createLinearGradient(0, 0, W, H); bg.addColorStop(0, p.bg1); bg.addColorStop(0.5, p.bg2); bg.addColorStop(1, p.bg1);
         ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
 
-        drawCardPattern(ctx, W, H, p);
-        drawCardFrame(ctx, W, H, p);
+        drawCardPattern(ctx, W, H, p); drawCardFrame(ctx, W, H, p);
 
         ctx.direction = 'rtl'; ctx.textAlign = 'center';
         ctx.fillStyle = p.accentSoft; ctx.font = '900 44px Cairo, Tahoma, sans-serif'; ctx.fillText(state.settings.schoolName, W/2, 122);
@@ -2284,7 +2336,7 @@
       }
 
       async function exportBackupJSON() {
-        const jsonStr = JSON.stringify({ version:'3.0', exportedAt:new Date().toISOString(), settings:Object.assign({}, state.settings, { geminiKey:'' }), exams:state.exams, results:state.results }, null, 2);
+        const jsonStr = JSON.stringify({ version:'3.1', exportedAt:new Date().toISOString(), settings:Object.assign({}, state.settings, { geminiKey:'' }), exams:state.exams, results:state.results }, null, 2);
         try {
           const Cap = window.Capacitor && window.Capacitor.Plugins;
           if (Cap && Cap.Filesystem && Cap.Share) { const saved = await Cap.Filesystem.writeFile({ path:'Tawhid_Backup_'+Date.now()+'.json', data:utf8ToBase64(jsonStr), directory:'CACHE' }); await Cap.Share.share({ title:'نسخة احتياطية', files:[saved.uri] }); return; }
@@ -2301,7 +2353,7 @@
             if (p.settings) state.settings = Object.assign({}, DEFAULTS, p.settings, { geminiKey: state.settings.geminiKey || p.settings.geminiKey || '' });
             if (Array.isArray(p.exams)) state.exams = p.exams;
             if (Array.isArray(p.results)) state.results = p.results;
-            saveLocal(); applyAppearance(); populateSettingsForm(); renderAllData(); toast('✅ تمت الاستعادة بنجاح');
+            saveLocal(); applyAppearance(); populateSettingsForm(); applyDefaultExamPolicyToCreator(); renderAllData(); toast('✅ تمت الاستعادة بنجاح');
           } catch (_) { toast('⚠️ ملف غير صالح.'); }
         };
         r.readAsText(file); $('restore-json-picker').value = '';
@@ -2320,12 +2372,20 @@
         state.settings.autoFallback = $('set-auto-fallback').value || 'on';
         state.settings.fontSize = $('set-font-size').value || 'md';
         state.settings.depthMode = $('set-depth-mode').value || '3d';
+        const dMax = Number($('set-def-max-device').value);
+        state.settings.defMaxPerDevice = isNaN(dMax) ? 10 : dMax;
+        state.settings.defShowScore = $('set-def-show-score').checked;
+        state.settings.defShowCard = $('set-def-show-card').checked;
+        state.settings.defShowFeedback = $('set-def-feedback').checked;
+        state.settings.defTripleName = $('set-def-triple-name').checked;
+
         $('set-gemini-key').value = state.settings.geminiKey;
-        saveLocal(); applyAppearance(); toast('✅ تم حفظ الإعدادات');
+        saveLocal(); applyAppearance(); applyDefaultExamPolicyToCreator();
+        toast('✅ تم حفظ جميع الإعدادات وتطبيقها');
       }
 
       async function testCloudConnection() {
-        saveSettings(); setBusy(true, 'جارٍ فحص السحابة...');
+        saveSettings(); setBusy(true, 'جارٍ فحص السحابة والجسر...');
         try {
           const r = await cloudPost({ action:'verifyAdmin' }, 15000);
           showDiag('ai-diag-box', r.relayReady ? 'ok' : 'warn', '✅ متصل بالسحابة: ' + r.school + ' (v' + r.version + ')' + (r.relayReady ? ' ⚡ الجسر مفعّل' : ' ⚠️ حدّث Code.gs'));
@@ -2376,7 +2436,7 @@
       function closeModal(id) { $(id).classList.add('hidden'); }
 
       function init() {
-        loadLocal(); applyAppearance(); populateSettingsForm(); restoreDraftAuto(); renderQuestionsEditor(); renderAllData();
+        loadLocal(); applyAppearance(); populateSettingsForm(); applyDefaultExamPolicyToCreator(); restoreDraftAuto(); renderQuestionsEditor(); renderAllData();
         $('btn-sync-top').onclick = () => syncAll(true);
         $('file-picker').onchange = (e) => handleFilesSelected(e.target.files);
         $('restore-json-picker').onchange = (e) => handleRestoreBackup(e.target.files[0]);
