@@ -1,0 +1,12 @@
+{
+  "appId": "com.tawhid.exams",
+  "appName": "مدرسة التوحيد",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#0B192C"
+  }
+}
