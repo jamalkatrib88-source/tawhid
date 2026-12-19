@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0B1F3A" />
-  <title>بوابة الاختبارات التفاعلية — مدرسة التوحيد v7.0 Champion</title>
+  <title>بوابة الاختبارات التفاعلية — مدرسة التوحيد v100 APEX</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
@@ -246,10 +246,10 @@
       width: 36px; height: 36px; flex-shrink: 0; border-radius: 11px; background: #EEF2F8; color: var(--navy);
       font-weight: 900; font-size: 0.94rem; display: flex; align-items: center; justify-content: center;
     }
-    body.kids-mode .opt-letter.c0 { background: #DBEAFE; color: #1D4ED8; }
-    body.kids-mode .opt-letter.c1 { background: #DCFCE7; color: #15803D; }
-    body.kids-mode .opt-letter.c2 { background: #FEF3C7; color: #B45309; }
-    body.kids-mode .opt-letter.c3 { background: #FCE7F3; color: #BE185D; }
+    body.kids-colors .opt-letter.c0 { background: #DBEAFE; color: #1D4ED8; }
+    body.kids-colors .opt-letter.c1 { background: #DCFCE7; color: #15803D; }
+    body.kids-colors .opt-letter.c2 { background: #FEF3C7; color: #B45309; }
+    body.kids-colors .opt-letter.c3 { background: #FCE7F3; color: #BE185D; }
     .option-btn.selected .opt-letter { background: var(--navy) !important; color: #FFFFFF !important; }
     .opt-text { flex: 1; line-height: 1.5; }
     .opt-speak-btn {
@@ -309,7 +309,7 @@
     .review-line { font-size: 0.84rem; margin: 3px 0; font-weight: 700; }
     .review-exp { margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--border); font-size: 0.81rem; color: var(--muted); }
 
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(11, 31, 58, 0.74); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; padding: 18px; z-index: 999; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(11, 31, 58, 0.84); display: flex; align-items: center; justify-content: center; padding: 18px; z-index: 999; }
     .modal-box { width: 100%; max-width: 420px; background: #FFFFFF; border-radius: 24px; padding: 22px 18px; text-align: center; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3); }
     .modal-icon { font-size: 2.5rem; margin-bottom: 6px; }
     .modal-title { margin: 0 0 8px; font-size: 1.15rem; font-weight: 900; color: var(--navy); }
@@ -326,6 +326,15 @@
     .toast.show { transform: translateX(-50%) translateY(0); }
     .footer-sign { text-align: center; font-size: 0.8rem; color: var(--muted); padding: 8px 10px 24px; font-weight: 700; }
     .footer-sign strong { color: var(--navy); }
+  
+    .q-dots-bar { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 10px 0 12px; }
+    .q-dot { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--border); background: var(--surface-alt); color: var(--muted); font-size: 0.74rem; font-weight: 900; display: inline-flex; align-items: center; justify-content: center; transition: all 0.18s; }
+    .q-dot.done { background: var(--success-bg); border-color: var(--success); color: var(--success); }
+    .q-dot.active { background: var(--navy); border-color: var(--gold); color: #FFFFFF; transform: scale(1.14); box-shadow: 0 4px 10px rgba(11,31,58,0.22); }
+    .q-dot.clickable { cursor: pointer; }
+    .nav-actions-row { display: flex; gap: 8px; align-items: stretch; }
+    .nav-actions-row .btn { flex: 1; }
+    .btn-prev-q { flex: 0 0 auto !important; width: auto !important; padding: 10px 16px; }
   </style>
 </head>
 <body>
@@ -369,7 +378,8 @@
         <label for="manual-code">رمز الاختبار</label>
         <input id="manual-code" class="input code-input" type="text" maxlength="10" placeholder="مثال: T4K9M" autocomplete="off" />
       </div>
-      <button id="btn-open-code" class="btn btn-primary" type="button">فتح الاختبار</button>
+      <button id="btn-open-code" class="btn btn-primary" type="button" style="margin-bottom:10px;">فتح الاختبار</button>
+      <button id="btn-launch-demo" class="btn btn-gold" type="button">🎬 جرّب العرض التفاعلي الفوري (3 مستويات بلا إنترنت)</button>
     </section>
 
     <section id="view-error" class="card hidden" style="text-align:center;">
@@ -452,6 +462,7 @@
       </div>
 
       <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:10%;"></div></div>
+      <div id="q-dots-bar" class="q-dots-bar"></div>
       <div id="exam-warn-bar" class="alert alert-warn hidden"></div>
 
       <details id="passage-wrap" class="passage-box hidden" open>
@@ -493,15 +504,25 @@
 
       <div id="practice-feedback-box" class="practice-fb hidden"></div>
 
-      <button id="btn-next" class="btn btn-primary" type="button" disabled>السؤال التالي</button>
+      <div class="nav-actions-row">
+        <button id="btn-prev" class="btn btn-outline btn-prev-q hidden" type="button">→ السابق</button>
+        <button id="btn-next" class="btn btn-primary" type="button" disabled>السؤال التالي</button>
+      </div>
       <p class="lock-note" id="exam-lock-note">🔒 الانتقال للأمام فقط — لا يمكن الرجوع بعد التأكيد</p>
     </section>
 
     <section id="view-retry-submit" class="card hidden" style="text-align:center;">
       <div style="font-size:2.5rem; margin-bottom:8px;">📡</div>
       <h2 class="section-title">إجاباتك محفوظة بأمان!</h2>
-      <p class="muted" id="retry-submit-msg" style="margin-bottom:16px;">سيُعاد الإرسال تلقائياً فور عودة الإنترنت، أو اضغط الزر أدناه.</p>
-      <button id="btn-resend" class="btn btn-gold" type="button">إعادة إرسال الإجابات الآن</button>
+      <p class="muted" id="retry-submit-msg" style="margin-bottom:14px;">سيُعاد الإرسال تلقائياً فور عودة الإنترنت، أو أرسل «كود الإنقاذ الميداني» للأستاذ عبر واتساب/SMS دون الحاجة للخادم.</p>
+      <button id="btn-resend" class="btn btn-gold" type="button" style="margin-bottom:10px;">🔄 إعادة إرسال الإجابات الآن</button>
+      <div style="border-top:1.5px dashed var(--border); padding-top:12px; margin-top:6px;">
+        <p class="muted" style="margin-bottom:8px; font-weight:800; color:var(--navy);">📦 خطة الإنقاذ الميداني (عند انقطاع الإنترنت التام):</p>
+        <div class="nav-actions-row">
+          <button id="btn-copy-offline-code" class="btn btn-outline" type="button">📋 نسخ كود الإنقاذ</button>
+          <button id="btn-wa-offline-code" class="btn btn-success" type="button">💬 إرسال للأستاذ</button>
+        </div>
+      </div>
     </section>
 
     <section id="view-result" class="card hidden">
@@ -522,9 +543,10 @@
         <img id="cert-img" alt="بطاقة نتيجة الطالب" />
       </div>
 
-      <button id="btn-download-cert" class="btn btn-gold hidden" type="button" style="margin-bottom:10px;">
-        ⬇️ حفظ بطاقة النتيجة كصورة
-      </button>
+      <div id="cert-actions-row" class="nav-actions-row hidden" style="margin-bottom:10px;">
+        <button id="btn-share-cert" class="btn btn-success" type="button">📤 مشاركة البطاقة</button>
+        <button id="btn-download-cert" class="btn btn-gold" type="button">⬇️ حفظ الصورة</button>
+      </div>
 
       <button id="btn-another-brother" class="btn btn-primary hidden" type="button" style="margin-bottom:10px;">
         👨‍👩‍👧‍👦 دخول أخ / طالب آخر من نفس الهاتف
@@ -634,6 +656,8 @@
 
       // ================= تنقية النص للقراءة الصوتية العربية (إغلاق العيب #7) =================
       function sanitizeForSpeech(text) {
+        const ac = (state.exam && state.exam.antiCheat) || {};
+        if (ac.sanitizeMathSpeech === false) return String(text || '').trim();
         return String(text || '')
           .replace(/frac\(([^,()]+),([^()]+)\)/gi, '$1 على $2')
           .replace(/sqrt\(([^()]+)\)/gi, 'الجذر التربيعي لـ $1')
@@ -713,7 +737,8 @@
           if (idx >= chunkObjs.length) { resetAudioButtons(); return; }
           const item = chunkObjs[idx];
           clearSpeechHighlights();
-          if (item.el) item.el.classList.add('speaking-highlight');
+          const acSp = (state.exam && state.exam.antiCheat) || {};
+          if (item.el && acSp.highlightSpoken !== false) item.el.classList.add('speaking-highlight');
           try {
             const utter = new SpeechSynthesisUtterance(item.text);
             utter.lang = 'ar-SA';
@@ -868,7 +893,7 @@
               shuffleOptions: false, showTimer: true, showPoints: true, askSection: false,
               enableAudioRead: true, requiresPin: false, drawCount: 0, maxWarnings: 3,
               showScoreToStudent: true, showCardToStudent: true, showFeedbackAfterSubmit: true,
-              showExplanation: true, customEndMessage: '🏆 شكراً لتجربة عرض لجنة التحكيم — مدرسة التوحيد v7.0 Champion!'
+              showExplanation: true, customEndMessage: '🏆 شكراً لتجربة عرض لجنة التحكيم — مدرسة التوحيد v100 APEX!'
             },
             levels: [
               { id:'L1', label:'المستوى الأول (براعم)', ageRange:'5 – 8 سنوات', badge:'🌱', questions:[
@@ -1130,13 +1155,18 @@
           }
 
           warmupSpeechVoices();
-          // تفعيل وضع البراعم المكبّر والملوّن تلقائياً للمستوى الأول
+          // تفعيل وضع البراعم المتكيّف وفق خيارات المعلم (o25, o26, o27, o28, o29)
+          if (ac.warnInAppBrowser === false) $('inapp-warning').classList.add('hidden');
+          if (ac.enableSfx === false) { state.sfxEnabled = false; $('btn-sfx-toggle').textContent = '🔕 المؤثرات: صامتة'; }
           if (chosenLevel && chosenLevel.id === 'L1') {
-            document.body.classList.add('kids-mode');
-            state.speedIdx = 0;
-            $('btn-audio-speed').textContent = SPEED_PRESETS[0].label;
+            if (ac.autoKidsFont !== false) document.body.classList.add('kids-mode');
+            if (ac.colorKidsBadges !== false) document.body.classList.add('kids-colors');
+            if (ac.slowSpeechForKids !== false) {
+              state.speedIdx = 0;
+              $('btn-audio-speed').textContent = SPEED_PRESETS[0].label;
+            }
           } else {
-            document.body.classList.remove('kids-mode');
+            document.body.classList.remove('kids-mode', 'kids-colors');
           }
 
           const rawQuestions = isMulti ? (chosenLevel.questions || []) : (state.exam.questions || []);
@@ -1276,6 +1306,36 @@
         tick(); state.timerHandle = setInterval(tick, 1000);
       }
 
+      function renderQuestionDots() {
+        const bar = $('q-dots-bar'), s = state.session;
+        if (!bar || !s || !Array.isArray(s.questions)) return;
+        const ac = (state.exam && state.exam.antiCheat) || {};
+        bar.innerHTML = '';
+        if (s.questions.length > 20) { bar.classList.add('hidden'); return; }
+        bar.classList.remove('hidden');
+        s.questions.forEach((qItem, i) => {
+          const dot = document.createElement('span');
+          const answered = s.answers[qItem.id] !== undefined && s.answers[qItem.id] !== '';
+          dot.className = 'q-dot' + (i === s.currentIndex ? ' active' : (answered ? ' done' : '')) + (ac.practiceMode === true ? ' clickable' : '');
+          dot.textContent = (i < s.currentIndex && answered) ? '✓' : String(i + 1);
+          if (ac.practiceMode === true) {
+            dot.onclick = () => {
+              stopAudioRead(); recordCurrentQuestionTime();
+              s.currentIndex = i; persistSession(); renderCurrentQuestion();
+            };
+          }
+          bar.appendChild(dot);
+        });
+      }
+
+      function handlePrevClick() {
+        const s = state.session, ac = (state.exam && state.exam.antiCheat) || {};
+        if (!s || !ac.practiceMode || s.currentIndex <= 0) return;
+        stopAudioRead(); recordCurrentQuestionTime();
+        s.currentIndex -= 1; persistSession(); renderCurrentQuestion();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
       function renderCurrentQuestion() {
         stopAudioRead();
         state.qStartTs = Date.now();
@@ -1284,6 +1344,9 @@
 
         $('q-counter').textContent = 'السؤال ' + (idx + 1) + ' من ' + total;
         $('progress-fill').style.width = Math.round(((idx + 1) / total) * 100) + '%';
+        renderQuestionDots();
+        const prevBtn = $('btn-prev');
+        if (prevBtn) prevBtn.classList.toggle('hidden', !(ac.practiceMode === true && idx > 0));
 
         const lvPill = $('exam-level-pill');
         if (s.levelLabel) { lvPill.textContent = s.levelLabel; lvPill.classList.remove('hidden'); }
@@ -1421,7 +1484,7 @@
             row.appendChild(btn);
 
             // زر استماع منفرد لكل خيار (التوصية #23)
-            if (allowAudio) {
+            if (allowAudio && ac.perOptionAudio !== false) {
               const spBtn = document.createElement('button'); spBtn.type = 'button'; spBtn.className = 'opt-speak-btn';
               spBtn.title = 'استمع لهذا الخيار'; spBtn.textContent = '🔊';
               spBtn.onclick = () => {
@@ -1563,14 +1626,15 @@
         else { lvChip.classList.add('hidden'); }
 
         const scoreEl = $('res-score'), gradeEl = $('res-grade-chip'), encEl = $('res-encourage');
-        const certWrap = $('cert-preview-wrap'), certBtn = $('btn-download-cert');
+        const certWrap = $('cert-preview-wrap'), certBtn = $('cert-actions-row');
         const revSec = $('review-section'), revList = $('review-list');
         const broBtn = $('btn-another-brother'), delivNote = $('res-delivery-note');
 
         revList.innerHTML = '';
         certWrap.classList.add('hidden');
         certBtn.classList.add('hidden');
-        broBtn.classList.toggle('hidden', res.allowAnotherOnDevice !== true);
+        broBtn.classList.toggle('hidden', res.allowAnotherOnDevice !== true && state.examId !== 'DEMO');
+        broBtn.textContent = state.examId === 'DEMO' ? '🔄 جرّب مستوى عمري آخر في العرض التفاعلي' : '👨‍👩‍👧‍👦 دخول أخ / طالب آخر من نفس الهاتف';
 
         if (res.scoreHidden === true) {
           $('res-medal').textContent = '🎉';
@@ -1623,10 +1687,10 @@
             const box = document.createElement('div'); box.className = 'review-item ' + (item.isCorrect ? 'ok' : 'bad');
             const qEl = document.createElement('p'); qEl.className = 'review-q'; qEl.innerHTML = (idx + 1) + '. ' + formatMathHtml(item.text); box.appendChild(qEl);
             const stEl = document.createElement('div'); stEl.className = 'review-line'; stEl.style.color = item.isCorrect ? '#0F8A5F' : '#C92A2A';
-            stEl.textContent = (item.isCorrect ? '✅ إجابتك: ' : '❌ إجابتك: ') + item.studentAnswer; box.appendChild(stEl);
+            stEl.innerHTML = (item.isCorrect ? '✅ إجابتك: ' : '❌ إجابتك: ') + formatMathHtml(item.studentAnswer); box.appendChild(stEl);
             if (!item.isCorrect && item.correctAnswer) {
               const corEl = document.createElement('div'); corEl.className = 'review-line'; corEl.style.color = '#0B1F3A';
-              corEl.textContent = '✔️ الإجابة الصحيحة: ' + item.correctAnswer; box.appendChild(corEl);
+              corEl.innerHTML = '✔️ الإجابة الصحيحة: ' + formatMathHtml(item.correctAnswer); box.appendChild(corEl);
             }
             if (item.explanation) {
               const expEl = document.createElement('div'); expEl.className = 'review-exp';
@@ -1835,11 +1899,71 @@
       };
       $('btn-start-exam').onclick = handleStartClick;
       $('btn-finish-warmup').onclick = () => { playSuccessChime(); launchExamAfterWarmup(); };
+      $('btn-launch-demo').onclick = () => {
+        window.history.replaceState({}, '', window.location.pathname + '?id=DEMO');
+        loadExam('DEMO');
+      };
+      $('btn-prev').onclick = handlePrevClick;
       $('btn-next').onclick = handleNextClick;
+            function fnv1aSeal(str) {
+        let h = 0x811c9dc5;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 0x01000193);
+        }
+        return (h >>> 0).toString(16).toUpperCase().padStart(8, '0');
+      }
+      function buildOfflineRescueCode() {
+        const s = state.session;
+        if (!s) return '';
+        const pack = {
+          v: 1, examId: s.examId, studentName: s.studentName, studentCode: s.studentCode || '',
+          levelId: s.levelId || '', deviceToken: s.deviceToken || '',
+          answers: s.answers || {}, drawnIds: s.drawnIds || [], questionTimings: s.questionTimings || {},
+          violations: s.violations || 0, timeSpentSec: Math.max(1, Math.round((Date.now() - s.startTimeMs) / 1000))
+        };
+        const json = JSON.stringify(pack);
+        const bytes = new TextEncoder().encode(json);
+        let bin = '';
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        const b64 = btoa(bin);
+        const sig = fnv1aSeal('TAWHID_APEX_V1|' + b64);
+        return 'TAWHID_OFFLINE_V1:' + b64 + '.' + sig;
+      }
       $('btn-resend').onclick = () => submitCurrentExam('');
+      $('btn-copy-offline-code').onclick = async () => {
+        const code = buildOfflineRescueCode();
+        if (!code) return;
+        try { await navigator.clipboard.writeText(code); showToast('✅ تم نسخ كود الإنقاذ الميداني — الصقه للأستاذ في واتساب أو SMS'); }
+        catch (_) {
+          const ta = document.createElement('textarea'); ta.value = code; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+          showToast('✅ تم نسخ كود الإنقاذ الميداني');
+        }
+      };
+      $('btn-wa-offline-code').onclick = () => {
+        const code = buildOfflineRescueCode();
+        if (!code) return;
+        const msg = '📦 كود إنقاذ اختبار مدرسة التوحيد (الطالب: ' + ((state.session && state.session.studentName) || '') + ')\n' + code;
+        window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+      };
       $('btn-read-audio').onclick = speakCurrentQuestion;
       $('btn-stop-audio').onclick = stopAudioRead;
       $('btn-another-brother').onclick = () => { state.session = null; state.lastResult = null; state.selectedLevelId = ''; loadExam(state.examId); };
+      $('btn-share-cert').onclick = async () => {
+        if (!state.certDataUrl) return;
+        try {
+          const blob = await (await fetch(state.certDataUrl)).blob();
+          const fname = 'نتيجة_' + ((state.lastResult && state.lastResult.studentName) || 'طالب').replace(/\s+/g, '_') + '.png';
+          const file = new File([blob], fname, { type: 'image/png' });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({ title: 'نتيجتي في مدرسة التوحيد', text: '🏆 بطاقة نتيجتي في مدرسة التوحيد', files: [file] });
+            return;
+          }
+        } catch (err) {
+          if (String(err).toLowerCase().indexOf('cancel') !== -1) return;
+        }
+        $('btn-download-cert').click();
+      };
       $('btn-download-cert').onclick = () => {
         if (!state.certDataUrl) return;
         const a = document.createElement('a'); a.href = state.certDataUrl;
@@ -1848,7 +1972,24 @@
         showToast('✅ تم حفظ البطاقة على جهازك.');
       };
 
-      init();
+      // اختصارات لوحة المفاتيح للحاسوب والتابلت (1–4 لاختيار الإجابة، Enter للانتقال)
+      document.addEventListener('keydown', (e) => {
+        if (!state.session || state.isSubmitting) return;
+        if ($('view-exam').classList.contains('hidden')) return;
+        const tag = (e.target && e.target.tagName || '').toUpperCase();
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        const k = Number(e.key);
+        if (k >= 1 && k <= 4) {
+          const btns = document.querySelectorAll('#options-container .option-btn');
+          if (btns[k - 1]) { btns[k - 1].click(); }
+        } else if (e.key === 'Enter' && !$('btn-next').disabled) {
+          handleNextClick();
+        }
+      });
+
+      try { init(); } catch (err) {
+        try { showError('تعذّر تشغيل البوابة', (err && err.message) ? err.message : String(err)); } catch (_) {}
+      }
     })();
   </script>
 </body>
