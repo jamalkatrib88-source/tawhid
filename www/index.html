@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0B1F3A" />
-  <title>مدرسة التوحيد — المنصة الأكاديمية الشاملة v4.5 Ultra 3D</title>
+  <title>مدرسة التوحيد — المنصة الأكاديمية الشاملة v5.0 Master 3D</title>
   <link rel="stylesheet" href="fonts/cairo-local.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -319,11 +319,40 @@
     }
     .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
 
+
+    .net-pill { font-size: 0.68rem; font-weight: 900; padding: 2px 8px; border-radius: 999px; background: rgba(16,185,129,0.22); color: #A7F3D0; border: 1px solid rgba(16,185,129,0.5); margin-right: 6px; }
+    .net-pill.off { background: rgba(239,68,68,0.24); color: #FECACA; border-color: rgba(239,68,68,0.6); }
+    .lock-screen { position: fixed; inset: 0; background: linear-gradient(155deg, #0B1F3A 0%, #183E73 100%); z-index: 200; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .lock-card { background: #FFFFFF; color: #0F172A; border-radius: 26px; padding: 26px 20px; width: 100%; max-width: 360px; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,0.45); }
+    .floating-pub { position: fixed; bottom: 82px; left: 14px; right: 14px; max-width: 560px; margin: 0 auto; z-index: 45; pointer-events: none; }
+    .floating-pub .btn { pointer-events: auto; box-shadow: 0 10px 26px rgba(10,115,78,0.38); }
+    .math-bar { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+    .math-chip { border: 1px solid var(--border); background: var(--surface); color: var(--primary); border-radius: 8px; padding: 3px 8px; font-size: 0.78rem; font-weight: 900; cursor: pointer; font-family: inherit; }
+    .hist-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+    .hist-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 7px 4px; text-align: center; }
+    .hist-num { font-size: 1.05rem; font-weight: 900; color: var(--primary); }
+    .hist-lbl { font-size: 0.66rem; font-weight: 700; color: var(--muted); }
+    .diag-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); margin-bottom: 7px; font-size: 0.82rem; font-weight: 800; }
+    .wizard-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-bottom: 10px; }
+    .wiz-btn { border: 1.5px solid var(--border); background: var(--surface-2); color: var(--text); border-radius: 14px; padding: 9px 6px; font-family: inherit; font-size: 0.73rem; font-weight: 900; cursor: pointer; text-align: center; }
+    .size-meter { font-size: 0.75rem; font-weight: 800; color: var(--muted); background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 6px 10px; margin-bottom: 10px; display: flex; justify-content: space-between; }
+    .size-meter.warn { border-color: var(--danger); color: var(--danger); background: var(--danger-bg); }
+
     .hidden { display: none !important; }
     .ltr { direction: ltr; text-align: left; }
   </style>
 </head>
 <body data-theme="oxford" data-font="md" data-depth="3d">
+  <div id="app-lock-overlay" class="lock-screen hidden">
+    <div class="lock-card">
+      <div style="font-size:2.6rem; margin-bottom:6px;">🔐</div>
+      <h2 style="margin:0 0 6px; font-size:1.15rem; font-weight:900; color:#0B1F3A;">تطبيق المعلم مقفول</h2>
+      <p style="margin:0 0 14px; font-size:0.84rem; color:#526178; font-weight:700;">أدخل رمز قفل التطبيق (PIN) للمتابعة</p>
+      <input id="unlock-pin-input" class="input ltr" type="password" inputmode="numeric" maxlength="8" placeholder="••••" style="text-align:center; font-size:1.3rem; letter-spacing:4px; margin-bottom:12px;" />
+      <button class="btn btn-primary btn-block" type="button" onclick="App.unlockApp()">🔓 فتح التطبيق</button>
+    </div>
+  </div>
+
 
   <header class="app-header">
     <div class="header-inner">
@@ -331,7 +360,7 @@
         <div class="brand-icon-box" id="header-crest">🛡️</div>
         <div class="brand-meta">
           <h1 class="brand-name" id="header-school">مدرسة التوحيد</h1>
-          <p class="brand-teacher" id="header-teacher">إشراف: جمال خالد قطريب • v4.5 Ultra 3D</p>
+          <p class="brand-teacher"><span id="header-teacher">إشراف: جمال خالد قطريب • v5.0 Master 3D</span><span id="net-status-pill" class="net-pill">● متصل</span></p>
         </div>
       </div>
       <div class="header-actions">
@@ -362,18 +391,28 @@
         <div class="kpi-card"><div class="kpi-val" id="kpi-top">0</div><div class="kpi-lbl">المتفوقون (85%+)</div></div>
       </div>
 
+      <div id="home-backup-reminder" class="alert-box alert-warn hidden">
+        💾 <strong>تذكير شهري:</strong> مرّ أكثر من 30 يوماً دون حفظ نسخة احتياطية.
+        <button class="btn btn-outline btn-xs" style="margin-top:6px;" type="button" onclick="App.exportBackupJSON()">حفظ النسخة الآن</button>
+      </div>
+
       <div class="card">
         <div class="card-head">
-          <h2 class="card-title">⚡ لوحة القيادة السريعة</h2>
+          <h2 class="card-title">⚡ مسار المذاكرة السريع (3 نقرات)</h2>
           <span class="badge badge-gold" id="home-active-model-badge">gemini-4-neon</span>
         </div>
+        <div class="wizard-steps">
+          <button class="wiz-btn" type="button" onclick="App.goTab('settings'); setTimeout(()=>{const el=document.getElementById('roster-name'); if(el) el.scrollIntoView({behavior:'smooth'});},120);">1️⃣ دفتر الصف</button>
+          <button class="wiz-btn" type="button" onclick="App.goTab('create'); setTimeout(()=>{document.getElementById('file-picker').click();},200);">2️⃣ صوّر الدرس</button>
+          <button class="wiz-btn" type="button" onclick="App.goTab('create')">3️⃣ ولّد وانشر</button>
+        </div>
         <div class="btn-row" style="margin-bottom:8px;">
-          <button class="btn btn-primary" type="button" onclick="App.goTab('create')">✨ صانع الاختبار (3 مستويات)</button>
-          <button class="btn btn-gold" type="button" onclick="App.openDemoCardStudio()">🎨 البطاقات الكرتونية (60)</button>
+          <button class="btn btn-primary btn-sm" type="button" onclick="App.goTab('create')">✨ صانع الاختبار</button>
+          <button class="btn btn-gold btn-sm" type="button" onclick="App.openDemoCardStudio()">🎨 البطاقات (60)</button>
         </div>
         <div class="btn-row">
-          <button class="btn btn-outline btn-sm" type="button" onclick="App.goTab('bank')">📚 بنك الاختبارات والمعاينة</button>
-          <button class="btn btn-outline btn-sm" type="button" onclick="App.goTab('settings')">📱 تغيير أيقونة التطبيق</button>
+          <button class="btn btn-outline btn-sm" type="button" onclick="App.openDiagnosticsModal()">🩺 فحص صحة المنظومة</button>
+          <button class="btn btn-outline btn-sm" type="button" onclick="App.createDemoSelfTest()">🧪 اختبار تجريبي فوري</button>
         </div>
       </div>
 
@@ -410,6 +449,12 @@
           <button class="preset-btn" type="button" onclick="App.applyPreset('suspense')">🙈 وضع التشويق (إخفاء النتيجة والبطاقة)</button>
           <button class="preset-btn" type="button" onclick="App.applyPreset('strict')">🛡️ اختبار رسمي صارم</button>
         </div>
+        <div class="grid-2" style="margin-bottom:10px;">
+          <select id="custom-preset-select" class="select" onchange="App.loadCustomPreset()">
+            <option value="">⭐ قوالبي الخاصة المحفوظة...</option>
+          </select>
+          <button class="btn btn-outline btn-sm" type="button" onclick="App.saveCustomPreset()">💾 حفظ الإعداد كقالب</button>
+        </div>
         <div class="toggle-item" style="padding-top:4px; border-bottom:none;">
           <div>
             <span class="toggle-lbl">🎯 اختبار الـ 3 مستويات عمرية من مرجع واحد</span>
@@ -427,9 +472,13 @@
           <p class="upload-sub">يُحلّل المرجع مرة واحدة لاستخراج أسئلة تراعي الفروق العمرية</p>
         </div>
         <div id="attached-files" class="file-chips"></div>
-        <div class="field" style="margin-bottom:0;">
+        <div class="field">
           <label for="source-text">نص الدرس أو توجيهات للذكاء الاصطناعي (اختياري)</label>
           <textarea id="source-text" class="textarea" placeholder="اكتب نص الدرس هنا أو ملاحظاتك التربوية..."></textarea>
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label for="ex-passage">📖 فقرة قراءة أو نص مشترك يظهر للطلاب فوق الأسئلة (اختياري)</label>
+          <textarea id="ex-passage" class="textarea" style="min-height:58px;" placeholder="مثال: اقرأ النص التالي بعناية ثم أجب عن الأسئلة..."></textarea>
         </div>
       </div>
 
@@ -584,6 +633,43 @@
           <button class="btn btn-outline btn-xs" type="button" onclick="App.quickSaveCurrentRoster()">💾 حفظ هذه الأسماء كصف في الدفتر</button>
           <button class="btn btn-outline btn-xs" type="button" onclick="App.clearAllowedNames()">✖ تفريغ القائمة</button>
         </div>
+        <hr style="border:none; border-top:1px dashed var(--border); margin:12px 0;" />
+        <div class="grid-2">
+          <div class="field">
+            <label for="ac-pin">🔐 رمز دخول الحصة PIN (اختياري)</label>
+            <input id="ac-pin" class="input ltr" type="text" maxlength="6" placeholder="مثال: 4820" />
+          </div>
+          <div class="field">
+            <label for="ac-draw-count">🎰 سحب عشوائي (0 = كل الأسئلة)</label>
+            <input id="ac-draw-count" class="input" type="number" min="0" max="50" value="0" />
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="ac-open-at">📅 فتح تلقائي (اختياري)</label>
+            <input id="ac-open-at" class="input ltr" type="datetime-local" />
+          </div>
+          <div class="field">
+            <label for="ac-close-at">🔒 إغلاق تلقائي (اختياري)</label>
+            <input id="ac-close-at" class="input ltr" type="datetime-local" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="ac-reject-overtime">⏱ سياسة التسليم المتأخر بعد انتهاء الوقت الخادمي</label>
+          <select id="ac-reject-overtime" class="select">
+            <option value="0" selected>قبول التسليم مع وسم التأخير للمعلم فقط</option>
+            <option value="2">رفض التسليم تلقائياً إذا تأخر أكثر من دقيقتين</option>
+            <option value="5">رفض التسليم تلقائياً إذا تأخر أكثر من 5 دقائق</option>
+          </select>
+        </div>
+        <div class="toggle-item">
+          <div><span class="toggle-lbl">🌱 وضع التدريب والمراجعة (بدون وقت أو قفل إعادة)</span><span class="toggle-sub">لتدريب الطلاب قبل المذاكرة الفعلية</span></div>
+          <label class="switch"><input id="ac-practice-mode" type="checkbox" /><span class="slider"></span></label>
+        </div>
+        <div class="toggle-item" style="border-bottom:none;">
+          <div><span class="toggle-lbl">🎈 إظهار سؤال تمهيدي تجريبي غير محسوب للأطفال</span><span class="toggle-sub">يعرّف الطفل على طريقة الضغط قبل بدء الأسئلة</span></div>
+          <label class="switch"><input id="ac-show-warmup" type="checkbox" /><span class="slider"></span></label>
+        </div>
       </div>
 
       <div class="card">
@@ -621,10 +707,16 @@
           <button type="button" class="lv-tab l3" data-lv="L3" onclick="App.switchEditorLevel('L3')">🦅 فرسان (12+)<br><span id="cnt-L3">0</span> سؤال</button>
         </div>
 
-        <div class="btn-row" style="margin-bottom:12px;">
+        <div id="draft-size-meter" class="size-meter"><span>📏 حجم البيانات في Google Sheets</span><span id="draft-size-val">0 / 48,000 حرف</span></div>
+        <div class="btn-row" style="margin-bottom:8px;">
           <button class="btn btn-outline btn-sm" type="button" onclick="App.addManualQuestion()">+ سؤال يدوي</button>
-          <button id="btn-regen-level" class="btn btn-gold btn-sm" type="button" onclick="App.regenerateCurrentLevel()">✨ توليد هذا المستوى فقط</button>
-          <button class="btn btn-outline btn-sm" type="button" onclick="App.openStudentPreview()">👁 معاينة الاختبار</button>
+          <button id="btn-regen-level" class="btn btn-gold btn-sm" type="button" onclick="App.regenerateCurrentLevel()">✨ توليد هذا المستوى</button>
+          <button class="btn btn-outline btn-sm" type="button" onclick="App.openStudentPreview()">👁 معاينة</button>
+        </div>
+        <div class="btn-row" style="margin-bottom:12px;">
+          <button class="btn btn-outline btn-xs" type="button" onclick="App.openBulkPasteModal()">📋 لصق أسئلة من نص</button>
+          <button class="btn btn-outline btn-xs" type="button" onclick="App.openQBankModal()">🏦 بنك الأسئلة (<span id="qbank-count">0</span>)</button>
+          <button class="btn btn-outline btn-xs" type="button" onclick="App.runQualityAudit(true)">🧪 فحص الجودة</button>
         </div>
 
         <div id="questions-editor-list"></div>
@@ -644,6 +736,7 @@
             <option value="all">جميع الاختبارات</option>
             <option value="active">النشطة فقط</option>
             <option value="closed">المغلقة فقط</option>
+            <option value="archived">المؤرشفة فقط</option>
           </select>
         </div>
       </div>
@@ -676,9 +769,14 @@
           <input id="res-search" class="input" type="text" placeholder="🔍 بحث باسم الطالب..." />
         </div>
 
+        <div class="btn-row" style="margin-bottom:8px;">
+          <button class="btn btn-gold btn-sm" type="button" onclick="App.openGroupCardModal()">🏆 لوحة شرف (60)</button>
+          <button class="btn btn-success btn-sm" type="button" onclick="App.shareGroupTextWhatsApp()">💬 تقرير واتساب</button>
+        </div>
         <div class="btn-row">
-          <button class="btn btn-gold" type="button" onclick="App.openGroupCardModal()">🏆 بطاقة جماعية (60 كرتونياً)</button>
-          <button class="btn btn-success" type="button" onclick="App.shareGroupTextWhatsApp()">💬 تقرير نصي لواتساب</button>
+          <button class="btn btn-outline btn-xs" type="button" onclick="App.openAbsentModal()">🚨 كشف الغائبين</button>
+          <button class="btn btn-outline btn-xs" type="button" onclick="App.openSpecialAwardCard()">🌟 بطاقة نجم التحسّن</button>
+          <button class="btn btn-outline btn-xs" type="button" onclick="App.exportMonthlyGradebookCSV()">📊 كشف شهري Excel</button>
         </div>
       </div>
 
@@ -693,6 +791,8 @@
           <div class="kpi-card" style="box-shadow:none;"><div class="kpi-val" id="rs-pass">0%</div><div class="kpi-lbl">النجاح (60%+)</div></div>
           <div class="kpi-card" style="box-shadow:none;"><div class="kpi-val" id="rs-clean">0%</div><div class="kpi-lbl">النزاهة</div></div>
         </div>
+                <div id="rs-histogram" class="hist-grid"></div>
+        <div id="rs-remedial-box" class="alert-box alert-warn hidden" style="margin-top:10px; margin-bottom:0;"></div>
         <div id="rs-item-analysis" class="hidden" style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);"></div>
       </div>
 
@@ -815,10 +915,25 @@
         <div class="field"><label for="set-admin-key">كلمة مرور المعلم السرية (تُحفظ على هاتفك فقط) *</label><input id="set-admin-key" class="input ltr" type="password" placeholder="اكتب كلمة السر الخاصة بك المطابقة لـ Code.gs" autocomplete="off" /></div>
         <div class="field"><label for="set-script-url">رابط خادم Google Apps Script</label><input id="set-script-url" class="input ltr" type="url" /></div>
         <div class="field"><label for="set-portal-url">رابط بوابة الطلاب القصير (GitHub Pages)</label><input id="set-portal-url" class="input ltr" type="url" /></div>
-        <div class="btn-row">
-          <button class="btn btn-primary" type="button" onclick="App.saveSettings()">حفظ التغييرات</button>
-          <button class="btn btn-outline" type="button" onclick="App.testCloudConnection()">فحص السحابة v1.5</button>
+        <div class="grid-2">
+          <div class="field">
+            <label for="set-app-pin">🔐 رمز قفل تطبيق المعلم (اتركه فارغاً للإيقاف)</label>
+            <input id="set-app-pin" class="input ltr" type="password" inputmode="numeric" maxlength="8" placeholder="اختياري: 4 أرقام" />
+          </div>
+          <div class="field">
+            <label>🖼️ شعار المدرسة على البطاقات</label>
+            <input id="logo-picker" type="file" accept="image/*" class="hidden" />
+            <div class="btn-row">
+              <button class="btn btn-outline btn-sm" type="button" onclick="document.getElementById('logo-picker').click()">رفع شعار</button>
+              <button class="btn btn-danger btn-xs" type="button" onclick="App.clearSchoolLogo()">حذف</button>
+            </div>
+          </div>
         </div>
+        <div class="btn-row" style="margin-bottom:8px;">
+          <button class="btn btn-primary" type="button" onclick="App.saveSettings()">حفظ التغييرات</button>
+          <button class="btn btn-outline" type="button" onclick="App.testCloudConnection()">فحص السحابة v2.0</button>
+        </div>
+        <button class="btn btn-outline btn-block btn-xs" type="button" onclick="App.resetSettingsOnly()">♻️ إعادة ضبط إعدادات العرض فقط (مع حفظ الاختبارات)</button>
       </div>
 
       <div class="card">
@@ -872,10 +987,21 @@
         <label class="mini-chk"><input id="copt-level" type="checkbox" checked onchange="App.refreshCardNow()" />المستوى</label>
         <label class="mini-chk"><input id="copt-date" type="checkbox" checked onchange="App.refreshCardNow()" />التاريخ</label>
         <label class="mini-chk"><input id="copt-sign" type="checkbox" checked onchange="App.refreshCardNow()" />التوقيع</label>
+        <label class="mini-chk" id="copt-square-wrap"><input id="copt-square" type="checkbox" onchange="App.refreshCardNow()" />مربع 1:1</label>
+        <label class="mini-chk hidden" id="copt-hideweak-wrap"><input id="copt-hideweak" type="checkbox" onchange="App.refreshCardNow()" />إخفاء &lt;60%</label>
+        <button id="btn-fav-tpl" class="btn btn-outline btn-xs" type="button" onclick="App.toggleFavoriteCardTpl()">⭐ مفضّلة</button>
       </div>
 
       <div id="custom-note-wrap" class="field hidden" style="margin-bottom:8px;">
-        <input id="card-custom-note" class="input" type="text" placeholder="اكتب عبارة تحفيزية خاصة للطالب (اختياري)..." />
+        <select id="card-praise-preset" class="select" style="margin-bottom:6px;" onchange="App.applyPraisePreset()">
+          <option value="">✨ مكتبة عبارات تحفيزية جاهزة (اختياري)...</option>
+          <option value="ما شاء الله! تفوّق استثنائي وهمّة تعانق السماء، بارك الله فيك ونفع بك.">🏆 امتياز: همّة تعانق السماء</option>
+          <option value="أداء رائع يدل على ذكائك ومثابرتك اليومية، نفخر بك في مدرسة التوحيد.">🥇 ممتاز: ذكاء ومثابرة</option>
+          <option value="تحسّن واضح ومبشّر عن الاختبار السابق! واصل التقدم فأنت على الطريق الصحيح.">📈 تحسّن ملحوظ وتقدم جميل</option>
+          <option value="أحسنت المحاولة يا بطل! بمراجعة هادئة للنقاط البسيطة ستصل للقمة قريباً.">🌱 تشجيع لطيف ومحبّب</option>
+          <option value="بارك الله في أهلك الكرام على متابعتهم الطيبة، وجعل التفوق حليفك دائماً.">👨‍👩‍👧 شكر للطالب ولأهله</option>
+        </select>
+        <input id="card-custom-note" class="input" type="text" placeholder="أو اكتب عبارة تحفيزية خاصة للطالب..." />
       </div>
 
       <div id="group-pager-bar" class="pager-bar hidden">
@@ -910,6 +1036,79 @@
         <button class="btn btn-outline btn-xs" type="button" onclick="App.closeModal('modal-preview')">إغلاق</button>
       </div>
       <div id="modal-preview-body"></div>
+    </div>
+  </div>
+
+  <div id="floating-pub-bar" class="floating-pub hidden">
+    <button class="btn btn-success btn-block" type="button" onclick="document.getElementById('btn-publish-exam').click()">🚀 اعتماد ونشر الاختبار الآن (<span id="float-q-count">0</span> سؤال)</button>
+  </div>
+
+  <div id="modal-bulk-paste" class="modal-bg hidden">
+    <div class="modal-sheet">
+      <div class="card-head">
+        <h3 class="card-title">📋 لصق أسئلة جاهزة من Word أو واتساب</h3>
+        <button class="btn btn-outline btn-xs" type="button" onclick="App.closeModal('modal-bulk-paste')">إغلاق</button>
+      </div>
+      <p class="muted" style="margin-bottom:8px;">الصق كل سؤال في سطر وتحته خياراته (ضع نجمة * أمام الإجابة الصحيحة)، وافصل بين الأسئلة بسطر فارغ:</p>
+      <textarea id="bulk-paste-text" class="textarea" style="min-height:170px;" placeholder="ما عاصمة سوريا؟&#10;* دمشق&#10;حلب&#10;حمص&#10;حماة&#10;&#10;الشمس تشرق من المشرق؟&#10;* صح&#10;خطأ"></textarea>
+      <button class="btn btn-primary btn-block" type="button" style="margin-top:10px;" onclick="App.importBulkQuestions()">✅ استيراد الأسئلة إلى المحرر</button>
+    </div>
+  </div>
+
+  <div id="modal-qbank" class="modal-bg hidden">
+    <div class="modal-sheet">
+      <div class="card-head">
+        <h3 class="card-title">🏦 بنك الأسئلة الصفي التراكمي</h3>
+        <button class="btn btn-outline btn-xs" type="button" onclick="App.closeModal('modal-qbank')">إغلاق</button>
+      </div>
+      <input id="qbank-search" class="input" type="text" placeholder="🔍 بحث في بنك أسئلتك المحفوظة..." style="margin-bottom:10px;" oninput="App.renderQBankModal()" />
+      <div id="qbank-list"></div>
+    </div>
+  </div>
+
+  <div id="modal-absent" class="modal-bg hidden">
+    <div class="modal-sheet">
+      <div class="card-head">
+        <h3 class="card-title">🚨 كشف الطلاب الغائبين عن الاختبار</h3>
+        <button class="btn btn-outline btn-xs" type="button" onclick="App.closeModal('modal-absent')">إغلاق</button>
+      </div>
+      <div class="field">
+        <label for="absent-roster-sel">اختر الصف من دفتر الصفوف المحفوظة للمقارنة:</label>
+        <select id="absent-roster-sel" class="select" onchange="App.computeAbsentReport()"></select>
+      </div>
+      <div id="absent-report-body"></div>
+      <button id="btn-share-absent" class="btn btn-success btn-block hidden" type="button" style="margin-top:10px;" onclick="App.shareAbsentWhatsApp()">💬 إرسال تذكير الغائبين على واتساب</button>
+    </div>
+  </div>
+
+  <div id="modal-student-profile" class="modal-bg hidden">
+    <div class="modal-sheet">
+      <div class="card-head">
+        <h3 class="card-title" id="modal-st-profile-title">📈 ملف تطور الطالب</h3>
+        <button class="btn btn-outline btn-xs" type="button" onclick="App.closeModal('modal-student-profile')">إغلاق</button>
+      </div>
+      <div id="modal-st-profile-body"></div>
+    </div>
+  </div>
+
+  <div id="modal-diagnostics" class="modal-bg hidden">
+    <div class="modal-sheet">
+      <div class="card-head">
+        <h3 class="card-title">🩺 فحص صحة المنظومة الشامل</h3>
+        <button class="btn btn-outline btn-xs" type="button" onclick="App.closeModal('modal-diagnostics')">إغلاق</button>
+      </div>
+      <div id="diag-list-body"></div>
+      <button class="btn btn-primary btn-block" type="button" style="margin-top:10px;" onclick="App.runFullDiagnostics()">🔄 إعادة الفحص الآن</button>
+    </div>
+  </div>
+
+  <div id="modal-active-sessions" class="modal-bg hidden">
+    <div class="modal-sheet">
+      <div class="card-head">
+        <h3 class="card-title" id="modal-act-sess-title">👁 الجلسات النشطة والعالقة</h3>
+        <button class="btn btn-outline btn-xs" type="button" onclick="App.closeModal('modal-active-sessions')">إغلاق</button>
+      </div>
+      <div id="modal-act-sess-body"></div>
     </div>
   </div>
 
@@ -973,7 +1172,11 @@
         defShowCard: false,
         defShowFeedback: false,
         defTripleName: true,
-        defAudioRead: true
+        defAudioRead: true,
+        appPin: '',
+        schoolLogoDataUrl: '',
+        lastBackupTs: 0,
+        favCardIdxs: [0, 6, 12, 42, 48]
       };
 
       const LAUNCHER_ICONS = [
@@ -1075,7 +1278,16 @@
         discoveredModels: [],
         rosters: [],
         editingRosterId: null,
-        clearSessionsExamId: ''
+        clearSessionsExamId: '',
+        qBank: [],
+        customPresets: [],
+        lastSyncTs: 0,
+        bankLimit: 20,
+        resultsLimit: 20,
+        lastAbsentList: [],
+        lastAbsentExamTitle: '',
+        activeRec: null,
+        activeRecChunks: []
       };
 
       const $ = (id) => document.getElementById(id);
@@ -1177,6 +1389,10 @@
           if (Array.isArray(dm)) state.discoveredModels = dm;
           const ros = JSON.parse(localStorage.getItem('tawhid_rosters_v1') || '[]');
           if (Array.isArray(ros)) state.rosters = ros;
+          const qb = JSON.parse(localStorage.getItem('tawhid_qbank_v1') || '[]');
+          if (Array.isArray(qb)) state.qBank = qb;
+          const cp = JSON.parse(localStorage.getItem('tawhid_presets_v1') || '[]');
+          if (Array.isArray(cp)) state.customPresets = cp;
         } catch (_) {}
       }
 
@@ -1187,6 +1403,8 @@
           localStorage.setItem('tawhid_cache_results_v1', JSON.stringify(state.results));
           localStorage.setItem('tawhid_discovered_models_v2', JSON.stringify(state.discoveredModels));
           localStorage.setItem('tawhid_rosters_v1', JSON.stringify(state.rosters));
+          localStorage.setItem('tawhid_qbank_v1', JSON.stringify(state.qBank));
+          localStorage.setItem('tawhid_presets_v1', JSON.stringify(state.customPresets));
         } catch (_) {}
       }
 
@@ -1195,10 +1413,39 @@
         try {
           localStorage.setItem('tawhid_exam_draft_v4', JSON.stringify({
             title: $('ex-title').value, subject: $('ex-subject').value, grade: $('ex-grade').value,
-            duration: $('ex-duration').value, sourceText: $('source-text').value,
+            duration: $('ex-duration').value, sourceText: $('source-text').value, passage: $('ex-passage').value,
+            qcount: $('ex-qcount').value, qtypes: $('ex-qtypes').value, difficulty: $('ex-difficulty').value, bloom: $('ex-bloom').value,
+            antiCheat: readCurrentAntiCheatFromForm(),
             isMulti: state.isMultiLevelDraft, questions: state.draftQuestions, levels: state.draftLevels
           }));
         } catch (_) {}
+      }
+
+      function applyAntiCheatToForm(ac) {
+        if (!ac) return;
+        $('ac-max-per-device').value = String(resolveMaxPerDevice(ac));
+        $('ac-triple-name').checked = ac.requireTripleName !== false;
+        $('ac-noretry').checked = !ac.allowRetake;
+        $('ac-shuffle-q').checked = ac.shuffleQuestions !== false;
+        $('ac-shuffle-opt').checked = ac.shuffleOptions !== false;
+        $('ac-show-timer').checked = ac.showTimer !== false;
+        $('ac-show-points').checked = ac.showPoints !== false;
+        $('ac-ask-section').checked = !!ac.askSection;
+        $('ac-audio-read').checked = ac.enableAudioRead !== false;
+        $('ac-maxwarn').value = String(ac.maxWarnings !== undefined ? ac.maxWarnings : 2);
+        $('ac-allowed-names').value = Array.isArray(ac.allowedNames) ? ac.allowedNames.join('\n') : '';
+        $('ac-show-score').checked = ac.showScoreToStudent !== false;
+        $('ac-show-card').checked = ac.showCardToStudent === true;
+        $('ac-feedback').checked = ac.showFeedbackAfterSubmit === true;
+        $('ac-show-exp').checked = ac.showExplanation !== false;
+        $('ac-end-msg').value = ac.customEndMessage || '';
+        $('ac-pin').value = ac.examPin || '';
+        $('ac-draw-count').value = String(Number(ac.drawCount) || 0);
+        $('ac-open-at').value = ac.openAt || '';
+        $('ac-close-at').value = ac.closeAt || '';
+        $('ac-reject-overtime').value = String(Number(ac.rejectOvertimeMin) || 0);
+        $('ac-practice-mode').checked = ac.practiceMode === true;
+        $('ac-show-warmup').checked = ac.showWarmup === true;
       }
 
       function restoreDraftAuto() {
@@ -1210,6 +1457,12 @@
           if (d.grade) $('ex-grade').value = d.grade;
           if (d.duration) $('ex-duration').value = d.duration;
           if (d.sourceText) $('source-text').value = d.sourceText;
+          if (d.passage) $('ex-passage').value = d.passage;
+          if (d.qcount) $('ex-qcount').value = d.qcount;
+          if (d.qtypes) $('ex-qtypes').value = d.qtypes;
+          if (d.difficulty) $('ex-difficulty').value = d.difficulty;
+          if (d.bloom) $('ex-bloom').value = d.bloom;
+          if (d.antiCheat) applyAntiCheatToForm(d.antiCheat);
           if (typeof d.isMulti === 'boolean') state.isMultiLevelDraft = d.isMulti;
           if (Array.isArray(d.questions)) state.draftQuestions = d.questions;
           if (d.levels && typeof d.levels === 'object') {
@@ -1239,7 +1492,7 @@
         document.body.setAttribute('data-font', state.settings.fontSize || 'md');
         document.body.setAttribute('data-depth', state.settings.depthMode || '3d');
         $('header-school').textContent = state.settings.schoolName || DEFAULTS.schoolName;
-        $('header-teacher').textContent = 'إشراف: ' + (state.settings.signature || DEFAULTS.signature) + ' • v4.5 Ultra 3D';
+        $('header-teacher').textContent = 'إشراف: ' + (state.settings.signature || DEFAULTS.signature) + ' • v5.0 Master 3D';
         $('home-active-model-badge').textContent = state.settings.geminiModel || DEFAULTS.geminiModel;
 
         const ic = LAUNCHER_ICONS.find((x) => x.alias === state.settings.activeAlias) || LAUNCHER_ICONS[0];
@@ -1374,6 +1627,7 @@
         $('set-def-feedback').checked = state.settings.defShowFeedback === true;
         $('set-def-triple-name').checked = state.settings.defTripleName !== false;
         $('set-def-audio-read').checked = state.settings.defAudioRead !== false;
+        $('set-app-pin').value = state.settings.appPin || '';
       }
 
       function goTab(tabId) {
@@ -1381,6 +1635,7 @@
         document.querySelectorAll('.page').forEach((p) => p.classList.remove('active'));
         const target = $('page-' + tabId); if (target) target.classList.add('active');
         document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.getAttribute('data-tab') === tabId));
+        updateDraftSizeMeter();
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
 
@@ -1461,10 +1716,22 @@
       async function syncAll(showFeedback) {
         const btn = $('btn-sync-top'); btn.classList.add('spinning');
         try {
-          const [exRes, resRes] = await Promise.all([cloudPost({ action:'listExams' }, 20000), cloudPost({ action:'getResults' }, 20000)]);
-          state.exams = exRes.exams || []; state.results = resRes.results || [];
+          let synced = false;
+          try {
+            const dash = await cloudPost({ action:'syncDashboard' }, 22000);
+            if (dash && Array.isArray(dash.exams) && Array.isArray(dash.results)) {
+              state.exams = dash.exams; state.results = dash.results; synced = true;
+            }
+          } catch (dashErr) {
+            if (String(dashErr.message || '').indexOf('غير مدعوم') === -1) throw dashErr;
+          }
+          if (!synced) {
+            const [exRes, resRes] = await Promise.all([cloudPost({ action:'listExams' }, 20000), cloudPost({ action:'getResults' }, 20000)]);
+            state.exams = exRes.exams || []; state.results = resRes.results || [];
+          }
+          state.lastSyncTs = Date.now();
           saveLocal(); renderAllData();
-          if (showFeedback) toast('✅ تمت المزامنة (' + state.results.length + ' نتيجة)');
+          if (showFeedback) toast('✅ تمت المزامنة السريعة (' + state.results.length + ' نتيجة)');
         } catch (err) { if (showFeedback) toast('⚠️ ' + (err.message || 'تعذّرت المزامنة')); }
         finally { btn.classList.remove('spinning'); }
       }
@@ -1630,15 +1897,37 @@
         const mediaParts = state.attachedFiles.map((f) => ({ inline_data:{ mime_type:f.mimeType, data:f.data } }));
         const t0 = Date.now();
 
-        // الوضع متعدد المستويات: توليد متتابع مستوى تلو الآخر (1/3 -> 2/3 -> 3/3) لضمان عدم بتر الـ JSON وعمق الفروق العمرية
+        // الوضع متعدد المستويات: استخراج خلاصة المرجع مرة واحدة (1x upload بدلاً من 3x لتوفير 66% من الإنترنت والرموز) ثم توليد L1/L2/L3
         if (state.isMultiLevelDraft) {
           const levelsToRun = targetSingleLevelId ? [targetSingleLevelId] : ['L1', 'L2', 'L3'];
           const succeeded = [];
           const failed = [];
           let lastModelUsed = state.settings.geminiModel || DEFAULTS.geminiModel;
+          let extractedDigest = '';
 
-          setBusy(true, 'جارٍ بدء التوليد المتدرّج للمستويات العمرية...');
+          setBusy(true, 'جارٍ قراءة المرجع واستخراج خطة الدرس مرة واحدة...');
           try {
+            if (mediaParts.length > 0 && levelsToRun.length > 1) {
+              try {
+                const digestPrompt =
+                  'استخرج من الصور/الملفات المرفقة ملخصاً علمياً دقيقاً وكاملاً لكل الحقائق والمفاهيم والأمثلة والأرقام والأسماء الواردة فيها باللغة العربية الفصيحة، مصنفة في نقاط مرقمة دون اختصار مخل حتى يُبنى عليها 3 مستويات اختبارات دون الحاجة لإعادة إرسال الصور.' +
+                  (sourceText ? ('
+توجيه المعلم:
+' + sourceText) : '');
+                const dOut = await callGeminiWithSmartFallback(apiKey, [{ text: digestPrompt }].concat(mediaParts), { isJsonMode:false, forceLowThinking:true, timeoutMs:90000 }, (m) => { $('busy-text').textContent = 'قراءة المرجع مرة واحدة (توفير 66% إنترنت) — ' + m; });
+                if (dOut && dOut.text && dOut.text.trim().length > 80) {
+                  extractedDigest = dOut.text.trim();
+                  lastModelUsed = dOut.usedModel;
+                }
+              } catch (_) {}
+            }
+
+            const levelMediaParts = extractedDigest ? [] : mediaParts;
+            const digestPrefix = extractedDigest ? ('المرجع العلمي الكامل المستخرج من الدرس:
+' + extractedDigest + '
+
+') : '';
+
             for (let idx = 0; idx < levelsToRun.length; idx++) {
               const lid = levelsToRun[idx];
               const meta = LEVEL_META.find((m) => m.id === lid) || LEVEL_META[0];
@@ -1657,8 +1946,8 @@
                 ? ('\nتجنّب تكرار صياغة الأسئلة التالية المستخدمة في المستويات الأخرى، وصُغ أسئلة جديدة ومناسبة للفئة العمرية المطلوبة:\n- ' + existingStems.slice(0, 14).join('\n- ') + '\n')
                 : '';
 
-              const lvPrompt =
-                'أنت خبير قياس وتقويم تربوي. استخرج من المرجع المرفق اختباراً دقيقاً مخصصاً حصراً للفئة العمرية التالية:\n' +
+              const lvPrompt = digestPrefix +
+                'أنت خبير قياس وتقويم تربوي. استخرج من المرجع اختباراً دقيقاً مخصصاً حصراً للفئة العمرية التالية (وحافظ على تقارب طول الخيارات وتجنب صيغ النفي المربكة للبراعم):\n' +
                 '- ' + (LEVEL_PROMPTS[lid] || '') + '\n' +
                 '- العدد الدقيق للأسئلة: ' + qCount + ' سؤالاً.\n' +
                 '- معيار بلوم: ' + bloom + ' | الأنماط: ' + typeIns + '\n' +
@@ -1666,12 +1955,12 @@
                 avoidText +
                 (sourceText ? ('توجيهات المعلم ونص إضافي:\n' + sourceText + '\n') : '') +
                 'أرجع كائن JSON صالحاً فقط (بدون أي نص خارجه) بهذا المخطط حرفياً:\n' +
-                '{"suggestedTitle":"عنوان الاختبار","suggestedSubject":"اسم المادة","questions":[{"type":"mcq","text":"نص السؤال","options":["أ","ب","ج","د"],"correctIndex":0,"correctAnswer":"","points":1,"bloom":"فهم","explanation":"توضيح مختصر"}]}';
+                '{"suggestedTitle":"عنوان الاختبار","suggestedSubject":"اسم المادة","questions":[{"type":"mcq","text":"نص السؤال","options":["أ","ب","ج","د"],"correctIndex":0,"correctAnswer":"","points":1,"bloom":"فهم","skill":"اسم المهارة","reference":"اقتباس مختصر من المرجع","explanation":"توضيح مختصر"}]}';
 
               try {
                 const out = await callGeminiWithSmartFallback(
                   apiKey,
-                  [{ text: lvPrompt }].concat(mediaParts),
+                  [{ text: lvPrompt }].concat(levelMediaParts),
                   { isJsonMode:true, timeoutMs:95000 },
                   (m) => { $('busy-text').textContent = stepLabel + meta.badge + ' ' + meta.label + ' — ' + m; }
                 );
@@ -1770,16 +2059,22 @@
       }
 
       function normalizeQuestionObj(q, idx, prefix) {
-        const type = (q.type === 'tf' || q.type === 'short') ? q.type : 'mcq';
+        const validTypes = ['mcq', 'tf', 'short', 'order', 'match'];
+        const type = validTypes.indexOf(q.type) !== -1 ? q.type : 'mcq';
         let opts = Array.isArray(q.options) ? q.options.map((x) => String(x || '')) : [];
         if (type === 'tf') opts = ['صح', 'خطأ'];
         if (type === 'mcq') { while (opts.length < 4) opts.push('خيار ' + (opts.length + 1)); opts = opts.slice(0, 4); }
         let cIdx = Number(q.correctIndex); if (isNaN(cIdx) || cIdx < 0 || cIdx >= opts.length) cIdx = 0;
+        const items = type === 'order' ? (Array.isArray(q.items) && q.items.length ? q.items.map(String) : ['الخطوة الأولى', 'الخطوة الثانية', 'الخطوة الثالثة']) : [];
+        const pairs = type === 'match' ? (Array.isArray(q.pairs) && q.pairs.length ? q.pairs : [{ left:'', right:'' }, { left:'', right:'' }, { left:'', right:'' }]) : [];
         return {
           id: (prefix||'Q') + '_' + (idx+1) + '_' + Math.random().toString(36).slice(2,6),
-          type:type, text:String(q.text||''), options:type==='short'?[]:opts, correctIndex:cIdx,
-          correctAnswer:String(q.correctAnswer||''), points:Math.max(1, Number(q.points)||1),
-          bloom:String(q.bloom||'فهم'), explanation:String(q.explanation||'')
+          type:type, text:String(q.text||''), options:(type==='mcq'||type==='tf')?opts:[], correctIndex:cIdx,
+          correctAnswer:String(q.correctAnswer||''), items:items, pairs:pairs,
+          points:Math.max(1, Number(q.points)||1), bloom:String(q.bloom||'فهم'),
+          skill:String(q.skill||''), reference:String(q.reference||''),
+          imageUrl:String(q.imageUrl||''), audioUrl:String(q.audioUrl||''),
+          explanation:String(q.explanation||'')
         };
       }
 
@@ -1787,7 +2082,8 @@
         const arr = getActiveQuestionsRef();
         arr.push({
           id: (state.isMultiLevelDraft ? state.activeEditorLevel : 'Q') + '_' + Date.now().toString(36).slice(-4),
-          type:'mcq', text:'', options:['','','',''], correctIndex:0, correctAnswer:'', points:1, bloom:'فهم', explanation:''
+          type:'mcq', text:'', options:['','','',''], correctIndex:0, correctAnswer:'', items:[], pairs:[],
+          points:1, bloom:'فهم', skill:'', reference:'', imageUrl:'', audioUrl:'', explanation:''
         });
         renderQuestionsEditor(); saveDraftAuto();
       }
@@ -1799,10 +2095,28 @@
         renderQuestionsEditor(); saveDraftAuto();
       }
 
+      function updateDraftSizeMeter() {
+        const totalQ = state.isMultiLevelDraft
+          ? (state.draftLevels.L1.length + state.draftLevels.L2.length + state.draftLevels.L3.length)
+          : state.draftQuestions.length;
+        const contentObj = state.isMultiLevelDraft
+          ? { multiLevel:true, passage:$('ex-passage').value, levels: LEVEL_META.map((m) => Object.assign({}, m, { questions: state.draftLevels[m.id] || [] })) }
+          : { passage:$('ex-passage').value, questions: state.draftQuestions };
+        const sz = JSON.stringify(contentObj).length;
+        const meter = $('draft-size-meter'), valEl = $('draft-size-val');
+        if (valEl) valEl.textContent = sz.toLocaleString('en-US') + ' / 48,000 حرف';
+        if (meter) meter.classList.toggle('warn', sz > 42000);
+        const fBar = $('floating-pub-bar'), fCnt = $('float-q-count');
+        const onCreate = $('page-create').classList.contains('active');
+        if (fCnt) fCnt.textContent = totalQ;
+        if (fBar) fBar.classList.toggle('hidden', !(onCreate && totalQ > 0));
+      }
+
       function renderQuestionsEditor() {
         $('cnt-L1').textContent = state.draftLevels.L1.length;
         $('cnt-L2').textContent = state.draftLevels.L2.length;
         $('cnt-L3').textContent = state.draftLevels.L3.length;
+        $('qbank-count').textContent = state.qBank.length;
 
         const arr = getActiveQuestionsRef();
         const totalQ = state.isMultiLevelDraft
@@ -1810,34 +2124,56 @@
           : state.draftQuestions.length;
         $('draft-q-count').textContent = totalQ;
         $('draft-total-pts').textContent = arr.reduce((s, q) => s + (Number(q.points) || 1), 0);
+        updateDraftSizeMeter();
 
         const wrap = $('questions-editor-list'); wrap.innerHTML = '';
         if (!arr.length) {
-          wrap.innerHTML = '<div class="empty-state"><p>لا توجد أسئلة في هذا المستوى بعد. اضغط التوليد الذكي أو أضف سؤالاً يدوياً.</p></div>';
+          wrap.innerHTML = '<div class="empty-state"><p>لا توجد أسئلة في هذا المستوى بعد. اضغط التوليد الذكي أو الصق أسئلة جاهزة أو أضف سؤالاً يدوياً.</p></div>';
           return;
         }
+        const mathSyms = ['frac(أ,ب)', 'sqrt(س)', '^2', '×', '÷', '½', '¼', '≤', '≥', 'π'];
+
         arr.forEach((q, idx) => {
           const card = document.createElement('div'); card.className = 'q-edit-card';
           const head = document.createElement('div'); head.className = 'q-edit-head';
-          const left = document.createElement('div'); left.style.cssText = 'display:flex;gap:6px;align-items:center;';
+          const left = document.createElement('div'); left.style.cssText = 'display:flex;gap:5px;align-items:center;flex-wrap:wrap;';
           const b1 = document.createElement('span'); b1.className = 'badge badge-navy'; b1.textContent = 'سؤال ' + (idx + 1);
           const b2 = document.createElement('span'); b2.className = 'badge badge-gold'; b2.textContent = q.bloom || 'فهم';
           left.append(b1, b2);
-          const right = document.createElement('div'); right.style.cssText = 'display:flex;gap:5px;';
+          if (q.skill) { const b3 = document.createElement('span'); b3.className = 'badge badge-lv'; b3.textContent = '🎯 ' + q.skill; left.appendChild(b3); }
+
+          const right = document.createElement('div'); right.style.cssText = 'display:flex;gap:4px;';
           const bUp = makeBtn('▲', 'btn-outline btn-xs', () => moveQuestion(idx, -1)); bUp.disabled = idx === 0;
           const bDn = makeBtn('▼', 'btn-outline btn-xs', () => moveQuestion(idx, 1)); bDn.disabled = idx === arr.length - 1;
           const bDel = document.createElement('button'); bDel.type = 'button'; bDel.className = 'chip-del'; bDel.textContent = 'حذف';
           bDel.onclick = () => { arr.splice(idx, 1); renderQuestionsEditor(); saveDraftAuto(); };
           right.append(bUp, bDn, bDel); head.append(left, right); card.appendChild(head);
 
+          // شريط الأدوات الذكية لكل سؤال (تبسيط + تشكيل + بديل + حفظ بالبنك)
+          const aiTools = document.createElement('div'); aiTools.className = 'btn-row'; aiTools.style.marginBottom = '8px';
+          aiTools.append(
+            makeBtn('✨ تبسيط', 'btn-outline btn-xs', () => aiTransformQuestion(idx, 'simplify')),
+            makeBtn('🔤 تشكيل', 'btn-outline btn-xs', () => aiTransformQuestion(idx, 'diacritize')),
+            makeBtn('🔄 بديل', 'btn-outline btn-xs', () => aiTransformQuestion(idx, 'replace')),
+            makeBtn('⭐ للبنك', 'btn-outline btn-xs', () => saveQuestionToBank(q))
+          );
+          card.appendChild(aiTools);
+
           const rowMeta = document.createElement('div'); rowMeta.className = 'grid-2'; rowMeta.style.marginBottom = '8px';
           const typeSel = document.createElement('select'); typeSel.className = 'select';
-          typeSel.innerHTML = '<option value="mcq">اختيار من متعدد</option><option value="tf">صح أو خطأ</option><option value="short">إجابة قصيرة</option>';
+          typeSel.innerHTML =
+            '<option value="mcq">اختيار من متعدد</option>' +
+            '<option value="tf">صح أو خطأ</option>' +
+            '<option value="short">إجابة قصيرة</option>' +
+            '<option value="order">ترتيب تسلسلي</option>' +
+            '<option value="match">مطابقة / توصيل</option>';
           typeSel.value = q.type;
           typeSel.onchange = () => {
             q.type = typeSel.value;
             if (q.type === 'tf') { q.options = ['صح', 'خطأ']; q.correctIndex = 0; }
             else if (q.type === 'mcq') { q.options = ['', '', '', '']; q.correctIndex = 0; }
+            else if (q.type === 'order') { q.items = ['الخطوة الأولى', 'الخطوة الثانية', 'الخطوة الثالثة']; q.options = []; }
+            else if (q.type === 'match') { q.pairs = [{ left:'', right:'' }, { left:'', right:'' }, { left:'', right:'' }]; q.options = []; }
             else q.options = [];
             renderQuestionsEditor(); saveDraftAuto();
           };
@@ -1845,13 +2181,45 @@
           ptsInp.oninput = () => { q.points = Math.max(1, Number(ptsInp.value) || 1); $('draft-total-pts').textContent = arr.reduce((s, x) => s + (Number(x.points) || 1), 0); saveDraftAuto(); };
           rowMeta.append(typeSel, ptsInp); card.appendChild(rowMeta);
 
+          // شريط رموز الرياضيات
+          const mBar = document.createElement('div'); mBar.className = 'math-bar';
           const qTxt = document.createElement('textarea'); qTxt.className = 'textarea'; qTxt.style.cssText = 'min-height:60px;margin-bottom:8px;';
           qTxt.placeholder = 'اكتب نص السؤال بوضوح...'; qTxt.value = q.text;
-          qTxt.oninput = () => { q.text = qTxt.value; saveDraftAuto(); }; card.appendChild(qTxt);
+          qTxt.oninput = () => { q.text = qTxt.value; saveDraftAuto(); updateDraftSizeMeter(); };
+          mathSyms.forEach((sym) => {
+            const mb = document.createElement('button'); mb.type = 'button'; mb.className = 'math-chip'; mb.textContent = sym;
+            mb.onclick = () => { qTxt.value += ' ' + sym; q.text = qTxt.value; saveDraftAuto(); qTxt.focus(); };
+            mBar.appendChild(mb);
+          });
+          card.append(mBar, qTxt);
 
           if (q.type === 'short') {
             const ans = document.createElement('input'); ans.className = 'input'; ans.placeholder = 'الإجابة الصحيحة الدقيقة'; ans.value = q.correctAnswer || ''; ans.style.marginBottom = '8px';
             ans.oninput = () => { q.correctAnswer = ans.value; saveDraftAuto(); }; card.appendChild(ans);
+          } else if (q.type === 'order') {
+            if (!Array.isArray(q.items) || !q.items.length) q.items = ['الخطوة الأولى', 'الخطوة الثانية', 'الخطوة الثالثة'];
+            const lbl = document.createElement('div'); lbl.className = 'muted'; lbl.style.marginBottom = '5px'; lbl.textContent = 'اكتب العناصر بالترتيب الصحيح (سيخلطها النظام تلقائياً للطالب):';
+            card.appendChild(lbl);
+            q.items.forEach((itTxt, iIdx) => {
+              const orow = document.createElement('div'); orow.className = 'opt-edit-row';
+              const oInp = document.createElement('input'); oInp.className = 'input'; oInp.value = itTxt; oInp.placeholder = 'العنصر رقم ' + (iIdx + 1);
+              oInp.oninput = () => { q.items[iIdx] = oInp.value; saveDraftAuto(); };
+              orow.appendChild(oInp); card.appendChild(orow);
+            });
+            card.appendChild(makeBtn('+ إضافة عنصر ترتيب', 'btn-outline btn-xs', () => { q.items.push(''); renderQuestionsEditor(); saveDraftAuto(); }));
+          } else if (q.type === 'match') {
+            if (!Array.isArray(q.pairs) || !q.pairs.length) q.pairs = [{ left:'', right:'' }, { left:'', right:'' }, { left:'', right:'' }];
+            const lbl = document.createElement('div'); lbl.className = 'muted'; lbl.style.marginBottom = '5px'; lbl.textContent = 'اكتب كل عنصر ومقابله الصحيح:';
+            card.appendChild(lbl);
+            q.pairs.forEach((pr) => {
+              const prow = document.createElement('div'); prow.className = 'grid-2'; prow.style.marginBottom = '6px';
+              const lInp = document.createElement('input'); lInp.className = 'input'; lInp.value = pr.left || ''; lInp.placeholder = 'العمود الأول';
+              lInp.oninput = () => { pr.left = lInp.value; saveDraftAuto(); };
+              const rInp = document.createElement('input'); rInp.className = 'input'; rInp.value = pr.right || ''; rInp.placeholder = 'المقابل الصحيح';
+              rInp.oninput = () => { pr.right = rInp.value; saveDraftAuto(); };
+              prow.append(lInp, rInp); card.appendChild(prow);
+            });
+            card.appendChild(makeBtn('+ إضافة زوج مطابقة', 'btn-outline btn-xs', () => { q.pairs.push({ left:'', right:'' }); renderQuestionsEditor(); saveDraftAuto(); }));
           } else {
             q.options.forEach((optTxt, oIdx) => {
               const orow = document.createElement('div'); orow.className = 'opt-edit-row';
@@ -1863,8 +2231,29 @@
             });
           }
 
-          const exp = document.createElement('input'); exp.className = 'input'; exp.placeholder = 'توضيح تربوي (اختياري)'; exp.value = q.explanation || '';
-          exp.oninput = () => { q.explanation = exp.value; saveDraftAuto(); }; card.appendChild(exp);
+          // المهارة + المرجع + وسائط السؤال (صورة أو تسجيل صوتي بصوتك عبر Drive)
+          const extraRow = document.createElement('div'); extraRow.className = 'grid-2'; extraRow.style.margin = '8px 0';
+          const skInp = document.createElement('input'); skInp.className = 'input'; skInp.placeholder = '🎯 المهارة (اختياري)'; skInp.value = q.skill || '';
+          skInp.oninput = () => { q.skill = skInp.value; saveDraftAuto(); };
+          const expInp = document.createElement('input'); expInp.className = 'input'; expInp.placeholder = '💡 توضيح تربوي'; expInp.value = q.explanation || '';
+          expInp.oninput = () => { q.explanation = expInp.value; saveDraftAuto(); };
+          extraRow.append(skInp, expInp); card.appendChild(extraRow);
+
+          if (q.reference) {
+            const refEl = document.createElement('div'); refEl.className = 'muted'; refEl.style.cssText = 'font-size:0.74rem;margin-bottom:6px;';
+            refEl.textContent = '📌 المرجع المستخرج: ' + q.reference;
+            card.appendChild(refEl);
+          }
+
+          const mediaRow = document.createElement('div'); mediaRow.className = 'btn-row';
+          mediaRow.append(
+            makeBtn(q.imageUrl ? '🖼️ تغيير الصورة ✓' : '🖼️ إرفاق صورة', 'btn-outline btn-xs', () => attachQuestionImage(idx)),
+            makeBtn(q.audioUrl ? '🎙️ إعادة تسجيل ✓' : '🎙️ سجّل بصوتك', 'btn-outline btn-xs', () => toggleRecordQuestionAudio(idx))
+          );
+          if (q.imageUrl) mediaRow.appendChild(makeBtn('✖ صورة', 'btn-danger btn-xs', () => { q.imageUrl = ''; renderQuestionsEditor(); saveDraftAuto(); }));
+          if (q.audioUrl) mediaRow.appendChild(makeBtn('✖ صوت', 'btn-danger btn-xs', () => { q.audioUrl = ''; renderQuestionsEditor(); saveDraftAuto(); }));
+          card.appendChild(mediaRow);
+
           wrap.appendChild(card);
         });
       }
@@ -1919,6 +2308,13 @@
           showPoints: $('ac-show-points').checked,
           askSection: $('ac-ask-section').checked,
           enableAudioRead: $('ac-audio-read').checked,
+          examPin: $('ac-pin').value.trim(),
+          drawCount: Math.max(0, Number($('ac-draw-count').value) || 0),
+          openAt: $('ac-open-at').value || '',
+          closeAt: $('ac-close-at').value || '',
+          rejectOvertimeMin: Number($('ac-reject-overtime').value) || 0,
+          practiceMode: $('ac-practice-mode').checked,
+          showWarmup: $('ac-show-warmup').checked,
           maxWarnings: Number($('ac-maxwarn').value),
           allowedNames: rawAllowed ? rawAllowed.split(/\r?\n/).map((s) => s.trim()).filter(Boolean) : [],
           showScoreToStudent: $('ac-show-score').checked,
@@ -1939,7 +2335,9 @@
           const q = qs[i];
           if (!String(q.text || '').trim()) return '⚠️ نص السؤال ' + (i + 1) + (label ? (' في ' + label) : '') + ' فارغ.';
           if (q.type === 'short' && !String(q.correctAnswer || '').trim()) return '⚠️ الإجابة الصحيحة للسؤال ' + (i + 1) + (label ? (' في ' + label) : '') + ' فارغة.';
-          if (q.type !== 'short' && (!Array.isArray(q.options) || q.options.some((o) => !String(o || '').trim()))) return '⚠️ أكمل خيارات السؤال ' + (i + 1) + (label ? (' في ' + label) : '') + '.';
+          if (q.type === 'order' && (!Array.isArray(q.items) || q.items.length < 2 || q.items.some((o) => !String(o || '').trim()))) return '⚠️ أكمل عناصر الترتيب في السؤال ' + (i + 1) + '.';
+          if (q.type === 'match' && (!Array.isArray(q.pairs) || q.pairs.length < 2 || q.pairs.some((p) => !String(p.left||'').trim() || !String(p.right||'').trim()))) return '⚠️ أكمل أزواج المطابقة في السؤال ' + (i + 1) + '.';
+          if ((q.type === 'mcq' || q.type === 'tf') && (!Array.isArray(q.options) || q.options.some((o) => !String(o || '').trim()))) return '⚠️ أكمل خيارات السؤال ' + (i + 1) + (label ? (' في ' + label) : '') + '.';
         }
         return '';
       }
@@ -1953,6 +2351,7 @@
           examId: state.editingExamId || undefined,
           title: title, subject: $('ex-subject').value.trim() || 'عام', grade: $('ex-grade').value.trim(),
           durationMin: Number($('ex-duration').value) || 15,
+          passage: $('ex-passage').value.trim(),
           antiCheat: readCurrentAntiCheatFromForm()
         };
 
@@ -1993,7 +2392,7 @@
         localStorage.removeItem('tawhid_exam_draft_v4');
         $('edit-mode-banner').classList.add('hidden'); showDiag('create-ai-status', '', '');
         $('publish-btn-text').textContent = 'اعتماد ونشر الاختبار وتوليد الرابط القصير';
-        $('ex-title').value = ''; $('ex-subject').value = ''; $('ex-grade').value = ''; $('source-text').value = '';
+        $('ex-title').value = ''; $('ex-subject').value = ''; $('ex-grade').value = ''; $('source-text').value = ''; $('ex-passage').value = ''; $('ac-pin').value = ''; $('ac-draw-count').value = '0'; $('ac-open-at').value = ''; $('ac-close-at').value = ''; $('ac-reject-overtime').value = '0'; $('ac-practice-mode').checked = false; $('ac-show-warmup').checked = false;
         $('ac-allowed-names').value = ''; $('ac-roster-select').value = ''; $('ac-end-msg').value = '';
         applyDefaultExamPolicyToCreator(); renderAttachedFiles(); renderQuestionsEditor();
       }
@@ -2016,16 +2415,9 @@
         else { $('edit-mode-id').textContent = exam.examId; $('edit-mode-banner').classList.remove('hidden'); $('publish-btn-text').textContent = 'حفظ التعديلات على نفس الرابط'; }
         $('ex-title').value = isDuplicate ? ((exam.title || '') + ' (نسخة)') : (exam.title || '');
         $('ex-subject').value = exam.subject || ''; $('ex-grade').value = exam.grade || ''; $('ex-duration').value = String(exam.durationMin || 15);
-        const ac = exam.antiCheat || {};
-        $('ac-max-per-device').value = String(resolveMaxPerDevice(ac));
-        $('ac-triple-name').checked = ac.requireTripleName !== false; $('ac-noretry').checked = !ac.allowRetake;
-        $('ac-shuffle-q').checked = ac.shuffleQuestions !== false; $('ac-shuffle-opt').checked = ac.shuffleOptions !== false;
-        $('ac-show-timer').checked = ac.showTimer !== false; $('ac-show-points').checked = ac.showPoints !== false;
-        $('ac-ask-section').checked = !!ac.askSection; $('ac-audio-read').checked = ac.enableAudioRead !== false; $('ac-maxwarn').value = String(ac.maxWarnings !== undefined ? ac.maxWarnings : 2);
-        $('ac-allowed-names').value = Array.isArray(ac.allowedNames) ? ac.allowedNames.join('\n') : ''; $('ac-roster-select').value = '';
-        $('ac-show-score').checked = ac.showScoreToStudent !== false; $('ac-show-card').checked = ac.showCardToStudent === true;
-        $('ac-feedback').checked = ac.showFeedbackAfterSubmit === true; $('ac-show-exp').checked = ac.showExplanation !== false;
-        $('ac-end-msg').value = ac.customEndMessage || '';
+        $('ex-passage').value = exam.passage || '';
+        applyAntiCheatToForm(exam.antiCheat || {});
+        $('ac-roster-select').value = '';
         renderQuestionsEditor(); goTab('create');
       }
 
@@ -2034,7 +2426,7 @@
         const wrap = $('bank-list'); wrap.innerHTML = '';
         const filtered = state.exams.filter((ex) => (filt === 'all' || ex.status === filt) && (!q || String(ex.title).toLowerCase().includes(q) || String(ex.subject).toLowerCase().includes(q)));
         if (!filtered.length) { wrap.innerHTML = '<div class="card empty-state"><p>لا توجد اختبارات مطابقة حالياً.</p></div>'; return; }
-        filtered.forEach((ex) => {
+        filtered.slice(0, state.bankLimit).forEach((ex) => {
           const card = document.createElement('div'); card.className = 'item-card';
           const isActive = ex.status === 'active', shortUrl = buildShortLink(ex.examId), ac = ex.antiCheat || {};
           const top = document.createElement('div'); top.className = 'item-top';
@@ -2055,25 +2447,34 @@
           const actions = document.createElement('div'); actions.className = 'btn-row';
           actions.append(
             makeBtn('👁 معاينة', 'btn-primary btn-sm', () => renderExamPreviewModal(ex.title, ex.durationMin, ac, ex.isMultiLevel, ex.levels, ex.questions)),
-            makeBtn('نسخ الرابط', 'btn-outline btn-sm', () => copyText(shortUrl, '✅ تم نسخ الرابط القصير')),
+            makeBtn('نسخ الدعوة', 'btn-outline btn-sm', () => copyText(buildInviteText(ex), '✅ تم نسخ رسالة الدعوة والرابط')),
             makeBtn('واتساب', 'btn-success btn-sm', () => shareExamInvite(ex)),
             makeBtn('النتائج (' + (ex.submissionsCount || 0) + ')', 'btn-gold btn-sm', () => { $('res-exam-filter').value = ex.examId; renderResults(); goTab('results'); }),
             makeBtn(isActive ? 'إغلاق' : 'فتح', 'btn-outline btn-sm', () => toggleExamStatus(ex)),
+            makeBtn(ex.status === 'archived' ? 'استعادة' : '📦 أرشفة', 'btn-outline btn-sm', () => toggleExamStatus(ex, ex.status === 'archived' ? 'closed' : 'archived')),
             makeBtn('تعديل', 'btn-outline btn-sm', () => loadExamIntoEditor(ex, false)),
             makeBtn('نسخة', 'btn-outline btn-sm', () => loadExamIntoEditor(ex, true)),
+            makeBtn('👁 جلسات' + (ex.activeSessions ? (' ('+ex.activeSessions+')') : ''), 'btn-outline btn-sm', () => openActiveSessionsModal(ex)),
             makeBtn('🔓 فك جلسة', 'btn-outline btn-sm', () => openClearSessionsModal(ex)),
             makeBtn('حذف', 'btn-danger btn-sm', () => deleteExam(ex))
           );
           card.appendChild(actions); wrap.appendChild(card);
         });
+        if (filtered.length > state.bankLimit) {
+          wrap.appendChild(makeBtn('عرض المزيد من الاختبارات (' + (filtered.length - state.bankLimit) + ' متبقٍ)', 'btn-outline btn-block btn-sm', () => { state.bankLimit += 20; renderBank(); }));
+        }
       }
 
       function makeBtn(label, cls, fn) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + cls; b.textContent = label; b.onclick = fn; return b; }
 
-      async function toggleExamStatus(ex) {
+      async function toggleExamStatus(ex, forcedStatus) {
         setBusy(true, 'جارٍ التحديث...');
-        try { const next = ex.status === 'active' ? 'closed' : 'active'; await cloudPost({ action:'toggleExam', examId:ex.examId, status:next }); ex.status = next; saveLocal(); renderBank(); toast(next==='active'?'🟢 تم الفتح':'🔴 تم الإغلاق'); }
-        catch (err) { toast('⚠️ ' + err.message); } finally { setBusy(false); }
+        try {
+          const next = forcedStatus || (ex.status === 'active' ? 'closed' : 'active');
+          await cloudPost({ action:'toggleExam', examId:ex.examId, status:next });
+          ex.status = next; saveLocal(); renderBank();
+          toast(next==='active'?'🟢 تم الفتح':(next==='archived'?'📦 تمت الأرشفة':'🔴 تم الإغلاق'));
+        } catch (err) { toast('⚠️ ' + err.message); } finally { setBusy(false); }
       }
 
 
@@ -2105,15 +2506,21 @@
       function deleteExam(ex) {
         askConfirm('حذف الاختبار', 'حذف «' + ex.title + '» نهائياً؟', 'حذف', async () => {
           setBusy(true, 'جارٍ الحذف...');
-          try { await cloudPost({ action:'deleteExam', examId:ex.examId }); state.exams = state.exams.filter((x) => x.examId !== ex.examId); saveLocal(); renderAllData(); toast('تم الحذف'); }
+          try { await cloudPost({ action:'deleteExam', examId:ex.examId, deleteResults:true }); state.exams = state.exams.filter((x) => x.examId !== ex.examId); state.results = state.results.filter((r) => r.examId !== ex.examId); saveLocal(); renderAllData(); toast('تم الحذف'); }
           catch (err) { toast('⚠️ ' + err.message); } finally { setBusy(false); }
         });
       }
 
+      function buildInviteText(ex) {
+        const url = buildShortLink(ex.examId), ac = ex.antiCheat || {};
+        let extra = '';
+        if (ex.isMultiLevel) extra += '\n🎯 *المستويات:* براعم (5–8) | أشبال (9–11) | فرسان (12+)';
+        if (ac.closeAt) extra += '\n🔒 *يُغلق تلقائياً:* ' + String(ac.closeAt).replace('T', ' ');
+        if (ac.examPin) extra += '\n🔐 *رمز الحصة (PIN):* ' + ac.examPin;
+        return '📘 *' + state.settings.schoolName + '*\n📝 *اختبار تفاعلي:* ' + ex.title + '\n📚 *المادة:* ' + (ex.subject || 'عام') + '\n⏱ *المدة:* ' + (ex.durationMin || 15) + ' دقيقة' + extra + '\n\n👇 اضغط للدخول المباشر (يُفضّل فتحه في Google Chrome لضمان عمل الصوت):\n' + url + '\n\n✍️ إشراف: ' + state.settings.signature;
+      }
       function shareExamInvite(ex) {
-        const url = buildShortLink(ex.examId);
-        const text = '📘 *' + state.settings.schoolName + '*\n📝 *اختبار تفاعلي:* ' + ex.title + '\n📚 *المادة:* ' + (ex.subject || 'عام') + '\n⏱ *المدة:* ' + (ex.durationMin || 15) + ' دقيقة\n\n👇 اضغط للدخول المباشر (اختر مستواك العمري إن وجد):\n' + url + '\n\n✍️ إشراف: ' + state.settings.signature;
-        sharePlainText('اختبار: ' + ex.title, text);
+        sharePlainText('اختبار: ' + ex.title, buildInviteText(ex));
       }
 
       function renderResultsFilterOptions() {
@@ -2133,6 +2540,14 @@
 
       function toggleAnalyticsDetails() { $('rs-item-analysis').classList.toggle('hidden'); }
 
+      function computeStudentDelta(r) {
+        const norm = String(r.studentName || '').trim();
+        const history = state.results.filter((x) => String(x.studentName || '').trim() === norm);
+        const idx = history.findIndex((x) => x.submissionId === r.submissionId);
+        if (idx === -1 || idx + 1 >= history.length) return null;
+        return (Number(r.percentage) || 0) - (Number(history[idx + 1].percentage) || 0);
+      }
+
       function renderResults() {
         const list = getFilteredResults(), card = $('res-analytics-card'), wrap = $('results-list'); wrap.innerHTML = '';
         if (!list.length) { card.classList.add('hidden'); wrap.innerHTML = '<div class="card empty-state"><p>لا توجد نتائج طلاب مطابقة بعد.</p></div>'; return; }
@@ -2143,18 +2558,40 @@
         $('rs-pass').textContent = Math.round((list.filter((r) => (Number(r.percentage) || 0) >= 60).length / total) * 100) + '%';
         $('rs-clean').textContent = Math.round((list.filter((r) => (Number(r.violations) || 0) === 0).length / total) * 100) + '%';
 
+        // توزيع الدرجات (Histogram)
+        const cExc = list.filter((r) => r.percentage >= 85).length;
+        const cVgd = list.filter((r) => r.percentage >= 75 && r.percentage < 85).length;
+        const cGd = list.filter((r) => r.percentage >= 60 && r.percentage < 75).length;
+        const cWeak = list.filter((r) => r.percentage < 60).length;
+        $('rs-histogram').innerHTML =
+          '<div class="hist-box"><div class="hist-num" style="color:var(--success)">' + cExc + '</div><div class="hist-lbl">ممتاز 85%+</div></div>' +
+          '<div class="hist-box"><div class="hist-num" style="color:#0284C7">' + cVgd + '</div><div class="hist-lbl">جيد جداً</div></div>' +
+          '<div class="hist-box"><div class="hist-num" style="color:var(--warn)">' + cGd + '</div><div class="hist-lbl">جيد 60%+</div></div>' +
+          '<div class="hist-box"><div class="hist-num" style="color:var(--danger)">' + cWeak + '</div><div class="hist-lbl">يحتاج متابعة</div></div>';
+
+        // تحليل أصعب الأسئلة مصنّفة بالمستوى العمري (إغلاق العيب #12 + التوصية #74 و#76)
         const itemStats = {};
-        list.forEach((r) => (Array.isArray(r.review) ? r.review : []).forEach((it) => {
-          const k = String(it.text || '').trim(); if (!k) return;
-          if (!itemStats[k]) itemStats[k] = { text:k, ok:0, total:0 };
-          itemStats[k].total++; if (it.isCorrect) itemStats[k].ok++;
-        }));
+        const skillStats = {};
+        list.forEach((r) => {
+          const lvTag = r.levelId === 'L1' ? '🌱 براعم' : (r.levelId === 'L2' ? '🌟 أشبال' : (r.levelId === 'L3' ? '🦅 فرسان' : ''));
+          (Array.isArray(r.review) ? r.review : []).forEach((it) => {
+            const k = (lvTag ? (lvTag + ' | ') : '') + String(it.text || '').trim();
+            if (!String(it.text || '').trim()) return;
+            if (!itemStats[k]) itemStats[k] = { text:k, ok:0, total:0 };
+            itemStats[k].total++; if (it.isCorrect) itemStats[k].ok++;
+            if (it.skill) {
+              if (!skillStats[it.skill]) skillStats[it.skill] = { skill:it.skill, ok:0, total:0 };
+              skillStats[it.skill].total++; if (it.isCorrect) skillStats[it.skill].ok++;
+            }
+          });
+        });
+
         const itemBox = $('rs-item-analysis'); itemBox.innerHTML = '';
-        const ranked = Object.values(itemStats).map((x) => ({ text:x.text, pct:Math.round((x.ok/x.total)*100) })).sort((a,b) => a.pct - b.pct).slice(0, 6);
+        const ranked = Object.values(itemStats).map((x) => ({ text:x.text, pct:Math.round((x.ok/x.total)*100) })).sort((a,b) => a.pct - b.pct).slice(0, 8);
         ranked.forEach((it) => {
           const row = document.createElement('div'); row.className = 'bar-row';
           const hd = document.createElement('div'); hd.className = 'bar-head';
-          const s1 = document.createElement('span'); s1.textContent = it.text.slice(0, 50) + (it.text.length > 50 ? '...' : '');
+          const s1 = document.createElement('span'); s1.textContent = it.text.slice(0, 56) + (it.text.length > 56 ? '...' : '');
           const s2 = document.createElement('span'); s2.textContent = it.pct + '% صحيح';
           s2.style.color = it.pct >= 70 ? 'var(--success)' : (it.pct >= 45 ? 'var(--warn)' : 'var(--danger)');
           hd.append(s1, s2);
@@ -2162,16 +2599,35 @@
           const fl = document.createElement('div'); fl.className = 'bar-fill'; fl.style.width = it.pct + '%'; fl.style.background = s2.style.color;
           tr.appendChild(fl); row.append(hd, tr); itemBox.appendChild(row);
         });
-        list.forEach((r) => wrap.appendChild(createResultCardNode(r, false)));
+
+        // توصية علاجية آلية للصف (التوصية #76)
+        const weakTopics = ranked.filter((x) => x.pct < 55).slice(0, 2);
+        const remBox = $('rs-remedial-box');
+        if (weakTopics.length) {
+          remBox.innerHTML = '🩺 <strong>توصية علاجية للحصة القادمة:</strong> أخطأ أكثر من 45% من الطلاب في: ' +
+            weakTopics.map((w) => '«' + w.text.slice(0, 42) + '...» (' + w.pct + '%)').join(' و ');
+          remBox.classList.remove('hidden');
+        } else {
+          remBox.classList.add('hidden');
+        }
+
+        list.slice(0, state.resultsLimit).forEach((r) => wrap.appendChild(createResultCardNode(r, false)));
+        if (list.length > state.resultsLimit) {
+          wrap.appendChild(makeBtn('عرض المزيد من النتائج (' + (list.length - state.resultsLimit) + ' متبقٍ)', 'btn-outline btn-block btn-sm', () => { state.resultsLimit += 20; renderResults(); }));
+        }
       }
 
       function createResultCardNode(r, compact) {
         const card = document.createElement('div'); card.className = 'item-card';
         const top = document.createElement('div'); top.className = 'item-top';
         const left = document.createElement('div');
-        const n = document.createElement('h3'); n.className = 'item-title'; n.textContent = r.studentName;
+        const n = document.createElement('h3'); n.className = 'item-title'; n.style.cursor = 'pointer';
+        n.textContent = r.studentName + ' 📈';
+        n.title = 'اضغط لعرض ملف تطور الطالب';
+        n.onclick = () => openStudentProfileModal(r.studentName);
         const sub = document.createElement('p'); sub.className = 'muted'; sub.textContent = r.examTitle;
         left.append(n, sub);
+
         const pct = Number(r.percentage) || 0;
         const sc = document.createElement('span'); sc.className = 'score-pill ' + (pct >= 85 ? 'badge-ok' : (pct >= 60 ? 'badge-gold' : 'badge-bad'));
         sc.textContent = r.score + '/' + r.totalPoints + ' (' + pct + '%)';
@@ -2179,24 +2635,54 @@
 
         const meta = document.createElement('div'); meta.className = 'meta-strip';
         if (r.studentCode) {
-          const hasOvertime = String(r.studentCode).indexOf('تأخير زمني') !== -1;
+          const hasWarn = String(r.studentCode).indexOf('تأخير زمني') !== -1 || String(r.studentCode).indexOf('تخمين سريع') !== -1;
           const lb = document.createElement('span');
-          lb.className = 'badge ' + (hasOvertime ? 'badge-warn' : 'badge-lv');
-          lb.textContent = (hasOvertime ? '⏱ ' : '🎯 ') + r.studentCode;
+          lb.className = 'badge ' + (hasWarn ? 'badge-warn' : 'badge-lv');
+          lb.textContent = (hasWarn ? '⚠️ ' : '🎯 ') + r.studentCode;
           meta.appendChild(lb);
         }
-        ['🏅 ' + (r.gradeLabel || ''), (Number(r.violations)||0) === 0 ? '🛡️ نزيه' : ('⚠️ ' + r.violations + ' خروج'), '📅 ' + (r.submittedAt || '')].forEach((m) => {
-          const sp = document.createElement('span'); sp.className = 'meta-chip'; sp.textContent = m; meta.appendChild(sp);
-        });
+        const delta = computeStudentDelta(r);
+        if (delta !== null && delta !== 0) {
+          const db = document.createElement('span');
+          db.className = 'badge ' + (delta > 0 ? 'badge-ok' : 'badge-bad');
+          db.textContent = (delta > 0 ? ('▲ تحسّن +' + delta + '%') : ('▼ ' + delta + '%'));
+          meta.appendChild(db);
+        }
+        const mins = Math.floor((Number(r.timeSpentSec) || 0) / 60);
+        const secs = (Number(r.timeSpentSec) || 0) % 60;
+        const viol = Number(r.violations) || 0;
+        [
+          '🏅 ' + (r.gradeLabel || ''),
+          '⏱ ' + mins + 'د ' + secs + 'ث',
+          viol === 0 ? '🛡️ نزيه' : ('⚠️ ' + viol + ' خروج'),
+          '📅 ' + (r.submittedAt || '')
+        ].forEach((m) => { const sp = document.createElement('span'); sp.className = 'meta-chip'; sp.textContent = m; meta.appendChild(sp); });
         card.appendChild(meta);
 
         const actions = document.createElement('div'); actions.className = 'btn-row';
         actions.appendChild(makeBtn('🎨 بطاقة كرتونية', 'btn-gold btn-sm', () => openSingleCardModal(r)));
         if (!compact) {
           actions.appendChild(makeBtn('📋 الورقة', 'btn-outline btn-sm', () => openPaperModal(r)));
+          actions.appendChild(makeBtn('👨‍👩‍👧 ولي الأمر', 'btn-success btn-sm', () => shareParentReportWhatsApp(r)));
           actions.appendChild(makeBtn('سماح بالإعادة', 'btn-danger btn-sm', () => deleteSubmission(r)));
         }
         card.appendChild(actions); return card;
+      }
+
+      function shareParentReportWhatsApp(r) {
+        const wrongItems = (Array.isArray(r.review) ? r.review : []).filter((it) => !it.isCorrect);
+        const focusText = wrongItems.length
+          ? ('📌 *نقطة يُنصح بمراجعتها في المنزل:* ' + wrongItems[0].text.slice(0, 75))
+          : '🌟 *الأداء:* أتقن جميع أسئلة الاختبار دون أي خطأ، بارك الله فيه.';
+        const msg =
+          'السلام عليكم ورحمة الله وبركاته 🌿\n' +
+          '📘 *تقرير متابعة ولي الأمر — ' + state.settings.schoolName + '*\n' +
+          '👤 *الطالب:* ' + r.studentName + '\n' +
+          '📝 *الاختبار:* ' + r.examTitle + '\n' +
+          '🎯 *النتيجة:* ' + r.score + ' / ' + r.totalPoints + ' (' + r.percentage + '% — ' + (r.gradeLabel || '') + ')\n' +
+          focusText + '\n\n' +
+          'شاكراً تعاونكم ومتابعتكم الكريمة 🌹\n✍️ *' + state.settings.signature + '*';
+        sharePlainText('تقرير ولي الأمر: ' + r.studentName, msg);
       }
 
       function deleteSubmission(r) {
@@ -2211,22 +2697,46 @@
         $('modal-paper-title').textContent = 'ورقة الطالب: ' + r.studentName;
         const body = $('modal-paper-body'); body.innerHTML = '';
         const h = document.createElement('div'); h.className = 'alert-box ' + (r.percentage >= 60 ? 'alert-ok' : 'alert-bad');
-        h.textContent = (r.studentCode ? (r.studentCode + ' • ') : '') + 'الدرجة: ' + r.score + '/' + r.totalPoints + ' (' + r.percentage + '%) • تنبيهات الخروج: ' + (r.violations || 0);
+        h.textContent = (r.studentCode ? (r.studentCode + ' • ') : '') + 'الدرجة: ' + r.score + '/' + r.totalPoints + ' (' + r.percentage + '%) • الزمن: ' + Math.floor((r.timeSpentSec||0)/60) + 'د ' + ((r.timeSpentSec||0)%60) + 'ث • تنبيهات الخروج: ' + (r.violations || 0);
         body.appendChild(h);
+
         (Array.isArray(r.review) ? r.review : []).forEach((it, idx) => {
           const d = document.createElement('div'); d.className = 'q-edit-card'; d.style.borderRight = '4px solid ' + (it.isCorrect ? 'var(--success)' : 'var(--danger)');
           const p1 = document.createElement('div'); p1.style.cssText = 'font-weight:900;margin-bottom:4px;'; p1.textContent = (idx+1)+'. '+it.text;
           const p2 = document.createElement('div'); p2.style.cssText = 'font-size:0.83rem;font-weight:800;color:'+(it.isCorrect?'var(--success)':'var(--danger)');
           p2.textContent = (it.isCorrect?'✅ ':'❌ ') + it.studentAnswer; d.append(p1, p2);
-          if (!it.isCorrect && it.correctAnswer) { const p3 = document.createElement('div'); p3.style.cssText = 'font-size:0.82rem;font-weight:800;'; p3.textContent = '✔️ الصحيح: ' + it.correctAnswer; d.appendChild(p3); }
+          if (!it.isCorrect && it.correctAnswer) { const p3 = document.createElement('div'); p3.style.cssText = 'font-size:0.82rem;font-weight:800;margin-bottom:6px;'; p3.textContent = '✔️ الصحيح: ' + it.correctAnswer; d.appendChild(p3); }
+          // زر إعادة التصحيح اليدوي (التوصية #80)
+          const rgBtn = makeBtn(it.isCorrect ? 'تعديل إلى ❌ خطأ' : 'احتساب كـ ✅ صحيح', 'btn-outline btn-xs', () => regradePaperQuestion(r, idx, !it.isCorrect));
+          rgBtn.style.marginTop = '5px';
+          d.appendChild(rgBtn);
           body.appendChild(d);
         });
         $('modal-paper').classList.remove('hidden');
       }
 
+      async function regradePaperQuestion(r, qIdx, markCorrect) {
+        setBusy(true, 'جارٍ تعديل الدرجة على الخادم...');
+        try {
+          const res = await cloudPost({ action:'regradeResult', submissionId:r.submissionId, questionIndex:qIdx, isCorrect:markCorrect }, 20000);
+          r.score = res.score; r.totalPoints = res.totalPoints; r.percentage = res.percentage; r.gradeLabel = res.gradeLabel; r.review = res.review;
+          saveLocal(); renderAllData(); openPaperModal(r);
+          toast('✅ تم تحديث الدرجة إلى ' + r.score + '/' + r.totalPoints + ' (' + r.percentage + '%)');
+        } catch (err) {
+          toast('⚠️ ' + (err.message || 'تأكد من تحديث Code.gs إلى v2.0'));
+        } finally { setBusy(false); }
+      }
+
       // ================= استوديو 60 بطاقة كرتونية مبهجة مرسومة بالمتجهات (10 مشاهد × 6 تخطيطات) =================
       function renderCardStudioControls() {
         const sb = $('card-scene-bar'); sb.innerHTML = '';
+        const favs = Array.isArray(state.settings.favCardIdxs) ? state.settings.favCardIdxs : [];
+        const favBtn = document.createElement('button'); favBtn.type = 'button';
+        favBtn.className = 'cat-pill' + (state.cardSceneFilter === 'fav' ? ' active' : '');
+        favBtn.textContent = '⭐ المفضّلة (' + favs.length + ')';
+        favBtn.onclick = () => { state.cardSceneFilter = 'fav'; renderCardStudioControls(); };
+        sb.appendChild(favBtn);
+
         const allBtn = document.createElement('button'); allBtn.type = 'button';
         allBtn.className = 'cat-pill' + (state.cardSceneFilter === 'all' ? ' active' : '');
         allBtn.textContent = 'الكل (60)';
@@ -2242,7 +2752,9 @@
         });
 
         const grid = $('card-tpl-grid'); grid.innerHTML = '';
-        const list = state.cardSceneFilter === 'all' ? CARD_TEMPLATES : CARD_TEMPLATES.filter((t) => t.scene.id === state.cardSceneFilter);
+        const favSet = new Set(Array.isArray(state.settings.favCardIdxs) ? state.settings.favCardIdxs : []);
+        const list = state.cardSceneFilter === 'all' ? CARD_TEMPLATES : (state.cardSceneFilter === 'fav' ? CARD_TEMPLATES.filter((t) => favSet.has(t.idx)) : CARD_TEMPLATES.filter((t) => t.scene.id === state.cardSceneFilter));
+        const fb = $('btn-fav-tpl'); if (fb) fb.textContent = favSet.has(state.cardTplIdx) ? '★ في المفضلة' : '⭐ مفضّلة';
         list.forEach((t) => {
           const b = document.createElement('button'); b.type = 'button';
           b.className = 'tpl-chip' + (state.cardTplIdx === t.idx ? ' active' : '');
@@ -2259,7 +2771,7 @@
         state.cardMode = 'single'; state.cardTarget = r; state.groupCardPage = 0;
         $('modal-card-title').textContent = '🎨 بطاقة كرتونية: ' + r.studentName;
         $('custom-note-wrap').classList.remove('hidden'); $('card-custom-note').value = '';
-        $('group-pager-bar').classList.add('hidden');
+        $('group-pager-bar').classList.add('hidden'); $('copt-square-wrap').classList.remove('hidden'); $('copt-hideweak-wrap').classList.add('hidden'); $('card-praise-preset').value = '';
         renderCardStudioControls(); await renderCurrentCard(); $('modal-card').classList.remove('hidden');
       }
 
@@ -2279,7 +2791,7 @@
         state.cardMode = 'group'; state.cardTarget = { title:title, list:ranked }; state.groupCardPage = 0;
         const totalPages = Math.max(1, Math.ceil(ranked.length / state.groupPageSize));
         $('modal-card-title').textContent = '🏆 لوحة الشرف (' + ranked.length + ' طالب' + (totalPages > 1 ? (' • ' + totalPages + ' صفحات') : '') + ')';
-        $('custom-note-wrap').classList.add('hidden');
+        $('custom-note-wrap').classList.add('hidden'); $('copt-square-wrap').classList.add('hidden'); $('copt-hideweak-wrap').classList.remove('hidden');
         renderCardStudioControls(); await renderCurrentCard(); $('modal-card').classList.remove('hidden');
       }
 
@@ -2484,14 +2996,16 @@
 
       function drawSingleCartoonCard(r, sc, layoutId) {
         const showScore = $('copt-score').checked, showLv = $('copt-level').checked, showDate = $('copt-date').checked, showSign = $('copt-sign').checked;
-        const canvas = $('render-canvas'); const W = 1080, H = 1350; canvas.width = W; canvas.height = H;
+        const isSquare = $('copt-square') && $('copt-square').checked;
+        const canvas = $('render-canvas'); const W = 1080, H = isSquare ? 1080 : 1350; canvas.width = W; canvas.height = H;
         const ctx = canvas.getContext('2d');
 
         const bg = ctx.createLinearGradient(0, 0, W, H); bg.addColorStop(0, sc.bg1); bg.addColorStop(1, sc.bg2);
         ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
 
-        drawLayoutShell(ctx, W, H, sc, layoutId);
-        drawCartoonArtwork(ctx, W, H, sc);
+        if (isSquare) { ctx.save(); ctx.scale(1, 1080 / 1350); }
+        drawLayoutShell(ctx, W, 1350, sc, layoutId);
+        drawCartoonArtwork(ctx, W, 1350, sc);
 
         ctx.direction = 'rtl'; ctx.textAlign = 'center';
         ctx.fillStyle = sc.soft; ctx.font = '900 46px Cairo, Tahoma, sans-serif'; ctx.fillText(state.settings.schoolName, W/2, 136);
@@ -2540,7 +3054,9 @@
           wrapCenteredText(ctx, praise, W/2, Math.min(afterTitleY + 95, 840), W - 200, 48, 4);
         }
 
-        drawCardFooter(ctx, W, H, sc, showDate ? (r.submittedAt || '') : '', showSign);
+        drawCardFooter(ctx, W, 1350, sc, showDate ? (r.submittedAt || '') : '', showSign);
+        if (isSquare) ctx.restore();
+        drawCustomLogoOnCard(ctx, W);
         state.cardDataUrl = canvas.toDataURL('image/png');
         state.cardFileName = 'بطاقة_' + String(r.studentName || 'طالب').replace(/\s+/g, '_') + '.png';
         state.cardCaption = sc.emo + ' ' + state.settings.schoolName + ' — ' + r.studentName + (showScore ? (' (' + r.score + '/' + r.totalPoints + ' • ' + pct + '%)') : '');
@@ -2548,7 +3064,8 @@
 
       function drawGroupCartoonCard(groupObj, sc, layoutId) {
         const showScore = $('copt-score').checked, showDate = $('copt-date').checked, showSign = $('copt-sign').checked;
-        const allRows = groupObj.list || [];
+        const hideWeak = $('copt-hideweak') && $('copt-hideweak').checked;
+        const allRows = hideWeak ? (groupObj.list || []).filter((r) => (Number(r.percentage) || 0) >= 60) : (groupObj.list || []);
         const pageSize = state.groupPageSize || 25;
         const totalPages = Math.max(1, Math.ceil(allRows.length / pageSize));
         if (state.groupCardPage >= totalPages) state.groupCardPage = totalPages - 1;
@@ -2605,7 +3122,8 @@
           ctx.fillStyle = i % 2 === 0 ? sc.box : 'rgba(128,128,128,0.08)';
           roundRect(ctx, tblX, y, tblW, rowH - 10, 14); ctx.fill();
           const rankIcon = globalRank === 0 ? '🥇 ' : (globalRank === 1 ? '🥈 ' : (globalRank === 2 ? '🥉 ' : (globalRank + 1) + '. '));
-          const dispName = rankIcon + String(r.studentName || '').slice(0, 26);
+          const lvShort = r.levelId === 'L1' ? ' 🌱' : (r.levelId === 'L2' ? ' 🌟' : (r.levelId === 'L3' ? ' 🦅' : ''));
+          const dispName = rankIcon + String(r.studentName || '').slice(0, 24) + lvShort;
           ctx.fillStyle = sc.txt; fitFontText(ctx, dispName, 430, 25, 18, globalRank < 3 ? 900 : 700);
           ctx.textAlign = 'right'; ctx.fillText(dispName, tblX + tblW - 20, y + 42);
           if (showScore) {
@@ -2617,6 +3135,7 @@
           y += rowH;
         }
         drawCardFooter(ctx, W, H, sc, showDate ? new Date().toLocaleDateString('ar-SY') : '', showSign);
+        drawCustomLogoOnCard(ctx, W);
         state.cardDataUrl = canvas.toDataURL('image/png');
         const pageSuffix = totalPages > 1 ? ('_صفحة_' + (state.groupCardPage + 1)) : '';
         state.cardFileName = 'نتائج_جماعية_مدرسة_التوحيد' + pageSuffix + '.png';
@@ -2738,7 +3257,8 @@
       }
 
       async function exportBackupJSON() {
-        const jsonStr = JSON.stringify({ version:'4.5', exportedAt:new Date().toISOString(), settings:Object.assign({}, state.settings, { geminiKey:'', adminKey:'' }), exams:state.exams, results:state.results, rosters:state.rosters }, null, 2);
+        state.settings.lastBackupTs = Date.now(); saveLocal(); checkBackupReminder();
+        const jsonStr = JSON.stringify({ version:'5.0', exportedAt:new Date().toISOString(), settings:Object.assign({}, state.settings, { geminiKey:'', adminKey:'' }), exams:state.exams, results:state.results, rosters:state.rosters }, null, 2);
         try {
           const Cap = window.Capacitor && window.Capacitor.Plugins;
           if (Cap && Cap.Filesystem && Cap.Share) { const saved = await Cap.Filesystem.writeFile({ path:'Tawhid_Backup_'+Date.now()+'.json', data:utf8ToBase64(jsonStr), directory:'CACHE' }); await Cap.Share.share({ title:'نسخة احتياطية', files:[saved.uri] }); return; }
@@ -2782,6 +3302,7 @@
         state.settings.defShowFeedback = $('set-def-feedback').checked;
         state.settings.defTripleName = $('set-def-triple-name').checked;
         state.settings.defAudioRead = $('set-def-audio-read').checked;
+        state.settings.appPin = $('set-app-pin').value.trim();
         $('set-gemini-key').value = state.settings.geminiKey;
         saveLocal(); applyAppearance(); applyDefaultExamPolicyToCreator(); toast('✅ تم حفظ الإعدادات');
       }
@@ -2955,23 +3476,546 @@
         toast('تم تفريغ قائمة الأسماء المعتمدة');
       }
 
+      // ================= مزايا v5.0 Master (التوصيات المتكاملة) =================
+      let cachedLogoImg = null;
+      function preloadSchoolLogo() {
+        cachedLogoImg = null;
+        if (!state.settings.schoolLogoDataUrl) return;
+        const img = new Image();
+        img.onload = () => { cachedLogoImg = img; };
+        img.src = state.settings.schoolLogoDataUrl;
+      }
+
+      function drawCustomLogoOnCard(ctx, W) {
+        if (!cachedLogoImg) return;
+        try {
+          ctx.save();
+          const sz = 96;
+          roundRect(ctx, W - 166, 78, sz, sz, 20);
+          ctx.clip();
+          ctx.drawImage(cachedLogoImg, W - 166, 78, sz, sz);
+          ctx.restore();
+        } catch (_) {}
+      }
+
+      async function handleSchoolLogoSelected(file) {
+        if (!file) return;
+        try {
+          const out = await compressImageToBase64(file, 240, 0.85);
+          state.settings.schoolLogoDataUrl = out.dataUrl;
+          saveLocal(); preloadSchoolLogo();
+          toast('✅ تم حفظ شعار المدرسة — سيظهر تلقائياً على جميع البطاقات');
+        } catch (_) { toast('⚠️ تعذّرت قراءة صورة الشعار'); }
+        $('logo-picker').value = '';
+      }
+
+      function clearSchoolLogo() {
+        state.settings.schoolLogoDataUrl = ''; cachedLogoImg = null; saveLocal();
+        toast('تم حذف شعار المدرسة المخصّص');
+      }
+
+      function updateNetworkPill() {
+        const pill = $('net-status-pill'); if (!pill) return;
+        const on = navigator.onLine !== false;
+        pill.textContent = on ? '● متصل' : '● غير متصل';
+        pill.classList.toggle('off', !on);
+      }
+
+      function checkAppPinLock() {
+        const pin = String(state.settings.appPin || '').trim();
+        if (!pin) return;
+        $('unlock-pin-input').value = '';
+        $('app-lock-overlay').classList.remove('hidden');
+      }
+
+      function unlockApp() {
+        const entered = $('unlock-pin-input').value.trim();
+        if (entered === String(state.settings.appPin || '').trim()) {
+          $('app-lock-overlay').classList.add('hidden');
+          toast('🔓 أهلاً بك يا أستاذ ' + state.settings.signature);
+        } else {
+          toast('❌ رمز القفل غير صحيح');
+          $('unlock-pin-input').value = '';
+        }
+      }
+
+      function checkBackupReminder() {
+        const el = $('home-backup-reminder'); if (!el) return;
+        const last = Number(state.settings.lastBackupTs) || 0;
+        const days = (Date.now() - last) / (1000 * 60 * 60 * 24);
+        el.classList.toggle('hidden', !(state.exams.length > 0 && (last === 0 || days >= 30)));
+      }
+
+      function resetSettingsOnly() {
+        askConfirm('إعادة ضبط إعدادات العرض', 'سيُعاد ضبط المظهر والسمات فقط مع الحفاظ الكامل على اختباراتك ومفاتيحك ودفتر الصفوف. متابعة؟', 'إعادة ضبط', () => {
+          state.settings.theme = 'oxford'; state.settings.fontSize = 'md'; state.settings.depthMode = '3d';
+          state.settings.defMaxPerDevice = 10; state.settings.defAudioRead = true;
+          saveLocal(); applyAppearance(); populateSettingsForm(); toast('✅ تمت إعادة ضبط العرض');
+        });
+      }
+
+      function toggleFavoriteCardTpl() {
+        let favs = Array.isArray(state.settings.favCardIdxs) ? state.settings.favCardIdxs.slice() : [];
+        const i = favs.indexOf(state.cardTplIdx);
+        if (i !== -1) { favs.splice(i, 1); toast('أُزيل القالب من المفضّلة'); }
+        else { favs.unshift(state.cardTplIdx); favs = favs.slice(0, 12); toast('⭐ أُضيف القالب إلى المفضّلة'); }
+        state.settings.favCardIdxs = favs; saveLocal(); renderCardStudioControls();
+      }
+
+      function applyPraisePreset() {
+        const val = $('card-praise-preset').value;
+        if (!val) return;
+        $('card-custom-note').value = val;
+        if (state.cardMode === 'single') renderCurrentCard();
+      }
+
+      async function openSpecialAwardCard() {
+        const list = getFilteredResults(); if (!list.length) { toast('⚠️ لا توجد نتائج بعد.'); return; }
+        let bestImprove = null, bestDelta = 0;
+        list.forEach((r) => { const d = computeStudentDelta(r); if (d !== null && d > bestDelta) { bestDelta = d; bestImprove = r; } });
+        const target = bestImprove || list.slice().sort((a,b) => (b.percentage - a.percentage) || (a.timeSpentSec - b.timeSpentSec))[0];
+        await openSingleCardModal(target);
+        $('card-custom-note').value = bestImprove
+          ? ('🌟 نجم التحسّن المتميّز! ارتفع مستواك بمقدار +' + bestDelta + '% عن الاختبار السابق، بارك الله في همّتك!')
+          : ('⚡ نجم السرعة والإتقان! أداء رائع ومتميّز خلال ' + Math.floor((target.timeSpentSec||0)/60) + 'د ' + ((target.timeSpentSec||0)%60) + 'ث.');
+        renderCurrentCard();
+      }
+
+      // ===== فحص جودة الأسئلة الآلي (التوصيات #4, #6, #10) =====
+      function runQualityAudit(showOkToast) {
+        const allQs = state.isMultiLevelDraft
+          ? state.draftLevels.L1.concat(state.draftLevels.L2, state.draftLevels.L3)
+          : state.draftQuestions;
+        if (!allQs.length) { toast('⚠️ لا توجد أسئلة لفحصها بعد.'); return; }
+        const notes = [];
+        allQs.forEach((q, i) => {
+          if (q.type === 'mcq' && Array.isArray(q.options)) {
+            const norm = q.options.map((o) => String(o||'').trim().toLowerCase());
+            if (new Set(norm).size < norm.length) notes.push('• السؤال ' + (i+1) + ': يوجد خياران متطابقان.');
+            if (norm.some((o) => o.indexOf('جميع ما سبق') !== -1 || o.indexOf('كل ما سبق') !== -1)) notes.push('• السؤال ' + (i+1) + ': تجنّب خيار «جميع ما سبق» تربوياً.');
+            const lens = norm.map((o) => o.length);
+            const maxL = Math.max.apply(null, lens), minL = Math.min.apply(null, lens);
+            if (minL > 0 && maxL > minL * 3.2 && maxL > 28) notes.push('• السؤال ' + (i+1) + ': تفاوت كبير في طول الخيارات قد يكشف الإجابة.');
+          }
+          if (state.isMultiLevelDraft && state.draftLevels.L1.indexOf(q) !== -1 && /(ليس|ليست|ما عدا|غير صحيح)/.test(q.text)) {
+            notes.push('• سؤال براعم: يحتوي على نفي قد يربك الأطفال الصغار (5–8 سنوات).');
+          }
+        });
+        if (notes.length) {
+          showDiag('create-ai-status', 'warn', '🧪 ملاحظات فاحص الجودة (' + notes.length + '):\n' + notes.slice(0, 6).join('\n'));
+          toast('⚠️ وجد فاحص الجودة ' + notes.length + ' ملاحظة — راجع الصندوق الأصفر');
+        } else if (showOkToast) {
+          showDiag('create-ai-status', 'ok', '✅ فاحص الجودة التربوية: جميع الأسئلة (' + allQs.length + ') سليمة ومتوازنة 100%!');
+          toast('✅ جودة الأسئلة ممتازة!');
+        }
+      }
+
+      // ===== أدوات الذكاء الاصطناعي لكل سؤال منفرد (تبسيط / تشكيل / بديل) =====
+      async function aiTransformQuestion(idx, mode) {
+        const apiKey = cleanApiKey(state.settings.geminiKey);
+        if (!apiKey) { toast('⚠️ أدخل مفتاح Gemini API في الإعدادات أولاً.'); return; }
+        const arr = getActiveQuestionsRef(), q = arr[idx];
+        if (!q || !q.text.trim()) { toast('⚠️ اكتب نص السؤال أولاً.'); return; }
+        const labels = { simplify:'تبسيط السؤال', diacritize:'تشكيل السؤال بالحركات', replace:'توليد سؤال بديل' };
+        let instr = '';
+        if (mode === 'simplify') instr = 'بسّط صياغة هذا السؤال وخياراته لتكون أوضح وأسهل فهماً للأطفال مع الحفاظ التام على المعلومة والإجابة الصحيحة.';
+        else if (mode === 'diacritize') instr = 'أضف التشكيل العربي الصحيح الكامل (الفتحة والضمة والكسرة والسكون والشدة) لنص السؤال وجميع خياراته لتسهيل القراءة للأطفال الصغار وتحسين القراءة الصوتية.';
+        else instr = 'أعطني سؤالاً بديلاً جديداً ومختلفاً يقيس نفس الفكرة التربوية بمستوى مكافئ وإجابة واحدة صحيحة.';
+
+        setBusy(true, 'جارٍ ' + labels[mode] + '...');
+        try {
+          const prompt = instr + '\nالسؤال الحالي (JSON):\n' + JSON.stringify(q) + '\nأرجع كائن JSON للسؤال فقط بنفس الحقول (type,text,options,correctIndex,correctAnswer,points,bloom,skill,explanation).';
+          const out = await callGeminiWithSmartFallback(apiKey, [{ text: prompt }], { isJsonMode:true, forceLowThinking:true, timeoutMs:30000 });
+          const parsed = safeParseAIJson(out.text);
+          if (!parsed || !parsed.text) throw new Error('لم يرجع النموذج صيغة سؤال صالحة.');
+          arr[idx] = Object.assign({}, q, normalizeQuestionObj(parsed, idx, state.isMultiLevelDraft ? state.activeEditorLevel : 'Q'), { imageUrl:q.imageUrl, audioUrl:q.audioUrl });
+          renderQuestionsEditor(); saveDraftAuto();
+          toast('✅ تم ' + labels[mode] + ' بنجاح');
+        } catch (err) { toast('⚠️ ' + (err.message || 'تعذّر التعديل')); }
+        finally { setBusy(false); }
+      }
+
+      // ===== إرفاق صورة لسؤال أو تسجيل صوتي بصوتك عبر Google Drive =====
+      function attachQuestionImage(idx) {
+        const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+        inp.onchange = async (e) => {
+          const file = e.target.files && e.target.files[0]; if (!file) return;
+          setBusy(true, 'جارٍ ضغط ورفع صورة السؤال إلى Google Drive...');
+          try {
+            const out = await compressImageToBase64(file, 900, 0.78);
+            const res = await cloudPost({ action:'uploadMedia', base64Data:out.b64, mimeType:'image/jpeg' }, 30000);
+            const arr = getActiveQuestionsRef();
+            if (arr[idx]) { arr[idx].imageUrl = res.url; renderQuestionsEditor(); saveDraftAuto(); }
+            toast('✅ تم إرفاق صورة السؤال بنجاح');
+          } catch (err) { toast('⚠️ ' + (err.message || 'تعذّر رفع الصورة')); }
+          finally { setBusy(false); }
+        };
+        inp.click();
+      }
+
+      async function toggleRecordQuestionAudio(idx) {
+        if (state.activeRec) {
+          state.activeRec.stop();
+          return;
+        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          toast('⚠️ الميكروفون غير متاح في هذا المتصفح.'); return;
+        }
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : 'audio/webm';
+          const rec = new MediaRecorder(stream, { mimeType: mime });
+          state.activeRec = rec; state.activeRecChunks = [];
+          rec.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) state.activeRecChunks.push(ev.data); };
+          rec.onstop = async () => {
+            stream.getTracks().forEach((t) => t.stop());
+            state.activeRec = null;
+            const blob = new Blob(state.activeRecChunks, { type: mime });
+            setBusy(true, 'جارٍ رفع تسجيلك الصوتي إلى Google Drive...');
+            try {
+              const b64 = await readFileAsBase64(blob);
+              const res = await cloudPost({ action:'uploadMedia', base64Data:b64, mimeType:mime }, 35000);
+              const arr = getActiveQuestionsRef();
+              if (arr[idx]) { arr[idx].audioUrl = res.url; renderQuestionsEditor(); saveDraftAuto(); }
+              toast('✅ تم حفظ صوتك على السؤال بنجاح!');
+            } catch (err) { toast('⚠️ ' + (err.message || 'تأكد من تشغيل authorizeAll في Code.gs v2.0')); }
+            finally { setBusy(false); }
+          };
+          rec.start();
+          toast('🎙️ جارٍ التسجيل... اضغط «🎙️ سجّل بصوتك» مجدداً للإيقاف والحفظ');
+        } catch (_) { toast('⚠️ يرجى السماح بصلاحية الميكروفون للتسجيل.'); }
+      }
+
+      // ===== بنك الأسئلة الصفي التراكمي + لصق أسئلة من نص =====
+      function saveQuestionToBank(q) {
+        const clone = JSON.parse(JSON.stringify(q));
+        clone.savedAt = new Date().toLocaleDateString('ar-SY');
+        clone.subject = $('ex-subject').value.trim() || 'عام';
+        state.qBank.unshift(clone);
+        saveLocal(); $('qbank-count').textContent = state.qBank.length;
+        toast('⭐ تم حفظ السؤال في بنك أسئلتك (' + state.qBank.length + ')');
+      }
+
+      function openQBankModal() { renderQBankModal(); $('modal-qbank').classList.remove('hidden'); }
+      function renderQBankModal() {
+        const q = ($('qbank-search').value || '').trim().toLowerCase(), box = $('qbank-list'); box.innerHTML = '';
+        const list = state.qBank.filter((it) => !q || String(it.text).toLowerCase().includes(q) || String(it.subject||'').toLowerCase().includes(q));
+        if (!list.length) { box.innerHTML = '<div class="empty-state"><p>بنك الأسئلة فارغ. اضغط «⭐ للبنك» فوق أي سؤال يعجبك لحفظه وإعادة استخدامه لاحقاً.</p></div>'; return; }
+        list.slice(0, 40).forEach((it, idx) => {
+          const d = document.createElement('div'); d.className = 'q-edit-card';
+          const p = document.createElement('div'); p.style.cssText = 'font-weight:900;margin-bottom:6px;font-size:0.86rem;';
+          p.textContent = '[' + (it.subject||'عام') + '] ' + it.text; d.appendChild(p);
+          const acts = document.createElement('div'); acts.className = 'btn-row';
+          acts.append(
+            makeBtn('+ إدراج في الاختبار', 'btn-primary btn-xs', () => {
+              getActiveQuestionsRef().push(normalizeQuestionObj(it, getActiveQuestionsRef().length, 'BK'));
+              renderQuestionsEditor(); saveDraftAuto(); toast('✅ تم إدراج السؤال');
+            }),
+            makeBtn('حذف', 'btn-danger btn-xs', () => {
+              state.qBank.splice(idx, 1); saveLocal(); renderQBankModal(); $('qbank-count').textContent = state.qBank.length;
+            })
+          );
+          d.appendChild(acts); box.appendChild(d);
+        });
+      }
+
+      function openBulkPasteModal() { $('bulk-paste-text').value = ''; $('modal-bulk-paste').classList.remove('hidden'); }
+      function importBulkQuestions() {
+        const raw = $('bulk-paste-text').value.trim();
+        if (!raw) { toast('⚠️ الصق نص الأسئلة أولاً.'); return; }
+        const blocks = raw.split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean);
+        const arr = getActiveQuestionsRef(); let added = 0;
+        blocks.forEach((blk) => {
+          const lines = blk.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+          if (lines.length < 2) return;
+          const qText = lines[0].replace(/^\d+[\.\-\)]\s*/, '');
+          const rawOpts = lines.slice(1);
+          let cIdx = 0;
+          const opts = rawOpts.map((o, i) => {
+            if (/^[\*✓✅]/.test(o)) { cIdx = i; return o.replace(/^[\*✓✅]\s*/, '').replace(/^[أبجدهـ]\s*[\.\-\)]\s*/, ''); }
+            return o.replace(/^[أبجدهـ]\s*[\.\-\)]\s*/, '');
+          });
+          const type = (opts.length === 2 && (opts[0].indexOf('صح') !== -1 || opts[1].indexOf('خطأ') !== -1)) ? 'tf' : 'mcq';
+          arr.push(normalizeQuestionObj({ type:type, text:qText, options:opts, correctIndex:cIdx, points:1, bloom:'فهم' }, arr.length, 'P'));
+          added++;
+        });
+        if (!added) { toast('⚠️ لم يُتعرف على صيغة الأسئلة. افصل بين كل سؤالين بسطر فارغ.'); return; }
+        $('modal-bulk-paste').classList.add('hidden');
+        renderQuestionsEditor(); saveDraftAuto();
+        toast('✅ تم استيراد ' + added + ' سؤال بنجاح!');
+      }
+
+      // ===== القوالب الخاصة المحفوظة للمعلم =====
+      function renderCustomPresetsSelect() {
+        const sel = $('custom-preset-select'); if (!sel) return;
+        sel.innerHTML = '<option value="">⭐ قوالبي الخاصة المحفوظة (' + state.customPresets.length + ')...</option>';
+        state.customPresets.forEach((p) => {
+          const o = document.createElement('option'); o.value = p.id; o.textContent = '⭐ ' + p.name; sel.appendChild(o);
+        });
+      }
+      function saveCustomPreset() {
+        const name = $('ex-title').value.trim() || $('ex-subject').value.trim() || ('قالب ' + (state.customPresets.length + 1));
+        state.customPresets.unshift({
+          id: 'PR_' + Date.now().toString(36), name: name,
+          subject: $('ex-subject').value, grade: $('ex-grade').value, duration: $('ex-duration').value,
+          qcount: $('ex-qcount').value, qtypes: $('ex-qtypes').value, isMulti: state.isMultiLevelDraft,
+          antiCheat: readCurrentAntiCheatFromForm()
+        });
+        saveLocal(); renderCustomPresetsSelect();
+        toast('✅ تم حفظ الإعداد كقالب خاص باسم «' + name + '»');
+      }
+      function loadCustomPreset() {
+        const id = $('custom-preset-select').value; if (!id) return;
+        const p = state.customPresets.find((x) => x.id === id); if (!p) return;
+        $('ex-subject').value = p.subject || ''; $('ex-grade').value = p.grade || '';
+        $('ex-duration').value = p.duration || '15'; $('ex-qcount').value = p.qcount || '8';
+        $('ex-qtypes').value = p.qtypes || 'mixed';
+        state.isMultiLevelDraft = !!p.isMulti; $('ex-multilevel-toggle').checked = state.isMultiLevelDraft;
+        applyAntiCheatToForm(p.antiCheat); syncMultiLevelUI(); renderQuestionsEditor(); saveDraftAuto();
+        toast('✅ تم تطبيق قالبك «' + p.name + '»');
+      }
+
+      // ===== كشف الغائبين بمقارنة دفتر الصفوف (التوصية #73) =====
+      function openAbsentModal() {
+        const examId = $('res-exam-filter').value;
+        if (!examId) { toast('⚠️ اختر اختباراً محدداً من القائمة أعلاه أولاً لمقارنة الغائبين.'); return; }
+        if (!state.rosters.length) { toast('⚠️ أضف أسماء صفّك في «📒 دفتر الصفوف المحفوظة» بالإعدادات أولاً.'); goTab('settings'); return; }
+        const sel = $('absent-roster-sel'); sel.innerHTML = '';
+        state.rosters.forEach((r) => { const o = document.createElement('option'); o.value = r.id; o.textContent = '📒 ' + r.name + ' (' + r.names.length + ' طالب)'; sel.appendChild(o); });
+        computeAbsentReport();
+        $('modal-absent').classList.remove('hidden');
+      }
+      function normArClient(t) {
+        return String(t||'').trim().replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').toLowerCase();
+      }
+      function computeAbsentReport() {
+        const examId = $('res-exam-filter').value, rosId = $('absent-roster-sel').value;
+        const ros = state.rosters.find((r) => r.id === rosId);
+        const ex = state.exams.find((e) => e.examId === examId);
+        const body = $('absent-report-body'); body.innerHTML = '';
+        if (!ros || !ex) return;
+
+        const submittedSet = new Set(state.results.filter((r) => r.examId === examId).map((r) => normArClient(r.studentName)));
+        const absent = ros.names.filter((nm) => !submittedSet.has(normArClient(nm)));
+        const doneCount = ros.names.length - absent.length;
+        state.lastAbsentList = absent;
+        state.lastAbsentExamTitle = ex.title;
+
+        const sum = document.createElement('div'); sum.className = 'alert-box ' + (absent.length ? 'alert-warn' : 'alert-ok');
+        sum.textContent = absent.length
+          ? ('أتمّ الاختبار ' + doneCount + ' من ' + ros.names.length + ' طالباً • المتغيبون حتى الآن: ' + absent.length + ' طالباً.')
+          : ('🎉 ممتاز! جميع طلاب «' + ros.name + '» (' + ros.names.length + ' طالباً) أتمّوا الاختبار.');
+        body.appendChild(sum);
+
+        absent.forEach((nm, i) => {
+          const r = document.createElement('div'); r.className = 'diag-row';
+          r.innerHTML = '<span>' + (i + 1) + '. ' + nm + '</span><span class="badge badge-bad">لم يقدّم</span>';
+          body.appendChild(r);
+        });
+        $('btn-share-absent').classList.toggle('hidden', !absent.length);
+      }
+      function shareAbsentWhatsApp() {
+        if (!state.lastAbsentList.length) return;
+        const exId = $('res-exam-filter').value;
+        const lines = [
+          '📢 *تذكير لطيف — ' + state.settings.schoolName + '*',
+          '📝 *الاختبار:* ' + state.lastAbsentExamTitle,
+          'يرجى من الطلاب الأعزاء التالية أسماؤهم المسارعة لحل الاختبار قبل الإغلاق:',
+          '━━━━━━━━━━━━━━━━━━'
+        ];
+        state.lastAbsentList.forEach((nm, i) => lines.push((i+1) + '. ' + nm));
+        lines.push('━━━━━━━━━━━━━━━━━━', '🔗 الرابط المباشر: ' + buildShortLink(exId), '✍️ ' + state.settings.signature);
+        sharePlainText('تذكير الغائبين', lines.join('\n'));
+      }
+
+      // ===== ملف تطور الطالب الشخصي (التوصية #72) =====
+      function openStudentProfileModal(studentName) {
+        const norm = normArClient(studentName);
+        const hist = state.results.filter((r) => normArClient(r.studentName) === norm);
+        $('modal-st-profile-title').textContent = '📈 ملف الطالب: ' + studentName;
+        const body = $('modal-st-profile-body'); body.innerHTML = '';
+        if (!hist.length) { body.innerHTML = '<p class="muted">لا توجد سجلات.</p>'; return; }
+
+        const avg = Math.round(hist.reduce((s, r) => s + (Number(r.percentage)||0), 0) / hist.length);
+        const best = Math.max.apply(null, hist.map((r) => Number(r.percentage)||0));
+        const head = document.createElement('div'); head.className = 'alert-box alert-ok';
+        head.textContent = 'إجمالي الاختبارات: ' + hist.length + ' • المتوسط العام: ' + avg + '% • أعلى علامة: ' + best + '%';
+        body.appendChild(head);
+
+        hist.forEach((r) => {
+          const row = document.createElement('div'); row.className = 'bar-row';
+          const hd = document.createElement('div'); hd.className = 'bar-head';
+          const s1 = document.createElement('span'); s1.textContent = r.examTitle + ' (' + (r.submittedAt||'').slice(0,10) + ')';
+          const s2 = document.createElement('span'); s2.textContent = r.score + '/' + r.totalPoints + ' (' + r.percentage + '%)';
+          s2.style.color = r.percentage >= 85 ? 'var(--success)' : (r.percentage >= 60 ? 'var(--warn)' : 'var(--danger)');
+          hd.append(s1, s2);
+          const tr = document.createElement('div'); tr.className = 'bar-track';
+          const fl = document.createElement('div'); fl.className = 'bar-fill'; fl.style.width = r.percentage + '%'; fl.style.background = s2.style.color;
+          tr.appendChild(fl); row.append(hd, tr); body.appendChild(row);
+        });
+        $('modal-student-profile').classList.remove('hidden');
+      }
+
+      // ===== تصدير كشف علامات شهري مجمّع Excel/CSV (التوصية #77) =====
+      async function exportMonthlyGradebookCSV() {
+        if (!state.results.length) { toast('⚠️ لا توجد نتائج لتصديرها.'); return; }
+        const examOrder = [];
+        const examTitles = {};
+        state.results.forEach((r) => {
+          if (!examTitles[r.examId]) { examTitles[r.examId] = r.examTitle; examOrder.push(r.examId); }
+        });
+        const studentsMap = {};
+        state.results.forEach((r) => {
+          const k = normArClient(r.studentName);
+          if (!studentsMap[k]) studentsMap[k] = { name: r.studentName, scores: {} };
+          studentsMap[k].scores[r.examId] = r.percentage;
+        });
+
+        const header = ['اسم الطالب'].concat(examOrder.map((id) => examTitles[id])).concat(['المعدل العام %']);
+        const rows = [header.map((v) => '"' + String(v).replace(/"/g, '""') + '"').join(',')];
+
+        Object.values(studentsMap).sort((a,b) => a.name.localeCompare(b.name, 'ar')).forEach((st) => {
+          const vals = examOrder.map((id) => st.scores[id] !== undefined ? st.scores[id] : '');
+          const nums = vals.filter((v) => v !== '');
+          const avg = nums.length ? Math.round(nums.reduce((s, x) => s + Number(x), 0) / nums.length) : 0;
+          rows.push([st.name].concat(vals).concat([avg + '%']).map((v) => '"' + String(v).replace(/"/g, '""') + '"').join(','));
+        });
+
+        const csv = '\uFEFF' + rows.join('\n');
+        try {
+          const Cap = window.Capacitor && window.Capacitor.Plugins;
+          if (Cap && Cap.Filesystem && Cap.Share) {
+            const saved = await Cap.Filesystem.writeFile({ path:'Tawhid_Gradebook_'+Date.now()+'.csv', data:utf8ToBase64(csv), directory:'CACHE' });
+            await Cap.Share.share({ title:'كشف العلامات الشهري المجمّع', files:[saved.uri] }); return;
+          }
+        } catch (_) {}
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type:'text/csv;charset=utf-8;' }));
+        a.download = 'كشف_العلامات_الشهري_مدرسة_التوحيد.csv'; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        toast('✅ تم تصدير كشف العلامات الشهري المجمّع');
+      }
+
+      // ===== عارض الجلسات النشطة والعالقة (التوصية #40) =====
+      async function openActiveSessionsModal(ex) {
+        $('modal-act-sess-title').textContent = '👁 جلسات: ' + ex.title;
+        const body = $('modal-act-sess-body'); body.innerHTML = '<p class="muted">جارٍ جلب الجلسات من الخادم...</p>';
+        $('modal-active-sessions').classList.remove('hidden');
+        try {
+          const res = await cloudPost({ action:'listActiveSessions', examId:ex.examId }, 18000);
+          const list = res.sessions || [];
+          body.innerHTML = '';
+          if (!list.length) { body.innerHTML = '<div class="empty-state"><p>لا توجد جلسات نشطة أو عالقة حالياً في هذا الاختبار.</p></div>'; return; }
+          list.forEach((s) => {
+            const row = document.createElement('div'); row.className = 'diag-row';
+            const left = document.createElement('div');
+            left.innerHTML = '<strong>' + s.normName + '</strong><br><span class="muted" style="font-size:0.72rem;">' + (s.expired ? '🔴 منتهية/عالقة' : ('🟢 متبقي ' + Math.ceil(s.remainingSec/60) + ' د')) + ' • ' + s.startedAt + '</span>';
+            const btn = makeBtn('🔓 فك', 'btn-gold btn-xs', async () => {
+              await cloudPost({ action:'clearSessions', examId:ex.examId, studentName:s.normName }, 15000);
+              toast('✅ تم فك جلسة ' + s.normName);
+              openActiveSessionsModal(ex);
+            });
+            row.append(left, btn); body.appendChild(row);
+          });
+        } catch (err) { body.innerHTML = '<div class="alert-box alert-bad">❌ ' + (err.message || 'تأكد من تحديث Code.gs إلى v2.0') + '</div>'; }
+      }
+
+      // ===== فحص صحة المنظومة الشامل (التوصية #68) =====
+      function openDiagnosticsModal() { $('modal-diagnostics').classList.remove('hidden'); runFullDiagnostics(); }
+      async function runFullDiagnostics() {
+        const body = $('diag-list-body');
+        body.innerHTML = '<p class="muted">جارٍ فحص جميع مكونات المنظومة...</p>';
+        const checks = [];
+        checks.push(['🌐 اتصال الإنترنت', navigator.onLine !== false ? '✅ متصل' : '❌ غير متصل']);
+        checks.push(['🔑 مفتاح Gemini API', state.settings.geminiKey ? '✅ محفوظ' : '⚠️ غير مضاف']);
+        checks.push(['🔒 كلمة مرور المعلم', state.settings.adminKey ? '✅ محفوظة على الهاتف' : '❌ مفقودة']);
+        checks.push(['🔐 قفل التطبيق (PIN)', state.settings.appPin ? '✅ مفعّل' : 'ℹ️ اختياري (غير مفعّل)']);
+        checks.push(['📒 دفتر الصفوف', state.rosters.length + ' صف محفوظ']);
+        checks.push(['🏦 بنك الأسئلة', state.qBank.length + ' سؤال محفوظ']);
+
+        let fontOk = false;
+        try { if (document.fonts) { await document.fonts.load('800 24px Cairo'); fontOk = document.fonts.check('800 24px Cairo'); } } catch (_) {}
+        checks.push(['🔤 خط Cairo للبطاقات', fontOk ? '✅ جاهز للرسم' : '⚠️ قيد التحميل']);
+
+        try {
+          const r = await cloudPost({ action:'verifyAdmin' }, 15000);
+          checks.push(['☁️ خادم Google Sheets', '✅ v' + r.version + (r.cacheReady ? ' (ذاكرة سريعة)' : '')]);
+          checks.push(['⚡ جسر Gemini السحابي', r.relayReady ? '✅ مفعّل' : '❌ غير مفعّل']);
+          checks.push(['⏱ التوقيت الخادمي الصارم', r.serverTimerReady ? '✅ مفعّل' : '⚠️ حدّث Code.gs']);
+        } catch (err) {
+          checks.push(['☁️ خادم Google Sheets', '❌ ' + (err.message || 'فشل الاتصال')]);
+        }
+
+        body.innerHTML = '';
+        checks.forEach(([k, v]) => {
+          const row = document.createElement('div'); row.className = 'diag-row';
+          row.innerHTML = '<span>' + k + '</span><span>' + v + '</span>';
+          body.appendChild(row);
+        });
+      }
+
+      // ===== إنشاء اختبار تجريبي فوري للتجربة الذاتية (التوصية #70) =====
+      function createDemoSelfTest() {
+        state.editingExamId = null; state.isMultiLevelDraft = true;
+        $('ex-multilevel-toggle').checked = true; syncMultiLevelUI();
+        $('ex-title').value = 'اختبار تجريبي سريع لفحص الصوت والمستويات';
+        $('ex-subject').value = 'العلوم والتربية'; $('ex-grade').value = '3 مستويات تجريبية';
+        $('ex-duration').value = '10';
+        state.draftLevels = {
+          L1: [normalizeQuestionObj({ type:'mcq', text:'مَا لَوْنُ السَّمَاءِ الصَّافِيَةِ فِي النَّهَارِ؟', options:['أَزْرَقُ','أَخْضَرُ','أَسْوَدُ','أَحْمَرُ'], correctIndex:0, bloom:'تذكر', skill:'الملاحظة', explanation:'تبدو السماء زرقاء صافية نهاراً.' }, 0, 'L1')],
+          L2: [normalizeQuestionObj({ type:'order', text:'رتّب مراحل نمو النبات من البداية إلى النهاية:', items:['البذرة','البرعم الصغير','الساق والأوراق','الثمرة'], bloom:'تطبيق', skill:'الترتيب العلمي', explanation:'يبدأ النبات بالبذرة ثم البرعم ثم الأوراق فالثمرة.' }, 0, 'L2')],
+          L3: [normalizeQuestionObj({ type:'match', text:'طابق كل عملية علمية بوصفها الصحيح:', pairs:[{ left:'التبخر', right:'تحول السائل إلى غاز' }, { left:'التكثف', right:'تحول الغاز إلى سائل' }, { left:'التجمد', right:'تحول السائل إلى صلب' }], bloom:'تحليل', skill:'التصنيف', explanation:'التغيرات الفيزيائية لحالات المادة.' }, 0, 'L3')]
+        };
+        renderQuestionsEditor(); saveDraftAuto(); goTab('create');
+        toast('🧪 تم تجهيز الاختبار التجريبي (اختيار + ترتيب + مطابقة) — اضغط «نشر» لتجربته!');
+      }
+
       function closeModal(id) { $(id).classList.add('hidden'); }
 
       function init() {
-        loadLocal(); applyAppearance(); populateSettingsForm(); applyDefaultExamPolicyToCreator(); renderRostersUI(); restoreDraftAuto(); syncMultiLevelUI(); renderQuestionsEditor(); renderAllData();
-        syncActiveLauncherAlias();
+        loadLocal(); preloadSchoolLogo(); applyAppearance(); populateSettingsForm(); applyDefaultExamPolicyToCreator();
+        renderRostersUI(); renderCustomPresetsSelect(); restoreDraftAuto(); syncMultiLevelUI(); renderQuestionsEditor(); renderAllData();
+        syncActiveLauncherAlias(); updateNetworkPill(); checkBackupReminder(); checkAppPinLock();
+
         $('btn-sync-top').onclick = () => syncAll(true);
         $('file-picker').onchange = (e) => handleFilesSelected(e.target.files);
         $('restore-json-picker').onchange = (e) => handleRestoreBackup(e.target.files[0]);
+        $('logo-picker').onchange = (e) => handleSchoolLogoSelected(e.target.files[0]);
         $('btn-generate-ai').onclick = () => generateQuestionsWithAI('');
         $('btn-publish-exam').onclick = publishExam;
         $('bank-search').oninput = renderBank; $('bank-filter').onchange = renderBank;
         $('res-exam-filter').onchange = renderResults; $('res-level-filter').onchange = renderResults;
         $('res-search').oninput = renderResults; $('res-sort').onchange = renderResults;
-        ['ex-title','ex-subject','ex-grade','ex-duration','source-text'].forEach((id) => $(id).addEventListener('input', saveDraftAuto));
+        $('unlock-pin-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') unlockApp(); });
+
+        ['ex-title','ex-subject','ex-grade','ex-duration','source-text','ex-passage','ac-allowed-names','ac-end-msg','ac-pin','ac-draw-count','ac-open-at','ac-close-at'].forEach((id) => {
+          const el = $(id); if (el) el.addEventListener('input', saveDraftAuto);
+        });
         let noteTimer = null;
         $('card-custom-note').addEventListener('input', () => { clearTimeout(noteTimer); noteTimer = setTimeout(() => { if (state.cardMode === 'single') renderCurrentCard(); }, 250); });
-        document.addEventListener('visibilitychange', () => { if (!document.hidden) syncAll(false); });
+
+        // فترة تهدئة 60 ثانية للمزامنة التلقائية لمنع إغراق Apps Script (إغلاق العيب #10)
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden && (Date.now() - state.lastSyncTs > 60000)) syncAll(false);
+        });
+        window.addEventListener('online', () => { updateNetworkPill(); if (Date.now() - state.lastSyncTs > 30000) syncAll(false); });
+        window.addEventListener('offline', updateNetworkPill);
+
+        // حماية الخروج عند الضغط على زر الرجوع أثناء تحرير مسودة (التوصية #97)
+        try {
+          const CapApp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+          if (CapApp && CapApp.addListener) {
+            CapApp.addListener('backButton', () => {
+              const openModal = document.querySelector('.modal-bg:not(.hidden)');
+              if (openModal) { openModal.classList.add('hidden'); return; }
+              if ($('page-create').classList.contains('active') && (state.draftQuestions.length || state.draftLevels.L1.length)) {
+                askConfirm('تأكيد الخروج', 'لديك مسودة اختبار مفتوحة (محفوظة تلقائياً). هل تريد الخروج من التطبيق؟', 'خروج', () => CapApp.exitApp());
+                return;
+              }
+              if (!$('page-home').classList.contains('active')) { goTab('home'); return; }
+              CapApp.exitApp();
+            });
+          }
+        } catch (_) {}
+
         syncAll(false);
       }
 
@@ -2983,7 +4027,7 @@
         openGroupCardModal, changeGroupCardPage, openDemoCardStudio, refreshCardNow, shareCurrentCardImage, downloadCurrentCardImage,
         shareGroupTextWhatsApp, copyPublishedLink, sharePublishedToWhatsApp, toggleAnalyticsDetails,
         saveSettings, applyLiveDisplayPrefs, testCloudConnection, testGeminiKey, discoverAvailableModels,
-        saveRoster, resetRosterForm, applyRosterToExam, quickSaveCurrentRoster, clearAllowedNames, submitClearSessions, exportResultsCSV, exportBackupJSON, closeModal
+        saveRoster, resetRosterForm, applyRosterToExam, quickSaveCurrentRoster, clearAllowedNames, submitClearSessions, unlockApp, clearSchoolLogo, resetSettingsOnly, toggleFavoriteCardTpl, applyPraisePreset, openSpecialAwardCard, runQualityAudit, openQBankModal, renderQBankModal, openBulkPasteModal, importBulkQuestions, saveCustomPreset, loadCustomPreset, openAbsentModal, computeAbsentReport, shareAbsentWhatsApp, exportMonthlyGradebookCSV, openDiagnosticsModal, runFullDiagnostics, createDemoSelfTest, exportResultsCSV, exportBackupJSON, closeModal
       };
     })();
   </script>
