@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0B1F3A" />
-  <title>مدرسة التوحيد — المنصة الأكاديمية الشاملة v106 ATELIER AI • استوديو الإبداع العالمي 4K</title>
+  <title>مدرسة التوحيد — المنصة الذكية v108 FLOW OS</title>
   <link rel="stylesheet" href="fonts/cairo-local.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -50,7 +50,7 @@
       background: var(--bg); color: var(--text);
       line-height: 1.62; overflow-x: hidden;
     }
-    body { padding-bottom: 104px; }
+    body { padding-bottom: 128px; }
 
     .app-header {
       background: linear-gradient(145deg, var(--primary) 0%, var(--primary-2) 100%);
@@ -79,7 +79,7 @@
     }
     .icon-pill-btn.spinning svg { animation: spin 0.8s linear infinite; }
 
-    .main-wrap { max-width: 600px; margin: 0 auto; padding: 13px 12px 22px; }
+    .main-wrap { max-width: 600px; margin: 0 auto; padding: 13px 12px 42px; }
     .page { display: none; animation: fadeIn 0.22s ease-out; }
     .page.active { display: block; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
@@ -472,6 +472,111 @@
       cursor: pointer; background: transparent; color: #CBD5E1; transition: all 0.15s;
     }
     .atelier-mode-pill.active { background: linear-gradient(135deg, #E5B94B, #B47B17); color: #0B1220; }
+
+    /* ================= v108 FLOW OS — نظام التصميم التفاعلي السلس ================= */
+    .bottom-nav {
+      grid-template-columns: repeat(5, 1fr) !important;
+      padding: 6px 6px calc(env(safe-area-inset-bottom, 4px) + 6px) !important;
+    }
+    .nav-btn { font-size: 0.66rem !important; gap: 3px !important; padding: 7px 2px !important; }
+    .nav-btn.nav-center-studio {
+      background: linear-gradient(145deg, var(--primary) 0%, var(--primary-2) 100%);
+      color: #FDE68A !important; border: 1.5px solid var(--accent);
+      transform: translateY(-4px); box-shadow: 0 8px 18px rgba(11, 31, 58, 0.28);
+    }
+    .nav-btn.nav-center-studio.active {
+      background: linear-gradient(145deg, var(--accent) 0%, #9A6D17 100%);
+      color: #0B1220 !important; transform: translateY(-6px);
+    }
+
+    /* شريط التبديل العلوي الأنيق (Segmented Pill Control — أسلوب Apple iOS) */
+    .flow-seg {
+      display: grid; gap: 5px; background: var(--surface); border: 1.5px solid var(--border);
+      border-radius: 16px; padding: 4px; margin-bottom: 12px; box-shadow: var(--shadow-3d);
+    }
+    .flow-seg.cols-2 { grid-template-columns: repeat(2, 1fr); }
+    .flow-seg.cols-3 { grid-template-columns: repeat(3, 1fr); }
+    .flow-seg.cols-4 { grid-template-columns: repeat(4, 1fr); }
+    .flow-seg-btn {
+      border: none; border-radius: 12px; background: transparent; color: var(--muted);
+      padding: 9px 4px; font-family: inherit; font-size: 0.74rem; font-weight: 900;
+      cursor: pointer; transition: all 0.16s ease; text-align: center; line-height: 1.25;
+    }
+    .flow-seg-btn.active {
+      background: linear-gradient(145deg, var(--primary-2), var(--primary));
+      color: #FFFFFF; box-shadow: 0 4px 12px rgba(11, 31, 58, 0.22);
+    }
+
+    /* شريط الخطوات الموّجه (Guided 3-Step Visual Stepper) */
+    .flow-stepper {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+      margin-bottom: 12px; background: var(--surface); border: 1.5px solid var(--border);
+      border-radius: 18px; padding: 6px; box-shadow: var(--shadow-3d);
+    }
+    .flow-step {
+      border: none; border-radius: 13px; background: transparent; color: var(--muted);
+      padding: 8px 4px; cursor: pointer; font-family: inherit;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      transition: all 0.16s ease;
+    }
+    .flow-step .fs-num {
+      width: 24px; height: 24px; border-radius: 50%; background: var(--surface-2);
+      border: 1.5px solid var(--border); color: var(--muted); font-size: 0.72rem; font-weight: 900;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .flow-step .fs-lbl { font-size: 0.71rem; font-weight: 900; }
+    .flow-step.active { background: var(--accent-soft); color: var(--primary); }
+    .flow-step.active .fs-num { background: var(--primary); border-color: var(--primary); color: #FFFFFF; }
+    .flow-step.done .fs-num { background: var(--success); border-color: var(--success); color: #FFFFFF; }
+
+    /* شريط القوالب الأفقي النظيف (سطر واحد بدل 4 أسطر متزاحمة) */
+    .h-scroll-strip {
+      display: flex; gap: 7px; overflow-x: auto; padding: 2px 1px 8px;
+      margin-bottom: 10px; -webkit-overflow-scrolling: touch; scrollbar-width: none;
+    }
+    .h-scroll-strip::-webkit-scrollbar { display: none; }
+    .h-scroll-strip .preset-btn { flex-shrink: 0; white-space: nowrap; }
+
+    /* بطاقة درج أنيق مطوي للتفاصيل المتقدمة (Progressive Disclosure) */
+    .flow-drawer {
+      border: 1.5px solid var(--border); border-radius: 16px; background: var(--surface-2);
+      margin-top: 10px; overflow: hidden;
+    }
+    .flow-drawer > summary {
+      padding: 11px 13px; font-size: 0.81rem; font-weight: 900; color: var(--text);
+      cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between;
+    }
+    .flow-drawer > summary::-webkit-scrollbar { display: none; }
+    .flow-drawer > summary::-webkit-details-marker { display: none; }
+    .flow-drawer-body { padding: 10px 12px 12px; border-top: 1px solid var(--border); background: var(--surface); }
+
+    /* شريط الإجراءات السريعة أسفل المعاينة */
+    .stage-dock {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin: 10px 0;
+    }
+    .stage-dock-btn {
+      border: 1.5px solid var(--border); border-radius: 14px; background: var(--surface-2);
+      color: var(--text); padding: 9px 6px; font-family: inherit; font-size: 0.72rem; font-weight: 900;
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px;
+      transition: all 0.14s;
+    }
+    .stage-dock-btn.active { border-color: var(--accent); background: var(--accent-soft); color: #1A1A1A; }
+    .stage-dock-btn .sd-ico { font-size: 1.15rem; }
+
+    /* بطاقات لوحة الإطلاق السريع (+) */
+    .quick-hub-tile {
+      width: 100%; border: 1.5px solid var(--border); border-radius: 18px; background: var(--surface-2);
+      padding: 13px 14px; margin-bottom: 9px; cursor: pointer; font-family: inherit; text-align: right;
+      display: flex; align-items: center; gap: 12px; color: var(--text); transition: transform 0.12s, border-color 0.15s;
+    }
+    .quick-hub-tile:active { transform: scale(0.98); }
+    .quick-hub-tile.gold { border-color: var(--accent); background: linear-gradient(145deg, var(--surface) 0%, var(--accent-soft) 100%); }
+    .qh-ico {
+      width: 44px; height: 44px; border-radius: 14px; background: var(--primary); color: #FDE68A;
+      display: flex; align-items: center; justify-content: center; font-size: 1.35rem; flex-shrink: 0;
+    }
+    .qh-t { display: block; font-size: 0.9rem; font-weight: 900; color: var(--text); }
+    .qh-s { display: block; font-size: 0.73rem; font-weight: 700; color: var(--muted); }
   </style>
 </head>
 <body data-theme="oxford" data-font="md" data-depth="3d">
@@ -492,11 +597,11 @@
         <div class="brand-icon-box" id="header-crest">🛡️</div>
         <div class="brand-meta">
           <h1 class="brand-name" id="header-school">مدرسة التوحيد</h1>
-          <p class="brand-teacher"><span id="header-teacher">إشراف: جمال خالد قطريب • v106 ATELIER AI • استوديو الإبداع العالمي 4K</span><span id="net-status-pill" class="net-pill">● متصل</span></p>
+          <p class="brand-teacher"><span id="header-teacher">إشراف: جمال خالد قطريب • v108 FLOW</span><span id="net-status-pill" class="net-pill">● متصل</span></p>
         </div>
       </div>
       <div class="header-actions">
-        <button class="icon-pill-btn" type="button" onclick="App.goTab('create')" title="اختبار جديد">➕</button>
+        <button class="icon-pill-btn" type="button" onclick="App.openQuickHubModal()" title="إنشاء سريع">➕</button>
         <button id="btn-sync-top" class="icon-pill-btn" type="button" title="مزامنة">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
           <span>مزامنة</span>
@@ -507,37 +612,42 @@
 
   <main class="main-wrap">
 
-    <!-- ==================== 1. الرئيسية ==================== -->
+    <!-- ==================== 1. الرئيسية (لوحة القيادة الهادئة) ==================== -->
     <section id="page-home" class="page active">
       <div id="judge-demo-banner" class="judge-banner hidden">
         <div style="font-weight:900; font-size:0.92rem; margin-bottom:4px;">🏆 وضع عرض لجنة التحكيم مُفعّل حالياً</div>
-        <p style="margin:0 0 8px; font-size:0.78rem; opacity:0.94;">تُعرض الآن بيانات نموذجية كاملة (اختبارات • نتائج عبر 3 مستويات) لاختبار كافة المزايا. بياناتك الحقيقية محفوظة بأمان.</p>
-        <button class="btn btn-outline btn-xs" style="background:#FFFFFF; color:#7C2D12; border-color:#FDE047;" type="button" onclick="App.toggleJudgeDemoMode()">↩️ إيقاف العرض واستعادة بياناتي الحقيقية</button>
+        <p style="margin:0 0 8px; font-size:0.78rem; opacity:0.94;">تُعرض الآن بيانات نموذجية كاملة لاختبار كافة المزايا. بياناتك الحقيقية محفوظة بأمان.</p>
+        <button class="btn btn-outline btn-xs" style="background:#FFFFFF; color:#7C2D12; border-color:#FDE047;" type="button" onclick="App.toggleJudgeDemoMode()">↩️ إيقاف العرض واستعادة بياناتي</button>
       </div>
       <div id="home-api-warning" class="alert-box alert-warn hidden">
-        🔑 لم تُدخل مفتاح <strong>Google Gemini API</strong> بعد. افتح تبويب <strong>الإعدادات</strong> لإضافته وتفعيل مصنع الدروس الذكي.
+        🔑 لم تُدخل مفتاح <strong>Google Gemini API</strong> بعد. افتح <strong>الإعدادات</strong> لإضافته وتفعيل الذكاء الاصطناعي.
       </div>
       <div id="home-admin-warning" class="alert-box alert-bad hidden">
-        🔒 <strong>تنبيه أمان:</strong> أدخل <strong>كلمة مرور المعلم السرية</strong> الجديدة في تبويب <strong>الإعدادات</strong> (المطابقة لملف <code>Code.gs</code>) — لم تعد تُحفظ في GitHub لحماية اختباراتك.
+        🔒 <strong>تنبيه أمان:</strong> أدخل <strong>كلمة مرور المعلم السرية</strong> في <strong>الإعدادات</strong> لتفعيل النشر والمزامنة بأمان.
       </div>
 
+      <!-- مصنع الدرس السريع — نقطة البداية الواحدة الهادئة -->
       <div class="ai-factory-hero">
         <div class="af-title">
-          <span>🚀 مصنع الدرس الشامل بالذكاء الاصطناعي</span>
+          <span>✨ ماذا نُنتج لطلابنا اليوم؟</span>
           <span class="badge badge-gold" id="home-active-model-badge">gemini-4-neon</span>
         </div>
-        <p class="af-sub">اكتب عنوان الدرس أو الصق فقرته (أو أرفق صورة من الكتاب)، وسيُنتج لك في خطوة واحدة <strong>بوستر إنفوغرافيك 4K/PDF</strong> + <strong>اختباراً بـ 3 مستويات عمرية</strong>.</p>
-        <input id="factory-topic-input" class="ai-factory-input" type="text" placeholder="مثال: الطاقة الشمسية، أو التناظر المركزي، أو غزوة بدر..." />
+        <p class="af-sub">اكتب عنوان الدرس أو صوّر صفحة من الكتاب، واختر ما تريد إنتاجه في ثوانٍ:</p>
+        <input id="factory-topic-input" class="ai-factory-input" type="text" placeholder="مثال: الطاقة الشمسية، التناظر المركزي، معالم العقيدة..." />
         <input id="factory-file-picker" type="file" accept="image/*,application/pdf" multiple class="hidden" />
-        <div class="btn-row" style="margin-bottom:7px;">
-          <button class="btn btn-gold btn-sm" type="button" onclick="App.runUnifiedLessonFactory(false)">⚡ إنتاج بوستر 4K + اختبار</button>
-          <button class="btn btn-outline btn-sm" style="background:rgba(255,255,255,0.14); color:#FFFFFF; border-color:rgba(255,255,255,0.3); box-shadow:none;" type="button" onclick="document.getElementById('factory-file-picker').click()">📷 صوّر صفحة درس</button>
+        <div class="btn-row" style="margin-bottom:8px;">
+          <button class="btn btn-gold btn-sm" type="button" onclick="App.runUnifiedLessonFactory(true)">🎨 بوستر إبداعي AI</button>
+          <button class="btn btn-success btn-sm" type="button" onclick="App.launchQuickExamFromHome()">✨ اختبار 3 مستويات</button>
         </div>
-        <button class="btn btn-success btn-block btn-xs" type="button" onclick="App.runUnifiedLessonFactory(true)">🏆 إنتاج بوستر إبداعي عالمي AI 100% (Nano Banana Pro)</button>
+        <div class="btn-row">
+          <button class="btn btn-outline btn-xs" style="background:rgba(255,255,255,0.12); color:#FFFFFF; border-color:rgba(255,255,255,0.28); box-shadow:none;" type="button" onclick="document.getElementById('factory-file-picker').click()">📷 صوّر صفحة درس</button>
+          <button class="btn btn-outline btn-xs" style="background:rgba(255,255,255,0.12); color:#FFFFFF; border-color:rgba(255,255,255,0.28); box-shadow:none;" type="button" onclick="App.runUnifiedLessonFactory(false)">🧩 إنفوغرافيك قابل للتعديل</button>
+        </div>
       </div>
 
+      <!-- 4 مؤشرات مدمجة -->
       <div class="kpi-grid">
-        <div class="kpi-card"><div class="kpi-val" id="kpi-exams">0</div><div class="kpi-lbl">إجمالي الاختبارات</div></div>
+        <div class="kpi-card"><div class="kpi-val" id="kpi-exams">0</div><div class="kpi-lbl">الاختبارات</div></div>
         <div class="kpi-card"><div class="kpi-val" id="kpi-subs">0</div><div class="kpi-lbl">أوراق الطلاب</div></div>
         <div class="kpi-card"><div class="kpi-val" id="kpi-avg">0%</div><div class="kpi-lbl">متوسط التحصيل</div></div>
         <div class="kpi-card"><div class="kpi-val" id="kpi-top">0</div><div class="kpi-lbl">المتفوقون (85%+)</div></div>
@@ -548,396 +658,448 @@
         <button class="btn btn-outline btn-xs" style="margin-top:6px;" type="button" onclick="App.exportBackupJSON()">حفظ النسخة الآن</button>
       </div>
 
+      <!-- اختصاران مركّزان فقط بدلاً من حائط الأزرار المزدحم -->
       <div class="home-bento-grid">
-        <button class="home-bento-tile featured" type="button" onclick="App.goTab('posts')">
-          <span class="hb-ico">🎬</span>
-          <span class="hb-t">استوديو البوستات 4K</span>
-          <span class="hb-s">8 معماريات + PDF بلا ضغط</span>
-        </button>
-        <button class="home-bento-tile" type="button" onclick="App.goTab('create')">
-          <span class="hb-ico">✨</span>
-          <span class="hb-t">صانع الاختبارات</span>
-          <span class="hb-s">3 مستويات من مرجع واحد</span>
+        <button class="home-bento-tile featured" type="button" onclick="App.openDemoCardStudio()">
+          <span class="hb-ico">🏆</span>
+          <span class="hb-t">بطاقات التكريم AI</span>
+          <span class="hb-s">شهادات 3D وذهب سائل</span>
         </button>
         <button class="home-bento-tile" type="button" onclick="App.openAutoClassesTab()">
           <span class="hb-ico">🏫</span>
-          <span class="hb-t">الصفوف والنتائج</span>
-          <span class="hb-s">فرز تلقائي + صف موحّد</span>
-        </button>
-        <button class="home-bento-tile" type="button" onclick="App.openDemoCardStudio()">
-          <span class="hb-ico">🎨</span>
-          <span class="hb-t">بطاقات التكريم (36)</span>
-          <span class="hb-s">شهادات 3D + ختم QR</span>
+          <span class="hb-t">الصف الواحد الموحّد</span>
+          <span class="hb-s">فرز تلقائي للمستويات</span>
         </button>
       </div>
 
-      <div class="card">
-        <div class="card-head" style="margin-bottom:8px;">
-          <h2 class="card-title">⚡ مسار المذاكرة السريع</h2>
-        </div>
-        <div class="wizard-steps">
-          <button class="wiz-btn" type="button" onclick="App.goTab('settings'); setTimeout(()=>{const el=document.getElementById('roster-name'); if(el) el.scrollIntoView({behavior:'smooth'});},120);">1️⃣ دفتر الصف</button>
-          <button class="wiz-btn" type="button" onclick="App.goTab('create'); setTimeout(()=>{document.getElementById('file-picker').click();},200);">2️⃣ صوّر الدرس</button>
-          <button class="wiz-btn" type="button" onclick="App.goTab('create')">3️⃣ ولّد وانشر</button>
-        </div>
-        <details class="opt-acc" style="margin-bottom:0;">
-          <summary><span>⚙️ أدوات الاحتراف والتحكيم والتجربة السريعة</span><span class="badge badge-navy">6 أدوات</span></summary>
-          <div class="opt-acc-body" style="padding-top:10px;">
-            <div class="btn-row" style="margin-bottom:8px;">
-              <button class="btn btn-outline btn-xs" type="button" onclick="App.openProOptionsPanel()">🎛️ مركز الـ 100 خيار</button>
-              <button class="btn btn-gold btn-xs" type="button" onclick="App.openCompetitionModal()">🏆 ملف المسابقة والـ QR</button>
-            </div>
-            <div class="btn-row" style="margin-bottom:8px;">
-              <button id="btn-judge-demo-home" class="btn btn-primary btn-xs" type="button" onclick="App.toggleJudgeDemoMode()">🎬 وضع لجنة التحكيم</button>
-              <button id="btn-diag-home" class="btn btn-outline btn-xs" type="button" onclick="App.openDiagnosticsModal()">🩺 فحص المنظومة</button>
-            </div>
-            <div class="btn-row">
-              <button class="btn btn-outline btn-xs" type="button" onclick="App.createDemoSelfTest()">🧪 اختبار تجريبي</button>
-              <button class="btn btn-outline btn-xs" type="button" onclick="App.loadDemoPostLesson()">🎬 تجربة بوستر 4K جاهز</button>
-            </div>
-          </div>
-        </details>
-      </div>
-
+      <!-- أحدث النتائج -->
       <div class="card">
         <div class="card-head">
-          <h2 class="card-title">📈 أحدث نتائج الطلاب الواصلة</h2>
-          <button class="btn btn-outline btn-xs" type="button" onclick="App.goTab('results')">عرض الكل</button>
+          <h2 class="card-title">📈 أحدث أوراق الطلاب</h2>
+          <button class="btn btn-outline btn-xs" type="button" onclick="App.goTab('results')">عرض الكل ←</button>
         </div>
         <div id="home-recent-list"></div>
       </div>
+
+      <!-- درج مطوي أنيق للأدوات الإضافية والتجارب -->
+      <details class="flow-drawer" style="margin-top:0;">
+        <summary><span>⚡ أدوات سريعة وتجارب وملف المسابقة</span><span class="badge badge-navy">اختصارات</span></summary>
+        <div class="flow-drawer-body">
+          <div class="wizard-steps">
+            <button class="wiz-btn" type="button" onclick="App.openSettingsSection('rosters')">1️⃣ دفتر الصف</button>
+            <button class="wiz-btn" type="button" onclick="App.goTab('create'); setTimeout(()=>{document.getElementById('file-picker').click();},180);">2️⃣ صوّر الدرس</button>
+            <button class="wiz-btn" type="button" onclick="App.goTab('create')">3️⃣ ولّد وانشر</button>
+          </div>
+          <div class="btn-row" style="margin-bottom:8px;">
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.openProOptionsPanel()">🎛️ الـ 100 خيار</button>
+            <button class="btn btn-gold btn-xs" type="button" onclick="App.openCompetitionModal()">🏆 ملف المسابقة والـ QR</button>
+          </div>
+          <div class="btn-row" style="margin-bottom:8px;">
+            <button id="btn-judge-demo-home" class="btn btn-primary btn-xs" type="button" onclick="App.toggleJudgeDemoMode()">🎬 وضع التحكيم</button>
+            <button id="btn-diag-home" class="btn btn-outline btn-xs" type="button" onclick="App.openDiagnosticsModal()">🩺 فحص المنظومة</button>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.createDemoSelfTest()">🧪 اختبار تجريبي</button>
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.loadDemoPostLesson()">🎬 بوستر 4K تجريبي</button>
+          </div>
+        </div>
+      </details>
     </section>
 
-    <!-- ==================== 2. صانع الاختبار ==================== -->
+    <!-- ==================== 2. صانع الاختبار (معالج من 3 خطوات هادئة) ==================== -->
     <section id="page-create" class="page">
+      <!-- شريط التبديل الموحّد بين الصانع والاختبارات المنشورة -->
+      <div class="flow-seg cols-2">
+        <button class="flow-seg-btn active" type="button" onclick="App.goTab('create')">✨ صانع اختبار جديد</button>
+        <button class="flow-seg-btn" type="button" onclick="App.goTab('bank')">📚 اختباراتي المنشورة (<span id="seg-bank-cnt-1">0</span>)</button>
+      </div>
+
       <div id="edit-mode-banner" class="alert-box alert-ok hidden">
-        ✏️ أنت تعدّل الاختبار القائم <strong id="edit-mode-id"></strong> (يحتفظ بنفس الرابط القصير).
+        ✏️ أنت تعدّل الاختبار القائم <strong id="edit-mode-id"></strong> (نفس الرابط القصير).
         <button class="btn btn-outline btn-xs" style="margin-top:8px;" type="button" onclick="App.cancelEditExam()">إلغاء التعديل وبدء اختبار جديد</button>
       </div>
-
       <div id="create-ai-status" class="alert-box hidden"></div>
 
-      <div class="card">
-        <div class="card-head">
-          <h2 class="card-title">🚀 قوالب جاهزة بضغطة زر</h2>
-          <button class="btn btn-outline btn-xs" type="button" onclick="App.confirmClearDraft()">مسح المسودة</button>
-        </div>
-        <div class="preset-strip">
-          <button class="preset-btn" type="button" onclick="App.applyPreset('multi3')">👨‍👩‍👧‍👦 3 مستويات (5–8 / 9–11 / 12+)</button>
-          <button class="preset-btn" type="button" onclick="App.applyPreset('kids')">🌱 أطفال مبسّط</button>
-          <button class="preset-btn" type="button" onclick="App.applyPreset('arabic')">📖 اللغة العربية</button>
-          <button class="preset-btn" type="button" onclick="App.applyPreset('math')">➗ الرياضيات</button>
-          <button class="preset-btn" type="button" onclick="App.applyPreset('islamic')">🕌 التربية الإسلامية</button>
-          <button class="preset-btn" type="button" onclick="App.applyPreset('science')">🔬 العلوم</button>
-          <button class="preset-btn" type="button" onclick="App.applyPreset('suspense')">🙈 وضع التشويق (إخفاء النتيجة والبطاقة)</button>
-          <button class="preset-btn" type="button" onclick="App.applyPreset('strict')">🛡️ اختبار رسمي صارم</button>
-        </div>
-        <div class="grid-2" style="margin-bottom:10px;">
-          <select id="custom-preset-select" class="select" onchange="App.loadCustomPreset()">
-            <option value="">⭐ قوالبي الخاصة المحفوظة...</option>
-          </select>
-          <button class="btn btn-outline btn-sm" type="button" onclick="App.saveCustomPreset()">💾 حفظ الإعداد كقالب</button>
-        </div>
-        <div class="toggle-item" style="padding-top:4px; border-bottom:none;">
-          <div>
-            <span class="toggle-lbl">🎯 اختبار الـ 3 مستويات عمرية من مرجع واحد</span>
-            <span class="toggle-sub">رابط واحد ونتائج موحّدة (براعم 5–8 | أشبال 9–11 | فرسان 12+)</span>
-          </div>
-          <label class="switch"><input id="ex-multilevel-toggle" type="checkbox" checked onchange="App.toggleMultiLevelMode()" /><span class="slider"></span></label>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-head"><h2 class="card-title">📄 1. إرفاق المرجع الواحد (صور أو PDF أو نص)</h2></div>
-        <input id="file-picker" type="file" accept="image/*,application/pdf" multiple class="hidden" />
-        <div class="upload-zone" onclick="document.getElementById('file-picker').click()">
-          <p class="upload-title">📤 اضغط لإرفاق صور صفحات الكتاب أو ملف PDF</p>
-          <p class="upload-sub">يُحلّل المرجع مرة واحدة لاستخراج أسئلة تراعي الفروق العمرية</p>
-        </div>
-        <div id="attached-files" class="file-chips"></div>
-        <div class="field">
-          <label for="source-text">نص الدرس أو توجيهات للذكاء الاصطناعي (اختياري)</label>
-          <textarea id="source-text" class="textarea" placeholder="اكتب نص الدرس هنا أو ملاحظاتك التربوية..."></textarea>
-        </div>
-        <div class="field" style="margin-bottom:0;">
-          <label for="ex-passage">📖 فقرة قراءة أو نص مشترك يظهر للطلاب فوق الأسئلة (اختياري)</label>
-          <textarea id="ex-passage" class="textarea" style="min-height:58px;" placeholder="مثال: اقرأ النص التالي بعناية ثم أجب عن الأسئلة..."></textarea>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-head"><h2 class="card-title">⚙️ 2. المعايير التربوية وتصنيف بلوم</h2></div>
-
-        <div class="field">
-          <label for="ex-title">عنوان الاختبار *</label>
-          <input id="ex-title" class="input" type="text" placeholder="مثال: مسابقة الدرس الأول — 3 مستويات عمرية" />
-        </div>
-
-        <div class="grid-2">
-          <div class="field"><label for="ex-subject">المادة الدراسية</label><input id="ex-subject" class="input" type="text" placeholder="التربية الإسلامية" /></div>
-          <div class="field"><label for="ex-grade">الصف / الفئة</label><input id="ex-grade" class="input" type="text" placeholder="جميع الأعمار (3 مستويات)" /></div>
-        </div>
-
-        <div class="grid-2">
-          <div class="field">
-            <label for="ex-qcount" id="lbl-qcount">عدد الأسئلة لكل مستوى</label>
-            <select id="ex-qcount" class="select">
-              <option value="5">5 أسئلة</option>
-              <option value="6">6 أسئلة</option>
-              <option value="8" selected>8 أسئلة (مثالي للـ 3 مستويات)</option>
-              <option value="10">10 أسئلة</option>
-              <option value="12">12 سؤالاً</option>
-              <option value="15">15 سؤالاً</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="ex-duration">المدة الزمنية</label>
-            <select id="ex-duration" class="select">
-              <option value="5">5 دقائق</option>
-              <option value="10">10 دقائق</option>
-              <option value="15" selected>15 دقيقة</option>
-              <option value="20">20 دقيقة</option>
-              <option value="30">30 دقيقة</option>
-              <option value="45">45 دقيقة</option>
-              <option value="60">60 دقيقة</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div class="field">
-            <label for="ex-qtypes">أنماط الأسئلة</label>
-            <select id="ex-qtypes" class="select">
-              <option value="mixed" selected>متنوع (اختيار + صح/خطأ)</option>
-              <option value="mcq">اختيار من متعدد فقط</option>
-              <option value="tf">صح أو خطأ فقط</option>
-              <option value="full">شامل (+ إكمال فراغ)</option>
-              <option value="interactive">تفاعلي شامل (+ ترتيب ومطابقة)</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="ex-difficulty">مستوى الصعوبة (للمفرد)</label>
-            <select id="ex-difficulty" class="select">
-              <option value="سهل ومبسط للأطفال">سهل ومبسط للأطفال</option>
-              <option value="متوسط ومتوازن" selected>متوسط ومتوازن</option>
-              <option value="متدرج من السهل إلى المتقدم">متدرج (سهل ← صعب)</option>
-              <option value="متقدم لقياس الفهم العميق">متقدم للمتفوقين</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="field">
-          <label for="ex-bloom">معيار تصنيف بلوم التربوي</label>
-          <select id="ex-bloom" class="select">
-            <option value="متدرج حسب الفئة العمرية (تذكر للصغار، فهم وتطبيق للأشبال، تحليل واستنتاج للفرسان)" selected>متدرج حسب العمر (تذكر ← فهم وتطبيق ← تحليل)</option>
-            <option value="تركيز على الاستيعاب والفهم المباشر للأطفال">فهم واستيعاب مباشر للأطفال</option>
-            <option value="مهارات التفكير العليا (تطبيق، تحليل، استنتاج)">مهارات تفكير عليا (تطبيق وتحليل)</option>
-          </select>
-        </div>
-
-        <button id="btn-generate-ai" class="btn btn-gold btn-block" type="button">
-          ✨ توليد الأسئلة الأكاديمية بالذكاء الاصطناعي
+      <!-- شريط الـ 3 خطوات الموّجه -->
+      <div class="flow-stepper">
+        <button id="ex-step-btn-1" class="flow-step active" type="button" onclick="App.setCreateStep(1)">
+          <span class="fs-num">1</span><span class="fs-lbl">المصدر والتوليد</span>
+        </button>
+        <button id="ex-step-btn-2" class="flow-step" type="button" onclick="App.setCreateStep(2)">
+          <span class="fs-num">2</span><span class="fs-lbl">الأسئلة (<span id="draft-q-count">0</span>)</span>
+        </button>
+        <button id="ex-step-btn-3" class="flow-step" type="button" onclick="App.setCreateStep(3)">
+          <span class="fs-num">3</span><span class="fs-lbl">الضبط والنشر</span>
         </button>
       </div>
 
-      <div class="card">
-        <div class="card-head"><h2 class="card-title">🛡️ 3. النزاهة وعدد الطلاب على الهاتف الواحد</h2></div>
-
-        <div class="field">
-          <label for="ac-max-per-device">👨‍👩‍👧‍👦 عدد الطلاب المسموح لهم بالتقديم من نفس الهاتف</label>
-          <select id="ac-max-per-device" class="select">
-            <option value="1">طالب واحد فقط لكل هاتف</option>
-            <option value="2">طالبان (أخوان) لكل هاتف</option>
-            <option value="3">حتى 3 طلاب لكل هاتف</option>
-            <option value="4">حتى 4 طلاب لكل هاتف</option>
-            <option value="5">حتى 5 طلاب لكل هاتف</option>
-            <option value="7">حتى 7 طلاب لكل هاتف</option>
-            <option value="10" selected>حتى 10 طلاب لكل هاتف (مُوصى به للعائلات)</option>
-            <option value="0">غير محدود (المنع بالاسم الثلاثي فقط)</option>
-          </select>
+      <!-- الخطوة 1: المصدر والتوليد الذكي -->
+      <div id="create-step-1">
+        <div class="h-scroll-strip">
+          <button class="preset-btn" type="button" onclick="App.applyPreset('multi3')">👨‍👩‍👧‍👦 3 مستويات</button>
+          <button class="preset-btn" type="button" onclick="App.applyPreset('kids')">🌱 أطفال</button>
+          <button class="preset-btn" type="button" onclick="App.applyPreset('islamic')">🕌 إسلامية</button>
+          <button class="preset-btn" type="button" onclick="App.applyPreset('arabic')">📖 عربي</button>
+          <button class="preset-btn" type="button" onclick="App.applyPreset('math')">➗ رياضيات</button>
+          <button class="preset-btn" type="button" onclick="App.applyPreset('science')">🔬 علوم</button>
+          <button class="preset-btn" type="button" onclick="App.applyPreset('suspense')">🙈 تشويق</button>
+          <button class="preset-btn" type="button" onclick="App.applyPreset('strict')">🛡️ صارم</button>
         </div>
 
-        <div class="toggle-item">
-          <div><span class="toggle-lbl">📝 إلزام الاسم الثلاثي الكامل</span><span class="toggle-sub">يمنع التحايل بالأسماء المختصرة</span></div>
-          <label class="switch"><input id="ac-triple-name" type="checkbox" checked /><span class="slider"></span></label>
-        </div>
-        <div class="toggle-item">
-          <div><span class="toggle-lbl">🔒 منع إعادة الاختبار لنفس الاسم نهائياً</span><span class="toggle-sub">توحيد الحروف والهمزات على الخادم</span></div>
-          <label class="switch"><input id="ac-noretry" type="checkbox" checked /><span class="slider"></span></label>
-        </div>
-        <div class="toggle-item">
-          <div><span class="toggle-lbl">🔀 خلط ترتيب الأسئلة لكل طالب</span><span class="toggle-sub">منع النقل بين الإخوة أو الزملاء</span></div>
-          <label class="switch"><input id="ac-shuffle-q" type="checkbox" checked /><span class="slider"></span></label>
-        </div>
-        <div class="toggle-item">
-          <div><span class="toggle-lbl">🎲 خلط ترتيب الخيارات (أ، ب، ج، د)</span><span class="toggle-sub">تصحيح خادمي دقيق 100%</span></div>
-          <label class="switch"><input id="ac-shuffle-opt" type="checkbox" checked /><span class="slider"></span></label>
-        </div>
-        <div class="toggle-item">
-          <div><span class="toggle-lbl">⏱ إظهار العداد الزمني للطالب</span><span class="toggle-sub">أطفئه لتخفيف التوتر عن الصغار</span></div>
-          <label class="switch"><input id="ac-show-timer" type="checkbox" checked /><span class="slider"></span></label>
-        </div>
-        <div class="toggle-item">
-          <div><span class="toggle-lbl">⭐ إظهار درجة كل سؤال أثناء الحل</span><span class="toggle-sub">عرض وسم الدرجات فوق السؤال</span></div>
-          <label class="switch"><input id="ac-show-points" type="checkbox" checked /><span class="slider"></span></label>
-        </div>
-        <div class="toggle-item">
-          <div><span class="toggle-lbl">🏷️ طلب خانة الشعبة / الصف</span><span class="toggle-sub">أطفئها لتبسيط الدخول على الصغار</span></div>
-          <label class="switch"><input id="ac-ask-section" type="checkbox" /><span class="slider"></span></label>
-        </div>
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">📄 مرجع الاختبار ومعلوماته</h2>
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.confirmClearDraft()">🗑️ مسح</button>
+          </div>
 
-        <div class="field" style="margin-top:10px;">
-          <label for="ac-maxwarn">الحد الأقصى لمغادرة صفحة الاختبار قبل التسليم التلقائي</label>
-          <select id="ac-maxwarn" class="select">
-            <option value="1">تنبيه واحد (تسليم فوري)</option>
-            <option value="2" selected>تنبيهان</option>
-            <option value="3">3 تنبيهات</option>
-            <option value="5">5 تنبيهات (مرن للأطفال)</option>
-            <option value="0">إيقاف التسليم التلقائي (رصد فقط)</option>
-          </select>
-        </div>
+          <input id="file-picker" type="file" accept="image/*,application/pdf" multiple class="hidden" />
+          <div class="upload-zone" onclick="document.getElementById('file-picker').click()">
+            <p class="upload-title">📷 أرفق صور صفحات الدرس أو ملف PDF</p>
+            <p class="upload-sub">يقرؤها الذكاء الاصطناعي مرة واحدة ليولّد 3 مستويات عمرية</p>
+          </div>
+          <div id="attached-files" class="file-chips"></div>
 
-        <div class="toggle-item">
-          <div><span class="toggle-lbl">🔊 تفعيل القراءة الصوتية للسؤال (للبراعم والأطفال)</span><span class="toggle-sub">يُظهر زر «استمع للسؤال والخيارات» بالعربية داخل صفحة الطالب</span></div>
-          <label class="switch"><input id="ac-audio-read" type="checkbox" checked /><span class="slider"></span></label>
-        </div>
-
-        <div class="field" style="margin-top:10px;">
-          <label for="ac-roster-select">📒 تعبئة سريعة من دفتر الصفوف المحفوظة (لمنع الأسماء الوهمية)</label>
-          <select id="ac-roster-select" class="select" onchange="App.applyRosterToExam()">
-            <option value="">— اختر صفاً محفوظاً لتعبئة أسماء طلابه تلقائياً —</option>
-          </select>
-        </div>
-
-        <div class="field" style="margin-bottom:6px;">
-          <label for="ac-allowed-names">قائمة أسماء طلاب معتمدة فقط (اختياري — سطر لكل طالب)</label>
-          <textarea id="ac-allowed-names" class="textarea" style="min-height:64px;" placeholder="اتركه فارغاً ليكون مفتوحاً بالاسم الثلاثي، أو اختر صفاً من الدفتر أعلاه..."></textarea>
-        </div>
-        <div class="btn-row">
-          <button class="btn btn-outline btn-xs" type="button" onclick="App.quickSaveCurrentRoster()">💾 حفظ هذه الأسماء كصف في الدفتر</button>
-          <button class="btn btn-outline btn-xs" type="button" onclick="App.clearAllowedNames()">✖ تفريغ القائمة</button>
-        </div>
-        <hr style="border:none; border-top:1px dashed var(--border); margin:12px 0;" />
-        <div class="grid-2">
           <div class="field">
-            <label for="ac-pin">🔐 رمز دخول الحصة PIN (اختياري)</label>
-            <input id="ac-pin" class="input ltr" type="text" maxlength="6" placeholder="مثال: 4820" />
+            <label for="ex-title">عنوان الاختبار *</label>
+            <input id="ex-title" class="input" type="text" placeholder="مثال: مسابقة الدرس الأول — 3 مستويات" />
           </div>
           <div class="field">
-            <label for="ac-draw-count">🎰 سحب عشوائي (0 = كل الأسئلة)</label>
-            <input id="ac-draw-count" class="input" type="number" min="0" max="50" value="0" />
+            <label for="source-text">نص الدرس أو التوجيهات (اختياري)</label>
+            <textarea id="source-text" class="textarea" placeholder="الصق نص الدرس أو ملاحظاتك هنا..."></textarea>
           </div>
-        </div>
-        <div class="grid-2">
-          <div class="field">
-            <label for="ac-open-at">📅 فتح تلقائي (اختياري)</label>
-            <input id="ac-open-at" class="input ltr" type="datetime-local" />
+
+          <div class="toggle-item" style="padding:8px 0; margin-bottom:10px;">
+            <div>
+              <span class="toggle-lbl">🎯 توليد 3 مستويات عمرية تلقائياً</span>
+              <span class="toggle-sub">براعم (5–8) | أشبال (9–11) | فرسان (12+)</span>
+            </div>
+            <label class="switch"><input id="ex-multilevel-toggle" type="checkbox" checked onchange="App.toggleMultiLevelMode()" /><span class="slider"></span></label>
           </div>
-          <div class="field">
-            <label for="ac-close-at">🔒 إغلاق تلقائي (اختياري)</label>
-            <input id="ac-close-at" class="input ltr" type="datetime-local" />
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="ex-qcount" id="lbl-qcount">عدد الأسئلة لكل مستوى</label>
+              <select id="ex-qcount" class="select">
+                <option value="5">5 أسئلة</option>
+                <option value="6">6 أسئلة</option>
+                <option value="8" selected>8 أسئلة (مثالي)</option>
+                <option value="10">10 أسئلة</option>
+                <option value="12">12 سؤالاً</option>
+                <option value="15">15 سؤالاً</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="ex-duration">المدة الزمنية</label>
+              <select id="ex-duration" class="select">
+                <option value="5">5 دقائق</option>
+                <option value="10">10 دقائق</option>
+                <option value="15" selected>15 دقيقة</option>
+                <option value="20">20 دقيقة</option>
+                <option value="30">30 دقيقة</option>
+                <option value="45">45 دقيقة</option>
+                <option value="60">60 دقيقة</option>
+              </select>
+            </div>
           </div>
-        </div>
-        <div class="field">
-          <label for="ac-reject-overtime">⏱ سياسة التسليم المتأخر بعد انتهاء الوقت الخادمي</label>
-          <select id="ac-reject-overtime" class="select">
-            <option value="0" selected>قبول التسليم مع وسم التأخير للمعلم فقط</option>
-            <option value="2">رفض التسليم تلقائياً إذا تأخر أكثر من دقيقتين</option>
-            <option value="5">رفض التسليم تلقائياً إذا تأخر أكثر من 5 دقائق</option>
-          </select>
-        </div>
-        <div class="toggle-item">
-          <div><span class="toggle-lbl">🌱 وضع التدريب والمراجعة (بدون وقت أو قفل إعادة)</span><span class="toggle-sub">لتدريب الطلاب قبل المذاكرة الفعلية</span></div>
-          <label class="switch"><input id="ac-practice-mode" type="checkbox" /><span class="slider"></span></label>
-        </div>
-        <div class="toggle-item" style="border-bottom:none;">
-          <div><span class="toggle-lbl">🎈 إظهار سؤال تمهيدي تجريبي غير محسوب للأطفال</span><span class="toggle-sub">يعرّف الطفل على طريقة الضغط قبل بدء الأسئلة</span></div>
-          <label class="switch"><input id="ac-show-warmup" type="checkbox" /><span class="slider"></span></label>
+
+          <details class="flow-drawer" style="margin-bottom:12px;">
+            <summary><span>⚙️ خيارات أكاديمية إضافية (المادة، الأنماط، بلوم، قوالبي)</span><span class="badge badge-gold">اختياري</span></summary>
+            <div class="flow-drawer-body">
+              <div class="grid-2">
+                <div class="field"><label for="ex-subject">المادة الدراسية</label><input id="ex-subject" class="input" type="text" placeholder="التربية الإسلامية" /></div>
+                <div class="field"><label for="ex-grade">الصف / الفئة</label><input id="ex-grade" class="input" type="text" placeholder="جميع الأعمار" /></div>
+              </div>
+              <div class="grid-2">
+                <div class="field">
+                  <label for="ex-qtypes">أنماط الأسئلة</label>
+                  <select id="ex-qtypes" class="select">
+                    <option value="mixed" selected>متنوع (اختيار + صح/خطأ)</option>
+                    <option value="mcq">اختيار من متعدد فقط</option>
+                    <option value="tf">صح أو خطأ فقط</option>
+                    <option value="full">شامل (+ إكمال فراغ)</option>
+                    <option value="interactive">تفاعلي (+ ترتيب ومطابقة)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="ex-difficulty">الصعوبة (للمفرد)</label>
+                  <select id="ex-difficulty" class="select">
+                    <option value="سهل ومبسط للأطفال">سهل ومبسط للأطفال</option>
+                    <option value="متوسط ومتوازن" selected>متوسط ومتوازن</option>
+                    <option value="متدرج من السهل إلى المتقدم">متدرج (سهل ← صعب)</option>
+                    <option value="متقدم لقياس الفهم العميق">متقدم للمتفوقين</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <label for="ex-bloom">معيار تصنيف بلوم</label>
+                <select id="ex-bloom" class="select">
+                  <option value="متدرج حسب الفئة العمرية (تذكر للصغار، فهم وتطبيق للأشبال، تحليل واستنتاج للفرسان)" selected>متدرج حسب العمر</option>
+                  <option value="تركيز على الاستيعاب والفهم المباشر للأطفال">فهم واستيعاب مباشر للأطفال</option>
+                  <option value="مهارات التفكير العليا (تطبيق، تحليل، استنتاج)">مهارات تفكير عليا</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="ex-passage">📖 فقرة قراءة مشتركة فوق الأسئلة</label>
+                <textarea id="ex-passage" class="textarea" style="min-height:54px;" placeholder="اختياري..."></textarea>
+              </div>
+              <div class="grid-2">
+                <select id="custom-preset-select" class="select" onchange="App.loadCustomPreset()">
+                  <option value="">⭐ قوالبي الخاصة...</option>
+                </select>
+                <button class="btn btn-outline btn-sm" type="button" onclick="App.saveCustomPreset()">💾 حفظ كقالب</button>
+              </div>
+            </div>
+          </details>
+
+          <button id="btn-generate-ai" class="btn btn-gold btn-block" style="margin-bottom:8px;" type="button">
+            ✨ توليد الأسئلة بالذكاء الاصطناعي
+          </button>
+          <button class="btn btn-outline btn-block btn-sm" type="button" onclick="App.setCreateStep(2)">
+            أو الانتقال مباشرةً للتحرير اليدوي / اللصق ←
+          </button>
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-head"><h2 class="card-title">📋 4. التحكم بتقرير ونتيجة الطالب بعد التسليم</h2></div>
-        <div class="toggle-item">
-          <div><span class="toggle-lbl">🎯 إظهار النتيجة والدرجة للطالب</span><span class="toggle-sub">أطفئه لإخفائها تماماً وإبقائهم متشوقين</span></div>
-          <label class="switch"><input id="ac-show-score" type="checkbox" checked /><span class="slider"></span></label>
-        </div>
-        <div class="toggle-item">
-          <div><span class="toggle-lbl">🏅 إظهار بطاقة النتيجة داخل صفحة الطالب</span><span class="toggle-sub">مطفأ افتراضياً لكي تُرسلها أنت بنفسك</span></div>
-          <label class="switch"><input id="ac-show-card" type="checkbox" /><span class="slider"></span></label>
-        </div>
-        <div class="toggle-item">
-          <div><span class="toggle-lbl">👁 إظهار مراجعة الأسئلة والإجابات الصحيحة</span><span class="toggle-sub">أطفئه لمنع تسريب الأسئلة</span></div>
-          <label class="switch"><input id="ac-feedback" type="checkbox" /><span class="slider"></span></label>
-        </div>
-        <div class="toggle-item">
-          <div><span class="toggle-lbl">💡 إظهار التوضيح التربوي مع المراجعة</span><span class="toggle-sub">يُعرض فقط عند تفعيل المراجعة</span></div>
-          <label class="switch"><input id="ac-show-exp" type="checkbox" checked /><span class="slider"></span></label>
-        </div>
-        <div class="field" style="margin-top:10px; margin-bottom:0;">
-          <label for="ac-end-msg">رسالة ختامية مخصصة تظهر للطالب</label>
-          <input id="ac-end-msg" class="input" type="text" placeholder="مثال: أحسنت! وصلت إجاباتك للأستاذ جمال خالد قطريب..." />
+      <!-- الخطوة 2: مراجعة وتحرير الأسئلة -->
+      <div id="create-step-2" class="hidden">
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">✅ مراجعة الأسئلة (<span id="draft-total-pts">0</span> درجة)</h2>
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.openStudentPreview()">👁 معاينة</button>
+          </div>
+
+          <div id="level-tabs-bar" class="level-tabs">
+            <button type="button" class="lv-tab l1 active" data-lv="L1" onclick="App.switchEditorLevel('L1')">🌱 براعم (5–8)<br><span id="cnt-L1">0</span> سؤال</button>
+            <button type="button" class="lv-tab l2" data-lv="L2" onclick="App.switchEditorLevel('L2')">🌟 أشبال (9–11)<br><span id="cnt-L2">0</span> سؤال</button>
+            <button type="button" class="lv-tab l3" data-lv="L3" onclick="App.switchEditorLevel('L3')">🦅 فرسان (12+)<br><span id="cnt-L3">0</span> سؤال</button>
+          </div>
+
+          <div id="draft-size-meter" class="size-meter"><span>📏 حجم البيانات السحابية</span><span id="draft-size-val">0 / 48,000 حرف</span></div>
+          <div class="btn-row" style="margin-bottom:8px;">
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.addManualQuestion()">+ سؤال يدوي</button>
+            <button id="btn-regen-level" class="btn btn-gold btn-xs" type="button" onclick="App.regenerateCurrentLevel()">✨ إعادة توليد المستوى</button>
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.openBulkPasteModal()">📋 لصق جاهز</button>
+          </div>
+          <div class="btn-row" style="margin-bottom:12px;">
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.openQBankModal()">🏦 بنك الأسئلة (<span id="qbank-count">0</span>)</button>
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.runQualityAudit(true)">🧪 فحص الجودة</button>
+          </div>
+
+          <div id="questions-editor-list"></div>
+
+          <div class="btn-row" style="margin-top:12px;">
+            <button class="btn btn-outline btn-sm" type="button" onclick="App.setCreateStep(1)">→ رجوع للمصدر</button>
+            <button class="btn btn-primary btn-sm" type="button" onclick="App.setCreateStep(3)">التالي: الضبط والنشر ←</button>
+          </div>
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-head">
-          <h2 class="card-title">✅ 5. المراجعة (<span id="draft-q-count">0</span> سؤال • <span id="draft-total-pts">0</span> درجة)</h2>
-        </div>
+      <!-- الخطوة 3: النزاهة والضبط والنشر -->
+      <div id="create-step-3" class="hidden">
+        <div class="card">
+          <div class="card-head"><h2 class="card-title">🚀 الضبط السريع والنشر</h2></div>
 
-        <div id="level-tabs-bar" class="level-tabs">
-          <button type="button" class="lv-tab l1 active" data-lv="L1" onclick="App.switchEditorLevel('L1')">🌱 براعم (5–8)<br><span id="cnt-L1">0</span> سؤال</button>
-          <button type="button" class="lv-tab l2" data-lv="L2" onclick="App.switchEditorLevel('L2')">🌟 أشبال (9–11)<br><span id="cnt-L2">0</span> سؤال</button>
-          <button type="button" class="lv-tab l3" data-lv="L3" onclick="App.switchEditorLevel('L3')">🦅 فرسان (12+)<br><span id="cnt-L3">0</span> سؤال</button>
-        </div>
+          <div class="field">
+            <label for="ac-max-per-device">👨‍👩‍👧‍👦 عدد الطلاب المسموح لهم من نفس الهاتف</label>
+            <select id="ac-max-per-device" class="select">
+              <option value="1">طالب واحد فقط لكل هاتف</option>
+              <option value="2">طالبان (أخوان) لكل هاتف</option>
+              <option value="3">حتى 3 طلاب لكل هاتف</option>
+              <option value="4">حتى 4 طلاب لكل هاتف</option>
+              <option value="5">حتى 5 طلاب لكل هاتف</option>
+              <option value="7">حتى 7 طلاب لكل هاتف</option>
+              <option value="10" selected>حتى 10 طلاب لكل هاتف (مُوصى به)</option>
+              <option value="0">غير محدود (المنع بالاسم الثلاثي فقط)</option>
+            </select>
+          </div>
 
-        <div id="draft-size-meter" class="size-meter"><span>📏 حجم البيانات في Google Sheets</span><span id="draft-size-val">0 / 48,000 حرف</span></div>
-        <div class="btn-row" style="margin-bottom:8px;">
-          <button class="btn btn-outline btn-sm" type="button" onclick="App.addManualQuestion()">+ سؤال يدوي</button>
-          <button id="btn-regen-level" class="btn btn-gold btn-sm" type="button" onclick="App.regenerateCurrentLevel()">✨ توليد هذا المستوى</button>
-          <button class="btn btn-outline btn-sm" type="button" onclick="App.openStudentPreview()">👁 معاينة</button>
-        </div>
-        <div class="btn-row" style="margin-bottom:12px;">
-          <button class="btn btn-outline btn-xs" type="button" onclick="App.openBulkPasteModal()">📋 لصق أسئلة من نص</button>
-          <button class="btn btn-outline btn-xs" type="button" onclick="App.openQBankModal()">🏦 بنك الأسئلة (<span id="qbank-count">0</span>)</button>
-          <button class="btn btn-outline btn-xs" type="button" onclick="App.runQualityAudit(true)">🧪 فحص الجودة</button>
-        </div>
+          <div class="field">
+            <label for="ac-roster-select">📒 تقييد بصف محفوظ (اختياري)</label>
+            <select id="ac-roster-select" class="select" onchange="App.applyRosterToExam()">
+              <option value="">— مفتوح للجميع بالاسم الثلاثي —</option>
+            </select>
+          </div>
 
-        <div id="questions-editor-list"></div>
+          <div class="toggle-item">
+            <div><span class="toggle-lbl">🎯 إظهار النتيجة للطالب فور التسليم</span><span class="toggle-sub">أطفئه لإبقاء النتيجة سرية حتى تُعلنها أنت</span></div>
+            <label class="switch"><input id="ac-show-score" type="checkbox" checked /><span class="slider"></span></label>
+          </div>
+          <div class="toggle-item">
+            <div><span class="toggle-lbl">🏅 إظهار بطاقة النتيجة داخل صفحة الطالب</span><span class="toggle-sub">مطفأ افتراضياً لترسلها أنت من تطبيقك</span></div>
+            <label class="switch"><input id="ac-show-card" type="checkbox" /><span class="slider"></span></label>
+          </div>
+          <div class="toggle-item" style="border-bottom:none;">
+            <div><span class="toggle-lbl">🔊 تفعيل القراءة الصوتية للسؤال</span><span class="toggle-sub">مثالي للبراعم والأطفال</span></div>
+            <label class="switch"><input id="ac-audio-read" type="checkbox" checked /><span class="slider"></span></label>
+          </div>
 
-        <button id="btn-publish-exam" class="btn btn-success btn-block" type="button" style="margin-top:10px;">
-          🚀 <span id="publish-btn-text">اعتماد ونشر الاختبار وتوليد الرابط القصير</span>
-        </button>
+          <!-- كل إعدادات النزاهة والتوقيت المتقدمة في درج نظيف واحد -->
+          <details class="flow-drawer" style="margin-bottom:14px;">
+            <summary><span>🛡️ إعدادات النزاهة والجدولة المتقدمة (15 خياراً)</span><span class="badge badge-navy">مضبوطة تلقائياً</span></summary>
+            <div class="flow-drawer-body">
+              <div class="toggle-item"><div><span class="toggle-lbl">📝 إلزام الاسم الثلاثي الكامل</span></div><label class="switch"><input id="ac-triple-name" type="checkbox" checked /><span class="slider"></span></label></div>
+              <div class="toggle-item"><div><span class="toggle-lbl">🔒 منع إعادة الاختبار لنفس الاسم</span></div><label class="switch"><input id="ac-noretry" type="checkbox" checked /><span class="slider"></span></label></div>
+              <div class="toggle-item"><div><span class="toggle-lbl">🔀 خلط ترتيب الأسئلة</span></div><label class="switch"><input id="ac-shuffle-q" type="checkbox" checked /><span class="slider"></span></label></div>
+              <div class="toggle-item"><div><span class="toggle-lbl">🎲 خلط ترتيب الخيارات</span></div><label class="switch"><input id="ac-shuffle-opt" type="checkbox" checked /><span class="slider"></span></label></div>
+              <div class="toggle-item"><div><span class="toggle-lbl">⏱ إظهار العداد الزمني</span></div><label class="switch"><input id="ac-show-timer" type="checkbox" checked /><span class="slider"></span></label></div>
+              <div class="toggle-item"><div><span class="toggle-lbl">⭐ إظهار درجة كل سؤال</span></div><label class="switch"><input id="ac-show-points" type="checkbox" checked /><span class="slider"></span></label></div>
+              <div class="toggle-item"><div><span class="toggle-lbl">🏷️ طلب خانة الشعبة / الصف</span></div><label class="switch"><input id="ac-ask-section" type="checkbox" /><span class="slider"></span></label></div>
+              <div class="toggle-item"><div><span class="toggle-lbl">👁 إظهار مراجعة الإجابات بعد التسليم</span></div><label class="switch"><input id="ac-feedback" type="checkbox" /><span class="slider"></span></label></div>
+              <div class="toggle-item"><div><span class="toggle-lbl">💡 إظهار التوضيح التربوي مع المراجعة</span></div><label class="switch"><input id="ac-show-exp" type="checkbox" checked /><span class="slider"></span></label></div>
+              <div class="toggle-item"><div><span class="toggle-lbl">🌱 وضع التدريب (بدون وقت أو قفل)</span></div><label class="switch"><input id="ac-practice-mode" type="checkbox" /><span class="slider"></span></label></div>
+              <div class="toggle-item"><div><span class="toggle-lbl">🎈 سؤال تمهيدي تجريبي للأطفال</span></div><label class="switch"><input id="ac-show-warmup" type="checkbox" /><span class="slider"></span></label></div>
+
+              <div class="field" style="margin-top:10px;">
+                <label for="ac-maxwarn">الحد الأقصى لمغادرة الصفحة</label>
+                <select id="ac-maxwarn" class="select">
+                  <option value="1">تنبيه واحد</option><option value="2" selected>تنبيهان</option>
+                  <option value="3">3 تنبيهات</option><option value="5">5 تنبيهات</option><option value="0">رصد فقط</option>
+                </select>
+              </div>
+              <div class="grid-2">
+                <div class="field"><label for="ac-pin">🔐 رمز الحصة PIN</label><input id="ac-pin" class="input ltr" type="text" maxlength="6" placeholder="اختياري" /></div>
+                <div class="field"><label for="ac-draw-count">🎰 سحب عشوائي (0=الكل)</label><input id="ac-draw-count" class="input" type="number" min="0" max="50" value="0" /></div>
+              </div>
+              <div class="grid-2">
+                <div class="field"><label for="ac-open-at">📅 فتح تلقائي</label><input id="ac-open-at" class="input ltr" type="datetime-local" /></div>
+                <div class="field"><label for="ac-close-at">🔒 إغلاق تلقائي</label><input id="ac-close-at" class="input ltr" type="datetime-local" /></div>
+              </div>
+              <div class="field">
+                <label for="ac-reject-overtime">⏱ سياسة التأخير</label>
+                <select id="ac-reject-overtime" class="select">
+                  <option value="0" selected>قبول مع وسم التأخير للمعلم</option>
+                  <option value="2">رفض بعد دقيقتين</option><option value="5">رفض بعد 5 دقائق</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="ac-end-msg">رسالة ختامية للطالب</label>
+                <input id="ac-end-msg" class="input" type="text" placeholder="مثال: أحسنت! وصلت ورقتك للأستاذ جمال..." />
+              </div>
+              <div class="field" style="margin-bottom:6px;">
+                <label for="ac-allowed-names">أسماء معتمدة فقط (سطر لكل طالب)</label>
+                <textarea id="ac-allowed-names" class="textarea" style="min-height:58px;" placeholder="اختياري..."></textarea>
+              </div>
+              <div class="btn-row">
+                <button class="btn btn-outline btn-xs" type="button" onclick="App.quickSaveCurrentRoster()">💾 حفظ كصف</button>
+                <button class="btn btn-outline btn-xs" type="button" onclick="App.clearAllowedNames()">✖ تفريغ</button>
+              </div>
+            </div>
+          </details>
+
+          <button id="btn-publish-exam" class="btn btn-success btn-block" style="margin-bottom:8px;" type="button">
+            🚀 <span id="publish-btn-text">اعتماد ونشر الاختبار وتوليد الرابط والـ QR</span>
+          </button>
+          <button class="btn btn-outline btn-block btn-sm" type="button" onclick="App.setCreateStep(2)">→ رجوع لمراجعة الأسئلة</button>
+        </div>
       </div>
     </section>
 
-    <!-- ==================== 2.5 استوديو التصميم 4K وإنفوغرافيك التعليم (v104 TITAN) ==================== -->
+    <!-- ==================== 2.5 استوديو البوستات الذكي (3 خطوات صافية بلا دوخة!) ==================== -->
     <section id="page-posts" class="page">
       <div id="posts-status-box" class="alert-box hidden"></div>
 
-      <!-- شريط تنقل الاستوديو (بدون تمرير طويل متعب على الجوال) -->
-      <div class="studio-subtabs">
-        <button id="st-tab-content" class="studio-subtab active" type="button" onclick="App.setStudioSubTab('content')">1️⃣ المحتوى</button>
-        <button id="st-tab-design" class="studio-subtab" type="button" onclick="App.setStudioSubTab('design')">2️⃣ الإخراج 4K</button>
-        <button id="st-tab-blocks" class="studio-subtab" type="button" onclick="App.setStudioSubTab('blocks')">3️⃣ المحرر البصري</button>
+      <!-- شريط الـ 3 خطوات الصافي: ① الموضوع → ② الأسلوب → ③ النتيجة والمشاركة -->
+      <div class="flow-stepper">
+        <button id="st-tab-content" class="flow-step active" type="button" onclick="App.setStudioSubTab('content')">
+          <span class="fs-num">1</span><span class="fs-lbl">الموضوع</span>
+        </button>
+        <button id="st-tab-design" class="flow-step" type="button" onclick="App.setStudioSubTab('style')">
+          <span class="fs-num">2</span><span class="fs-lbl">الأسلوب</span>
+        </button>
+        <button id="st-tab-blocks" class="flow-step" type="button" onclick="App.setStudioSubTab('result')">
+          <span class="fs-num">3</span><span class="fs-lbl">النتيجة والمشاركة</span>
+        </button>
       </div>
 
-      <!-- معاينة حية مدمجة ودائمة الوصول بمجرد وجود تصميم -->
-      <div id="post-preview-card" class="card hidden">
-        <div class="card-head" style="margin-bottom:8px;">
-          <h2 class="card-title">👁 المعاينة الحية (<span id="post-slide-counter">1 / 1</span>)</h2>
-          <div style="display:flex; gap:5px;">
-            <button class="btn btn-primary btn-xs" type="button" onclick="App.openPostZoomModal()">🔍 تكبير 300%</button>
-            <button class="btn btn-outline btn-xs" type="button" onclick="App.sendPostLessonToExamCreator()">📝 لاختبار</button>
+      <!-- ===== الخطوة ①: الموضوع والمصدر (شاشة هادئة بـ 3 عناصر فقط!) ===== -->
+      <div id="studio-panel-content" class="card">
+        <div class="card-head">
+          <h2 class="card-title">📝 ما موضوع البوستر التعليمي؟</h2>
+          <button class="btn btn-outline btn-xs" type="button" onclick="App.loadDemoPostLesson()">🧪 مثال جاهز</button>
+        </div>
+
+        <div class="field">
+          <label for="post-title">عنوان الدرس أو الفكرة *</label>
+          <input id="post-title" class="input" type="text" placeholder="مثال: الطاقة الشمسية ومصادرها المتجددة" />
+        </div>
+
+        <div class="field">
+          <label for="post-source-text">محتوى الدرس (أو ارفق صورة من الكتاب بالأسفل)</label>
+          <textarea id="post-source-text" class="textarea" style="min-height:110px;" placeholder="الصق نص الدرس هنا... ضع الكلمات المهمة بين **نجمتين** لتمييزها."></textarea>
+        </div>
+
+        <input id="post-file-picker" type="file" accept="image/*,application/pdf" multiple class="hidden" />
+        <div class="btn-row" style="margin-bottom:10px;">
+          <button class="btn btn-outline btn-sm" type="button" onclick="document.getElementById('post-file-picker').click()">📷 إرفاق صورة كتاب / PDF</button>
+          <button class="btn btn-outline btn-sm" type="button" onclick="App.importLessonFromCreator()">📥 استيراد من الصانع</button>
+        </div>
+        <div id="post-attached-files" class="file-chips"></div>
+
+        <div class="studio-mode-grid">
+          <button id="btn-pmode-single" class="studio-mode-btn active" type="button" onclick="App.setPostOutputMode('single')">
+            <span class="sm-title">🖼️ بوستر واحد شامل</span>
+            <span class="sm-sub">الدرس كله في لوحة 4K واحدة</span>
+          </button>
+          <button id="btn-pmode-carousel" class="studio-mode-btn" type="button" onclick="App.setPostOutputMode('carousel')">
+            <span class="sm-title">📑 سلسلة شرائح</span>
+            <span class="sm-sub">كاروسيل + كتيّب PDF</span>
+          </button>
+        </div>
+
+        <details class="flow-drawer" style="margin-bottom:12px;">
+          <summary><span>➕ تفاصيل اختيارية (المادة، الصف، التفريغ)</span><span class="badge badge-gold" id="post-est-badge">ملصق 4K شامل</span></summary>
+          <div class="flow-drawer-body">
+            <div class="grid-2">
+              <div class="field"><label for="post-subject">المادة / التصنيف</label><input id="post-subject" class="input" type="text" placeholder="العلوم العامة" /></div>
+              <div class="field"><label for="post-grade">الصف / المرحلة</label><input id="post-grade" class="input" type="text" placeholder="الصف السادس" /></div>
+            </div>
+            <button class="btn btn-danger btn-block btn-xs" type="button" onclick="App.clearPostsStudio()">🗑️ تفريغ الاستوديو والبدء من جديد</button>
+          </div>
+        </details>
+
+        <button class="btn btn-primary btn-block" type="button" onclick="App.goToStudioStep2()">
+          التالي: اختر الأسلوب والإخراج الفني ←
+        </button>
+      </div>
+
+      <!-- ===== الخطوة ②: اختيار الأسلوب والإبداع (بلا دوخة قوائم!) ===== -->
+      <div id="studio-panel-style" class="hidden">
+        <div class="atelier-bar">
+          <div class="at-title">
+            <span>🎨 اختر مدرسة الإخراج الفني (لمسة واحدة)</span>
+            <span class="badge badge-gold">AI 2K / 4K</span>
+          </div>
+          <p class="at-sub">اختر الأسلوب البصري الذي يعجبك، ثم اضغط زر الابتكار:</p>
+          <div id="atelier-style-gallery" class="atelier-gallery"></div>
+          <button class="btn btn-gold btn-block" style="margin-bottom:8px;" type="button" onclick="App.generateFullAiMasterpiecePoster()">
+            🏆 ابتكار بوستر إبداعي عالمي AI 100% الآن
+          </button>
+          <div class="btn-row">
+            <button class="btn btn-outline btn-xs" style="background:rgba(255,255,255,0.12); color:#fff; border-color:rgba(255,255,255,0.25);" type="button" onclick="App.generatePostsWithAI()">🧠 هجين AI (قابل للتعديل)</button>
+            <button class="btn btn-outline btn-xs" style="background:rgba(255,255,255,0.12); color:#fff; border-color:rgba(255,255,255,0.25);" type="button" onclick="App.generatePostsAutoLocal()">⚡ تصميم فوري بلا نت</button>
           </div>
         </div>
+
+        <button class="btn btn-outline btn-block btn-sm" style="margin-bottom:10px;" type="button" onclick="App.setStudioSubTab('content')">
+          → تعديل الموضوع أو النص
+        </button>
+      </div>
+
+      <!-- ===== الخطوة ③: مسرح النتيجة والمشاركة والتعديل اللحظي ===== -->
+      <div id="post-preview-card" class="card hidden">
+        <div class="card-head" style="margin-bottom:8px;">
+          <h2 class="card-title">✨ تصميمك جاهز (<span id="post-slide-counter">1 / 1</span>)</h2>
+          <button class="btn btn-primary btn-xs" type="button" onclick="App.openPostZoomModal()">🔍 تكبير 300%</button>
+        </div>
+
         <div class="post-meta-bar">
           <span id="post-fit-badge" class="badge badge-ok">📐 4K فائق الوضوح</span>
           <span id="post-words-badge" class="badge badge-navy">📝 0 كلمة</span>
         </div>
+
         <div id="post-ai-master-switch" class="atelier-mode-pills hidden" style="background:var(--surface-2); border:1.5px solid var(--accent);">
-          <button id="btn-view-ai-master" class="atelier-mode-pill active" style="color:var(--text);" type="button" onclick="App.setPostViewMode('ai_master')">🏆 تحفة الذكاء الاصطناعي الكاملة</button>
-          <button id="btn-view-hybrid" class="atelier-mode-pill" style="color:var(--text);" type="button" onclick="App.setPostViewMode('hybrid')">🧩 الوضع الهجين القابل للتعديل</button>
+          <button id="btn-view-ai-master" class="atelier-mode-pill active" style="color:var(--text);" type="button" onclick="App.setPostViewMode('ai_master')">🏆 تحفة AI الكاملة</button>
+          <button id="btn-view-hybrid" class="atelier-mode-pill" style="color:var(--text);" type="button" onclick="App.setPostViewMode('hybrid')">🧩 النسخة القابلة للتعديل</button>
         </div>
 
         <div id="post-count-advisory" class="alert-box alert-warn hidden"></div>
@@ -945,307 +1107,262 @@
 
         <div id="post-pager-wrap" class="pager-bar">
           <button id="btn-post-prev" class="btn btn-outline btn-xs" type="button" onclick="App.stepPostSlide(-1)">▶ السابقة</button>
-          <span id="post-pager-label" class="pager-info">ملصق شامل — صورة واحدة</span>
+          <span id="post-pager-label" class="pager-info">ملصق شامل</span>
           <button id="btn-post-next" class="btn btn-outline btn-xs" type="button" onclick="App.stepPostSlide(1)">التالية ◀</button>
         </div>
-
         <div id="post-dots-bar" class="post-dots-bar"></div>
 
-        <div class="post-preview-stage" style="cursor:pointer;" onclick="App.openPostZoomModal()" title="اضغط للتكبير 300% وفحص الدقة">
+        <div class="post-preview-stage" style="cursor:pointer;" onclick="App.openPostZoomModal()" title="اضغط للتكبير 300%">
           <img id="post-preview-img" alt="معاينة التصميم التعليمي بدقة 4K" />
         </div>
 
-        <div class="alert-box alert-ok" style="padding:8px 11px; font-size:0.75rem; margin-bottom:9px;">
-          💎 <strong>نصيحة الدقة القصوى للطلاب:</strong> زر <strong>«📄 PDF بلا ضغط واتساب»</strong> يرسل البوستر كوثيقة 4K لا يضغطها واتساب أبداً، فيكبّرها الطالب 500% بوضوح مطبعي كامل!
-        </div>
-
+        <!-- زرا المشاركة الرئيسيان فقط — واضحان ونظيفان -->
         <div class="btn-row" style="margin-bottom:8px;">
-          <button class="btn btn-primary btn-sm" type="button" onclick="App.sharePostAsPdf(false)">📄 مشاركة PDF (0% ضغط واتساب)</button>
-          <button class="btn btn-success btn-sm" type="button" onclick="App.shareCurrentPostImage()">📤 مشاركة صورة 4K PNG</button>
-        </div>
-        <div class="btn-row" style="margin-bottom:8px;">
-          <button class="btn btn-gold btn-sm" type="button" onclick="App.downloadCurrentPostImage()">⬇️ حفظ 4K PNG</button>
-          <button class="btn btn-outline btn-sm" type="button" onclick="App.downloadPostAsPdf(false)">⬇️ حفظ PDF للطباعة</button>
-        </div>
-        <div id="post-multi-export-row" class="btn-row">
-          <button class="btn btn-primary btn-xs" type="button" onclick="App.sharePostAsPdf(true)">📚 كتيّب PDF لكل الشرائح</button>
-          <button class="btn btn-outline btn-xs" type="button" onclick="App.shareAllPostImages()">📑 مشاركة الصور</button>
-          <button class="btn btn-outline btn-xs" type="button" onclick="App.downloadAllPostsZip()">🗜️ ملف ZIP</button>
-        </div>
-      </div>
-
-      <!-- اللوحة 1: إدخال المادة والمحتوى -->
-      <div id="studio-panel-content" class="card">
-        <div class="card-head">
-          <h2 class="card-title">📝 المادة التعليمية والمصادر</h2>
-          <button class="btn btn-outline btn-xs" type="button" onclick="App.loadDemoPostLesson()">🧪 مثال 4K شامل</button>
+          <button class="btn btn-primary btn-sm" type="button" onclick="App.sharePostAsPdf(false)">📄 مشاركة PDF (0% ضغط)</button>
+          <button class="btn btn-success btn-sm" type="button" onclick="App.shareCurrentPostImage()">📤 مشاركة صورة 4K</button>
         </div>
 
-        <input id="post-file-picker" type="file" accept="image/*,application/pdf" multiple class="hidden" />
-        <div class="upload-zone" onclick="document.getElementById('post-file-picker').click()">
-          <p class="upload-title">📤 أرفق صور صفحات الكتاب أو ملف PDF (اختياري)</p>
-          <p class="upload-sub">يستخلص الذكاء الاصطناعي منها إنفوغرافيك 4K متقناً مع مؤشرات وأيقونات متجهة</p>
-        </div>
-        <div id="post-attached-files" class="file-chips"></div>
-
-        <div class="btn-row" style="margin-bottom:10px;">
-          <button class="btn btn-outline btn-xs" type="button" onclick="App.importLessonFromCreator()">📥 استيراد من الصانع</button>
-          <button class="btn btn-outline btn-xs" type="button" onclick="App.clearPostsStudio()">🗑️ تفريغ</button>
-        </div>
-
-        <div class="field">
-          <label for="post-title">العنوان الرئيسي للموضوع *</label>
-          <input id="post-title" class="input" type="text" placeholder="مثال: الطاقة الشمسية ومصادرها المتجددة" />
-        </div>
-        <div class="grid-2">
-          <div class="field"><label for="post-subject">المادة / التصنيف</label><input id="post-subject" class="input" type="text" placeholder="العلوم العامة" /></div>
-          <div class="field"><label for="post-grade">الصف / الفئة</label><input id="post-grade" class="input" type="text" placeholder="الصف السادس" /></div>
-        </div>
-        <div class="field">
-          <label for="post-source-text">نص المادة (ضع الكلمات المفتاحية بين **نجمتين** لتظليلها بالماركر التحريري)</label>
-          <textarea id="post-source-text" class="textarea" style="min-height:115px;" placeholder="الصق نص الدرس كاملاً هنا... افصل المحاور بسطر فارغ أو عناوين #، وسيصممها المحرك تلقائياً."></textarea>
-        </div>
-
-        <div class="studio-mode-grid">
-          <button id="btn-pmode-single" class="studio-mode-btn active" type="button" onclick="App.setPostOutputMode('single')">
-            <span class="sm-title">🖼️ الموضوع في صورة واحدة</span>
-            <span class="sm-sub">8 معماريات إنفوغرافيك 4K</span>
+        <!-- شريط الأدوات التفاعلية المباشرة تحت المعاينة -->
+        <div class="stage-dock">
+          <button id="btn-stage-customize" class="stage-dock-btn" type="button" onclick="App.toggleStageTool('design')">
+            <span class="sd-ico">🎨</span><span>تخصيص وألوان</span>
           </button>
-          <button id="btn-pmode-carousel" class="studio-mode-btn" type="button" onclick="App.setPostOutputMode('carousel')">
-            <span class="sm-title">📑 سلسلة شرائح متتابعة</span>
-            <span class="sm-sub">كاروسيل + كتيّب PDF</span>
+          <button id="btn-stage-blocks" class="stage-dock-btn" type="button" onclick="App.toggleStageTool('blocks')">
+            <span class="sd-ico">✏️</span><span>تعديل البطاقات</span>
+          </button>
+          <button class="stage-dock-btn" type="button" onclick="App.sendPostLessonToExamCreator()">
+            <span class="sd-ico">📝</span><span>حوّله لاختبار</span>
           </button>
         </div>
 
-        <!-- استوديو الإخراج الإبداعي العالمي (Nano Banana Pro / Gemini Image) -->
-        <div class="atelier-bar" style="margin-top:6px;">
-          <div class="at-title">
-            <span>🏆 محرك الإبداع العالمي بالذكاء الاصطناعي (AI 100%)</span>
-            <span class="badge badge-gold">2K / 4K</span>
+        <details class="flow-drawer">
+          <summary><span>⋯ خيارات حفظ ومشاركة إضافية</span><span class="badge badge-navy">حفظ / ZIP</span></summary>
+          <div class="flow-drawer-body">
+            <div class="btn-row" style="margin-bottom:8px;">
+              <button class="btn btn-gold btn-xs" type="button" onclick="App.downloadCurrentPostImage()">⬇️ حفظ 4K PNG</button>
+              <button class="btn btn-outline btn-xs" type="button" onclick="App.downloadPostAsPdf(false)">⬇️ حفظ PDF للطباعة</button>
+            </div>
+            <div id="post-multi-export-row" class="btn-row" style="margin-bottom:8px;">
+              <button class="btn btn-primary btn-xs" type="button" onclick="App.sharePostAsPdf(true)">📚 كتيّب PDF لكل الشرائح</button>
+              <button class="btn btn-outline btn-xs" type="button" onclick="App.shareAllPostImages()">📑 مشاركة كل الصور</button>
+              <button class="btn btn-outline btn-xs" type="button" onclick="App.downloadAllPostsZip()">🗜️ ملف ZIP</button>
+            </div>
+            <button class="btn btn-outline btn-block btn-xs" type="button" onclick="App.setStudioSubTab('style')">🔄 إعادة التوليد بأسلوب فني آخر</button>
           </div>
-          <p class="at-sub">يقرأ <strong>المخرج الفني AI</strong> درسك ثم يرسم <strong>Nano Banana Pro</strong> بوستراً إبداعياً كاملاً بإضاءة 3D وزجاج حقيقي وتكوين عالمي يضاهي كبرى الوكالات.</p>
-          <div id="atelier-style-gallery" class="atelier-gallery"></div>
-          <div class="grid-2" style="margin-bottom:9px;">
-            <select id="post-ai-model" class="select" style="padding:7px 9px; font-size:0.75rem; background:rgba(255,255,255,0.12); color:#fff; border-color:rgba(255,255,255,0.28);">
-              <option value="auto" selected style="color:#0F172A;">⚡ تلقائي ذكي (الأقوى المتاح)</option>
-              <option value="gemini-3-pro-image" style="color:#0F172A;">👑 Nano Banana Pro (الأدق للعربية)</option>
-              <option value="gemini-nano-banana-3" style="color:#0F172A;">🚀 Nano Banana 3 (جيل 2026)</option>
-              <option value="gemini-nano-banana-2.1" style="color:#0F172A;">💎 Nano Banana 2.1 (متوازن)</option>
-              <option value="gemini-3.1-flash-image" style="color:#0F172A;">⚡ Nano Banana 2 (سريع)</option>
-              <option value="gemini-2.5-flash-image" style="color:#0F172A;">🛡️ Gemini 2.5 Image (احتياطي)</option>
-            </select>
-            <select id="post-ai-size" class="select" style="padding:7px 9px; font-size:0.75rem; background:rgba(255,255,255,0.12); color:#fff; border-color:rgba(255,255,255,0.28);">
-              <option value="2K" selected style="color:#0F172A;">💎 دقة 2K أصلية (سريع وحاد)</option>
-              <option value="4K" style="color:#0F172A;">🖨️ دقة 4K مطبعية (4096px)</option>
-            </select>
-          </div>
-          <button class="btn btn-gold btn-block" style="margin-bottom:8px;" type="button" onclick="App.generateFullAiMasterpiecePoster()">🏆 ابتكار بوستر إبداعي عالمي AI 100% الآن</button>
-          <div class="btn-row">
-            <button class="btn btn-outline btn-xs" style="background:rgba(255,255,255,0.12); color:#fff; border-color:rgba(255,255,255,0.25);" type="button" onclick="App.generatePostsWithAI()">🧠 هجين AI (نص قابل للتعديل)</button>
-            <button class="btn btn-outline btn-xs" style="background:rgba(255,255,255,0.12); color:#fff; border-color:rgba(255,255,255,0.25);" type="button" onclick="App.generatePostsAutoLocal()">⚡ تصميم فوري بلا نت</button>
-          </div>
-        </div>
+        </details>
       </div>
 
-      <!-- اللوحة 2: استوديو الإخراج الفني ودقة 4K -->
+      <!-- ===== لوحة التخصيص المتقدم (تظهر عند الطلب داخل الخطوة ② أو أسفل المعاينة في ③ لترى التغيير فوراً!) ===== -->
       <div id="studio-panel-design" class="card hidden">
         <div class="card-head">
-          <h2 class="card-title">🎬 الإخراج الفني وهندسة الـ 4K</h2>
-          <span class="badge badge-gold" id="post-est-badge">ملصق 4K شامل</span>
+          <h2 class="card-title">🎛️ التخصيص الدقيق والألوان</h2>
+          <button class="btn btn-outline btn-xs" type="button" onclick="App.randomizeStudioDirection()">🎲 إخراج عشوائي</button>
         </div>
 
-        <label style="display:block; font-size:0.8rem; font-weight:800; margin-bottom:6px;">⚡ وصفات إخراج عالمية جاهزة (بضغطة زر):</label>
         <div class="studio-preset-grid">
-          <button class="studio-preset-btn" type="button" onclick="App.applyStudioDirectorPreset('sony')">🎬 سوني سينمائي OLED</button>
-          <button class="studio-preset-btn" type="button" onclick="App.applyStudioDirectorPreset('disney')">✨ ديزني القصصي المضيء</button>
-          <button class="studio-preset-btn" type="button" onclick="App.applyStudioDirectorPreset('adobe')">📰 مجلة أدوبي التحريرية</button>
-          <button class="studio-preset-btn" type="button" onclick="App.applyStudioDirectorPreset('dashboard')">📊 لوحة بيانات ومؤشرات</button>
-          <button class="studio-preset-btn" type="button" onclick="App.applyStudioDirectorPreset('pyramid')">🔺 الهرم المعرفي 3D</button>
-          <button class="studio-preset-btn" type="button" onclick="App.applyStudioDirectorPreset('royal')">👑 مرجع ذهبي أوبسيديان</button>
+          <button class="studio-preset-btn" type="button" onclick="App.applyStudioDirectorPreset('sony')">🎬 سوني سينمائي</button>
+          <button class="studio-preset-btn" type="button" onclick="App.applyStudioDirectorPreset('disney')">✨ ديزني القصصي</button>
+          <button class="studio-preset-btn" type="button" onclick="App.applyStudioDirectorPreset('adobe')">📰 مجلة أدوبي</button>
+          <button class="studio-preset-btn" type="button" onclick="App.applyStudioDirectorPreset('dashboard')">📊 لوحة مؤشرات</button>
+          <button class="studio-preset-btn" type="button" onclick="App.applyStudioDirectorPreset('pyramid')">🔺 الهرم 3D</button>
+          <button class="studio-preset-btn" type="button" onclick="App.applyStudioDirectorPreset('royal')">👑 مرجع ذهبي</button>
         </div>
-        <button class="btn btn-outline btn-block btn-xs" style="margin-bottom:12px;" type="button" onclick="App.randomizeStudioDirection()">🎲 إخراج فني عشوائي مبتكر</button>
 
         <div id="post-one-arch-wrap" class="field">
-          <label for="post-one-arch">🏛️ معمارية الصورة الواحدة (8 معماريات إنفوغرافيك حقيقية):</label>
+          <label for="post-one-arch">🏛️ معمارية البوستر الشامل</label>
           <select id="post-one-arch" class="select" onchange="App.onPostStyleChange()">
-            <option value="one_bento" selected>🍱 شبكة Bento الاحترافية (أسلوب Apple / Sony)</option>
-            <option value="one_dashboard">📊 لوحة المؤشرات والرسوم البيانية (حلقات قياس رقمية)</option>
-            <option value="one_pyramid">🔺 الهرم المعرفي المتدرّج 3D (مستويات وأولويات)</option>
-            <option value="one_magazine">📰 غلاف مجلة تحريرية مرقّمة (أسلوب Adobe / NatGeo)</option>
-            <option value="one_mindmap">🧠 خريطة ذهنية متفرّعة بأذرع مضيئة</option>
-            <option value="one_roadmap">🗺️ خارطة طريق قصصية متسلسلة (أسلوب ديزني)</option>
-            <option value="one_cheatsheet">📘 ورقة المرجع الذهبي الشاملة (Cheat-Sheet)</option>
-            <option value="one_versus">⚖️ ملصق المقارنة الشاملة (VS)</option>
+            <option value="one_bento" selected>🍱 شبكة Bento (Apple / Sony)</option>
+            <option value="one_dashboard">📊 لوحة المؤشرات والحلقات</option>
+            <option value="one_pyramid">🔺 الهرم المعرفي 3D</option>
+            <option value="one_magazine">📰 غلاف مجلة تحريرية</option>
+            <option value="one_mindmap">🧠 خريطة ذهنية متفرّعة</option>
+            <option value="one_roadmap">🗺️ خارطة طريق قصصية</option>
+            <option value="one_cheatsheet">📘 ورقة المرجع الذهبي</option>
+            <option value="one_versus">⚖️ مقارنة شاملة VS</option>
           </select>
         </div>
 
         <div id="post-carousel-opts" class="grid-2 hidden">
           <div class="field">
-            <label for="post-count-mode">عدد الصور في السلسلة</label>
+            <label for="post-count-mode">عدد الشرائح</label>
             <select id="post-count-mode" class="select" onchange="App.updatePostWordEstimate()">
-              <option value="auto" selected>تلقائي حسب حجم المادة</option>
-              <option value="5">5 صور</option>
-              <option value="7">7 صور</option>
-              <option value="9">9 صور</option>
-              <option value="12">12 صورة</option>
+              <option value="auto" selected>تلقائي</option><option value="5">5</option><option value="7">7</option><option value="9">9</option><option value="12">12</option>
             </select>
           </div>
           <div class="field">
-            <label for="post-density">كثافة النص في الشريحة</label>
+            <label for="post-density">كثافة النص</label>
             <select id="post-density" class="select" onchange="App.updatePostWordEstimate()">
-              <option value="light">مريح جداً (~40 كلمة)</option>
-              <option value="balanced" selected>متوازن (~55 كلمة)</option>
-              <option value="dense">مكثّف (~65 كلمة)</option>
+              <option value="light">مريح</option><option value="balanced" selected>متوازن</option><option value="dense">مكثّف</option>
             </select>
           </div>
         </div>
 
         <div class="grid-2">
-          <div class="field">
-            <label for="post-export-res">💎 دقة التصدير والمشاركة</label>
-            <select id="post-export-res" class="select" onchange="App.onPostStyleChange()">
-              <option value="4k" selected>💎 4K فائق الوضوح (3240×4050 — مُوصى به)</option>
-              <option value="ultra">🖨️ دقة الطباعة القصوى (سقف 4096px الآمن)</option>
-              <option value="2k">⚡ 2K سريع (2160px)</option>
-            </select>
-          </div>
           <div class="field">
             <label for="post-ratio">📐 مقاس اللوحة</label>
             <select id="post-ratio" class="select" onchange="App.onPostStyleChange()">
-              <option value="4:5" selected>عمودي 4:5 (مثالي للملصق الشامل)</option>
-              <option value="1:1">مربّع 1:1 (فيسبوك وواتساب)</option>
-              <option value="2:3">إنفوغرافيك طويل 2:3 (يستوعب أكثر)</option>
-              <option value="9:16">ستوري ممتد 9:16 (حالة واتساب)</option>
-              <option value="16:9">عريض سينمائي 16:9 (شاشات وعروض)</option>
+              <option value="4:5" selected>عمودي 4:5 (الأفضل)</option>
+              <option value="1:1">مربّع 1:1 (فيسبوك)</option>
+              <option value="2:3">إنفوغرافيك طويل 2:3</option>
+              <option value="9:16">ستوري 9:16</option>
+              <option value="16:9">عريض 16:9</option>
             </select>
           </div>
-        </div>
-
-        <div class="grid-2">
           <div class="field">
-            <label for="post-font-family">✒️ الخط العربي التحريري</label>
+            <label for="post-font-family">✒️ الخط العربي</label>
             <select id="post-font-family" class="select" onchange="App.onPostStyleChange()">
-              <option value="Cairo" selected>Cairo — حديث هندسي حاد</option>
-              <option value="Tajawal">Tajawal — عصري سلس للقراءة</option>
-              <option value="Amiri">Amiri — أدبي كلاسيكي فاخر</option>
+              <option value="Cairo" selected>Cairo — هندسي حاد</option>
+              <option value="Tajawal">Tajawal — سلس عصري</option>
+              <option value="Amiri">Amiri — أدبي فاخر</option>
             </select>
           </div>
-          <div class="field">
-            <label for="post-hi-style">🖍️ تمييز الكلمات المفتاحية</label>
-            <select id="post-hi-style" class="select" onchange="App.onPostStyleChange()">
-              <option value="marker" selected>🖍️ تظليل ماركر تحريري لامع</option>
-              <option value="underline">✨ خط سفلي ملوّن</option>
-              <option value="color">💎 لون عريض نقي</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div class="field">
-            <label for="post-bg-style">✨ الإضاءة ونسيج الخلفية</label>
-            <select id="post-bg-style" class="select" onchange="App.onPostStyleChange()">
-              <option value="studio_glow" selected>✨ إضاءة استوديو درامية</option>
-              <option value="beams">🎬 أشعة سينمائية مائلة</option>
-              <option value="grid_arch">📐 شبكة معمارية Adobe</option>
-              <option value="dot_matrix">⚪ مصفوفة نقاط سويسرية</option>
-              <option value="arabesque">🕌 زخرفة هندسية عربية</option>
-              <option value="clean_pure">🤍 نقاء مطلق</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="post-card-style">🧊 تجسيم وهندسة البطاقات</label>
-            <select id="post-card-style" class="select" onchange="App.onPostStyleChange()">
-              <option value="elevated_3d" selected>🧊 3D بارز بإضاءة حافة</option>
-              <option value="glass_rim">🪟 زجاج بإطار مزدوج لامع</option>
-              <option value="spine_accent">🔖 شريط جانبي تحريري</option>
-              <option value="swiss_crisp">📏 حدود سويسرية حادة</option>
-              <option value="cut_corner">💎 زوايا سوني المقصوصة</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div class="field">
-            <label for="post-header-style">👑 هندسة الترويسة</label>
-            <select id="post-header-style" class="select" onchange="App.onPostStyleChange()">
-              <option value="hero_banner" selected>👑 شريط ترويسة ملكي</option>
-              <option value="hero_magazine">📰 مجلة جانبي + شارة رقم</option>
-              <option value="hero_centered">🎯 مركزي متناظر</option>
-              <option value="hero_pill">💊 كبسولة عصرية</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="post-scale-mode">🔠 حجم الخط والتنفس</label>
-            <select id="post-scale-mode" class="select" onchange="App.onPostStyleChange()">
-              <option value="auto" selected>تلقائي مضبوط بالبكسل</option>
-              <option value="airy">مريح واسع</option>
-              <option value="compact">مكثّف (نص أكثر)</option>
-            </select>
-          </div>
-        </div>
-
-        <!-- استوديو الرسومات الفنية بالذكاء الاصطناعي والخلفيات السينمائية -->
-        <div class="field" style="background:var(--surface-2); border:1.5px solid var(--accent); border-radius:16px; padding:11px;">
-          <div class="card-head" style="margin-bottom:8px;">
-            <label style="margin:0; font-size:0.84rem; color:var(--primary);">🎨 الرسومات الفنية بالذكاء الاصطناعي (AI Art)</label>
-            <span id="post-ai-art-badge" class="badge badge-gold">بدون رسمة</span>
-          </div>
-          <div class="grid-2" style="margin-bottom:7px;">
-            <select id="post-ai-art-style" class="select" style="padding:7px 9px; font-size:0.77rem;">
-              <option value="cinematic_3d" selected>🎬 ثلاثي الأبعاد سينمائي (Pixar/Sony)</option>
-              <option value="editorial_vector">📐 فيكتور تحريري فاخر (Adobe)</option>
-              <option value="storybook_paint">✨ لوحة قصصية مضيئة (Disney)</option>
-              <option value="sci_visual">🔬 رسم علمي تعليمي نظيف</option>
-              <option value="islamic_geo">🕌 زخرفة هندسية وإضاءة دافئة</option>
-            </select>
-            <select id="post-ai-art-mode" class="select" style="padding:7px 9px; font-size:0.77rem;" onchange="App.onPostStyleChange()">
-              <option value="hero_split" selected>🖼️ إطار فني مدمج بالبوستر (لا يغطي النص)</option>
-              <option value="full_backdrop">🌌 خلفية سينمائية بكامل اللوحة</option>
-            </select>
-          </div>
-          <input id="post-ai-art-prompt" class="input" type="text" style="padding:8px 10px; font-size:0.79rem; margin-bottom:7px;" placeholder="وصف المشهد (اختياري — اتركه فارغاً ليصمّمه AI تلقائياً من عنوان الدرس)..." />
-          <input id="post-bg-photo-picker" type="file" accept="image/*" class="hidden" />
-          <div class="btn-row" style="margin-bottom:8px;">
-            <button class="btn btn-gold btn-xs" type="button" onclick="App.generateAiPosterArtwork()">🎨 توليد رسمة AI</button>
-            <button class="btn btn-outline btn-xs" type="button" onclick="document.getElementById('post-bg-photo-picker').click()">📷 من الهاتف</button>
-            <button class="btn btn-danger btn-xs" type="button" onclick="App.clearPostBgPhoto()">✖ إزالة</button>
-          </div>
-          <div class="grid-2">
-            <select id="post-bg-scrim" class="select" style="padding:7px 9px; font-size:0.77rem;" onchange="App.onPostStyleChange()">
-              <option value="0.78" selected>تعتيم الخلفية: متوازن (78%)</option>
-              <option value="0.62">تعتيم خفيف (62%)</option>
-              <option value="0.88">تعتيم قوي للنص (88%)</option>
-            </select>
-            <select id="post-sign-pos" class="select" style="padding:7px 9px; font-size:0.77rem;" onchange="App.onPostStyleChange()">
-              <option value="right-wa" selected>توقيع يمين + واتساب</option>
-              <option value="right-fb">توقيع يمين + فيسبوك</option>
-              <option value="left-fb">توقيع يسار + فيسبوك</option>
-              <option value="left-cam">توقيع يسار + كاميرا</option>
-              <option value="right-none">توقيع فقط</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="mini-checks">
-          <label class="mini-chk"><input id="post-opt-progress" type="checkbox" checked onchange="App.onPostStyleChange()" />شريط تقدّم</label>
-          <label class="mini-chk"><input id="post-opt-num" type="checkbox" checked onchange="App.onPostStyleChange()" />ترقيم</label>
-          <label class="mini-chk"><input id="post-opt-logo" type="checkbox" checked onchange="App.onPostStyleChange()" />شعار المدرسة</label>
-          <label class="mini-chk"><input id="post-opt-quiz" type="checkbox" checked />سؤال ختامي</label>
-          <label class="mini-chk"><input id="post-opt-lock-brand" type="checkbox" onchange="App.togglePostIdentityLock()" />🔒 قفل الهوية</label>
         </div>
 
         <div class="post-meta-bar">
-          <label style="font-size:0.82rem; font-weight:800; margin:0;">🎨 20 لوحة ألوان فاخرة (WCAG AAA):</label>
-          <span id="post-wcag-badge" class="badge badge-ok">🛡️ تباين 17.1:1 (AAA)</span>
+          <label style="font-size:0.82rem; font-weight:800; margin:0;">🎨 20 لوحة ألوان فاخرة:</label>
+          <span id="post-wcag-badge" class="badge badge-ok">🛡️ تباين AAA</span>
         </div>
         <div id="post-theme-cats" class="cat-pills"></div>
         <div id="post-theme-grid" class="post-theme-grid"></div>
+
+        <!-- إعدادات متقدمة إضافية (محرك الصور، الدقة، الإضاءة، الخلفية الفوتوغرافية، التوقيع) داخل درج مرتب -->
+        <details class="flow-drawer">
+          <summary><span>⚙️ إعدادات المحرك والدقة والإضاءة والخلفية</span><span class="badge badge-gold">احترافي</span></summary>
+          <div class="flow-drawer-body">
+            <div class="grid-2">
+              <div class="field">
+                <label for="post-ai-model">🤖 نموذج صور AI</label>
+                <select id="post-ai-model" class="select" style="font-size:0.78rem;">
+                  <option value="auto" selected>⚡ تلقائي ذكي</option>
+                  <option value="gemini-3-pro-image">👑 Nano Banana Pro</option>
+                  <option value="gemini-3.1-flash-lite-image">🚀 Nano Banana 2 Lite</option>
+                  <option value="gemini-nano-banana-2.1">💎 Nano Banana 2.1</option>
+                  <option value="gemini-3.1-flash-image">⚡ Nano Banana 2</option>
+                  <option value="gemini-2.5-flash-image">🛡️ Gemini 2.5 Image</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="post-ai-size">💎 دقة صور AI</label>
+                <select id="post-ai-size" class="select" style="font-size:0.78rem;">
+                  <option value="2K" selected>2K أصلية (سريع)</option>
+                  <option value="4K">4K مطبعية</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="post-export-res">دقة التصدير المحلي</label>
+                <select id="post-export-res" class="select" onchange="App.onPostStyleChange()">
+                  <option value="4k" selected>4K فائق (3240×4050)</option>
+                  <option value="ultra">طباعة قصوى (4096px)</option>
+                  <option value="2k">2K سريع</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="post-hi-style">تمييز الكلمات</label>
+                <select id="post-hi-style" class="select" onchange="App.onPostStyleChange()">
+                  <option value="marker" selected>🖍️ تظليل ماركر</option>
+                  <option value="underline">✨ خط سفلي</option>
+                  <option value="color">💎 لون عريض</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="post-bg-style">نسيج الخلفية</label>
+                <select id="post-bg-style" class="select" onchange="App.onPostStyleChange()">
+                  <option value="studio_glow" selected>إضاءة استوديو</option>
+                  <option value="beams">أشعة سينمائية</option>
+                  <option value="grid_arch">شبكة Adobe</option>
+                  <option value="dot_matrix">نقاط سويسرية</option>
+                  <option value="arabesque">زخرفة عربية</option>
+                  <option value="clean_pure">نقاء مطلق</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="post-card-style">شكل البطاقات</label>
+                <select id="post-card-style" class="select" onchange="App.onPostStyleChange()">
+                  <option value="elevated_3d" selected>3D بارز زجاجي</option>
+                  <option value="glass_rim">زجاج بإطار مزدوج</option>
+                  <option value="spine_accent">شريط جانبي</option>
+                  <option value="swiss_crisp">حدود سويسرية</option>
+                  <option value="cut_corner">زوايا سوني</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="post-header-style">هندسة الترويسة</label>
+                <select id="post-header-style" class="select" onchange="App.onPostStyleChange()">
+                  <option value="hero_banner" selected>ترويسة معرض مفتوحة</option>
+                  <option value="hero_magazine">مجلة جانبي</option>
+                  <option value="hero_centered">مركزي متناظر</option>
+                  <option value="hero_pill">كبسولة عصرية</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="post-scale-mode">تنفس الخط</label>
+                <select id="post-scale-mode" class="select" onchange="App.onPostStyleChange()">
+                  <option value="auto" selected>تلقائي</option><option value="airy">واسع</option><option value="compact">مكثّف</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- رسمة فنية مدمجة أو صورة خلفية -->
+            <div class="field" style="background:var(--surface-2); border:1px solid var(--border); border-radius:14px; padding:10px;">
+              <div class="card-head" style="margin-bottom:7px;">
+                <strong style="font-size:0.8rem;">🖼️ صورة مدمجة / خلفية فوتوغرافية</strong>
+                <span id="post-ai-art-badge" class="badge badge-gold">بدون رسمة</span>
+              </div>
+              <div class="grid-2" style="margin-bottom:6px;">
+                <select id="post-ai-art-style" class="select" style="padding:7px; font-size:0.75rem;">
+                  <option value="cinematic_3d" selected>3D سينمائي</option>
+                  <option value="editorial_vector">فيكتور فاخر</option>
+                  <option value="storybook_paint">قصصي مضيء</option>
+                  <option value="sci_visual">علمي نظيف</option>
+                  <option value="islamic_geo">زخرفة دافئة</option>
+                </select>
+                <select id="post-ai-art-mode" class="select" style="padding:7px; font-size:0.75rem;" onchange="App.onPostStyleChange()">
+                  <option value="hero_split" selected>إطار مدمج</option>
+                  <option value="full_backdrop">خلفية كاملة</option>
+                </select>
+              </div>
+              <input id="post-ai-art-prompt" class="input" type="text" style="padding:7px 9px; font-size:0.77rem; margin-bottom:7px;" placeholder="وصف المشهد (اختياري)..." />
+              <input id="post-bg-photo-picker" type="file" accept="image/*" class="hidden" />
+              <div class="btn-row" style="margin-bottom:7px;">
+                <button class="btn btn-gold btn-xs" type="button" onclick="App.generateAiPosterArtwork()">🎨 رسمة AI</button>
+                <button class="btn btn-outline btn-xs" type="button" onclick="document.getElementById('post-bg-photo-picker').click()">📷 من الهاتف</button>
+                <button class="btn btn-danger btn-xs" type="button" onclick="App.clearPostBgPhoto()">✖ إزالة</button>
+              </div>
+              <div class="grid-2">
+                <select id="post-bg-scrim" class="select" style="padding:7px; font-size:0.75rem;" onchange="App.onPostStyleChange()">
+                  <option value="0.78" selected>تعتيم 78%</option><option value="0.62">تعتيم 62%</option><option value="0.88">تعتيم 88%</option>
+                </select>
+                <select id="post-sign-pos" class="select" style="padding:7px; font-size:0.75rem;" onchange="App.onPostStyleChange()">
+                  <option value="right-wa" selected>توقيع يمين + واتساب</option>
+                  <option value="right-fb">توقيع يمين + فيسبوك</option>
+                  <option value="left-fb">توقيع يسار + فيسبوك</option>
+                  <option value="left-cam">توقيع يسار + كاميرا</option>
+                  <option value="right-none">توقيع فقط</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="mini-checks" style="margin-bottom:0;">
+              <label class="mini-chk"><input id="post-opt-progress" type="checkbox" checked onchange="App.onPostStyleChange()" />شريط تقدّم</label>
+              <label class="mini-chk"><input id="post-opt-num" type="checkbox" checked onchange="App.onPostStyleChange()" />ترقيم</label>
+              <label class="mini-chk"><input id="post-opt-logo" type="checkbox" checked onchange="App.onPostStyleChange()" />شعار المدرسة</label>
+              <label class="mini-chk"><input id="post-opt-quiz" type="checkbox" checked />سؤال ختامي</label>
+              <label class="mini-chk"><input id="post-opt-lock-brand" type="checkbox" onchange="App.togglePostIdentityLock()" />🔒 قفل الهوية</label>
+            </div>
+          </div>
+        </details>
       </div>
 
-      <!-- اللوحة 3: المحرر البصري بطاقةً ببطاقة (بدون الحاجة لكتابة رموز | يدوياً) -->
+      <!-- ===== المحرر البصري للبطاقات (يُفتح بسلاسة أسفل المعاينة عند الضغط على «✏️ تعديل البطاقات») ===== -->
       <div id="post-editor-card" class="card hidden">
         <div class="card-head">
-          <h2 class="card-title">🧩 المحرر البصري للبطاقات</h2>
+          <h2 class="card-title">✏️ تعديل نصوص البطاقات</h2>
           <div id="post-editor-slide-btns" style="display:flex; gap:5px;">
             <button class="btn btn-outline btn-xs" type="button" onclick="App.addBlankPostSlide()">+ شريحة</button>
             <button class="btn btn-outline btn-xs" type="button" onclick="App.splitCurrentPostSlide()">✂️ شطر</button>
@@ -1255,84 +1372,78 @@
 
         <div class="grid-2">
           <div class="field">
-            <label for="pe-layout">التخطيط والمعمارية</label>
+            <label for="pe-layout">التخطيط</label>
             <select id="pe-layout" class="select" onchange="App.onPostSlideEdit()">
-              <optgroup label="🖼️ ملصق 4K شامل (صورة واحدة)">
+              <optgroup label="🖼️ ملصق 4K شامل">
                 <option value="one_bento">🍱 شبكة Bento</option>
-                <option value="one_dashboard">📊 لوحة المؤشرات والرسوم</option>
-                <option value="one_pyramid">🔺 الهرم المعرفي 3D</option>
-                <option value="one_magazine">📰 غلاف مجلة تحريرية</option>
+                <option value="one_dashboard">📊 لوحة المؤشرات</option>
+                <option value="one_pyramid">🔺 الهرم 3D</option>
+                <option value="one_magazine">📰 غلاف مجلة</option>
                 <option value="one_mindmap">🧠 خريطة ذهنية</option>
-                <option value="one_roadmap">🗺️ خارطة طريق قصصية</option>
-                <option value="one_cheatsheet">📘 ورقة المرجع الذهبي</option>
-                <option value="one_versus">⚖️ مقارنة شاملة VS</option>
+                <option value="one_roadmap">🗺️ خارطة طريق</option>
+                <option value="one_cheatsheet">📘 المرجع الذهبي</option>
+                <option value="one_versus">⚖️ مقارنة VS</option>
               </optgroup>
               <optgroup label="📑 شرائح الكاروسيل">
-                <option value="cover">🎯 غلاف رئيسي</option>
-                <option value="bullets">📋 نقاط مرقّمة</option>
-                <option value="steps">🔢 خطوات متسلسلة</option>
-                <option value="stat_hero">🔥 رقم / حقيقة بارزة</option>
-                <option value="rule_example">💡 قاعدة ومثال</option>
-                <option value="compare">⚖️ مقارنة ثنائية</option>
-                <option value="summary">✅ خلاصة مركّزة</option>
-                <option value="quiz">❓ سؤال تفاعلي</option>
+                <option value="cover">🎯 غلاف</option><option value="bullets">📋 نقاط</option>
+                <option value="steps">🔢 خطوات</option><option value="stat_hero">🔥 رقم بارز</option>
+                <option value="rule_example">💡 قاعدة ومثال</option><option value="compare">⚖️ مقارنة</option>
+                <option value="summary">✅ خلاصة</option><option value="quiz">❓ سؤال</option>
               </optgroup>
             </select>
           </div>
           <div class="field">
-            <label for="pe-tag">وسم / شارة علوية</label>
-            <input id="pe-tag" class="input" type="text" placeholder="مثال: العلوم العامة" oninput="App.onPostSlideEdit()" />
+            <label for="pe-tag">الوسم العلوي</label>
+            <input id="pe-tag" class="input" type="text" oninput="App.onPostSlideEdit()" />
           </div>
         </div>
 
         <div class="field">
           <label for="pe-heading">العنوان الرئيسي</label>
-          <input id="pe-heading" class="input" type="text" placeholder="عنوان قوي وواضح..." oninput="App.onPostSlideEdit()" />
+          <input id="pe-heading" class="input" type="text" oninput="App.onPostSlideEdit()" />
         </div>
 
         <div id="pe-one-extras">
           <div class="grid-2">
-            <div class="field">
-              <label for="pe-subtitle">سطر تمهيدي</label>
-              <input id="pe-subtitle" class="input" type="text" placeholder="فكرة الموضوع في سطر..." oninput="App.onPostSlideEdit()" />
-            </div>
-            <div class="field">
-              <label for="pe-stat">شارة رقم بارز</label>
-              <input id="pe-stat" class="input" type="text" placeholder="مثال: 100% طاقة نظيفة" oninput="App.onPostSlideEdit()" />
-            </div>
+            <div class="field"><label for="pe-subtitle">سطر تمهيدي</label><input id="pe-subtitle" class="input" type="text" oninput="App.onPostSlideEdit()" /></div>
+            <div class="field"><label for="pe-stat">شارة رقم بارز</label><input id="pe-stat" class="input" type="text" oninput="App.onPostSlideEdit()" /></div>
           </div>
-
           <div class="card-head" style="margin:6px 0 8px;">
-            <strong style="font-size:0.84rem;">🧱 بطاقات المحتوى (حرّر كل بطاقة بسهولة):</strong>
-            <button class="btn btn-primary btn-xs" type="button" onclick="App.addVisualPosterBlock()">+ إضافة بطاقة</button>
+            <strong style="font-size:0.84rem;">🧱 بطاقات المحتوى:</strong>
+            <button class="btn btn-primary btn-xs" type="button" onclick="App.addVisualPosterBlock()">+ بطاقة</button>
           </div>
           <div id="pe-visual-blocks-list"></div>
         </div>
 
         <div id="pe-raw-body-wrap" class="field">
-          <label for="pe-body" id="pe-body-lbl">المحتوى النصي (كل سطر = نقطة)</label>
-          <textarea id="pe-body" class="textarea" style="min-height:110px;" oninput="App.onPostSlideEdit()"></textarea>
+          <label for="pe-body" id="pe-body-lbl">المحتوى النصي</label>
+          <textarea id="pe-body" class="textarea" style="min-height:105px;" oninput="App.onPostSlideEdit()"></textarea>
         </div>
 
         <div id="pe-takeaway-wrap" class="field">
-          <label for="pe-takeaway">💡 الخلاصة الذهبية أسفل الملصق</label>
-          <input id="pe-takeaway" class="input" type="text" placeholder="الزبدة العملية التي يتذكرها الطالب دائماً..." oninput="App.onPostSlideEdit()" />
+          <label for="pe-takeaway">💡 الخلاصة الذهبية</label>
+          <input id="pe-takeaway" class="input" type="text" oninput="App.onPostSlideEdit()" />
         </div>
 
         <div id="pe-move-row" class="btn-row">
-          <button class="btn btn-outline btn-xs" type="button" onclick="App.moveCurrentPostSlide(-1)">▲ تقديم الشريحة</button>
-          <button class="btn btn-outline btn-xs" type="button" onclick="App.moveCurrentPostSlide(1)">▼ تأخير الشريحة</button>
+          <button class="btn btn-outline btn-xs" type="button" onclick="App.moveCurrentPostSlide(-1)">▲ تقديم</button>
+          <button class="btn btn-outline btn-xs" type="button" onclick="App.moveCurrentPostSlide(1)">▼ تأخير</button>
         </div>
       </div>
     </section>
 
-    <!-- ==================== 3. بنك الاختبارات ==================== -->
+    <!-- ==================== 3. بنك الاختبارات المنشورة ==================== -->
     <section id="page-bank" class="page">
+      <div class="flow-seg cols-2">
+        <button class="flow-seg-btn" type="button" onclick="App.goTab('create')">✨ صانع اختبار جديد</button>
+        <button class="flow-seg-btn active" type="button" onclick="App.goTab('bank')">📚 اختباراتي المنشورة (<span id="seg-bank-cnt-2">0</span>)</button>
+      </div>
+
       <div class="card">
         <div class="grid-2" style="margin-bottom:0;">
-          <input id="bank-search" class="input" type="text" placeholder="🔍 بحث بعنوان الاختبار أو المادة..." />
+          <input id="bank-search" class="input" type="text" placeholder="🔍 بحث بعنوان الاختبار..." />
           <select id="bank-filter" class="select">
-            <option value="all">الاختبارات الحالية (بدون المؤرشف)</option>
+            <option value="all">الحالية (بدون المؤرشف)</option>
             <option value="active">النشطة فقط</option>
             <option value="closed">المغلقة فقط</option>
             <option value="archived">المؤرشفة فقط</option>
@@ -1343,244 +1454,251 @@
       <div id="bank-list"></div>
     </section>
 
-    <!-- ==================== 4. النتائج والبطاقات ==================== -->
+    <!-- ==================== 4. النتائج والصفوف والتحليل (3 تبويبات نظيفة) ==================== -->
     <section id="page-results" class="page">
-      <div class="card" id="auto-classes-hub">
-        <div class="card-head">
-          <h2 class="card-title">🏫 تنظيم الصفوف حسب المستويات والصف الموحّد</h2>
-          <span class="badge badge-gold" id="unified-total-badge">0 طالب فريد</span>
-        </div>
-        <p class="muted" style="margin-bottom:10px;">يفرز التطبيق تلقائياً كل طالب قدّم امتحاناً في صف مستواه (براعم / أشبال / فرسان) ثم يجمعهم جميعاً في <strong>صف واحد موحّد</strong> بمعدلاتهم ومواظبتهم.</p>
-        <div class="btn-row" style="margin-bottom:10px;">
-          <button id="btn-cls-mode-levels" class="btn btn-primary btn-xs" type="button" onclick="App.setClassHubMode('levels')">📂 صفوف المستويات (3)</button>
-          <button id="btn-cls-mode-unified" class="btn btn-gold btn-xs" type="button" onclick="App.setClassHubMode('unified')">🏫 الصف الواحد الموحّد</button>
-          <button id="btn-cls-mode-hide" class="btn btn-outline btn-xs" type="button" onclick="App.setClassHubMode('collapsed')">طيّ اللوحة</button>
-        </div>
-        <div id="auto-classes-body"></div>
+      <div class="flow-seg cols-3">
+        <button id="res-seg-papers" class="flow-seg-btn active" type="button" onclick="App.setResultsSubTab('papers')">📋 الأوراق</button>
+        <button id="res-seg-classes" class="flow-seg-btn" type="button" onclick="App.setResultsSubTab('classes')">🏫 الصفوف</button>
+        <button id="res-seg-analytics" class="flow-seg-btn" type="button" onclick="App.setResultsSubTab('analytics')">📊 التحليل</button>
       </div>
 
-      <div class="card">
-        <div class="field">
-          <label for="res-exam-filter">اختر الاختبار (تظهر نتائج المستويات الـ 3 مجتمعة)</label>
+      <!-- تبويب الصفوف التلقائية والصف الموحّد -->
+      <div id="res-panel-classes" class="hidden">
+        <div class="card" id="auto-classes-hub">
+          <div class="card-head">
+            <h2 class="card-title">🏫 الصفوف التلقائية والصف الموحّد</h2>
+            <span class="badge badge-gold" id="unified-total-badge">0 طالب فريد</span>
+          </div>
+          <p class="muted" style="margin-bottom:10px;">فرز تلقائي لطلابك حسب مستوياتهم، مع جمع الكل في <strong>صف واحد موحّد</strong>.</p>
+          <div class="btn-row" style="margin-bottom:10px;">
+            <button id="btn-cls-mode-levels" class="btn btn-primary btn-xs" type="button" onclick="App.setClassHubMode('levels')">📂 3 مستويات</button>
+            <button id="btn-cls-mode-unified" class="btn btn-gold btn-xs" type="button" onclick="App.setClassHubMode('unified')">🏫 الصف الموحّد</button>
+            <button id="btn-cls-mode-hide" class="btn btn-outline btn-xs" type="button" onclick="App.setClassHubMode('collapsed')">طيّ</button>
+          </div>
+          <div id="auto-classes-body"></div>
+        </div>
+      </div>
+
+      <!-- شريط التصفية المشترك لتبويبي الأوراق والتحليل -->
+      <div id="res-filter-card" class="card">
+        <div class="field" style="margin-bottom:9px;">
           <select id="res-exam-filter" class="select"><option value="">جميع الاختبارات</option></select>
         </div>
-
         <div class="grid-2" style="margin-bottom:9px;">
           <select id="res-level-filter" class="select">
-            <option value="">جميع المستويات العمرية</option>
-            <option value="L1">🌱 براعم (5–8 سنوات)</option>
-            <option value="L2">🌟 أشبال (9–11 سنة)</option>
-            <option value="L3">🦅 فرسان (12+ سنة)</option>
+            <option value="">جميع المستويات</option>
+            <option value="L1">🌱 براعم (5–8)</option>
+            <option value="L2">🌟 أشبال (9–11)</option>
+            <option value="L3">🦅 فرسان (12+)</option>
           </select>
           <select id="res-sort" class="select">
             <option value="latest">الأحدث تسليماً</option>
             <option value="highest">الأعلى علامة</option>
-            <option value="name">الترتيب الأبجدي</option>
+            <option value="name">الأبجدي</option>
           </select>
         </div>
-
-        <div class="field" style="margin-bottom:10px;">
+        <div class="field" style="margin-bottom:9px;">
           <input id="res-search" class="input" type="text" placeholder="🔍 بحث باسم الطالب..." />
         </div>
-
-        <div class="btn-row" style="margin-bottom:8px;">
-          <button class="btn btn-gold btn-sm" type="button" onclick="App.openGroupCardModal()">🏆 لوحة الشرف الإبداعية</button>
+        <div class="btn-row">
+          <button class="btn btn-gold btn-sm" type="button" onclick="App.openGroupCardModal()">🏆 لوحة الشرف</button>
           <button class="btn btn-success btn-sm" type="button" onclick="App.shareGroupTextWhatsApp()">💬 تقرير واتساب</button>
         </div>
-        <div class="btn-row" style="margin-bottom:6px;">
-          <button id="btn-open-absent" class="btn btn-outline btn-xs" type="button" onclick="App.openAbsentModal()">🚨 كشف الغائبين</button>
-          <button class="btn btn-outline btn-xs" type="button" onclick="App.openSpecialAwardCard()">🌟 بطاقة نجم التحسّن</button>
-          <button class="btn btn-outline btn-xs" type="button" onclick="App.exportMonthlyGradebookCSV()">📊 كشف شهري Excel</button>
-        </div>
-        <div class="btn-row" style="margin-bottom:6px;">
-          <button class="btn btn-primary btn-xs" type="button" onclick="App.openLiveRadarFromResults()">🛰️ رادار القاعة الحيّ</button>
-          <button class="btn btn-gold btn-xs" type="button" onclick="App.openOfflineImportModal()">📦 استيراد إنقاذ (بلا نت)</button>
-        </div>
-        <button class="btn btn-primary btn-block btn-xs" type="button" onclick="App.shareTopStudentsBatchCards()">🎖️ إصدار ومشاركة بطاقات جميع المتفوقين (85%+) دفعة واحدة</button>
+
+        <details class="flow-drawer">
+          <summary><span>⚡ أدوات متقدمة (الغائبين، رادار حي، إكسل، المتفوقون)</span><span class="badge badge-navy">6 أدوات</span></summary>
+          <div class="flow-drawer-body">
+            <div class="btn-row" style="margin-bottom:7px;">
+              <button id="btn-open-absent" class="btn btn-outline btn-xs" type="button" onclick="App.openAbsentModal()">🚨 الغائبين</button>
+              <button class="btn btn-outline btn-xs" type="button" onclick="App.openSpecialAwardCard()">🌟 نجم التحسّن</button>
+              <button class="btn btn-outline btn-xs" type="button" onclick="App.exportMonthlyGradebookCSV()">📊 كشف Excel</button>
+            </div>
+            <div class="btn-row" style="margin-bottom:7px;">
+              <button class="btn btn-primary btn-xs" type="button" onclick="App.openLiveRadarFromResults()">🛰️ رادار القاعة</button>
+              <button class="btn btn-gold btn-xs" type="button" onclick="App.openOfflineImportModal()">📦 استيراد إنقاذ</button>
+            </div>
+            <button class="btn btn-primary btn-block btn-xs" type="button" onclick="App.shareTopStudentsBatchCards()">🎖️ إصدار بطاقات المتفوقين (85%+) دفعة واحدة</button>
+          </div>
+        </details>
       </div>
 
-      <div id="res-analytics-card" class="card hidden">
-        <div class="card-head">
-          <h2 class="card-title">📊 مؤشرات التحليل الأكاديمي</h2>
-          <button class="btn btn-outline btn-xs" type="button" onclick="App.toggleAnalyticsDetails()">أصعب الأسئلة</button>
+      <!-- تبويب التحليلات والرسوم البيانية -->
+      <div id="res-panel-analytics" class="hidden">
+        <div id="res-analytics-card" class="card hidden">
+          <div class="card-head">
+            <h2 class="card-title">📊 مؤشرات التحليل الأكاديمي</h2>
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.toggleAnalyticsDetails()">أصعب الأسئلة</button>
+          </div>
+          <div class="kpi-grid" style="margin-bottom:0;">
+            <div class="kpi-card" style="box-shadow:none;"><div class="kpi-val" id="rs-count">0</div><div class="kpi-lbl">المشاركون</div></div>
+            <div class="kpi-card" style="box-shadow:none;"><div class="kpi-val" id="rs-avg">0%</div><div class="kpi-lbl">المتوسط</div></div>
+            <div class="kpi-card" style="box-shadow:none;"><div class="kpi-val" id="rs-pass">0%</div><div class="kpi-lbl">النجاح (60%+)</div></div>
+            <div class="kpi-card" style="box-shadow:none;"><div class="kpi-val" id="rs-clean">0%</div><div class="kpi-lbl">النزاهة</div></div>
+          </div>
+          <div id="rs-histogram" class="hist-grid"></div>
+          <div class="charts-wrap">
+            <div class="chart-card"><canvas id="chart-analytics-canvas" width="900" height="420"></canvas></div>
+          </div>
+          <div id="rs-remedial-box" class="alert-box alert-warn hidden" style="margin-top:10px; margin-bottom:0;"></div>
+          <div id="rs-item-analysis" class="hidden" style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);"></div>
         </div>
-        <div class="kpi-grid" style="margin-bottom:0;">
-          <div class="kpi-card" style="box-shadow:none;"><div class="kpi-val" id="rs-count">0</div><div class="kpi-lbl">المشاركون</div></div>
-          <div class="kpi-card" style="box-shadow:none;"><div class="kpi-val" id="rs-avg">0%</div><div class="kpi-lbl">المتوسط</div></div>
-          <div class="kpi-card" style="box-shadow:none;"><div class="kpi-val" id="rs-pass">0%</div><div class="kpi-lbl">النجاح (60%+)</div></div>
-          <div class="kpi-card" style="box-shadow:none;"><div class="kpi-val" id="rs-clean">0%</div><div class="kpi-lbl">النزاهة</div></div>
-        </div>
-                <div id="rs-histogram" class="hist-grid"></div>
-        <div class="charts-wrap">
-          <div class="chart-card"><canvas id="chart-analytics-canvas" width="900" height="420"></canvas></div>
-        </div>
-        <div id="rs-remedial-box" class="alert-box alert-warn hidden" style="margin-top:10px; margin-bottom:0;"></div>
-        <div id="rs-item-analysis" class="hidden" style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);"></div>
       </div>
 
-      <div id="results-list"></div>
+      <!-- تبويب أوراق الطلاب -->
+      <div id="res-panel-papers">
+        <div id="results-list"></div>
+      </div>
     </section>
 
-    <!-- ==================== 5. الإعدادات ==================== -->
+    <!-- ==================== 5. الإعدادات (4 فئات منظّمة — بلا تمرير لانهائي!) ==================== -->
     <section id="page-settings" class="page">
-
-      <div class="card">
-        <div class="card-head"><h2 class="card-title">📱 تغيير أيقونة التطبيق واسمه الخارجي (12 هوية)</h2></div>
-        <p class="muted" style="margin-bottom:10px;">اضغط على أي أيقونة لتبديل <strong>اسم التطبيق وشعاره على شاشة هاتفك الرئيسية</strong> فوراً دون حذف التطبيق.</p>
-        <div class="launcher-grid" id="launcher-grid"></div>
+      <div class="flow-seg cols-4">
+        <button id="set-seg-ai" class="flow-seg-btn active" type="button" onclick="App.setSettingsSection('ai')">🧠 الذكاء<br>والسحابة</button>
+        <button id="set-seg-rosters" class="flow-seg-btn" type="button" onclick="App.setSettingsSection('rosters')">📒 الصفوف<br>والافتراضي</button>
+        <button id="set-seg-look" class="flow-seg-btn" type="button" onclick="App.setSettingsSection('look')">🎨 المظهر<br>والأيقونة</button>
+        <button id="set-seg-pro" class="flow-seg-btn" type="button" onclick="App.setSettingsSection('pro')">🎛️ متقدم<br>والنسخ</button>
       </div>
 
-      <div class="card">
-        <div class="card-head"><h2 class="card-title">⚙️ الخيارات الافتراضية للاختبارات والتقارير</h2></div>
-        <div class="field">
-          <label for="set-def-max-device">👨‍👩‍👧‍👦 العدد الافتراضي للطلاب على الهاتف الواحد</label>
-          <select id="set-def-max-device" class="select">
-            <option value="1">طالب واحد فقط لكل هاتف</option>
-            <option value="2">طالبان (أخوان)</option>
-            <option value="3">حتى 3 طلاب</option>
-            <option value="4">حتى 4 طلاب</option>
-            <option value="5">حتى 5 طلاب</option>
-            <option value="7">حتى 7 طلاب</option>
-            <option value="10" selected>حتى 10 طلاب (مُوصى به)</option>
-            <option value="0">غير محدود (المنع بالاسم الثلاثي فقط)</option>
-          </select>
-        </div>
-        <div class="toggle-item"><div><span class="toggle-lbl">🎯 إظهار النتيجة والدرجة للطالب افتراضياً</span></div><label class="switch"><input id="set-def-show-score" type="checkbox" checked /><span class="slider"></span></label></div>
-        <div class="toggle-item"><div><span class="toggle-lbl">🏅 إظهار البطاقة للطالب افتراضياً</span></div><label class="switch"><input id="set-def-show-card" type="checkbox" /><span class="slider"></span></label></div>
-        <div class="toggle-item"><div><span class="toggle-lbl">👁 إظهار المراجعة للطالب افتراضياً</span></div><label class="switch"><input id="set-def-feedback" type="checkbox" /><span class="slider"></span></label></div>
-        <div class="toggle-item"><div><span class="toggle-lbl">📝 إلزام الاسم الثلاثي افتراضياً</span></div><label class="switch"><input id="set-def-triple-name" type="checkbox" checked /><span class="slider"></span></label></div>
-        <div class="toggle-item"><div><span class="toggle-lbl">🔊 تفعيل القراءة الصوتية للسؤال افتراضياً</span></div><label class="switch"><input id="set-def-audio-read" type="checkbox" checked /><span class="slider"></span></label></div>
-        <button class="btn btn-primary btn-block" type="button" style="margin-top:10px;" onclick="App.saveSettings()">💾 حفظ الخيارات الافتراضية</button>
-      </div>
-
-      <div class="card" id="pro-100-options-card">
-        <div class="card-head">
-          <h2 class="card-title">🎛️ مركز الـ 100 خيار جوهري فعّال</h2>
-          <span class="badge badge-ok" id="pro-opts-counter">مفعّل: 0 / 100</span>
-        </div>
-        <p class="muted" style="margin-bottom:9px;">تحكم كامل في 100 خيار برمجي وتربوي حقيقي مقسّمة إلى 10 محاور مطوية لراحتك على الجوال.</p>
-        <div class="btn-row" style="margin-bottom:9px;">
-          <button class="btn btn-outline btn-xs" type="button" onclick="App.applyProProfile('simple')">⚡ البسيط المريح</button>
-          <button class="btn btn-primary btn-xs" type="button" onclick="App.applyProProfile('full')">🎯 الاحتراف (100)</button>
-          <button class="btn btn-gold btn-xs" type="button" onclick="App.applyProProfile('kids')">🌱 وضع البراعم</button>
-        </div>
-        <input id="pro-opts-search" class="input" type="text" placeholder="🔍 ابحث داخل الـ 100 خيار (مثال: بطاقة، صوت، غائبين، واتساب)..." style="margin-bottom:10px;" oninput="App.renderProOptionsUI()" />
-        <div id="pro-opts-accordion"></div>
-      </div>
-
-      <div class="card">
-        <div class="card-head">
-          <h2 class="card-title">📒 دفتر الصفوف المحفوظة (<span id="rosters-count">0</span>)</h2>
-        </div>
-        <p class="muted" style="margin-bottom:10px;">احفظ قوائم طلاب صفوفك مرة واحدة هنا، ثم اختر أي صف بضغطة زر داخل الصانع لقفل الاختبار على طلابك فقط ومنع الأسماء الوهمية على الهواتف المشتركة.</p>
-        <div class="field">
-          <label for="roster-name">اسم الصف أو الحلقة *</label>
-          <input id="roster-name" class="input" type="text" placeholder="مثال: الصف الرابع أ — أو حلقة البراعم" />
-        </div>
-        <div class="field">
-          <label for="roster-names">الأسماء الثلاثية للطلاب (سطر لكل طالب) *</label>
-          <textarea id="roster-names" class="textarea" style="min-height:92px;" placeholder="خالد جمال قطريب&#10;إبراهيم جمال قطريب&#10;محمد أحمد العلي"></textarea>
-        </div>
-        <div class="btn-row" style="margin-bottom:12px;">
-          <button class="btn btn-primary btn-sm" type="button" onclick="App.saveRoster()" id="btn-save-roster">💾 حفظ الصف في الدفتر</button>
-          <button class="btn btn-outline btn-sm" type="button" onclick="App.resetRosterForm()">صف جديد</button>
-        </div>
-        <div id="roster-list"></div>
-      </div>
-
-      <div class="card">
-        <div class="card-head"><h2 class="card-title">🧠 محرك الذكاء الاصطناعي (Gemini 4 / 3.8)</h2></div>
-        <div id="ai-diag-box" class="alert-box hidden"></div>
-        <div class="field"><label for="set-gemini-key">مفتاح Google Gemini API *</label><input id="set-gemini-key" class="input ltr" type="password" placeholder="AIzaSy..." autocomplete="off" /></div>
-        <div class="field">
-          <label for="set-connection-mode">مسار الاتصال</label>
-          <select id="set-connection-mode" class="select">
-            <option value="relay" selected>🚀 عبر خادم Google السحابي (سريع ويتجاوز الحظر)</option>
-            <option value="direct">📡 اتصال مباشر من الهاتف</option>
-          </select>
-        </div>
-        <div class="field"><label for="set-gemini-model">النموذج المفضّل</label><select id="set-gemini-model" class="select"></select></div>
-        <div class="grid-2">
+      <!-- القسم 1: الذكاء الاصطناعي والسحابة -->
+      <div id="set-panel-ai">
+        <div class="card">
+          <div class="card-head"><h2 class="card-title">🧠 محرك الذكاء الاصطناعي (Gemini)</h2></div>
+          <div id="ai-diag-box" class="alert-box hidden"></div>
+          <div class="field"><label for="set-gemini-key">مفتاح Google Gemini API *</label><input id="set-gemini-key" class="input ltr" type="password" placeholder="AIzaSy..." autocomplete="off" /></div>
           <div class="field">
-            <label for="set-thinking-level">عمق التفكير</label>
-            <select id="set-thinking-level" class="select">
-              <option value="low" selected>سريع (Low)</option>
-              <option value="medium">متوازن (Medium)</option>
-              <option value="high">عميق (High)</option>
+            <label for="set-connection-mode">مسار الاتصال (مع تحويل تلقائي ذكي)</label>
+            <select id="set-connection-mode" class="select">
+              <option value="relay" selected>🚀 عبر خادم Google السحابي (يتجاوز الحظر)</option>
+              <option value="direct">📡 اتصال مباشر من الهاتف</option>
             </select>
           </div>
-          <div class="field">
-            <label for="set-auto-fallback">التحويل التلقائي</label>
-            <select id="set-auto-fallback" class="select">
-              <option value="on" selected>مفعّل</option>
-              <option value="off">متوقف</option>
-            </select>
-          </div>
-        </div>
-        <div class="btn-row" style="margin-bottom:8px;">
-          <button class="btn btn-primary" type="button" onclick="App.saveSettings()">حفظ</button>
-          <button class="btn btn-gold" type="button" onclick="App.testGeminiKey()">فحص المفتاح</button>
-        </div>
-        <button class="btn btn-outline btn-block btn-sm" type="button" onclick="App.discoverAvailableModels()">🔎 جلب النماذج المتاحة لمفتاحي</button>
-      </div>
-
-      <div class="card">
-        <div class="card-head"><h2 class="card-title">🎨 السمات الداخلية ثلاثية الأبعاد (16 سمة)</h2></div>
-        <div class="grid-2" style="margin-bottom:10px;">
-          <div class="field" style="margin-bottom:0;">
-            <label for="set-font-size">حجم الخط</label>
-            <select id="set-font-size" class="select" onchange="App.applyLiveDisplayPrefs()">
-              <option value="sm">صغير</option><option value="md" selected>متوسط</option><option value="lg">كبير</option>
-            </select>
-          </div>
-          <div class="field" style="margin-bottom:0;">
-            <label for="set-depth-mode">التجسيم</label>
-            <select id="set-depth-mode" class="select" onchange="App.applyLiveDisplayPrefs()">
-              <option value="3d" selected>3D بارز</option><option value="flat">مسطّح</option>
-            </select>
-          </div>
-        </div>
-        <div class="theme-grid" id="theme-grid"></div>
-      </div>
-
-      <div class="card">
-        <div class="card-head"><h2 class="card-title">☁️ الهوية والربط السحابي</h2></div>
-        <div class="grid-2">
-          <div class="field"><label for="set-school">اسم المدرسة</label><input id="set-school" class="input" type="text" /></div>
-          <div class="field"><label for="set-signature">التوقيع على البطاقات</label><input id="set-signature" class="input" type="text" /></div>
-        </div>
-        <div class="field"><label for="set-admin-key">كلمة مرور المعلم السرية (تُحفظ على هاتفك فقط) *</label><input id="set-admin-key" class="input ltr" type="password" placeholder="اكتب كلمة السر الخاصة بك المطابقة لـ Code.gs" autocomplete="off" /></div>
-        <div class="field"><label for="set-script-url">رابط خادم Google Apps Script</label><input id="set-script-url" class="input ltr" type="url" /></div>
-        <div class="field"><label for="set-portal-url">رابط بوابة الطلاب القصير (GitHub Pages)</label><input id="set-portal-url" class="input ltr" type="url" /></div>
-        <div class="grid-2">
-          <div class="field">
-            <label for="set-app-pin">🔐 رمز قفل تطبيق المعلم (اتركه فارغاً للإيقاف)</label>
-            <input id="set-app-pin" class="input ltr" type="password" inputmode="numeric" maxlength="8" placeholder="اختياري: 4 أرقام" />
-          </div>
-          <div class="field">
-            <label>🖼️ شعار المدرسة على البطاقات</label>
-            <input id="logo-picker" type="file" accept="image/*" class="hidden" />
-            <div class="btn-row">
-              <button class="btn btn-outline btn-sm" type="button" onclick="document.getElementById('logo-picker').click()">رفع شعار</button>
-              <button class="btn btn-danger btn-xs" type="button" onclick="App.clearSchoolLogo()">حذف</button>
+          <div class="field"><label for="set-gemini-model">النموذج المفضّل</label><select id="set-gemini-model" class="select"></select></div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="set-thinking-level">عمق التفكير</label>
+              <select id="set-thinking-level" class="select">
+                <option value="low" selected>سريع (Low)</option><option value="medium">متوازن</option><option value="high">عميق</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="set-auto-fallback">التحويل التلقائي</label>
+              <select id="set-auto-fallback" class="select"><option value="on" selected>مفعّل</option><option value="off">متوقف</option></select>
             </div>
           </div>
+          <div class="btn-row" style="margin-bottom:8px;">
+            <button class="btn btn-primary" type="button" onclick="App.saveSettings()">حفظ</button>
+            <button class="btn btn-gold" type="button" onclick="App.testGeminiKey()">فحص المفتاح</button>
+          </div>
+          <button class="btn btn-outline btn-block btn-sm" type="button" onclick="App.discoverAvailableModels()">🔎 جلب النماذج المتاحة لمفتاحي</button>
         </div>
-        <div class="btn-row" style="margin-bottom:8px;">
-          <button class="btn btn-primary" type="button" onclick="App.saveSettings()">حفظ التغييرات</button>
-          <button class="btn btn-outline" type="button" onclick="App.testCloudConnection()">فحص السحابة v100</button>
+
+        <div class="card">
+          <div class="card-head"><h2 class="card-title">☁️ الهوية والربط السحابي</h2></div>
+          <div class="grid-2">
+            <div class="field"><label for="set-school">اسم المدرسة</label><input id="set-school" class="input" type="text" /></div>
+            <div class="field"><label for="set-signature">التوقيع</label><input id="set-signature" class="input" type="text" /></div>
+          </div>
+          <div class="field"><label for="set-admin-key">كلمة مرور المعلم السرية *</label><input id="set-admin-key" class="input ltr" type="password" placeholder="المطابقة لـ Code.gs" autocomplete="off" /></div>
+          <div class="field"><label for="set-script-url">رابط خادم Google Apps Script</label><input id="set-script-url" class="input ltr" type="url" /></div>
+          <div class="field"><label for="set-portal-url">رابط بوابة الطلاب (GitHub Pages)</label><input id="set-portal-url" class="input ltr" type="url" /></div>
+          <div class="grid-2">
+            <div class="field"><label for="set-app-pin">🔐 رمز قفل التطبيق (PIN)</label><input id="set-app-pin" class="input ltr" type="password" inputmode="numeric" maxlength="8" placeholder="اختياري" /></div>
+            <div class="field">
+              <label>🖼️ شعار المدرسة</label>
+              <input id="logo-picker" type="file" accept="image/*" class="hidden" />
+              <div class="btn-row">
+                <button class="btn btn-outline btn-sm" type="button" onclick="document.getElementById('logo-picker').click()">رفع</button>
+                <button class="btn btn-danger btn-xs" type="button" onclick="App.clearSchoolLogo()">حذف</button>
+              </div>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" type="button" onclick="App.saveSettings()">حفظ التغييرات</button>
+            <button class="btn btn-outline" type="button" onclick="App.testCloudConnection()">فحص السحابة</button>
+          </div>
         </div>
-        <button class="btn btn-outline btn-block btn-xs" type="button" onclick="App.resetSettingsOnly()">♻️ إعادة ضبط إعدادات العرض فقط (مع حفظ الاختبارات)</button>
       </div>
 
-      <div class="card">
-        <div class="card-head"><h2 class="card-title">💾 إكسل والنسخ الاحتياطي</h2></div>
-        <div class="btn-row" style="margin-bottom:8px;">
-          <button class="btn btn-success" type="button" onclick="App.exportResultsCSV()">تصدير لإكسل (CSV)</button>
-          <button class="btn btn-outline" type="button" onclick="App.exportBackupJSON()">نسخة احتياطية (JSON)</button>
+      <!-- القسم 2: دفتر الصفوف والخيارات الافتراضية -->
+      <div id="set-panel-rosters" class="hidden">
+        <div class="card">
+          <div class="card-head"><h2 class="card-title">📒 دفتر الصفوف المحفوظة (<span id="rosters-count">0</span>)</h2></div>
+          <div class="field"><label for="roster-name">اسم الصف أو الحلقة *</label><input id="roster-name" class="input" type="text" placeholder="مثال: الصف الرابع أ" /></div>
+          <div class="field"><label for="roster-names">أسماء الطلاب (سطر لكل طالب) *</label><textarea id="roster-names" class="textarea" style="min-height:92px;" placeholder="خالد جمال قطريب&#10;إبراهيم جمال قطريب"></textarea></div>
+          <div class="btn-row" style="margin-bottom:12px;">
+            <button class="btn btn-primary btn-sm" type="button" onclick="App.saveRoster()" id="btn-save-roster">💾 حفظ الصف</button>
+            <button class="btn btn-outline btn-sm" type="button" onclick="App.resetRosterForm()">صف جديد</button>
+          </div>
+          <div id="roster-list"></div>
         </div>
-        <input id="restore-json-picker" type="file" accept="application/json" class="hidden" />
-        <button class="btn btn-outline btn-block btn-sm" type="button" onclick="document.getElementById('restore-json-picker').click()">استعادة نسخة احتياطية محفوظة</button>
+
+        <div class="card">
+          <div class="card-head"><h2 class="card-title">⚙️ الخيارات الافتراضية للاختبارات</h2></div>
+          <div class="field">
+            <label for="set-def-max-device">عدد الطلاب الافتراضي لكل هاتف</label>
+            <select id="set-def-max-device" class="select">
+              <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option>
+              <option value="5">5</option><option value="7">7</option><option value="10" selected>10 (مُوصى به)</option><option value="0">غير محدود</option>
+            </select>
+          </div>
+          <div class="toggle-item"><div><span class="toggle-lbl">🎯 إظهار النتيجة افتراضياً</span></div><label class="switch"><input id="set-def-show-score" type="checkbox" checked /><span class="slider"></span></label></div>
+          <div class="toggle-item"><div><span class="toggle-lbl">🏅 إظهار البطاقة للطالب افتراضياً</span></div><label class="switch"><input id="set-def-show-card" type="checkbox" /><span class="slider"></span></label></div>
+          <div class="toggle-item"><div><span class="toggle-lbl">👁 إظهار المراجعة افتراضياً</span></div><label class="switch"><input id="set-def-feedback" type="checkbox" /><span class="slider"></span></label></div>
+          <div class="toggle-item"><div><span class="toggle-lbl">📝 إلزام الاسم الثلاثي افتراضياً</span></div><label class="switch"><input id="set-def-triple-name" type="checkbox" checked /><span class="slider"></span></label></div>
+          <div class="toggle-item"><div><span class="toggle-lbl">🔊 القراءة الصوتية افتراضياً</span></div><label class="switch"><input id="set-def-audio-read" type="checkbox" checked /><span class="slider"></span></label></div>
+          <button class="btn btn-primary btn-block" type="button" style="margin-top:10px;" onclick="App.saveSettings()">💾 حفظ الافتراضيات</button>
+        </div>
+      </div>
+
+      <!-- القسم 3: المظهر والأيقونة الخارجية -->
+      <div id="set-panel-look" class="hidden">
+        <div class="card">
+          <div class="card-head"><h2 class="card-title">🎨 السمات الثلاثية الأبعاد (16 سمة)</h2></div>
+          <div class="grid-2" style="margin-bottom:10px;">
+            <div class="field" style="margin-bottom:0;">
+              <label for="set-font-size">حجم الخط</label>
+              <select id="set-font-size" class="select" onchange="App.applyLiveDisplayPrefs()"><option value="sm">صغير</option><option value="md" selected>متوسط</option><option value="lg">كبير</option></select>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label for="set-depth-mode">التجسيم</label>
+              <select id="set-depth-mode" class="select" onchange="App.applyLiveDisplayPrefs()"><option value="3d" selected>3D بارز</option><option value="flat">مسطّح</option></select>
+            </div>
+          </div>
+          <div class="theme-grid" id="theme-grid"></div>
+          <button class="btn btn-outline btn-block btn-xs" style="margin-top:10px;" type="button" onclick="App.resetSettingsOnly()">♻️ إعادة ضبط العرض فقط</button>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2 class="card-title">📱 الأيقونة الخارجية للتطبيق (12 هوية)</h2></div>
+          <div class="launcher-grid" id="launcher-grid"></div>
+        </div>
+      </div>
+
+      <!-- القسم 4: مركز الـ 100 خيار والنسخ الاحتياطي -->
+      <div id="set-panel-pro" class="hidden">
+        <div class="card">
+          <div class="card-head"><h2 class="card-title">💾 إكسل والنسخ الاحتياطي</h2></div>
+          <div class="btn-row" style="margin-bottom:8px;">
+            <button class="btn btn-success" type="button" onclick="App.exportResultsCSV()">تصدير إكسل (CSV)</button>
+            <button class="btn btn-outline" type="button" onclick="App.exportBackupJSON()">نسخة احتياطية</button>
+          </div>
+          <input id="restore-json-picker" type="file" accept="application/json" class="hidden" />
+          <button class="btn btn-outline btn-block btn-sm" type="button" onclick="document.getElementById('restore-json-picker').click()">استعادة نسخة احتياطية محفوظة</button>
+        </div>
+
+        <div class="card" id="pro-100-options-card">
+          <div class="card-head">
+            <h2 class="card-title">🎛️ مركز الـ 100 خيار فعّال</h2>
+            <span class="badge badge-ok" id="pro-opts-counter">مفعّل: 0 / 100</span>
+          </div>
+          <div class="btn-row" style="margin-bottom:9px;">
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.applyProProfile('simple')">⚡ البسيط</button>
+            <button class="btn btn-primary btn-xs" type="button" onclick="App.applyProProfile('full')">🎯 الاحتراف (100)</button>
+            <button class="btn btn-gold btn-xs" type="button" onclick="App.applyProProfile('kids')">🌱 البراعم</button>
+          </div>
+          <input id="pro-opts-search" class="input" type="text" placeholder="🔍 ابحث داخل الـ 100 خيار..." style="margin-bottom:10px;" oninput="App.renderProOptionsUI()" />
+          <div id="pro-opts-accordion"></div>
+        </div>
       </div>
     </section>
 
@@ -1588,9 +1706,8 @@
 
   <nav class="bottom-nav">
     <button class="nav-btn active" data-tab="home" onclick="App.goTab('home')">🏠<span>الرئيسية</span></button>
-    <button class="nav-btn" data-tab="create" onclick="App.goTab('create')">✨<span>الصانع</span></button>
-    <button class="nav-btn" data-tab="posts" onclick="App.goTab('posts')">🖼️<span>بوستات</span></button>
-    <button class="nav-btn" data-tab="bank" onclick="App.goTab('bank')">📚<span>الاختبارات</span></button>
+    <button class="nav-btn" data-tab="create" onclick="App.goTab('create')">📝<span>الاختبارات</span></button>
+    <button class="nav-btn nav-center-studio" data-tab="posts" onclick="App.goTab('posts')">🎨<span>الاستوديو</span></button>
     <button class="nav-btn" data-tab="results" onclick="App.goTab('results')">🏆<span>النتائج</span></button>
     <button class="nav-btn" data-tab="settings" onclick="App.goTab('settings')">⚙️<span>الإعدادات</span></button>
   </nav>
@@ -1874,6 +1991,31 @@
         <button class="btn btn-primary btn-sm" type="button" onclick="App.sharePostAsPdf(false)">📄 مشاركة PDF بلا ضغط</button>
         <button class="btn btn-success btn-sm" type="button" onclick="App.shareCurrentPostImage()">📤 مشاركة 4K PNG</button>
       </div>
+    </div>
+  </div>
+
+  <div id="modal-quick-hub" class="modal-bg hidden">
+    <div class="modal-sheet">
+      <div class="card-head">
+        <h3 class="card-title">⚡ إنشاء سريع — اختر مسارك</h3>
+        <button class="btn btn-outline btn-xs" type="button" onclick="App.closeModal('modal-quick-hub')">إغلاق</button>
+      </div>
+      <button class="quick-hub-tile gold" type="button" onclick="App.closeModal('modal-quick-hub'); App.goTab('posts'); App.setStudioSubTab('content');">
+        <span class="qh-ico">🎨</span>
+        <span><span class="qh-t">ابتكار بوستر تعليمي 4K / AI</span><span class="qh-s">3 خطوات هادئة: الموضوع ← الأسلوب ← المشاركة بلا ضغط</span></span>
+      </button>
+      <button class="quick-hub-tile" type="button" onclick="App.closeModal('modal-quick-hub'); App.goTab('create'); App.setCreateStep(1);">
+        <span class="qh-ico">✨</span>
+        <span><span class="qh-t">إنشاء اختبار ذكي (3 مستويات)</span><span class="qh-s">صوّر الدرس ← راجع الأسئلة ← انشر الرابط والـ QR</span></span>
+      </button>
+      <button class="quick-hub-tile" type="button" onclick="App.closeModal('modal-quick-hub'); App.openDemoCardStudio();">
+        <span class="qh-ico">🏆</span>
+        <span><span class="qh-t">استوديو بطاقات التكريم AI</span><span class="qh-s">شهادات 3D فاخرة بالذهب السائل والزجاج المصقول</span></span>
+      </button>
+      <button class="quick-hub-tile" type="button" onclick="App.closeModal('modal-quick-hub'); App.openAutoClassesTab();">
+        <span class="qh-ico">🏫</span>
+        <span><span class="qh-t">الصف الواحد الموحّد والنتائج</span><span class="qh-s">متابعة الطلاب والمعدلات وكشف الغائبين</span></span>
+      </button>
     </div>
   </div>
 
@@ -2234,6 +2376,10 @@
         cardAiMasterDataUrl: '',
         cardAiBackdrops: {},
         postStudioSubTab: 'content',
+        postStageDrawer: '',
+        createStep: 1,
+        resultsSubTab: 'papers',
+        settingsSection: 'ai',
         postCurrentDataUrl: ''
       };
 
@@ -2457,7 +2603,7 @@
         document.body.setAttribute('data-font', state.settings.fontSize || 'md');
         document.body.setAttribute('data-depth', state.settings.depthMode || '3d');
         $('header-school').textContent = state.settings.schoolName || DEFAULTS.schoolName;
-        $('header-teacher').textContent = 'إشراف: ' + (state.settings.signature || DEFAULTS.signature) + ' • v106 ATELIER AI • استوديو الإبداع العالمي 4K';
+        $('header-teacher').textContent = 'إشراف: ' + (state.settings.signature || DEFAULTS.signature) + ' • v108 FLOW';
         $('home-active-model-badge').textContent = state.settings.geminiModel || DEFAULTS.geminiModel;
 
         const ic = LAUNCHER_ICONS.find((x) => x.alias === state.settings.activeAlias) || LAUNCHER_ICONS[0];
@@ -2601,7 +2747,8 @@
         haptic();
         document.querySelectorAll('.page').forEach((p) => p.classList.remove('active'));
         const target = $('page-' + tabId); if (target) target.classList.add('active');
-        document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.getAttribute('data-tab') === tabId));
+        const navKey = tabId === 'bank' ? 'create' : tabId;
+        document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.getAttribute('data-tab') === navKey));
         if (tabId === 'posts' && !state.postsUiBuilt) {
           state.postsUiBuilt = true;
           renderAtelierStyleGallery();
@@ -2729,6 +2876,8 @@
 
       function renderHome() {
         $('kpi-exams').textContent = state.exams.length;
+        if ($('seg-bank-cnt-1')) $('seg-bank-cnt-1').textContent = state.exams.length;
+        if ($('seg-bank-cnt-2')) $('seg-bank-cnt-2').textContent = state.exams.length;
         $('kpi-subs').textContent = state.results.length;
         const avg = state.results.length ? Math.round(state.results.reduce((s, r) => s + (Number(r.percentage) || 0), 0) / state.results.length) : 0;
         $('kpi-avg').textContent = avg + '%';
@@ -2819,15 +2968,49 @@
         return 'خطأ (' + status + ') من ' + modelId + ': ' + m;
       }
 
-      async function transportGeminiGenerate(apiKey, modelId, requestBody, timeoutMs) {
-        if ((state.settings.connectionMode || 'relay') === 'relay') {
-          const r = await cloudPost({ action:'aiGenerate', geminiKey:apiKey, model:modelId, requestBody:requestBody }, timeoutMs);
-          if (r.httpStatus === undefined) throw new Error('يرجى تحديث Code.gs وتفعيل إذن authorizeRelay في Apps Script.');
-          return { httpStatus:r.httpStatus, data:parseJsonOrExplainHtml(r.rawText, r.httpStatus, 'direct') };
-        }
+      async function callGeminiViaRelay(apiKey, modelId, requestBody, timeoutMs) {
+        const r = await cloudPost({ action:'aiGenerate', geminiKey:apiKey, model:modelId, requestBody:requestBody }, timeoutMs);
+        if (r.httpStatus === undefined) throw new Error('جسر Apps Script قديم (لم يُحدَّث إلى إصدار جديد في Deploy).');
+        return { httpStatus:r.httpStatus, data:parseJsonOrExplainHtml(r.rawText, r.httpStatus, 'direct'), via:'relay' };
+      }
+
+      async function callGeminiViaDirect(apiKey, modelId, requestBody, timeoutMs) {
         const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(modelId) + ':generateContent?key=' + encodeURIComponent(apiKey);
         const res = await fetchWithTimeout(endpoint, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(requestBody) }, timeoutMs);
-        return { httpStatus:res.status, data:parseJsonOrExplainHtml(await res.text(), res.status, 'direct') };
+        return { httpStatus:res.status, data:parseJsonOrExplainHtml(await res.text(), res.status, 'direct'), via:'direct' };
+      }
+
+      async function transportGeminiGenerate(apiKey, modelId, requestBody, timeoutMs) {
+        const preferRelay = (state.settings.connectionMode || 'relay') === 'relay';
+        if (preferRelay) {
+          try {
+            return await callGeminiViaRelay(apiKey, modelId, requestBody, timeoutMs);
+          } catch (relayErr) {
+            // تحويل تلقائي فوري إلى الاتصال المباشر عند تعثّر الجسر أو قدم نشر Code.gs!
+            try {
+              const directOut = await callGeminiViaDirect(apiKey, modelId, requestBody, timeoutMs);
+              const dLow = JSON.stringify(directOut.data || '').toLowerCase();
+              if (!(directOut.httpStatus === 403 && dLow.includes('location'))) {
+                return directOut;
+              }
+            } catch (_) {}
+            throw new Error('تعذّر الاتصال عبر الجسر السحابي (' + (relayErr.message || '') + ') وعبر الاتصال المباشر. افتح Apps Script ← Deploy ← Manage deployments ← Edit ← New version (أو فعّل VPN للاتصال المباشر).');
+          }
+        } else {
+          try {
+            const directOut = await callGeminiViaDirect(apiKey, modelId, requestBody, timeoutMs);
+            const dLow = JSON.stringify(directOut.data || '').toLowerCase();
+            if (directOut.httpStatus === 403 && dLow.includes('location')) {
+              throw new Error('الموقع محجوب بالاتصال المباشر.');
+            }
+            return directOut;
+          } catch (dirErr) {
+            try {
+              return await callGeminiViaRelay(apiKey, modelId, requestBody, timeoutMs);
+            } catch (_) {}
+            throw dirErr;
+          }
+        }
       }
 
       async function callGeminiSingleModel(apiKey, modelId, parts, opts) {
@@ -2980,7 +3163,7 @@
             if (failed.length === 0) {
               const tot = state.draftLevels.L1.length + state.draftLevels.L2.length + state.draftLevels.L3.length;
               showDiag('create-ai-status', 'ok', '✅ تم توليد المستويات بنجاح (' + tot + ' سؤالاً إجمالاً) خلال ' + sec + ' ثانية عبر (' + lastModelUsed + ').');
-              if (optOn('o39')) runQualityAudit(false); toast('✅ اكتمل توليد المستويات بنجاح!');
+              if (optOn('o39')) runQualityAudit(false); setCreateStep(2); toast('✅ اكتمل توليد المستويات بنجاح!');
               haptic();
             } else if (succeeded.length > 0) {
               showDiag('create-ai-status', 'warn', '⚠️ نجح توليد: ' + succeeded.join('، ') + '. وتعذّر: ' + failed.join(' | ') + '. يمكنك فتح تبويب المستوى المتعذّر والضغط على «توليد هذا المستوى فقط».');
@@ -3013,7 +3196,7 @@
           state.draftQuestions = parsed.questions.map((q, idx) => normalizeQuestionObj(q, idx, 'S'));
           const sec = ((Date.now() - t0) / 1000).toFixed(1);
           showDiag('create-ai-status', 'ok', '✅ تم توليد ' + state.draftQuestions.length + ' سؤالاً خلال ' + sec + ' ثانية عبر (' + out.usedModel + ').');
-          renderQuestionsEditor(); saveDraftAuto(); toast('✅ اكتمل التوليد الذكي!'); haptic();
+          renderQuestionsEditor(); saveDraftAuto(); setCreateStep(2); toast('✅ اكتمل التوليد الذكي!'); haptic();
         } catch (err) {
           showDiag('create-ai-status', 'bad', '❌ ' + (err.message || 'فشل التوليد'));
           toast('⚠️ راجع الرسالة الحمراء');
@@ -3099,7 +3282,7 @@
         const fBar = $('floating-pub-bar'), fCnt = $('float-q-count');
         const onCreate = $('page-create').classList.contains('active');
         if (fCnt) fCnt.textContent = totalQ;
-        if (fBar) fBar.classList.toggle('hidden', !(onCreate && totalQ > 0));
+        if (fBar) fBar.classList.toggle('hidden', !(onCreate && state.createStep === 2 && totalQ > 0 && optOn('o91')));
       }
 
       function renderQuestionsEditor() {
@@ -3439,7 +3622,7 @@
         $('ex-passage').value = exam.passage || '';
         applyAntiCheatToForm(exam.antiCheat || {});
         $('ac-roster-select').value = '';
-        renderQuestionsEditor(); goTab('create');
+        renderQuestionsEditor(); goTab('create'); setCreateStep(2);
       }
 
       function renderBank() {
@@ -4202,7 +4385,6 @@
       // ===== محرك توليد الصور الإبداعية الموحّد (Nano Banana Pro / 3 / 2.1 / 2 + Gemini 2.5 — مطابق لوثائق Google الرسمية 2026) =====
       const UNIFIED_AI_IMAGE_CHAIN = [
         'gemini-3-pro-image',
-        'gemini-nano-banana-3',
         'gemini-nano-banana-2.1',
         'gemini-3.1-flash-image',
         'gemini-3.1-flash-lite-image',
@@ -4974,14 +5156,22 @@
         setBusy(true, 'جارٍ جلب النماذج...');
         try {
           let httpStatus = 200, data = null;
-          if ((state.settings.connectionMode || 'relay') === 'relay') {
-            const r = await cloudPost({ action:'aiListModels', geminiKey:key }, 18000);
-            if (r.httpStatus === undefined) throw new Error('حدّث Code.gs أولاً لتفعيل الجسر السحابي.');
-            httpStatus = r.httpStatus; data = parseJsonOrExplainHtml(r.rawText, r.httpStatus, 'direct');
-          } else {
+          const listDirect = async () => {
             const res = await fetchWithTimeout('https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(key), {}, 15000);
-            httpStatus = res.status; data = parseJsonOrExplainHtml(await res.text(), res.status, 'direct');
+            return { st: res.status, dt: parseJsonOrExplainHtml(await res.text(), res.status, 'direct') };
+          };
+          const listRelay = async () => {
+            const r = await cloudPost({ action:'aiListModels', geminiKey:key }, 18000);
+            if (r.httpStatus === undefined) throw new Error('جسر Apps Script غير محدّث.');
+            return { st: r.httpStatus, dt: parseJsonOrExplainHtml(r.rawText, r.httpStatus, 'direct') };
+          };
+          let outList = null;
+          if ((state.settings.connectionMode || 'relay') === 'relay') {
+            try { outList = await listRelay(); } catch (_) { outList = await listDirect(); }
+          } else {
+            try { outList = await listDirect(); } catch (_) { outList = await listRelay(); }
           }
+          httpStatus = outList.st; data = outList.dt;
           if (httpStatus < 200 || httpStatus >= 300) throw new Error(formatGeminiErrorArabic(httpStatus, (data.error && data.error.message) || '', 'listModels'));
           state.discoveredModels = (data.models || [])
             .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
@@ -5711,7 +5901,7 @@
       function openAutoClassesTab() {
         state.classHubMode = 'unified';
         goTab('results');
-        renderAutoClassesHub();
+        setResultsSubTab('classes');
       }
 
       function moveStudentLevel(normName, newLv) {
@@ -5915,10 +6105,7 @@
       // ================= مركز الـ 100 خيار جوهري فعّال =================
       function openProOptionsPanel() {
         goTab('settings');
-        setTimeout(() => {
-          const el = $('pro-100-options-card');
-          if (el) el.scrollIntoView({ behavior:'smooth' });
-        }, 120);
+        setSettingsSection('pro');
       }
 
       function applyProProfile(profileName) {
@@ -7021,16 +7208,124 @@
       // ===== التنقل بين تبويبات استوديو البوستات (محتوى / إخراج 4K / محرر بصري) =====
       function setStudioSubTab(tab) {
         haptic();
-        state.postStudioSubTab = tab;
-        const tC = $('st-tab-content'), tD = $('st-tab-design'), tB = $('st-tab-blocks');
-        if (tC) tC.classList.toggle('active', tab === 'content');
-        if (tD) tD.classList.toggle('active', tab === 'design');
-        if (tB) tB.classList.toggle('active', tab === 'blocks');
-        if ($('studio-panel-content')) $('studio-panel-content').classList.toggle('hidden', tab !== 'content');
-        if ($('studio-panel-design')) $('studio-panel-design').classList.toggle('hidden', tab !== 'design');
-        if ($('post-editor-card')) $('post-editor-card').classList.toggle('hidden', tab !== 'blocks' || !state.postSlides.length);
-        if (tab === 'blocks' && !state.postSlides.length) {
-          toast('💡 أنشئ تصميماً أولاً من تبويب «1️⃣ المحتوى» ليفتح المحرر البصري للبطاقات.');
+        // خريطة ذكية: 'design' بعد التوليد يفتح خطوة ③ (المعاينة والمشاركة) تلقائياً!
+        const hasDesign = state.postSlides.length > 0 || !!state.postAiMasterDataUrl;
+        let step = tab;
+        if (tab === 'design') step = hasDesign ? 'result' : 'style';
+        if (tab === 'blocks') step = 'result';
+        if (step === 'result' && !hasDesign) {
+          toast('💡 أكمل الخطوة ① و ② أولاً ليظهر تصميمك هنا.');
+          step = 'style';
+        }
+        state.postStudioSubTab = step;
+        if (tab === 'blocks') state.postStageDrawer = 'blocks';
+        else if (step !== 'result') state.postStageDrawer = '';
+
+        const s1 = $('st-tab-content'), s2 = $('st-tab-design'), s3 = $('st-tab-blocks');
+        if (s1) { s1.classList.toggle('active', step === 'content'); s1.classList.toggle('done', step !== 'content'); }
+        if (s2) { s2.classList.toggle('active', step === 'style'); s2.classList.toggle('done', step === 'result'); }
+        if (s3) { s3.classList.toggle('active', step === 'result'); }
+
+        if ($('studio-panel-content')) $('studio-panel-content').classList.toggle('hidden', step !== 'content');
+        if ($('studio-panel-style')) $('studio-panel-style').classList.toggle('hidden', step !== 'style');
+        if ($('post-preview-card')) $('post-preview-card').classList.toggle('hidden', step !== 'result' || !hasDesign);
+
+        const showDesignPanel = (step === 'result' && state.postStageDrawer === 'design');
+        const showBlocksPanel = (step === 'result' && state.postStageDrawer === 'blocks' && state.postSlides.length > 0);
+        if ($('studio-panel-design')) $('studio-panel-design').classList.toggle('hidden', !showDesignPanel);
+        if ($('post-editor-card')) $('post-editor-card').classList.toggle('hidden', !showBlocksPanel);
+        if ($('btn-stage-customize')) $('btn-stage-customize').classList.toggle('active', showDesignPanel);
+        if ($('btn-stage-blocks')) $('btn-stage-blocks').classList.toggle('active', showBlocksPanel);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function goToStudioStep2() {
+        const title = ($('post-title') && $('post-title').value.trim()) || '';
+        const raw = ($('post-source-text') && $('post-source-text').value.trim()) || '';
+        if (!title && !raw && !state.postFiles.length) {
+          toast('⚠️ اكتب عنوان الدرس أو الصق النص أو أرفق صورة أولاً.');
+          if ($('post-title')) $('post-title').focus();
+          return;
+        }
+        setStudioSubTab('style');
+      }
+
+      function toggleStageTool(toolName) {
+        haptic();
+        state.postStageDrawer = (state.postStageDrawer === toolName) ? '' : toolName;
+        const showD = state.postStageDrawer === 'design';
+        const showB = state.postStageDrawer === 'blocks' && state.postSlides.length > 0;
+        if ($('studio-panel-design')) $('studio-panel-design').classList.toggle('hidden', !showD);
+        if ($('post-editor-card')) $('post-editor-card').classList.toggle('hidden', !showB);
+        if ($('btn-stage-customize')) $('btn-stage-customize').classList.toggle('active', showD);
+        if ($('btn-stage-blocks')) $('btn-stage-blocks').classList.toggle('active', showB);
+        if (showD && $('studio-panel-design')) $('studio-panel-design').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        if (showB && $('post-editor-card')) $('post-editor-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+
+      // ===== معالج صانع الاختبار من 3 خطوات =====
+      function setCreateStep(stepNum) {
+        haptic();
+        const s = Math.max(1, Math.min(3, Number(stepNum) || 1));
+        state.createStep = s;
+        [1, 2, 3].forEach((n) => {
+          const pnl = $('create-step-' + n), btn = $('ex-step-btn-' + n);
+          if (pnl) pnl.classList.toggle('hidden', n !== s);
+          if (btn) { btn.classList.toggle('active', n === s); btn.classList.toggle('done', n < s); }
+        });
+        updateDraftSizeMeter();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      // ===== تبويبات النتائج الثلاثة (أوراق / صفوف / تحليل) =====
+      function setResultsSubTab(tab) {
+        haptic();
+        state.resultsSubTab = tab;
+        const isP = tab === 'papers', isC = tab === 'classes', isA = tab === 'analytics';
+        if ($('res-seg-papers')) $('res-seg-papers').classList.toggle('active', isP);
+        if ($('res-seg-classes')) $('res-seg-classes').classList.toggle('active', isC);
+        if ($('res-seg-analytics')) $('res-seg-analytics').classList.toggle('active', isA);
+        if ($('res-panel-papers')) $('res-panel-papers').classList.toggle('hidden', !isP);
+        if ($('res-panel-classes')) $('res-panel-classes').classList.toggle('hidden', !isC);
+        if ($('res-panel-analytics')) $('res-panel-analytics').classList.toggle('hidden', !isA);
+        if ($('res-filter-card')) $('res-filter-card').classList.toggle('hidden', isC);
+        if (isC) renderAutoClassesHub();
+        if (isA) requestAnimationFrame(() => renderResults());
+      }
+
+      // ===== فئات الإعدادات الأربع =====
+      function setSettingsSection(sec) {
+        haptic();
+        state.settingsSection = sec;
+        ['ai', 'rosters', 'look', 'pro'].forEach((k) => {
+          if ($('set-seg-' + k)) $('set-seg-' + k).classList.toggle('active', k === sec);
+          if ($('set-panel-' + k)) $('set-panel-' + k).classList.toggle('hidden', k !== sec);
+        });
+        if (sec === 'look' || sec === 'pro') {
+          if (!state.settingsUiBuilt) { state.settingsUiBuilt = true; renderLauncherPicker(); renderThemePicker(); renderProOptionsUI(); }
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function openSettingsSection(sec) {
+        goTab('settings');
+        setSettingsSection(sec || 'ai');
+      }
+
+      function openQuickHubModal() {
+        haptic();
+        if ($('modal-quick-hub')) $('modal-quick-hub').classList.remove('hidden');
+      }
+
+      function launchQuickExamFromHome() {
+        const topic = ($('factory-topic-input') && $('factory-topic-input').value.trim()) || '';
+        goTab('create');
+        setCreateStep(1);
+        if (topic) {
+          $('ex-title').value = topic.length <= 58 ? ('اختبار: ' + topic) : topic.slice(0, 52);
+          $('source-text').value = topic.length > 40 ? topic : ('اختبار علمي شامل حول موضوع: ' + topic);
+          saveDraftAuto();
+          toast('✨ تم تجهيز العنوان — اضغط «توليد الأسئلة» الآن!');
         }
       }
 
@@ -7438,7 +7733,9 @@
           if (Array.isArray(d.slides) && d.slides.length) {
             state.postSlides = d.slides;
             state.postActiveIdx = Math.min(d.slides.length - 1, Math.max(0, Number(d.activeIdx) || 0));
+            state.postStudioSubTab = 'result';
             refreshPostsStudioUI();
+            setStudioSubTab('result');
           }
         } catch (_) {}
       }
@@ -8096,9 +8393,9 @@
       }
 
       function refreshPostsStudioUI() {
-        const has = state.postSlides.length > 0;
-        $('post-preview-card').classList.toggle('hidden', !has);
-        $('post-editor-card').classList.toggle('hidden', !has || state.postStudioSubTab !== 'blocks');
+        const has = state.postSlides.length > 0 || !!state.postAiMasterDataUrl;
+        $('post-preview-card').classList.toggle('hidden', !has || state.postStudioSubTab !== 'result');
+        $('post-editor-card').classList.toggle('hidden', !has || state.postStudioSubTab !== 'result' || state.postStageDrawer !== 'blocks');
         if (!has) return;
         if (state.postActiveIdx >= state.postSlides.length) state.postActiveIdx = state.postSlides.length - 1;
         if (state.postActiveIdx < 0) state.postActiveIdx = 0;
@@ -8263,7 +8560,7 @@
           if (!p) return;
           const isBold = p.startsWith('**') && p.endsWith('**') && p.length > 4;
           const clean = isBold ? p.slice(2, -2) : p;
-          clean.split(/\s+/).filter(Boolean).forEach((w) => segs.push({ word: isolateBidiTokens(w), hi: isBold }));
+          clean.replace(/(^|\s)و\s+/g, '$1و').split(/\s+/).filter(Boolean).forEach((w) => segs.push({ word: isolateBidiTokens(w), hi: isBold }));
         });
         return segs;
       }
@@ -8315,7 +8612,7 @@
           ln.spans.forEach((sp) => {
             if (sp.hi && hiStyle === 'marker') {
               ctx.save(); ctx.globalAlpha = 0.22; ctx.fillStyle = hiColor;
-              roundRect(ctx, x - sp.pureW - 6, y - fontSize * 0.84, sp.pureW + 12, fontSize * 1.12, 8);
+              roundRect(ctx, x - sp.pureW - 7, y - fontSize * 0.78, sp.pureW + 14, fontSize * 1.06, 8);
               ctx.fill(); ctx.restore();
             } else if (sp.hi && hiStyle === 'underline') {
               ctx.save(); ctx.strokeStyle = hiColor; ctx.lineWidth = Math.max(2.5, fontSize * 0.12);
@@ -8448,78 +8745,109 @@
         }
       }
 
+      function smartTrimWords(str, maxChars) {
+        const s = String(str || '').trim().replace(/\s+/g, ' ');
+        if (s.length <= maxChars) return s;
+        const cut = s.slice(0, maxChars);
+        const lastSp = cut.lastIndexOf(' ');
+        return (lastSp > maxChars * 0.45 ? cut.slice(0, lastSp) : cut).replace(/[•\-–،:]+$/, '').trim();
+      }
+
       function drawOnePosterHero(ctx, W, topY, sl, tpl, headerStyle, cardStyle) {
         const padX = 64, innerW = W - padX * 2, fam = getActivePostFontFamily();
+        const goldGrad = makeLiquidGoldGradient(ctx, padX, topY, W - padX, topY + 190, tpl.isLight);
+        const cleanTag = smartTrimWords(sl.tag || '', 54);
         ctx.direction = 'rtl';
 
         if (headerStyle === 'hero_magazine') {
-          const hBox = 205;
+          const hBox = 200;
           drawStudioCardSurface(ctx, padX, topY, innerW, hBox, 26, tpl.card2, tpl.acc, cardStyle, tpl.isLight, tpl.acc);
-          const statW = sl.heroStat ? 235 : 0, textW = innerW - statW - 60;
-          if (sl.tag) {
-            ctx.fillStyle = tpl.acc; roundRect(ctx, padX + innerW - 266, topY + 22, 236, 36, 18); ctx.fill();
-            ctx.textAlign = 'center'; ctx.fillStyle = tpl.pillTxt; ctx.font = '900 18px ' + fam;
-            ctx.fillText(String(sl.tag).slice(0, 26), padX + innerW - 148, topY + 46);
+          const statW = sl.heroStat ? 228 : 0, textW = innerW - statW - 62;
+          if (cleanTag) {
+            ctx.textAlign = 'right'; ctx.fillStyle = tpl.acc;
+            fitPostFont(ctx, '◆ ' + cleanTag, textW, 20, 14, 900);
+            ctx.fillText('◆ ' + cleanTag, padX + innerW - 28, topY + 44);
           }
           ctx.textAlign = 'right'; ctx.fillStyle = tpl.txt;
-          fitPostFont(ctx, sl.heading || '', textW, 44, 26, 900);
-          ctx.fillText(sl.heading || '', padX + innerW - 30, topY + 114);
+          fitPostFont(ctx, sl.heading || '', textW, 46, 26, 900);
+          ctx.fillText(sl.heading || '', padX + innerW - 28, topY + 112);
           if (sl.subtitle) {
-            ctx.fillStyle = tpl.sub; fitPostFont(ctx, sl.subtitle, textW, 23, 17, 700);
-            ctx.fillText(sl.subtitle, padX + innerW - 30, topY + 162);
+            ctx.fillStyle = tpl.sub; fitPostFont(ctx, sl.subtitle, textW, 22, 16, 700);
+            ctx.fillText(sl.subtitle, padX + innerW - 28, topY + 160);
           }
           if (sl.heroStat) {
-            const sx = padX + 24, sy = topY + 28, sw = 212, sh = hBox - 56;
-            ctx.fillStyle = tpl.acc; roundRect(ctx, sx, sy, sw, sh, 20); ctx.fill();
-            ctx.textAlign = 'center'; ctx.fillStyle = tpl.pillTxt;
+            const sx = padX + 22, sy = topY + 28, sw = 204, sh = hBox - 56;
+            ctx.fillStyle = goldGrad; roundRect(ctx, sx, sy, sw, sh, 20); ctx.fill();
+            ctx.textAlign = 'center'; ctx.fillStyle = tpl.isLight ? '#FFFFFF' : '#0B1220';
             const st = isolateBidiTokens(sl.heroStat);
-            fitPostFont(ctx, st, sw - 22, 34, 18, 900); ctx.fillText(st, sx + sw / 2, sy + sh / 2 + 12);
+            fitPostFont(ctx, st, sw - 22, 32, 18, 900); ctx.fillText(st, sx + sw / 2, sy + sh / 2 + 11);
           }
-          return topY + hBox + 20;
+          return topY + hBox + 18;
         }
 
         if (headerStyle === 'hero_centered') {
-          const hBox = 194;
-          if (sl.tag) {
-            ctx.fillStyle = tpl.acc; roundRect(ctx, W / 2 - 180, topY, 360, 40, 20); ctx.fill();
-            ctx.textAlign = 'center'; ctx.fillStyle = tpl.pillTxt; ctx.font = '900 20px ' + fam;
-            ctx.fillText(String(sl.tag).slice(0, 32), W / 2, topY + 27);
+          const hBox = 188;
+          if (cleanTag) {
+            ctx.textAlign = 'center'; ctx.fillStyle = tpl.acc;
+            fitPostFont(ctx, '✦ ' + cleanTag + ' ✦', innerW - 60, 21, 15, 900);
+            ctx.fillText('✦ ' + cleanTag + ' ✦', W / 2, topY + 30);
           }
           ctx.textAlign = 'center'; ctx.fillStyle = tpl.txt;
-          fitPostFont(ctx, sl.heading || '', innerW - 40, 50, 28, 900); ctx.fillText(sl.heading || '', W / 2, topY + 104);
+          fitPostFont(ctx, sl.heading || '', innerW - 40, 52, 28, 900); ctx.fillText(sl.heading || '', W / 2, topY + 100);
           if (sl.subtitle) {
-            ctx.fillStyle = tpl.sub; fitPostFont(ctx, sl.subtitle, innerW - 60, 24, 17, 700); ctx.fillText(sl.subtitle, W / 2, topY + 150);
+            ctx.fillStyle = tpl.sub; fitPostFont(ctx, sl.subtitle, innerW - 60, 23, 16, 700); ctx.fillText(sl.subtitle, W / 2, topY + 146);
           }
-          ctx.save(); ctx.strokeStyle = tpl.acc; ctx.lineWidth = 4;
-          ctx.beginPath(); ctx.moveTo(W / 2 - 110, topY + 176); ctx.lineTo(W / 2 + 110, topY + 176); ctx.stroke(); ctx.restore();
+          ctx.save(); ctx.strokeStyle = goldGrad; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(W / 2 - 120, topY + 172); ctx.lineTo(W / 2 + 120, topY + 172); ctx.stroke(); ctx.restore();
           return topY + hBox + 14;
         }
 
         if (headerStyle === 'hero_pill') {
-          const hBox = 186;
-          drawStudioCardSurface(ctx, padX, topY, innerW, hBox, 46, tpl.card, tpl.acc, 'glass_rim', tpl.isLight, tpl.acc);
-          ctx.textAlign = 'center'; ctx.fillStyle = tpl.acc; ctx.font = '900 20px ' + fam;
-          ctx.fillText(String(sl.tag || state.settings.schoolName) + (sl.heroStat ? ('  •  ' + isolateBidiTokens(sl.heroStat)) : ''), W / 2, topY + 46);
+          const hBox = 184;
+          drawStudioCardSurface(ctx, padX, topY, innerW, hBox, 42, tpl.card, tpl.acc, 'glass_rim', tpl.isLight, tpl.acc);
+          ctx.textAlign = 'center'; ctx.fillStyle = tpl.acc;
+          const topStr = (cleanTag || state.settings.schoolName) + (sl.heroStat ? ('  •  ' + isolateBidiTokens(sl.heroStat)) : '');
+          fitPostFont(ctx, topStr, innerW - 80, 20, 14, 900);
+          ctx.fillText(topStr, W / 2, topY + 46);
           ctx.fillStyle = tpl.txt; fitPostFont(ctx, sl.heading || '', innerW - 80, 46, 26, 900); ctx.fillText(sl.heading || '', W / 2, topY + 106);
-          if (sl.subtitle) { ctx.fillStyle = tpl.sub; fitPostFont(ctx, sl.subtitle, innerW - 90, 22, 16, 700); ctx.fillText(sl.subtitle, W / 2, topY + 152); }
-          return topY + hBox + 20;
+          if (sl.subtitle) { ctx.fillStyle = tpl.sub; fitPostFont(ctx, sl.subtitle, innerW - 90, 22, 16, 700); ctx.fillText(sl.subtitle, W / 2, topY + 150); }
+          return topY + hBox + 18;
         }
 
-        const hBox = 198;
-        const hGrad = ctx.createLinearGradient(padX, topY, padX + innerW, topY + hBox);
-        hGrad.addColorStop(0, tpl.card2); hGrad.addColorStop(1, tpl.card);
-        drawStudioCardSurface(ctx, padX, topY, innerW, hBox, 28, hGrad, tpl.acc, cardStyle, tpl.isLight, tpl.acc);
-        ctx.textAlign = 'right';
-        if (sl.tag) { ctx.fillStyle = tpl.acc; ctx.font = '900 21px ' + fam; ctx.fillText('◆ ' + String(sl.tag).slice(0, 36), padX + innerW - 30, topY + 44); }
+        // hero_banner: ترويسة معرض تحريرية مفتوحة فاخرة (بلا صندوق مقولب ثقيل، مع شريط ذهب سائل جانبي وتباين فائق)
+        const hBox = 186;
+        ctx.save();
+        ctx.fillStyle = goldGrad;
+        roundRect(ctx, W - padX - 8, topY + 12, 8, hBox - 24, 4); ctx.fill();
+        ctx.restore();
+
+        const statReserve = sl.heroStat ? 228 : 0;
+        if (cleanTag) {
+          ctx.textAlign = 'right'; ctx.fillStyle = tpl.acc;
+          fitPostFont(ctx, '◆ ' + cleanTag, innerW - statReserve - 34, 21, 15, 900);
+          ctx.fillText('◆ ' + cleanTag, W - padX - 24, topY + 38);
+        }
         if (sl.heroStat) {
           const st = isolateBidiTokens(sl.heroStat);
-          ctx.fillStyle = tpl.acc; roundRect(ctx, padX + 26, topY + 20, 210, 42, 21); ctx.fill();
-          ctx.textAlign = 'center'; ctx.fillStyle = tpl.pillTxt; fitPostFont(ctx, st, 188, 20, 15, 900); ctx.fillText(st, padX + 131, topY + 48);
+          ctx.save();
+          ctx.fillStyle = goldGrad; roundRect(ctx, padX, topY + 12, 206, 44, 22); ctx.fill();
+          ctx.textAlign = 'center'; ctx.fillStyle = tpl.isLight ? '#FFFFFF' : '#0B1220';
+          fitPostFont(ctx, st, 184, 21, 15, 900); ctx.fillText(st, padX + 103, topY + 41);
+          ctx.restore();
         }
-        ctx.textAlign = 'right'; ctx.fillStyle = tpl.txt;
-        fitPostFont(ctx, sl.heading || '', innerW - 60, 46, 26, 900); ctx.fillText(sl.heading || '', padX + innerW - 30, topY + 110);
-        if (sl.subtitle) { ctx.fillStyle = tpl.sub; fitPostFont(ctx, sl.subtitle, innerW - 60, 23, 17, 700); ctx.fillText(sl.subtitle, padX + innerW - 30, topY + 162); }
-        return topY + hBox + 20;
+        ctx.save();
+        ctx.textAlign = 'right';
+        ctx.shadowColor = tpl.isLight ? 'rgba(0,0,0,0.06)' : 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 4;
+        ctx.fillStyle = tpl.txt;
+        fitPostFont(ctx, sl.heading || '', innerW - 34, 52, 28, 900);
+        ctx.fillText(sl.heading || '', W - padX - 24, topY + 108);
+        ctx.restore();
+        if (sl.subtitle) {
+          ctx.textAlign = 'right'; ctx.fillStyle = tpl.sub;
+          fitPostFont(ctx, sl.subtitle, innerW - 34, 23, 16, 700);
+          ctx.fillText(sl.subtitle, W - padX - 24, topY + 158);
+        }
+        return topY + hBox + 14;
       }
 
       // رفع الحد الأدنى لحجم الخط داخل البطاقات ليكون مريحاً جداً عند التكبير على الجوال
@@ -8534,15 +8862,39 @@
         return { fs: minFs, lh: Math.round(minFs * 1.42), fits: false, lines: layoutRichRtlLines(ctx, text, maxW, minFs).length };
       }
 
-      function drawRadialMiniGauge(ctx, cx, cy, rad, pctVal, accCol, txtCol, labelStr) {
-        const pct = Math.max(5, Math.min(100, Number(pctVal) || 75));
+      function drawRadialMiniGauge(ctx, cx, cy, rad, rawMetric, accCol, txtCol) {
+        const mStr = String(rawMetric || '100%').trim();
+        const isPercent = /[%٪]/.test(mStr);
+        const numMatch = mStr.match(/\d+/);
+        const nVal = numMatch ? Number(numMatch[0]) : 100;
+        const fam = getActivePostFontFamily();
         ctx.save();
-        ctx.lineWidth = 10; ctx.strokeStyle = 'rgba(148,163,184,0.24)';
-        ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.stroke();
-        ctx.strokeStyle = accCol; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.arc(cx, cy, rad, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * (pct / 100))); ctx.stroke();
-        ctx.textAlign = 'center'; ctx.fillStyle = txtCol; ctx.font = '900 ' + Math.round(rad * 0.56) + 'px Cairo, Tahoma, sans-serif';
-        ctx.fillText(isolateBidiTokens(labelStr || (pct + '%')), cx, cy + Math.round(rad * 0.2));
+        // خلفية دائرية زجاجية خفيفة
+        ctx.fillStyle = 'rgba(255,255,255,0.05)';
+        ctx.beginPath(); ctx.arc(cx, cy, rad - 5, 0, Math.PI * 2); ctx.fill();
+
+        if (isPercent) {
+          const pct = Math.max(8, Math.min(100, nVal));
+          ctx.lineWidth = 10; ctx.strokeStyle = 'rgba(148,163,184,0.22)';
+          ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.stroke();
+          ctx.strokeStyle = accCol; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.arc(cx, cy, rad, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * (pct / 100))); ctx.stroke();
+        } else {
+          // للعدد/المراتب (مثل 3 أقسام، 7 شروط): رسم حلقة مقسّمة إلى N أقواس مضيئة متساوية!
+          const segs = Math.max(2, Math.min(12, nVal || 4));
+          const gapAng = segs >= 8 ? 0.14 : 0.19;
+          const segSweep = (Math.PI * 2) / segs;
+          ctx.lineWidth = 9; ctx.strokeStyle = accCol; ctx.lineCap = 'round';
+          for (let k = 0; k < segs; k++) {
+            const a0 = -Math.PI / 2 + k * segSweep + gapAng / 2;
+            const a1 = -Math.PI / 2 + (k + 1) * segSweep - gapAng / 2;
+            ctx.beginPath(); ctx.arc(cx, cy, rad, a0, Math.max(a0 + 0.05, a1)); ctx.stroke();
+          }
+        }
+        ctx.textAlign = 'center'; ctx.fillStyle = txtCol;
+        const disp = isolateBidiTokens(mStr);
+        fitPostFont(ctx, disp, rad * 1.62, Math.round(rad * 0.52), 16, 900);
+        ctx.fillText(disp, cx, cy + Math.round(rad * 0.17));
         ctx.restore();
       }
 
@@ -8645,12 +8997,10 @@
           const slotW = innerW / kpis.length;
           kpis.forEach((kb, i) => {
             const gcx = (W - padX) - slotW * (i + 0.5);
-            const numMatch = String(kb.metric || '').match(/\d+/);
-            const numVal = numMatch ? Math.min(100, Math.max(12, Number(numMatch[0]))) : 85;
-            drawRadialMiniGauge(ctx, gcx, bodyTop + 82, 52, numVal, i % 2 === 0 ? tpl.acc : tpl.acc2, tpl.txt, kb.metric || (numVal + '%'));
+            drawRadialMiniGauge(ctx, gcx, bodyTop + 82, 54, kb.metric || '100%', i % 2 === 0 ? tpl.acc : tpl.acc2, tpl.txt);
             ctx.textAlign = 'center'; ctx.fillStyle = tpl.sub;
-            fitPostFont(ctx, kb.title, slotW - 24, 21, 15, 900);
-            ctx.fillText(kb.title, gcx, bodyTop + 168);
+            fitPostFont(ctx, kb.title, slotW - 28, 21, 15, 900);
+            ctx.fillText(kb.title, gcx, bodyTop + 170);
           });
 
           // شبكة بطاقات الرؤى التحليلية أسفل لوحة المؤشرات
@@ -8926,8 +9276,10 @@
           ctx.textAlign = 'center'; ctx.fillStyle = tpl.pillTxt; ctx.font = '900 22px ' + fam;
           ctx.fillText(badgeTxt, 123, topY - 3);
         } else if (isOnePosterLayout(sl.layout)) {
-          ctx.textAlign = 'left'; ctx.fillStyle = tpl.acc; ctx.font = '800 20px ' + fam;
-          ctx.fillText('✦ ' + (POST_LAYOUT_LABELS[sl.layout] || 'إنفوغرافيك 4K'), 64, topY);
+          const topSub = ($('post-grade') && $('post-grade').value.trim()) || ($('post-subject') && $('post-subject').value.trim()) || 'ملخّص تعليمي معتمد';
+          ctx.textAlign = 'left'; ctx.fillStyle = tpl.acc;
+          fitPostFont(ctx, '✦ ' + smartTrimWords(topSub, 34), 380, 20, 15, 800);
+          ctx.fillText('✦ ' + smartTrimWords(topSub, 34), 64, topY);
         }
 
         ctx.save(); ctx.globalAlpha = 0.25; ctx.strokeStyle = tpl.acc; ctx.lineWidth = 1.8;
@@ -9575,7 +9927,7 @@
         openGroupCardModal, changeGroupCardPage, openDemoCardStudio, refreshCardNow, shareCurrentCardImage, downloadCurrentCardImage,
         shareGroupTextWhatsApp, copyPublishedLink, sharePublishedToWhatsApp, toggleAnalyticsDetails,
         saveSettings, applyLiveDisplayPrefs, testCloudConnection, testGeminiKey, discoverAvailableModels,
-        saveRoster, resetRosterForm, applyRosterToExam, quickSaveCurrentRoster, clearAllowedNames, submitClearSessions, unlockApp, clearSchoolLogo, resetSettingsOnly, toggleFavoriteCardTpl, applyPraisePreset, openSpecialAwardCard, runQualityAudit, openQBankModal, renderQBankModal, openBulkPasteModal, importBulkQuestions, saveCustomPreset, loadCustomPreset, openAbsentModal, computeAbsentReport, shareAbsentWhatsApp, exportMonthlyGradebookCSV, openDiagnosticsModal, runFullDiagnostics, cleanupCloudSessions, openOfflineImportModal, processOfflineRescueImport, openLiveRadarFromResults, openLiveRadarModal, closeLiveRadar, refreshLiveRadarNow, launchRemedialExamBuilder, loadDemoPostLesson, importLessonFromCreator, sendPostLessonToExamCreator, clearPostsStudio, updatePostWordEstimate, onPostStyleChange, togglePostIdentityLock, setPostOutputMode, applyStudioDirectorPreset, randomizeStudioDirection, setPostRatioQuick, setStudioSubTab, openPostZoomModal, setPostZoomLevel, sharePostAsPdf, downloadPostAsPdf, clearPostBgPhoto, addVisualPosterBlock, runUnifiedLessonFactory, generateAiPosterArtwork, generateFullAiMasterpiecePoster, setPostViewMode, generateAiMasterpieceAwardCard, generateAiAwardBackdropForWorld, clearCardAiOverride, shareCurrentCardAsPdf, generatePostsAutoLocal, generatePostsWithAI, stepPostSlide, onPostSlideEdit, addBlankPostSlide, splitCurrentPostSlide, deleteCurrentPostSlide, moveCurrentPostSlide, downloadCurrentPostImage, shareCurrentPostImage, shareAllPostImages, downloadAllPostsZip, createDemoSelfTest, shareAllGroupCardPages, setClassHubMode, openAutoClassesTab, openProOptionsPanel, applyProProfile, renderProOptionsUI, toggleJudgeDemoMode, openCompetitionModal, openDemoQRForJudges, copyCompetitionPitch, exportCompetitionDossier, openVisualJourneyCard, shareTopStudentsBatchCards, shareStudentJourneyWhatsApp, sharePublishedQRCard, shareModalQRCard, copyModalQRLink, exportResultsCSV, exportBackupJSON, closeModal
+        saveRoster, resetRosterForm, applyRosterToExam, quickSaveCurrentRoster, clearAllowedNames, submitClearSessions, unlockApp, clearSchoolLogo, resetSettingsOnly, toggleFavoriteCardTpl, applyPraisePreset, openSpecialAwardCard, runQualityAudit, openQBankModal, renderQBankModal, openBulkPasteModal, importBulkQuestions, saveCustomPreset, loadCustomPreset, openAbsentModal, computeAbsentReport, shareAbsentWhatsApp, exportMonthlyGradebookCSV, openDiagnosticsModal, runFullDiagnostics, cleanupCloudSessions, openOfflineImportModal, processOfflineRescueImport, openLiveRadarFromResults, openLiveRadarModal, closeLiveRadar, refreshLiveRadarNow, launchRemedialExamBuilder, loadDemoPostLesson, importLessonFromCreator, sendPostLessonToExamCreator, clearPostsStudio, updatePostWordEstimate, onPostStyleChange, togglePostIdentityLock, setPostOutputMode, applyStudioDirectorPreset, randomizeStudioDirection, setPostRatioQuick, setStudioSubTab, openPostZoomModal, setPostZoomLevel, sharePostAsPdf, downloadPostAsPdf, clearPostBgPhoto, addVisualPosterBlock, runUnifiedLessonFactory, generateAiPosterArtwork, generateFullAiMasterpiecePoster, setPostViewMode, generateAiMasterpieceAwardCard, generateAiAwardBackdropForWorld, clearCardAiOverride, shareCurrentCardAsPdf, goToStudioStep2, toggleStageTool, setCreateStep, setResultsSubTab, setSettingsSection, openSettingsSection, openQuickHubModal, launchQuickExamFromHome, generatePostsAutoLocal, generatePostsWithAI, stepPostSlide, onPostSlideEdit, addBlankPostSlide, splitCurrentPostSlide, deleteCurrentPostSlide, moveCurrentPostSlide, downloadCurrentPostImage, shareCurrentPostImage, shareAllPostImages, downloadAllPostsZip, createDemoSelfTest, shareAllGroupCardPages, setClassHubMode, openAutoClassesTab, openProOptionsPanel, applyProProfile, renderProOptionsUI, toggleJudgeDemoMode, openCompetitionModal, openDemoQRForJudges, copyCompetitionPitch, exportCompetitionDossier, openVisualJourneyCard, shareTopStudentsBatchCards, shareStudentJourneyWhatsApp, sharePublishedQRCard, shareModalQRCard, copyModalQRLink, exportResultsCSV, exportBackupJSON, closeModal
       };
     })();
   </script>
