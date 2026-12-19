@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0B1F3A" />
-  <title>مدرسة التوحيد — المنصة الأكاديمية الشاملة v4.4 Ultra 3D</title>
+  <title>مدرسة التوحيد — المنصة الأكاديمية الشاملة v4.5 Ultra 3D</title>
   <link rel="stylesheet" href="fonts/cairo-local.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -331,7 +331,7 @@
         <div class="brand-icon-box" id="header-crest">🛡️</div>
         <div class="brand-meta">
           <h1 class="brand-name" id="header-school">مدرسة التوحيد</h1>
-          <p class="brand-teacher" id="header-teacher">إشراف: جمال خالد قطريب • v4.4 Ultra 3D</p>
+          <p class="brand-teacher" id="header-teacher">إشراف: جمال خالد قطريب • v4.5 Ultra 3D</p>
         </div>
       </div>
       <div class="header-actions">
@@ -817,7 +817,7 @@
         <div class="field"><label for="set-portal-url">رابط بوابة الطلاب القصير (GitHub Pages)</label><input id="set-portal-url" class="input ltr" type="url" /></div>
         <div class="btn-row">
           <button class="btn btn-primary" type="button" onclick="App.saveSettings()">حفظ التغييرات</button>
-          <button class="btn btn-outline" type="button" onclick="App.testCloudConnection()">فحص السحابة v1.4</button>
+          <button class="btn btn-outline" type="button" onclick="App.testCloudConnection()">فحص السحابة v1.5</button>
         </div>
       </div>
 
@@ -910,6 +910,24 @@
         <button class="btn btn-outline btn-xs" type="button" onclick="App.closeModal('modal-preview')">إغلاق</button>
       </div>
       <div id="modal-preview-body"></div>
+    </div>
+  </div>
+
+  <div id="modal-sessions" class="modal-bg center hidden">
+    <div class="modal-sheet" style="max-width:440px;">
+      <div class="card-head">
+        <h3 class="card-title" id="modal-sessions-title">🔓 فك الجلسات العالقة</h3>
+        <button class="btn btn-outline btn-xs" type="button" onclick="App.closeModal('modal-sessions')">إغلاق</button>
+      </div>
+      <p class="muted" style="margin-bottom:10px;">إذا بدأ طالب اختباره وانقطع الإنترنت عنه ولم يُسلّم، يمكنك فك جلسته هنا ليتمكن من الدخول مجدداً بوقت كامل دون فتح Google Sheets.</p>
+      <div class="field">
+        <label for="sess-student-name">اسم الطالب الثلاثي (اتركه فارغاً لفك جميع الجلسات العالقة غير المسلّمة)</label>
+        <input id="sess-student-name" class="input" type="text" placeholder="مثال: خالد جمال قطريب (اختياري)" />
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-gold" type="button" onclick="App.submitClearSessions()">🔓 تنفيذ فك الجلسة</button>
+        <button class="btn btn-outline" type="button" onclick="App.closeModal('modal-sessions')">إلغاء</button>
+      </div>
     </div>
   </div>
 
@@ -1056,7 +1074,8 @@
         cardFileName: 'card.png',
         discoveredModels: [],
         rosters: [],
-        editingRosterId: null
+        editingRosterId: null,
+        clearSessionsExamId: ''
       };
 
       const $ = (id) => document.getElementById(id);
@@ -1220,7 +1239,7 @@
         document.body.setAttribute('data-font', state.settings.fontSize || 'md');
         document.body.setAttribute('data-depth', state.settings.depthMode || '3d');
         $('header-school').textContent = state.settings.schoolName || DEFAULTS.schoolName;
-        $('header-teacher').textContent = 'إشراف: ' + (state.settings.signature || DEFAULTS.signature) + ' • v4.4 Ultra 3D';
+        $('header-teacher').textContent = 'إشراف: ' + (state.settings.signature || DEFAULTS.signature) + ' • v4.5 Ultra 3D';
         $('home-active-model-badge').textContent = state.settings.geminiModel || DEFAULTS.geminiModel;
 
         const ic = LAUNCHER_ICONS.find((x) => x.alias === state.settings.activeAlias) || LAUNCHER_ICONS[0];
@@ -1376,7 +1395,7 @@
         } else if (key === 'kids') {
           state.isMultiLevelDraft = false; $('ex-multilevel-toggle').checked = false;
           $('ex-difficulty').value = 'سهل ومبسط للأطفال'; $('ex-qcount').value = '6'; $('ex-duration').value = '15';
-          $('ac-show-timer').checked = false; $('ac-maxwarn').value = '5';
+          $('ac-show-timer').checked = false; $('ac-audio-read').checked = true; $('ac-maxwarn').value = '5';
           toast('✅ تم تفعيل قالب الأطفال المبسّط');
         } else if (key === 'arabic') {
           $('ex-subject').value = 'اللغة العربية'; $('ex-title').value = 'اختبار اللغة العربية التفاعلي'; toast('✅ قالب اللغة العربية');
@@ -1975,7 +1994,7 @@
         $('edit-mode-banner').classList.add('hidden'); showDiag('create-ai-status', '', '');
         $('publish-btn-text').textContent = 'اعتماد ونشر الاختبار وتوليد الرابط القصير';
         $('ex-title').value = ''; $('ex-subject').value = ''; $('ex-grade').value = ''; $('source-text').value = '';
-        $('ac-allowed-names').value = ''; $('ac-end-msg').value = '';
+        $('ac-allowed-names').value = ''; $('ac-roster-select').value = ''; $('ac-end-msg').value = '';
         applyDefaultExamPolicyToCreator(); renderAttachedFiles(); renderQuestionsEditor();
       }
 
@@ -2003,7 +2022,7 @@
         $('ac-shuffle-q').checked = ac.shuffleQuestions !== false; $('ac-shuffle-opt').checked = ac.shuffleOptions !== false;
         $('ac-show-timer').checked = ac.showTimer !== false; $('ac-show-points').checked = ac.showPoints !== false;
         $('ac-ask-section').checked = !!ac.askSection; $('ac-audio-read').checked = ac.enableAudioRead !== false; $('ac-maxwarn').value = String(ac.maxWarnings !== undefined ? ac.maxWarnings : 2);
-        $('ac-allowed-names').value = Array.isArray(ac.allowedNames) ? ac.allowedNames.join('\n') : '';
+        $('ac-allowed-names').value = Array.isArray(ac.allowedNames) ? ac.allowedNames.join('\n') : ''; $('ac-roster-select').value = '';
         $('ac-show-score').checked = ac.showScoreToStudent !== false; $('ac-show-card').checked = ac.showCardToStudent === true;
         $('ac-feedback').checked = ac.showFeedbackAfterSubmit === true; $('ac-show-exp').checked = ac.showExplanation !== false;
         $('ac-end-msg').value = ac.customEndMessage || '';
@@ -2042,6 +2061,7 @@
             makeBtn(isActive ? 'إغلاق' : 'فتح', 'btn-outline btn-sm', () => toggleExamStatus(ex)),
             makeBtn('تعديل', 'btn-outline btn-sm', () => loadExamIntoEditor(ex, false)),
             makeBtn('نسخة', 'btn-outline btn-sm', () => loadExamIntoEditor(ex, true)),
+            makeBtn('🔓 فك جلسة', 'btn-outline btn-sm', () => openClearSessionsModal(ex)),
             makeBtn('حذف', 'btn-danger btn-sm', () => deleteExam(ex))
           );
           card.appendChild(actions); wrap.appendChild(card);
@@ -2054,6 +2074,32 @@
         setBusy(true, 'جارٍ التحديث...');
         try { const next = ex.status === 'active' ? 'closed' : 'active'; await cloudPost({ action:'toggleExam', examId:ex.examId, status:next }); ex.status = next; saveLocal(); renderBank(); toast(next==='active'?'🟢 تم الفتح':'🔴 تم الإغلاق'); }
         catch (err) { toast('⚠️ ' + err.message); } finally { setBusy(false); }
+      }
+
+
+      function openClearSessionsModal(ex) {
+        state.clearSessionsExamId = ex.examId;
+        $('modal-sessions-title').textContent = '🔓 فك الجلسات: ' + ex.title;
+        $('sess-student-name').value = '';
+        $('modal-sessions').classList.remove('hidden');
+      }
+
+      async function submitClearSessions() {
+        if (!state.clearSessionsExamId) return;
+        const stName = $('sess-student-name').value.trim();
+        setBusy(true, 'جارٍ فك الجلسات العالقة على الخادم...');
+        try {
+          const res = await cloudPost({
+            action: 'clearSessions',
+            examId: state.clearSessionsExamId,
+            studentName: stName
+          }, 20000);
+          $('modal-sessions').classList.add('hidden');
+          const cnt = Number(res.clearedCount) || 0;
+          toast(cnt > 0 ? ('✅ تم فك ' + cnt + ' جلسة عالقة بنجاح') : 'ℹ️ لا توجد جلسات عالقة مطابقة');
+        } catch (err) {
+          toast('⚠️ ' + (err.message || 'تعذّر فك الجلسات (تأكد من تحديث Code.gs إلى v1.5)'));
+        } finally { setBusy(false); }
       }
 
       function deleteExam(ex) {
@@ -2463,28 +2509,35 @@
         ctx.fillStyle = sc.sub; ctx.font = '700 27px Cairo, Tahoma, sans-serif'; ctx.fillText('تُمنح هذه البطاقة للطالب:', W/2, 462);
         ctx.fillStyle = sc.txt; fitFontText(ctx, r.studentName || '', W - 180, 54, 34, 900); ctx.fillText(r.studentName || '', W/2, 536);
 
-        let curY = 598;
-        if (showLv && r.studentCode) {
-          ctx.fillStyle = sc.acc; roundRect(ctx, W/2 - 220, curY - 34, 440, 50, 25); ctx.fill();
-          ctx.fillStyle = sc.btxt; ctx.font = '800 23px Cairo, Tahoma, sans-serif'; ctx.fillText(String(r.studentCode).slice(0, 34), W/2, curY - 2);
-          curY += 56;
+        let curY = 594;
+        // تنقية شارة المستوى من أي تنبيه داخلي (مثل التأخير الزمني) قبل طباعتها على بطاقة الطالب
+        const cleanCode = String(r.studentCode || '')
+          .split('|')
+          .map((s) => s.trim())
+          .filter((s) => s && s.indexOf('تأخير زمني') === -1)
+          .join(' • ');
+
+        if (showLv && cleanCode) {
+          ctx.fillStyle = sc.acc; roundRect(ctx, W/2 - 270, curY - 34, 540, 50, 25); ctx.fill();
+          ctx.fillStyle = sc.btxt; fitFontText(ctx, cleanCode, 490, 23, 15, 800); ctx.fillText(cleanCode, W/2, curY - 2);
+          curY += 54;
         }
 
-        ctx.fillStyle = sc.soft; ctx.font = '700 29px Cairo, Tahoma, sans-serif';
-        const afterTitleY = wrapCenteredText(ctx, 'في اختبار: ' + (r.examTitle || ''), W/2, curY, W - 190, 42);
+        ctx.fillStyle = sc.soft; ctx.font = '700 28px Cairo, Tahoma, sans-serif';
+        const afterTitleY = wrapCenteredText(ctx, 'في اختبار: ' + (r.examTitle || ''), W/2, curY, W - 190, 40, 2);
 
         if (showScore) {
-          const by = Math.max(afterTitleY + 26, 700);
+          const by = Math.min(Math.max(afterTitleY + 18, 690), 748);
           ctx.fillStyle = sc.box; ctx.strokeStyle = sc.acc; ctx.lineWidth = 3;
-          roundRect(ctx, 120, by, W - 240, 218, 28); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = sc.txt; ctx.font = '900 76px Cairo, Tahoma, sans-serif'; ctx.fillText(r.score + ' / ' + r.totalPoints, W/2, by + 90);
-          ctx.fillStyle = sc.acc; roundRect(ctx, W/2 - 225, by + 128, 450, 62, 31); ctx.fill();
-          ctx.fillStyle = sc.btxt; ctx.font = '900 31px Cairo, Tahoma, sans-serif'; ctx.fillText((r.gradeLabel || '') + '  •  ' + pct + '%', W/2, by + 170);
-          ctx.fillStyle = sc.txt; ctx.font = '700 28px Cairo, Tahoma, sans-serif';
-          wrapCenteredText(ctx, praise, W/2, by + 286, W - 210, 44);
+          roundRect(ctx, 120, by, W - 240, 214, 28); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = sc.txt; ctx.font = '900 74px Cairo, Tahoma, sans-serif'; ctx.fillText(r.score + ' / ' + r.totalPoints, W/2, by + 88);
+          ctx.fillStyle = sc.acc; roundRect(ctx, W/2 - 230, by + 126, 460, 62, 31); ctx.fill();
+          ctx.fillStyle = sc.btxt; fitFontText(ctx, (r.gradeLabel || '') + '  •  ' + pct + '%', 420, 31, 20, 900); ctx.fillText((r.gradeLabel || '') + '  •  ' + pct + '%', W/2, by + 168);
+          ctx.fillStyle = sc.txt; ctx.font = '700 27px Cairo, Tahoma, sans-serif';
+          wrapCenteredText(ctx, praise, W/2, by + 272, W - 200, 42, 3);
         } else {
-          ctx.fillStyle = sc.txt; ctx.font = '700 33px Cairo, Tahoma, sans-serif';
-          wrapCenteredText(ctx, praise, W/2, afterTitleY + 110, W - 210, 50);
+          ctx.fillStyle = sc.txt; ctx.font = '700 32px Cairo, Tahoma, sans-serif';
+          wrapCenteredText(ctx, praise, W/2, Math.min(afterTitleY + 95, 840), W - 200, 48, 4);
         }
 
         drawCardFooter(ctx, W, H, sc, showDate ? (r.submittedAt || '') : '', showSign);
@@ -2589,14 +2642,29 @@
         ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h); ctx.lineTo(x+r,y+h);
         ctx.quadraticCurveTo(x,y+h,x,y+h-r); ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y); ctx.closePath();
       }
-      function wrapCenteredText(ctx, text, x, y, maxW, lh) {
-        const words = String(text||'').split(' '); let line = '', curY = y;
+      function wrapCenteredText(ctx, text, x, y, maxW, lh, maxLines) {
+        const words = String(text||'').trim().split(/\s+/).filter(Boolean);
+        const lines = []; let line = '';
         for (let i = 0; i < words.length; i++) {
-          const test = line + words[i] + ' ';
-          if (ctx.measureText(test).width > maxW && i > 0) { ctx.fillText(line.trim(), x, curY); line = words[i]+' '; curY += lh; }
-          else line = test;
+          const test = line ? (line + ' ' + words[i]) : words[i];
+          if (ctx.measureText(test).width > maxW && line) {
+            lines.push(line);
+            line = words[i];
+          } else {
+            line = test;
+          }
         }
-        if (line.trim()) { ctx.fillText(line.trim(), x, curY); curY += lh; }
+        if (line) lines.push(line);
+        const cap = maxLines && lines.length > maxLines ? maxLines : lines.length;
+        let curY = y;
+        for (let k = 0; k < cap; k++) {
+          let txt = lines[k];
+          if (maxLines && k === cap - 1 && lines.length > maxLines) {
+            txt = txt.replace(/\s*\S*$/, '') + '...';
+          }
+          ctx.fillText(txt, x, curY);
+          curY += lh;
+        }
         return curY;
       }
 
@@ -2670,7 +2738,7 @@
       }
 
       async function exportBackupJSON() {
-        const jsonStr = JSON.stringify({ version:'4.4', exportedAt:new Date().toISOString(), settings:Object.assign({}, state.settings, { geminiKey:'', adminKey:'' }), exams:state.exams, results:state.results, rosters:state.rosters }, null, 2);
+        const jsonStr = JSON.stringify({ version:'4.5', exportedAt:new Date().toISOString(), settings:Object.assign({}, state.settings, { geminiKey:'', adminKey:'' }), exams:state.exams, results:state.results, rosters:state.rosters }, null, 2);
         try {
           const Cap = window.Capacitor && window.Capacitor.Plugins;
           if (Cap && Cap.Filesystem && Cap.Share) { const saved = await Cap.Filesystem.writeFile({ path:'Tawhid_Backup_'+Date.now()+'.json', data:utf8ToBase64(jsonStr), directory:'CACHE' }); await Cap.Share.share({ title:'نسخة احتياطية', files:[saved.uri] }); return; }
@@ -2915,7 +2983,7 @@
         openGroupCardModal, changeGroupCardPage, openDemoCardStudio, refreshCardNow, shareCurrentCardImage, downloadCurrentCardImage,
         shareGroupTextWhatsApp, copyPublishedLink, sharePublishedToWhatsApp, toggleAnalyticsDetails,
         saveSettings, applyLiveDisplayPrefs, testCloudConnection, testGeminiKey, discoverAvailableModels,
-        saveRoster, resetRosterForm, applyRosterToExam, quickSaveCurrentRoster, clearAllowedNames, exportResultsCSV, exportBackupJSON, closeModal
+        saveRoster, resetRosterForm, applyRosterToExam, quickSaveCurrentRoster, clearAllowedNames, submitClearSessions, exportResultsCSV, exportBackupJSON, closeModal
       };
     })();
   </script>
