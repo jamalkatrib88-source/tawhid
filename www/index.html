@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0B1F3A" />
-  <title>مدرسة التوحيد — المنصة الأكاديمية الشاملة v8.0 Legend 3D</title>
+  <title>مدرسة التوحيد — المنصة الأكاديمية الشاملة v100 APEX 3D</title>
   <link rel="stylesheet" href="fonts/cairo-local.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -240,7 +240,7 @@
 
     .bottom-nav {
       position: fixed; bottom: 8px; left: 10px; right: 10px; max-width: 580px; margin: 0 auto;
-      background: var(--nav-bg); backdrop-filter: blur(14px);
+      background: var(--nav-bg); will-change: transform;
       border: 1px solid var(--border); border-radius: 22px;
       display: grid; grid-template-columns: repeat(5, 1fr);
       padding: 6px 4px calc(env(safe-area-inset-bottom, 4px) + 6px);
@@ -255,7 +255,7 @@
     [data-theme="midnight"] .nav-btn.active, [data-theme="obsidian-gold"] .nav-btn.active { color: var(--accent); }
 
     .modal-bg {
-      position: fixed; inset: 0; background: rgba(6, 15, 30, 0.82); backdrop-filter: blur(6px); z-index: 90;
+      position: fixed; inset: 0; background: rgba(6, 15, 30, 0.86); z-index: 90;
       display: flex; align-items: flex-end; justify-content: center; padding: 10px;
     }
     .modal-bg.center { align-items: center; }
@@ -366,6 +366,9 @@
 
     .hidden { display: none !important; }
     .ltr { direction: ltr; text-align: left; }
+  
+    .live-pulse { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #10B981; margin-left: 6px; animation: radarPulse 1.4s infinite; }
+    @keyframes radarPulse { 0% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(1.3); } 100% { opacity: 1; transform: scale(1); } }
   </style>
 </head>
 <body data-theme="oxford" data-font="md" data-depth="3d">
@@ -386,7 +389,7 @@
         <div class="brand-icon-box" id="header-crest">🛡️</div>
         <div class="brand-meta">
           <h1 class="brand-name" id="header-school">مدرسة التوحيد</h1>
-          <p class="brand-teacher"><span id="header-teacher">إشراف: جمال خالد قطريب • v8.0 Legend 3D</span><span id="net-status-pill" class="net-pill">● متصل</span></p>
+          <p class="brand-teacher"><span id="header-teacher">إشراف: جمال خالد قطريب • v100 APEX 3D</span><span id="net-status-pill" class="net-pill">● متصل</span></p>
         </div>
       </div>
       <div class="header-actions">
@@ -450,7 +453,7 @@
           <button id="btn-judge-demo-home" class="btn btn-primary btn-sm" type="button" onclick="App.toggleJudgeDemoMode()">🎬 وضع لجنة التحكيم</button>
         </div>
         <div class="btn-row">
-          <button class="btn btn-outline btn-sm" type="button" onclick="App.openDiagnosticsModal()">🩺 فحص المنظومة</button>
+          <button id="btn-diag-home" class="btn btn-outline btn-sm" type="button" onclick="App.openDiagnosticsModal()">🩺 فحص المنظومة</button>
           <button class="btn btn-outline btn-sm" type="button" onclick="App.createDemoSelfTest()">🧪 اختبار تجريبي</button>
         </div>
       </div>
@@ -829,9 +832,13 @@
           <button class="btn btn-success btn-sm" type="button" onclick="App.shareGroupTextWhatsApp()">💬 تقرير واتساب</button>
         </div>
         <div class="btn-row" style="margin-bottom:6px;">
-          <button class="btn btn-outline btn-xs" type="button" onclick="App.openAbsentModal()">🚨 كشف الغائبين</button>
+          <button id="btn-open-absent" class="btn btn-outline btn-xs" type="button" onclick="App.openAbsentModal()">🚨 كشف الغائبين</button>
           <button class="btn btn-outline btn-xs" type="button" onclick="App.openSpecialAwardCard()">🌟 بطاقة نجم التحسّن</button>
           <button class="btn btn-outline btn-xs" type="button" onclick="App.exportMonthlyGradebookCSV()">📊 كشف شهري Excel</button>
+        </div>
+        <div class="btn-row" style="margin-bottom:6px;">
+          <button class="btn btn-primary btn-xs" type="button" onclick="App.openLiveRadarFromResults()">🛰️ رادار القاعة الحيّ</button>
+          <button class="btn btn-gold btn-xs" type="button" onclick="App.openOfflineImportModal()">📦 استيراد إنقاذ (بلا نت)</button>
         </div>
         <button class="btn btn-primary btn-block btn-xs" type="button" onclick="App.shareTopStudentsBatchCards()">🎖️ إصدار ومشاركة بطاقات جميع المتفوقين (85%+) دفعة واحدة</button>
       </div>
@@ -1005,7 +1012,7 @@
         </div>
         <div class="btn-row" style="margin-bottom:8px;">
           <button class="btn btn-primary" type="button" onclick="App.saveSettings()">حفظ التغييرات</button>
-          <button class="btn btn-outline" type="button" onclick="App.testCloudConnection()">فحص السحابة v2.1</button>
+          <button class="btn btn-outline" type="button" onclick="App.testCloudConnection()">فحص السحابة v100</button>
         </div>
         <button class="btn btn-outline btn-block btn-xs" type="button" onclick="App.resetSettingsOnly()">♻️ إعادة ضبط إعدادات العرض فقط (مع حفظ الاختبارات)</button>
       </div>
@@ -1176,7 +1183,10 @@
         <button class="btn btn-outline btn-xs" type="button" onclick="App.closeModal('modal-diagnostics')">إغلاق</button>
       </div>
       <div id="diag-list-body"></div>
-      <button class="btn btn-primary btn-block" type="button" style="margin-top:10px;" onclick="App.runFullDiagnostics()">🔄 إعادة الفحص الآن</button>
+      <div class="btn-row" style="margin-top:10px;">
+        <button class="btn btn-primary btn-sm" type="button" onclick="App.runFullDiagnostics()">🔄 إعادة الفحص</button>
+        <button class="btn btn-outline btn-sm" type="button" onclick="App.cleanupCloudSessions()">🧹 تنظيف الجلسات المنتهية</button>
+      </div>
     </div>
   </div>
 
@@ -1232,7 +1242,7 @@
       <div class="score-ring-box">
         <div style="font-size:0.82rem; color:#FDE68A; font-weight:800;">مؤشر جاهزية التطبيق للفوز بالمسابقة</div>
         <div id="comp-score-val" style="font-size:2.3rem; font-weight:900; line-height:1.2;">100%</div>
-        <div id="comp-score-sub" style="font-size:0.78rem; opacity:0.92;">منظومة تعليمية وهندسية متكاملة — الإصدار v8.0 Legend</div>
+        <div id="comp-score-sub" style="font-size:0.78rem; opacity:0.92;">منظومة تعليمية وهندسية متكاملة — الإصدار v100 APEX</div>
       </div>
       <div id="comp-pillars-list" style="margin-bottom:12px;"></div>
       <div class="btn-row" style="margin-bottom:8px;">
@@ -1243,6 +1253,33 @@
         <button class="btn btn-success btn-sm" type="button" onclick="App.copyCompetitionPitch()">🎤 نسخ خطاب العرض (3 دقائق)</button>
         <button class="btn btn-outline btn-sm" type="button" onclick="App.toggleJudgeDemoMode()">🎬 تفعيل/إيقاف بيانات العرض</button>
       </div>
+    </div>
+  </div>
+
+  <div id="modal-live-radar" class="modal-bg hidden">
+    <div class="modal-sheet">
+      <div class="card-head">
+        <h3 class="card-title" id="modal-radar-title"><span class="live-pulse"></span>🛰️ رادار القاعة الحيّ</h3>
+        <button class="btn btn-outline btn-xs" type="button" onclick="App.closeLiveRadar()">إغلاق</button>
+      </div>
+      <div id="radar-status-bar" class="alert-box alert-ok" style="margin-bottom:10px;">جارٍ الاتصال بالخادم...</div>
+      <div id="radar-kpi-grid" class="hist-grid" style="margin-bottom:12px;"></div>
+      <div id="radar-active-list" style="margin-bottom:12px;"></div>
+      <div id="radar-latest-list" style="margin-bottom:10px;"></div>
+      <button class="btn btn-primary btn-block btn-sm" type="button" onclick="App.refreshLiveRadarNow()">🔄 تحديث فوري (يتحدث آلياً كل 12 ثانية)</button>
+    </div>
+  </div>
+
+  <div id="modal-offline-import" class="modal-bg hidden">
+    <div class="modal-sheet">
+      <div class="card-head">
+        <h3 class="card-title">📦 استيراد أكواد الإنقاذ الميداني (بلا إنترنت)</h3>
+        <button class="btn btn-outline btn-xs" type="button" onclick="App.closeModal('modal-offline-import')">إغلاق</button>
+      </div>
+      <p class="muted" style="margin-bottom:8px;">الصق رسالة الطالب (أو عدة رسائل معاً) التي تحتوي على كود <code>TAWHID_OFFLINE_V1:...</code> وسيتم التحقق من التوقيع المشفّر وتصحيحها رسمياً على الخادم:</p>
+      <textarea id="offline-import-input" class="textarea ltr" style="min-height:130px; font-size:0.78rem;" placeholder="TAWHID_OFFLINE_V1:..."></textarea>
+      <div id="offline-import-log" class="alert-box hidden" style="margin-top:8px;"></div>
+      <button class="btn btn-success btn-block" type="button" style="margin-top:10px;" onclick="App.processOfflineRescueImport()">✅ تحقق وصحّح وسجّل في Google Sheets</button>
     </div>
   </div>
 
@@ -1565,7 +1602,12 @@
         unifiedFilter: 'all',
         judgeDemoActive: false,
         modalQrUrl: '',
-        modalQrTitle: ''
+        modalQrTitle: '',
+        settingsUiBuilt: false,
+        analyticsChartPending: false,
+        radarTimer: null,
+        radarExamId: '',
+        lastWeakQuestions: []
       };
 
       const $ = (id) => document.getElementById(id);
@@ -1699,7 +1741,7 @@
       }
 
       function saveDraftAuto() {
-        if (state.editingExamId) return;
+        if (state.editingExamId || !optOn('o74')) return;
         try {
           localStorage.setItem('tawhid_exam_draft_v4', JSON.stringify({
             title: $('ex-title').value, subject: $('ex-subject').value, grade: $('ex-grade').value,
@@ -1770,11 +1812,17 @@
       function applyDefaultExamPolicyToCreator() {
         if (state.editingExamId) return;
         $('ac-max-per-device').value = String(state.settings.defMaxPerDevice !== undefined ? state.settings.defMaxPerDevice : 10);
-        $('ac-triple-name').checked = state.settings.defTripleName !== false;
+        $('ac-triple-name').checked = (state.settings.defTripleName !== false) && optOn('o41');
+        $('ac-noretry').checked = optOn('o42');
+        $('ac-shuffle-q').checked = optOn('o44');
+        $('ac-shuffle-opt').checked = optOn('o45');
+        $('ac-show-timer').checked = optOn('o48');
+        $('ac-show-points').checked = optOn('o49');
         $('ac-show-score').checked = state.settings.defShowScore !== false;
         $('ac-show-card').checked = state.settings.defShowCard === true;
-        $('ac-feedback').checked = state.settings.defShowFeedback === true;
-        $('ac-audio-read').checked = state.settings.defAudioRead !== false;
+        $('ac-feedback').checked = (state.settings.defShowFeedback === true) && !optOn('o50');
+        $('ac-audio-read').checked = (state.settings.defAudioRead !== false) && optOn('o21');
+        if ($('ac-show-warmup')) $('ac-show-warmup').checked = optOn('o30');
       }
 
       function applyAppearance() {
@@ -1782,7 +1830,7 @@
         document.body.setAttribute('data-font', state.settings.fontSize || 'md');
         document.body.setAttribute('data-depth', state.settings.depthMode || '3d');
         $('header-school').textContent = state.settings.schoolName || DEFAULTS.schoolName;
-        $('header-teacher').textContent = 'إشراف: ' + (state.settings.signature || DEFAULTS.signature) + ' • v8.0 Legend 3D';
+        $('header-teacher').textContent = 'إشراف: ' + (state.settings.signature || DEFAULTS.signature) + ' • v100 APEX 3D';
         $('home-active-model-badge').textContent = state.settings.geminiModel || DEFAULTS.geminiModel;
 
         const ic = LAUNCHER_ICONS.find((x) => x.alias === state.settings.activeAlias) || LAUNCHER_ICONS[0];
@@ -1801,17 +1849,19 @@
         let isOldDefaultKey = false;
         try { isOldDefaultKey = (btoa(ak) === 'VGF3aGlkQDIwMjY='); } catch (_) {}
         const adminWarnEl = $('home-admin-warning');
-        if (!ak) {
+        if (!ak && optOn('o84')) {
           adminWarnEl.innerHTML = '🔒 <strong>مطلوب للتشغيل:</strong> أدخل <strong>كلمة مرور المعلم السرية</strong> في تبويب <strong>الإعدادات</strong> (المطابقة لملف <code>Code.gs</code>) لتفعيل النشر والمزامنة بأمان.';
           adminWarnEl.classList.remove('hidden');
-        } else if (isOldDefaultKey) {
+        } else if (isOldDefaultKey && optOn('o84')) {
           adminWarnEl.innerHTML = '⚠️ <strong>تنبيه أمان:</strong> ما زلت تستخدم كلمة المرور القديمة المكشوفة. غيّر <code>ADMIN_KEY</code> في <code>Code.gs</code> ثم اكتب كلمتك الجديدة في <strong>الإعدادات</strong>.';
           adminWarnEl.classList.remove('hidden');
         } else {
           adminWarnEl.classList.add('hidden');
         }
-        renderLauncherPicker();
-        renderThemePicker();
+        if (state.settingsUiBuilt) {
+          renderLauncherPicker();
+          renderThemePicker();
+        }
       }
 
       function renderLauncherPicker() {
@@ -1925,8 +1975,18 @@
         document.querySelectorAll('.page').forEach((p) => p.classList.remove('active'));
         const target = $('page-' + tabId); if (target) target.classList.add('active');
         document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.getAttribute('data-tab') === tabId));
+        if (tabId === 'settings' && !state.settingsUiBuilt) {
+          state.settingsUiBuilt = true;
+          renderLauncherPicker();
+          renderThemePicker();
+          renderProOptionsUI();
+        }
+        if (tabId === 'results' && state.analyticsChartPending) {
+          state.analyticsChartPending = false;
+          requestAnimationFrame(() => renderResults());
+        }
         updateDraftSizeMeter();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.scrollTo({ top: 0, behavior: optOn('o99') ? 'smooth' : 'auto' });
       }
 
       function applyPreset(key) {
@@ -1996,7 +2056,7 @@
         if (!adminKey) throw new Error('يرجى إدخال كلمة مرور المعلم السرية في صفحة الإعدادات أولاً.');
         const res = await fetchWithTimeout(url, {
           method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(Object.assign({ adminKey: state.settings.adminKey }, payload))
+          body: JSON.stringify(Object.assign({ adminKey: state.settings.adminKey, auditEnabled: optOn('o88') }, payload))
         }, timeoutMs || 30000);
         const data = parseJsonOrExplainHtml(await res.text(), res.status, 'relay');
         if (!data || !data.ok) throw new Error((data && data.message) || 'رفض الخادم الطلب.');
@@ -2005,16 +2065,20 @@
 
       async function syncAll(showFeedback) {
         if (state.judgeDemoActive && !showFeedback) return;
+        if (navigator.onLine === false) { if (showFeedback) toast('📡 الهاتف غير متصل بالإنترنت حالياً.'); return; }
+        if (!String(state.settings.adminKey || '').trim() && !showFeedback) return;
         const btn = $('btn-sync-top'); btn.classList.add('spinning');
         try {
           let synced = false;
-          try {
-            const dash = await cloudPost({ action:'syncDashboard' }, 22000);
-            if (dash && Array.isArray(dash.exams) && Array.isArray(dash.results)) {
-              state.exams = dash.exams; state.results = dash.results; synced = true;
+          if (optOn('o71')) {
+            try {
+              const dash = await cloudPost({ action:'syncDashboard' }, 22000);
+              if (dash && Array.isArray(dash.exams) && Array.isArray(dash.results)) {
+                state.exams = dash.exams; state.results = dash.results; synced = true;
+              }
+            } catch (dashErr) {
+              if (String(dashErr.message || '').indexOf('غير مدعوم') === -1) throw dashErr;
             }
-          } catch (dashErr) {
-            if (String(dashErr.message || '').indexOf('غير مدعوم') === -1) throw dashErr;
           }
           if (!synced) {
             const [exRes, resRes] = await Promise.all([cloudPost({ action:'listExams' }, 20000), cloudPost({ action:'getResults' }, 20000)]);
@@ -2038,7 +2102,7 @@
 
         const list = $('home-recent-list'); list.innerHTML = '';
         if (!state.results.length) {
-          list.innerHTML = '<div class="empty-state"><p>لم تصل نتائج بعد. أنشئ اختبارك الأول أو جرّب استوديو البطاقات الكرتونية!</p></div>';
+          list.innerHTML = '<div class="empty-state"><p>لم تصل نتائج بعد. أنشئ اختبارك الأول أو جرّب استوديو البطاقات الإبداعية (36 تصميماً)!</p></div>';
           return;
         }
         state.results.slice(0, 5).forEach((r) => list.appendChild(createResultCardNode(r, true)));
@@ -2053,7 +2117,7 @@
               if (f.size > 12 * 1024 * 1024) { toast('⚠️ ملف PDF أكبر من 12 ميجابايت.'); continue; }
               state.attachedFiles.push({ name:f.name, mimeType:'application/pdf', data:await readFileAsBase64(f), sizeKB:Math.round(f.size/1024), previewUrl:'' });
             } else if (f.type.startsWith('image/')) {
-              const out = await compressImageToBase64(f, 1450, 0.82);
+              const out = await compressImageToBase64(f, optOn('o77') ? 1450 : 2200, optOn('o77') ? 0.82 : 0.92);
               state.attachedFiles.push({ name:f.name, mimeType:'image/jpeg', data:out.b64, sizeKB:Math.round((out.b64.length*0.75)/1024), previewUrl:out.dataUrl });
             }
           }
@@ -2151,7 +2215,7 @@
 
       async function callGeminiWithSmartFallback(apiKey, parts, opts, onStatus) {
         const primary = state.settings.geminiModel || DEFAULTS.geminiModel;
-        const queue = (state.settings.autoFallback !== 'off') ? [primary].concat(FALLBACK_CHAIN.filter((m) => m !== primary)) : [primary];
+        const queue = (state.settings.autoFallback !== 'off' && optOn('o32')) ? [primary].concat(FALLBACK_CHAIN.filter((m) => m !== primary)) : [primary];
         let lastErr = null;
         for (let i = 0; i < queue.length; i++) {
           const modelId = queue[i];
@@ -2199,7 +2263,7 @@
 
           setBusy(true, 'جارٍ قراءة المرجع واستخراج خطة الدرس مرة واحدة...');
           try {
-            if (mediaParts.length > 0 && levelsToRun.length > 1) {
+            if (optOn('o31') && mediaParts.length > 0 && levelsToRun.length > 1) {
               try {
                 const digestPrompt =
                   'استخرج من الصور/الملفات المرفقة ملخصاً علمياً دقيقاً وكاملاً لكل الحقائق والمفاهيم والأمثلة والأرقام والأسماء الواردة فيها باللغة العربية الفصيحة، مصنفة في نقاط مرقمة دون اختصار مخل حتى يُبنى عليها 3 مستويات اختبارات دون الحاجة لإعادة إرسال الصور.' +
@@ -2229,12 +2293,17 @@
                 }
               });
 
-              const avoidText = existingStems.length
+              const avoidText = (optOn('o33') && existingStems.length)
                 ? ('\nتجنّب تكرار صياغة الأسئلة التالية المستخدمة في المستويات الأخرى، وصُغ أسئلة جديدة ومناسبة للفئة العمرية المطلوبة:\n- ' + existingStems.slice(0, 14).join('\n- ') + '\n')
                 : '';
 
+              const extraRules = (optOn('o34') ? '، وحافظ على تقارب طول الخيارات' : '')
+                + (lid === 'L1' && optOn('o35') ? '، وتجنّب صيغ النفي المربكة للصغار' : '')
+                + (lid === 'L1' && optOn('o36') ? '، وشكّل نص السؤال والخيارات بالحركات العربية الكاملة' : '')
+                + (optOn('o37') ? '، واستخرج وسم المهارة التعليمية (skill)' : '')
+                + (optOn('o38') ? '، واقتباساً موجزاً من المرجع (reference)' : '');
               const lvPrompt = digestPrefix +
-                'أنت خبير قياس وتقويم تربوي. استخرج من المرجع اختباراً دقيقاً مخصصاً حصراً للفئة العمرية التالية (وحافظ على تقارب طول الخيارات وتجنب صيغ النفي المربكة للبراعم):\n' +
+                'أنت خبير قياس وتقويم تربوي. استخرج من المرجع اختباراً دقيقاً مخصصاً حصراً للفئة العمرية التالية' + extraRules + ':\n' +
                 '- ' + (LEVEL_PROMPTS[lid] || '') + '\n' +
                 '- العدد الدقيق للأسئلة: ' + qCount + ' سؤالاً.\n' +
                 '- معيار بلوم: ' + bloom + ' | الأنماط: ' + typeIns + '\n' +
@@ -2427,7 +2496,7 @@
           const b1 = document.createElement('span'); b1.className = 'badge badge-navy'; b1.textContent = 'سؤال ' + (idx + 1);
           const b2 = document.createElement('span'); b2.className = 'badge badge-gold'; b2.textContent = q.bloom || 'فهم';
           left.append(b1, b2);
-          if (q.skill) { const b3 = document.createElement('span'); b3.className = 'badge badge-lv'; b3.textContent = '🎯 ' + q.skill; left.appendChild(b3); }
+          if (q.skill && optOn('o37')) { const b3 = document.createElement('span'); b3.className = 'badge badge-lv'; b3.textContent = '🎯 ' + q.skill; left.appendChild(b3); }
 
           const right = document.createElement('div'); right.style.cssText = 'display:flex;gap:4px;';
           const bUp = makeBtn('▲', 'btn-outline btn-xs', () => moveQuestion(idx, -1)); bUp.disabled = idx === 0;
@@ -2444,7 +2513,7 @@
             makeBtn('🔄 بديل', 'btn-outline btn-xs', () => aiTransformQuestion(idx, 'replace')),
             makeBtn('⭐ للبنك', 'btn-outline btn-xs', () => saveQuestionToBank(q))
           );
-          card.appendChild(aiTools);
+          if (optOn('o95')) card.appendChild(aiTools);
 
           const rowMeta = document.createElement('div'); rowMeta.className = 'grid-2'; rowMeta.style.marginBottom = '8px';
           const typeSel = document.createElement('select'); typeSel.className = 'select';
@@ -2478,7 +2547,7 @@
             mb.onclick = () => { qTxt.value += ' ' + sym; q.text = qTxt.value; saveDraftAuto(); qTxt.focus(); };
             mBar.appendChild(mb);
           });
-          card.append(mBar, qTxt);
+          if (optOn('o94')) card.append(mBar, qTxt); else card.appendChild(qTxt);
 
           if (q.type === 'short') {
             const ans = document.createElement('input'); ans.className = 'input'; ans.placeholder = 'الإجابة الصحيحة الدقيقة'; ans.value = q.correctAnswer || ''; ans.style.marginBottom = '8px';
@@ -2526,7 +2595,7 @@
           expInp.oninput = () => { q.explanation = expInp.value; saveDraftAuto(); };
           extraRow.append(skInp, expInp); card.appendChild(extraRow);
 
-          if (q.reference) {
+          if (q.reference && optOn('o38')) {
             const refEl = document.createElement('div'); refEl.className = 'muted'; refEl.style.cssText = 'font-size:0.74rem;margin-bottom:6px;';
             refEl.textContent = '📌 المرجع المستخرج: ' + q.reference;
             card.appendChild(refEl);
@@ -2623,7 +2692,18 @@
           showCardToStudent: $('ac-show-card').checked,
           showFeedbackAfterSubmit: $('ac-feedback').checked,
           showExplanation: $('ac-show-exp').checked,
-          customEndMessage: $('ac-end-msg').value.trim()
+          customEndMessage: $('ac-end-msg').value.trim(),
+          sanitizeMathSpeech: optOn('o22'),
+          perOptionAudio: optOn('o23'),
+          highlightSpoken: optOn('o24'),
+          slowSpeechForKids: optOn('o25'),
+          autoKidsFont: optOn('o26'),
+          colorKidsBadges: optOn('o27'),
+          warnInAppBrowser: optOn('o28'),
+          enableSfx: optOn('o29'),
+          lockSessionLevel: optOn('o43'),
+          detectFastGuess: optOn('o46'),
+          countActiveSessions: optOn('o47')
         };
       }
 
@@ -2731,9 +2811,11 @@
       function renderBank() {
         const q = ($('bank-search').value || '').trim().toLowerCase(), filt = $('bank-filter').value;
         const wrap = $('bank-list'); wrap.innerHTML = '';
-        const filtered = state.exams.filter((ex) => ((filt === 'every') || (filt === 'all' ? ex.status !== 'archived' : ex.status === filt)) && (!q || String(ex.title).toLowerCase().includes(q) || String(ex.subject).toLowerCase().includes(q)));
+        const filtered = state.exams.filter((ex) => ((filt === 'every') || (filt === 'all' ? (!optOn('o79') || ex.status !== 'archived') : ex.status === filt)) && (!q || String(ex.title).toLowerCase().includes(q) || String(ex.subject).toLowerCase().includes(q)));
         if (!filtered.length) { wrap.innerHTML = '<div class="card empty-state"><p>لا توجد اختبارات مطابقة حالياً.</p></div>'; return; }
-        filtered.slice(0, state.bankLimit).forEach((ex) => {
+        const bankFrag = document.createDocumentFragment();
+        const bankBatch = optOn('o76') ? filtered.slice(0, state.bankLimit) : filtered;
+        bankBatch.forEach((ex) => {
           const card = document.createElement('div'); card.className = 'item-card';
           const isActive = ex.status === 'active', shortUrl = buildShortLink(ex.examId), ac = ex.antiCheat || {};
           const top = document.createElement('div'); top.className = 'item-top';
@@ -2761,15 +2843,17 @@
             makeBtn(ex.status === 'archived' ? 'استعادة' : '📦 أرشفة', 'btn-outline btn-sm', () => toggleExamStatus(ex, ex.status === 'archived' ? 'closed' : 'archived')),
             makeBtn('تعديل', 'btn-outline btn-sm', () => loadExamIntoEditor(ex, false)),
             makeBtn('نسخة', 'btn-outline btn-sm', () => loadExamIntoEditor(ex, true)),
-            makeBtn('👁 جلسات' + (ex.activeSessions ? (' ('+ex.activeSessions+')') : ''), 'btn-outline btn-sm', () => openActiveSessionsModal(ex)),
+            makeBtn('🛰️ رادار حي' + (ex.activeSessions ? (' ('+ex.activeSessions+')') : ''), 'btn-primary btn-sm', () => openLiveRadarModal(ex.examId, ex.title)),
+            makeBtn('👁 جلسات', 'btn-outline btn-sm', () => openActiveSessionsModal(ex)),
             makeBtn('🔓 فك جلسة', 'btn-outline btn-sm', () => openClearSessionsModal(ex)),
             makeBtn('📱 QR', 'btn-outline btn-sm', () => openExamQRModal(ex.title, shortUrl)),
             makeBtn('🖨️ طباعة', 'btn-outline btn-sm', () => exportPrintableExamSheet(ex)),
             makeBtn('حذف', 'btn-danger btn-sm', () => deleteExam(ex))
           );
-          card.appendChild(actions); wrap.appendChild(card);
+          card.appendChild(actions); bankFrag.appendChild(card);
         });
-        if (filtered.length > state.bankLimit) {
+        wrap.appendChild(bankFrag);
+        if (optOn('o76') && filtered.length > state.bankLimit) {
           wrap.appendChild(makeBtn('عرض المزيد من الاختبارات (' + (filtered.length - state.bankLimit) + ' متبقٍ)', 'btn-outline btn-block btn-sm', () => { state.bankLimit += 20; renderBank(); }));
         }
       }
@@ -2808,25 +2892,34 @@
           const cnt = Number(res.clearedCount) || 0;
           toast(cnt > 0 ? ('✅ تم فك ' + cnt + ' جلسة عالقة بنجاح') : 'ℹ️ لا توجد جلسات عالقة مطابقة');
         } catch (err) {
-          toast('⚠️ ' + (err.message || 'تعذّر فك الجلسات (تأكد من تحديث Code.gs إلى v1.5)'));
+          toast('⚠️ ' + (err.message || 'تعذّر فك الجلسات (تأكد من تحديث Code.gs إلى v100)'));
         } finally { setBusy(false); }
       }
 
       function deleteExam(ex) {
-        askConfirm('حذف الاختبار', 'حذف «' + ex.title + '» نهائياً؟', 'حذف', async () => {
+        const doDel = async () => {
+          const cleanRes = optOn('o87');
           setBusy(true, 'جارٍ الحذف...');
-          try { await cloudPost({ action:'deleteExam', examId:ex.examId, deleteResults:true }); state.exams = state.exams.filter((x) => x.examId !== ex.examId); state.results = state.results.filter((r) => r.examId !== ex.examId); saveLocal(); renderAllData(); toast('تم الحذف'); }
-          catch (err) { toast('⚠️ ' + err.message); } finally { setBusy(false); }
-        });
+          try {
+            await cloudPost({ action:'deleteExam', examId:ex.examId, deleteResults:cleanRes });
+            state.exams = state.exams.filter((x) => x.examId !== ex.examId);
+            if (cleanRes) state.results = state.results.filter((r) => r.examId !== ex.examId);
+            saveLocal(); renderAllData(); toast('تم الحذف');
+          } catch (err) { toast('⚠️ ' + err.message); } finally { setBusy(false); }
+        };
+        if (optOn('o86')) askConfirm('حذف الاختبار', 'حذف «' + ex.title + '» نهائياً؟', 'حذف', doDel);
+        else doDel();
       }
 
       function buildInviteText(ex) {
         const url = buildShortLink(ex.examId), ac = ex.antiCheat || {};
         let extra = '';
-        if (ex.isMultiLevel) extra += '\n🎯 *المستويات:* براعم (5–8) | أشبال (9–11) | فرسان (12+)';
-        if (ac.closeAt) extra += '\n🔒 *يُغلق تلقائياً:* ' + String(ac.closeAt).replace('T', ' ');
-        if (ac.examPin) extra += '\n🔐 *رمز الحصة (PIN):* ' + ac.examPin;
-        return '📘 *' + state.settings.schoolName + '*\n📝 *اختبار تفاعلي:* ' + ex.title + '\n📚 *المادة:* ' + (ex.subject || 'عام') + '\n⏱ *المدة:* ' + (ex.durationMin || 15) + ' دقيقة' + extra + '\n\n👇 اضغط للدخول المباشر (يُفضّل فتحه في Google Chrome لضمان عمل الصوت):\n' + url + '\n\n✍️ إشراف: ' + state.settings.signature;
+        if (ex.isMultiLevel && optOn('o62')) extra += '\n🎯 *المستويات:* براعم (5–8) | أشبال (9–11) | فرسان (12+)';
+        if (ac.closeAt && optOn('o63')) extra += '\n🔒 *يُغلق تلقائياً:* ' + String(ac.closeAt).replace('T', ' ');
+        if (ac.examPin && optOn('o64')) extra += '\n🔐 *رمز الحصة (PIN):* ' + ac.examPin;
+        const chromeTip = optOn('o61') ? ' (يُفضّل فتحه في Google Chrome لضمان عمل الصوت)' : '';
+        const signTail = optOn('o65') ? ('\n\n✍️ إشراف: ' + state.settings.signature) : '';
+        return '📘 *' + state.settings.schoolName + '*\n📝 *اختبار تفاعلي:* ' + ex.title + '\n📚 *المادة:* ' + (ex.subject || 'عام') + '\n⏱ *المدة:* ' + (ex.durationMin || 15) + ' دقيقة' + extra + '\n\n👇 اضغط للدخول المباشر' + chromeTip + ':\n' + url + signTail;
       }
       function shareExamInvite(ex) {
         sharePlainText('اختبار: ' + ex.title, buildInviteText(ex));
@@ -2842,7 +2935,7 @@
       function getFilteredResults() {
         const examId = $('res-exam-filter').value, lvId = $('res-level-filter').value, q = ($('res-search').value || '').trim().toLowerCase(), sort = $('res-sort').value;
         let list = state.results.filter((r) => (!examId || r.examId === examId) && (!lvId || r.levelId === lvId) && (!q || String(r.studentName).toLowerCase().includes(q) || String(r.examTitle).toLowerCase().includes(q)));
-        if (sort === 'highest') list.sort((a, b) => (b.percentage - a.percentage) || (a.timeSpentSec - b.timeSpentSec));
+        if (sort === 'highest' || (sort === 'latest' && optOn('o60') && $('res-exam-filter').value)) list.sort((a, b) => (b.percentage - a.percentage) || (a.timeSpentSec - b.timeSpentSec));
         else if (sort === 'name') list.sort((a, b) => String(a.studentName).localeCompare(String(b.studentName), 'ar'));
         return list;
       }
@@ -2872,24 +2965,32 @@
         const cVgd = list.filter((r) => r.percentage >= 75 && r.percentage < 85).length;
         const cGd = list.filter((r) => r.percentage >= 60 && r.percentage < 75).length;
         const cWeak = list.filter((r) => r.percentage < 60).length;
-        $('rs-histogram').innerHTML =
-          '<div class="hist-box"><div class="hist-num" style="color:var(--success)">' + cExc + '</div><div class="hist-lbl">ممتاز 85%+</div></div>' +
-          '<div class="hist-box"><div class="hist-num" style="color:#0284C7">' + cVgd + '</div><div class="hist-lbl">جيد جداً</div></div>' +
-          '<div class="hist-box"><div class="hist-num" style="color:var(--warn)">' + cGd + '</div><div class="hist-lbl">جيد 60%+</div></div>' +
-          '<div class="hist-box"><div class="hist-num" style="color:var(--danger)">' + cWeak + '</div><div class="hist-lbl">يحتاج متابعة</div></div>';
+        $('rs-histogram').classList.toggle('hidden', !optOn('o51'));
+        if (optOn('o51')) {
+          $('rs-histogram').innerHTML =
+            '<div class="hist-box"><div class="hist-num" style="color:var(--success)">' + cExc + '</div><div class="hist-lbl">ممتاز 85%+</div></div>' +
+            '<div class="hist-box"><div class="hist-num" style="color:#0284C7">' + cVgd + '</div><div class="hist-lbl">جيد جداً</div></div>' +
+            '<div class="hist-box"><div class="hist-num" style="color:var(--warn)">' + cGd + '</div><div class="hist-lbl">جيد 60%+</div></div>' +
+            '<div class="hist-box"><div class="hist-num" style="color:var(--danger)">' + cWeak + '</div><div class="hist-lbl">يحتاج متابعة</div></div>';
+        }
+        if ($('page-results').classList.contains('active')) {
+          requestAnimationFrame(() => drawAnalyticsVisualCharts(list, [cExc, cVgd, cGd, cWeak]));
+        } else {
+          state.analyticsChartPending = true;
+        }
 
-        drawAnalyticsVisualCharts(list, [cExc, cVgd, cGd, cWeak]);
-
-        // تحليل أصعب الأسئلة مصنّفة بالمستوى العمري (إغلاق العيب #12 + التوصية #74 و#76)
+        // تحليل أصعب الأسئلة مصنّفة بالمستوى العمري + خريطة زمن كل سؤال (v100 APEX)
         const itemStats = {};
         const skillStats = {};
         list.forEach((r) => {
-          const lvTag = r.levelId === 'L1' ? '🌱 براعم' : (r.levelId === 'L2' ? '🌟 أشبال' : (r.levelId === 'L3' ? '🦅 فرسان' : ''));
+          const lvTag = optOn('o53') ? (r.levelId === 'L1' ? '🌱 براعم' : (r.levelId === 'L2' ? '🌟 أشبال' : (r.levelId === 'L3' ? '🦅 فرسان' : ''))) : '';
           (Array.isArray(r.review) ? r.review : []).forEach((it) => {
-            const k = (lvTag ? (lvTag + ' | ') : '') + String(it.text || '').trim();
-            if (!String(it.text || '').trim()) return;
-            if (!itemStats[k]) itemStats[k] = { text:k, ok:0, total:0 };
+            const rawQ = String(it.text || '').trim();
+            if (!rawQ) return;
+            const k = (lvTag ? (lvTag + ' | ') : '') + rawQ;
+            if (!itemStats[k]) itemStats[k] = { text:k, rawText:rawQ, ok:0, total:0, timeSum:0, timeCnt:0 };
             itemStats[k].total++; if (it.isCorrect) itemStats[k].ok++;
+            if (Number(it.timeSec) > 0) { itemStats[k].timeSum += Number(it.timeSec); itemStats[k].timeCnt++; }
             if (it.skill) {
               if (!skillStats[it.skill]) skillStats[it.skill] = { skill:it.skill, ok:0, total:0 };
               skillStats[it.skill].total++; if (it.isCorrect) skillStats[it.skill].ok++;
@@ -2898,12 +2999,17 @@
         });
 
         const itemBox = $('rs-item-analysis'); itemBox.innerHTML = '';
-        const ranked = Object.values(itemStats).map((x) => ({ text:x.text, pct:Math.round((x.ok/x.total)*100) })).sort((a,b) => a.pct - b.pct).slice(0, 8);
+        const ranked = Object.values(itemStats).map((x) => ({
+          text:x.text, rawText:x.rawText, pct:Math.round((x.ok/x.total)*100),
+          avgSec: x.timeCnt > 0 ? Math.round(x.timeSum / x.timeCnt) : 0
+        })).sort((a,b) => a.pct - b.pct).slice(0, 8);
+
         ranked.forEach((it) => {
           const row = document.createElement('div'); row.className = 'bar-row';
           const hd = document.createElement('div'); hd.className = 'bar-head';
-          const s1 = document.createElement('span'); s1.textContent = it.text.slice(0, 56) + (it.text.length > 56 ? '...' : '');
-          const s2 = document.createElement('span'); s2.textContent = it.pct + '% صحيح';
+          const s1 = document.createElement('span'); s1.textContent = it.text.slice(0, 52) + (it.text.length > 52 ? '...' : '');
+          const timeLbl = it.avgSec > 0 ? (' • ⏱ ' + it.avgSec + 'ث' + (it.pct < 55 && it.avgSec <= 6 ? ' ⚡تسرّع' : '')) : '';
+          const s2 = document.createElement('span'); s2.textContent = it.pct + '% صحيح' + timeLbl;
           s2.style.color = it.pct >= 70 ? 'var(--success)' : (it.pct >= 45 ? 'var(--warn)' : 'var(--danger)');
           hd.append(s1, s2);
           const tr = document.createElement('div'); tr.className = 'bar-track';
@@ -2911,19 +3017,24 @@
           tr.appendChild(fl); row.append(hd, tr); itemBox.appendChild(row);
         });
 
-        // توصية علاجية آلية للصف (التوصية #76)
-        const weakTopics = ranked.filter((x) => x.pct < 55).slice(0, 2);
+        // توصية علاجية آلية + زر توليد اختبار علاجي مخصّص بضغطة زر (v100 APEX)
+        const weakTopics = ranked.filter((x) => x.pct < 60).slice(0, 5);
+        state.lastWeakQuestions = weakTopics;
         const remBox = $('rs-remedial-box');
-        if (weakTopics.length) {
-          remBox.innerHTML = '🩺 <strong>توصية علاجية للحصة القادمة:</strong> أخطأ أكثر من 45% من الطلاب في: ' +
-            weakTopics.map((w) => '«' + escHtml(w.text.slice(0, 42)) + '...» (' + w.pct + '%)').join(' و ');
+        if (optOn('o52') && weakTopics.length) {
+          remBox.innerHTML = '🩺 <strong>توصية علاجية للحصة القادمة:</strong> أخطأ أكثر من 40% من الطلاب في: ' +
+            weakTopics.slice(0, 2).map((w) => '«' + escHtml(w.text.slice(0, 42)) + '...» (' + w.pct + '%)').join(' و ') +
+            '<div style="margin-top:8px;"><button class="btn btn-primary btn-xs" type="button" onclick="App.launchRemedialExamBuilder()">✨ ولّد اختباراً علاجياً مخصّصاً لهذه الأخطاء</button></div>';
           remBox.classList.remove('hidden');
         } else {
           remBox.classList.add('hidden');
         }
 
-        list.slice(0, state.resultsLimit).forEach((r) => wrap.appendChild(createResultCardNode(r, false)));
-        if (list.length > state.resultsLimit) {
+        const resFrag = document.createDocumentFragment();
+        const resBatch = optOn('o76') ? list.slice(0, state.resultsLimit) : list;
+        resBatch.forEach((r) => resFrag.appendChild(createResultCardNode(r, false)));
+        wrap.appendChild(resFrag);
+        if (optOn('o76') && list.length > state.resultsLimit) {
           wrap.appendChild(makeBtn('عرض المزيد من النتائج (' + (list.length - state.resultsLimit) + ' متبقٍ)', 'btn-outline btn-block btn-sm', () => { state.resultsLimit += 20; renderResults(); }));
         }
       }
@@ -2953,7 +3064,7 @@
           meta.appendChild(lb);
         }
         const delta = computeStudentDelta(r);
-        if (delta !== null && delta !== 0) {
+        if (optOn('o55') && delta !== null && delta !== 0) {
           const db = document.createElement('span');
           db.className = 'badge ' + (delta > 0 ? 'badge-ok' : 'badge-bad');
           db.textContent = (delta > 0 ? ('▲ تحسّن +' + delta + '%') : ('▼ ' + delta + '%'));
@@ -2962,12 +3073,10 @@
         const mins = Math.floor((Number(r.timeSpentSec) || 0) / 60);
         const secs = (Number(r.timeSpentSec) || 0) % 60;
         const viol = Number(r.violations) || 0;
-        [
-          '🏅 ' + (r.gradeLabel || ''),
-          '⏱ ' + mins + 'د ' + secs + 'ث',
-          viol === 0 ? '🛡️ نزيه' : ('⚠️ ' + viol + ' خروج'),
-          '📅 ' + (r.submittedAt || '')
-        ].forEach((m) => { const sp = document.createElement('span'); sp.className = 'meta-chip'; sp.textContent = m; meta.appendChild(sp); });
+        ['🏅 ' + (r.gradeLabel || '')]
+          .concat(optOn('o54') ? ['⏱ ' + mins + 'د ' + secs + 'ث'] : [])
+          .concat([viol === 0 ? '🛡️ نزيه' : ('⚠️ ' + viol + ' خروج'), '📅 ' + (r.submittedAt || '')])
+          .forEach((m) => { const sp = document.createElement('span'); sp.className = 'meta-chip'; sp.textContent = m; meta.appendChild(sp); });
         card.appendChild(meta);
 
         const actions = document.createElement('div'); actions.className = 'btn-row';
@@ -2982,26 +3091,32 @@
 
       function shareParentReportWhatsApp(r) {
         const wrongItems = (Array.isArray(r.review) ? r.review : []).filter((it) => !it.isCorrect);
-        const focusText = wrongItems.length
-          ? ('📌 *نقطة يُنصح بمراجعتها في المنزل:* ' + wrongItems[0].text.slice(0, 75))
-          : '🌟 *الأداء:* أتقن جميع أسئلة الاختبار دون أي خطأ، بارك الله فيه.';
+        const focusText = optOn('o66')
+          ? (wrongItems.length
+            ? ('\n📌 *نقطة يُنصح بمراجعتها في المنزل:* ' + wrongItems[0].text.slice(0, 75))
+            : '\n🌟 *الأداء:* أتقن جميع أسئلة الاختبار دون أي خطأ، بارك الله فيه.')
+          : '';
+        const greet = optOn('o67') ? 'السلام عليكم ورحمة الله وبركاته 🌿\n' : '';
+        const thanks = optOn('o67') ? '\n\nشاكراً تعاونكم ومتابعتكم الكريمة 🌹' : '';
+        const sign = optOn('o65') ? ('\n✍️ *' + state.settings.signature + '*') : '';
         const msg =
-          'السلام عليكم ورحمة الله وبركاته 🌿\n' +
+          greet +
           '📘 *تقرير متابعة ولي الأمر — ' + state.settings.schoolName + '*\n' +
           '👤 *الطالب:* ' + r.studentName + '\n' +
           '📝 *الاختبار:* ' + r.examTitle + '\n' +
-          '🎯 *النتيجة:* ' + r.score + ' / ' + r.totalPoints + ' (' + r.percentage + '% — ' + (r.gradeLabel || '') + ')\n' +
-          focusText + '\n\n' +
-          'شاكراً تعاونكم ومتابعتكم الكريمة 🌹\n✍️ *' + state.settings.signature + '*';
+          '🎯 *النتيجة:* ' + r.score + ' / ' + r.totalPoints + ' (' + r.percentage + '% — ' + (r.gradeLabel || '') + ')' +
+          focusText + thanks + sign;
         sharePlainText('تقرير ولي الأمر: ' + r.studentName, msg);
       }
 
       function deleteSubmission(r) {
-        askConfirm('السماح بالإعادة', 'حذف سجل «' + r.studentName + '»؟', 'احذف', async () => {
+        const doDel = async () => {
           setBusy(true, 'جارٍ الحذف...');
           try { await cloudPost({ action:'deleteResult', submissionId:r.submissionId }); state.results = state.results.filter((x) => x.submissionId !== r.submissionId); saveLocal(); renderAllData(); toast('✅ تم السماح بالإعادة'); }
           catch (err) { toast('⚠️ ' + err.message); } finally { setBusy(false); }
-        });
+        };
+        if (optOn('o86')) askConfirm('السماح بالإعادة', 'حذف سجل «' + r.studentName + '»؟', 'احذف', doDel);
+        else doDel();
       }
 
       function openPaperModal(r) {
@@ -3013,7 +3128,7 @@
 
         (Array.isArray(r.review) ? r.review : []).forEach((it, idx) => {
           const d = document.createElement('div'); d.className = 'q-edit-card'; d.style.borderRight = '4px solid ' + (it.isCorrect ? 'var(--success)' : 'var(--danger)');
-          const p1 = document.createElement('div'); p1.style.cssText = 'font-weight:900;margin-bottom:4px;'; p1.textContent = (idx+1)+'. '+it.text;
+          const p1 = document.createElement('div'); p1.style.cssText = 'font-weight:900;margin-bottom:4px;'; p1.textContent = (idx+1)+'. '+it.text + (Number(it.timeSec) > 0 ? ('  [⏱ ' + it.timeSec + 'ث]') : '');
           const p2 = document.createElement('div'); p2.style.cssText = 'font-size:0.83rem;font-weight:800;color:'+(it.isCorrect?'var(--success)':'var(--danger)');
           p2.textContent = (it.isCorrect?'✅ ':'❌ ') + it.studentAnswer; d.append(p1, p2);
           if (!it.isCorrect && it.correctAnswer) { const p3 = document.createElement('div'); p3.style.cssText = 'font-size:0.82rem;font-weight:800;margin-bottom:6px;'; p3.textContent = '✔️ الصحيح: ' + it.correctAnswer; d.appendChild(p3); }
@@ -3034,7 +3149,7 @@
           saveLocal(); renderAllData(); openPaperModal(r);
           toast('✅ تم تحديث الدرجة إلى ' + r.score + '/' + r.totalPoints + ' (' + r.percentage + '%)');
         } catch (err) {
-          toast('⚠️ ' + (err.message || 'تأكد من تحديث Code.gs إلى v2.0'));
+          toast('⚠️ ' + (err.message || 'تأكد من تحديث Code.gs إلى v100'));
         } finally { setBusy(false); }
       }
 
@@ -3087,7 +3202,7 @@
         else if (state.cardSceneFilter === 'world') list = CARD_TEMPLATES.filter((t) => t.world === state.cardWorldFilter);
 
         const fb = $('btn-fav-tpl');
-        if (fb) fb.textContent = favSet.has(state.cardTplIdx) ? '★ في المفضلة' : '⭐ مفضّلة';
+        if (fb) { fb.classList.toggle('hidden', !optOn('o96')); fb.textContent = favSet.has(state.cardTplIdx) ? '★ في المفضلة' : '⭐ مفضّلة'; }
 
         list.forEach((t) => {
           const b = document.createElement('button'); b.type = 'button';
@@ -3426,7 +3541,7 @@
 
         // التذييل + التوقيع الذهبي المعتمد + رمز التوثيق
         const verifyTxt = (optOn('o09') && r.examId) ? ('  •  توثيق: ' + r.examId) : '';
-        drawCreativeFooter(ctx, W, 1350, tpl, showDate ? ((r.submittedAt || '') + verifyTxt) : (verifyTxt ? ('توثيق: ' + r.examId) : ''), showSign);
+        drawCreativeFooter(ctx, W, 1350, tpl, showDate ? (r.submittedAt || '') : '', showSign, state.settings.schoolName + '|' + (r.studentName||'') + '|' + pct + '%|' + (r.examId||''));
 
         if (isSquare) ctx.restore();
         if (optOn('o97')) drawCustomLogoOnCard(ctx, W);
@@ -3517,7 +3632,7 @@
         state.cardDataUrl = canvas.toDataURL('image/png');
         const pageSuffix = totalPages > 1 ? ('_صفحة_' + (state.groupCardPage + 1)) : '';
         state.cardFileName = 'لوحة_الشرف_مدرسة_التوحيد' + pageSuffix + '.png';
-        state.cardCaption = tpl.emo + ' ' + state.settings.schoolName + ' — ' + groupObj.title + (totalPages > 1 ? (' (صفحة ' + (state.groupCardPage + 1) + ' من ' + totalPages + ')') : '');
+        state.cardCaption = tpl.emo + ' ' + state.settings.schoolName + ' — ' + groupObj.title + (totalPages > 1 && optOn('o69') ? (' (صفحة ' + (state.groupCardPage + 1) + ' من ' + totalPages + ')') : '');
       }
 
       async function shareAllGroupCardPages() {
@@ -3560,11 +3675,49 @@
         }
       }
 
-      function drawCreativeFooter(ctx, W, H, tpl, dateTxt, showSign) {
+      function computeVerifyHash(payloadStr) {
+        let h = 0x811c9dc5;
+        const s = 'TAWHID_CERT|' + String(payloadStr || '');
+        for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+        return 'TW-' + (h >>> 0).toString(36).toUpperCase().slice(0, 6).padStart(6, '0');
+      }
+
+      function drawVerifyMicroQR(ctx, cx, topY, verifyPayload, accColor) {
+        try {
+          const mat = buildQrMatrix(verifyPayload), N = mat.length, quiet = 2, total = N + quiet * 2;
+          const boxSize = 104, cell = boxSize / total, x0 = cx - boxSize / 2;
+          ctx.save();
+          ctx.fillStyle = '#FFFFFF';
+          roundRect(ctx, x0 - 6, topY - 6, boxSize + 12, boxSize + 12, 12);
+          ctx.fill();
+          ctx.strokeStyle = accColor; ctx.lineWidth = 2.5; ctx.stroke();
+          ctx.fillStyle = '#0B1F3A';
+          for (let r = 0; r < N; r++) {
+            for (let c = 0; c < N; c++) {
+              if (mat[r][c]) ctx.fillRect(x0 + (c + quiet) * cell, topY + (r + quiet) * cell, Math.ceil(cell), Math.ceil(cell));
+            }
+          }
+          ctx.restore();
+        } catch (_) {}
+      }
+
+      function drawCreativeFooter(ctx, W, H, tpl, dateTxt, showSign, verifyInfo) {
         const lineY = H - 144;
         ctx.save(); ctx.strokeStyle = tpl.acc; ctx.globalAlpha = 0.4; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(90, lineY); ctx.lineTo(W - 90, lineY); ctx.stroke(); ctx.restore();
-        if (dateTxt) { ctx.textAlign = 'right'; ctx.fillStyle = tpl.sub; ctx.font = '700 22px Cairo, Tahoma, sans-serif'; ctx.fillText('التاريخ: ' + dateTxt, W - 90, lineY + 54); }
+        if (verifyInfo && optOn('o09')) {
+          const vHash = computeVerifyHash(verifyInfo);
+          drawVerifyMicroQR(ctx, W / 2, lineY + 14, verifyInfo + '|' + vHash, tpl.acc);
+          if (dateTxt) {
+            ctx.textAlign = 'right'; ctx.fillStyle = tpl.sub; ctx.font = '700 20px Cairo, Tahoma, sans-serif';
+            ctx.fillText('التاريخ: ' + dateTxt, W - 90, lineY + 46);
+            ctx.fillStyle = tpl.acc; ctx.font = '800 18px Tahoma, sans-serif';
+            ctx.fillText('ختم التحقق: ' + vHash, W - 90, lineY + 80);
+          }
+        } else if (dateTxt) {
+          ctx.textAlign = 'right'; ctx.fillStyle = tpl.sub; ctx.font = '700 22px Cairo, Tahoma, sans-serif';
+          ctx.fillText('التاريخ: ' + dateTxt, W - 90, lineY + 54);
+        }
         if (showSign) {
           ctx.textAlign = 'left'; ctx.fillStyle = tpl.acc; ctx.font = '900 32px Cairo, Tahoma, sans-serif'; ctx.fillText(state.settings.signature, 90, lineY + 54);
           ctx.fillStyle = tpl.sub; ctx.font = '700 20px Cairo, Tahoma, sans-serif'; ctx.fillText('إشراف وتوقيع — ' + state.settings.schoolName, 90, lineY + 88);
@@ -3637,8 +3790,8 @@
         const title = ex ? ex.title : 'نتائج ' + state.settings.schoolName;
         const avg = Math.round(ranked.reduce((s,r) => s + r.percentage, 0) / ranked.length);
         const lines = ['🏆 *'+state.settings.schoolName+'*', '📊 *الاختبار:* '+title, '👥 *الطلاب:* '+ranked.length+' | 📈 *المتوسط:* '+avg+'%', '━━━━━━━━━━━━━━━━━━'];
-        ranked.forEach((r, i) => lines.push((i===0?'🥇':i===1?'🥈':i===2?'🥉':'🔹')+' *'+r.studentName+'* '+(r.studentCode?('['+r.studentCode+'] '):'')+': '+r.score+'/'+r.totalPoints+' ('+r.percentage+'%)'));
-        lines.push('━━━━━━━━━━━━━━━━━━', '✍️ إشراف: *'+state.settings.signature+'*');
+        ranked.forEach((r, i) => lines.push((i===0?'🥇':i===1?'🥈':i===2?'🥉':'🔹')+' *'+r.studentName+'* '+(r.studentCode?('['+r.studentCode+'] '):'')+': '+(optOn('o59')?(r.score+'/'+r.totalPoints+' ('+r.percentage+'%)'):(r.percentage+'%'))));
+        if (optOn('o65')) lines.push('━━━━━━━━━━━━━━━━━━', '✍️ إشراف: *'+state.settings.signature+'*');
         sharePlainText(title, lines.join('\n'));
       }
 
@@ -3665,9 +3818,10 @@
       async function exportResultsCSV() {
         const list = getFilteredResults(); if (!list.length) { toast('⚠️ لا توجد نتائج.'); return; }
         const rows = [['اسم الطالب','المستوى/الشعبة','الاختبار','العلامة','من','النسبة %','التقدير','تنبيهات الخروج','الزمن (ث)','وقت التسليم'].join(',')];
-        list.forEach((r) => rows.push([r.studentName, r.studentCode||'', r.examTitle, r.score, r.totalPoints, r.percentage, r.gradeLabel, r.violations||0, r.timeSpentSec||0, r.submittedAt||''].map((v)=>'"'+String(v).replace(/"/g,'""')+'"').join(',')));
+        const safeCsvCell = (v) => { let s = String(v == null ? '' : v); if (optOn('o89') && /^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+        list.forEach((r) => rows.push([r.studentName, r.studentCode||'', r.examTitle, r.score, r.totalPoints, r.percentage, r.gradeLabel, r.violations||0, r.timeSpentSec||0, r.submittedAt||''].map(safeCsvCell).join(',')));
         const csv = '\uFEFF' + rows.join('\n');
-        try {
+        if (optOn('o70')) try {
           const Cap = window.Capacitor && window.Capacitor.Plugins;
           if (Cap && Cap.Filesystem && Cap.Share) { const saved = await Cap.Filesystem.writeFile({ path:'Tawhid_Results_'+Date.now()+'.csv', data:utf8ToBase64(csv), directory:'CACHE' }); await Cap.Share.share({ title:'نتائج مدرسة التوحيد', files:[saved.uri] }); return; }
         } catch (_) {}
@@ -3676,7 +3830,10 @@
 
       async function exportBackupJSON() {
         state.settings.lastBackupTs = Date.now(); saveLocal(); checkBackupReminder();
-        const jsonStr = JSON.stringify({ version:'7.0', exportedAt:new Date().toISOString(), settings:Object.assign({}, state.settings, { geminiKey:'', adminKey:'' }), exams:state.exams, results:state.results, rosters:state.rosters, qBank:state.qBank, customPresets:state.customPresets, levelOverrides:state.levelOverrides }, null, 2);
+        const safeSets = optOn('o83') ? Object.assign({}, state.settings, { geminiKey:'', adminKey:'' }) : Object.assign({}, state.settings);
+        const bakObj = { version:'100.0', exportedAt:new Date().toISOString(), settings:safeSets, exams:state.exams, results:state.results };
+        if (optOn('o82')) { bakObj.rosters = state.rosters; bakObj.qBank = state.qBank; bakObj.customPresets = state.customPresets; bakObj.levelOverrides = state.levelOverrides; }
+        const jsonStr = JSON.stringify(bakObj, null, 2);
         try {
           const Cap = window.Capacitor && window.Capacitor.Plugins;
           if (Cap && Cap.Filesystem && Cap.Share) { const saved = await Cap.Filesystem.writeFile({ path:'Tawhid_Backup_'+Date.now()+'.json', data:utf8ToBase64(jsonStr), directory:'CACHE' }); await Cap.Share.share({ title:'نسخة احتياطية', files:[saved.uri] }); return; }
@@ -3965,7 +4122,7 @@
         const el = $('home-backup-reminder'); if (!el) return;
         const last = Number(state.settings.lastBackupTs) || 0;
         const days = (Date.now() - last) / (1000 * 60 * 60 * 24);
-        el.classList.toggle('hidden', !(state.exams.length > 0 && (last === 0 || days >= 30)));
+        el.classList.toggle('hidden', !(optOn('o81') && state.exams.length > 0 && (last === 0 || days >= 30)));
       }
 
       function resetSettingsOnly() {
@@ -4100,7 +4257,7 @@
               const arr = getActiveQuestionsRef();
               if (arr[idx]) { arr[idx].audioUrl = res.url; renderQuestionsEditor(); saveDraftAuto(); }
               toast('✅ تم حفظ صوتك على السؤال بنجاح!');
-            } catch (err) { toast('⚠️ ' + (err.message || 'تأكد من تشغيل authorizeAll في Code.gs v2.0')); }
+            } catch (err) { toast('⚠️ ' + (err.message || 'تأكد من تشغيل authorizeAll في Code.gs v100')); }
             finally { setBusy(false); }
           };
           rec.start();
@@ -4246,7 +4403,9 @@
           '━━━━━━━━━━━━━━━━━━'
         ];
         state.lastAbsentList.forEach((nm, i) => lines.push((i+1) + '. ' + nm));
-        lines.push('━━━━━━━━━━━━━━━━━━', '🔗 الرابط المباشر: ' + buildShortLink(exId), '✍️ ' + state.settings.signature);
+        lines.push('━━━━━━━━━━━━━━━━━━');
+        if (optOn('o68')) lines.push('🔗 الرابط المباشر: ' + buildShortLink(exId));
+        if (optOn('o65')) lines.push('✍️ ' + state.settings.signature);
         sharePlainText('تذكير الغائبين', lines.join('\n'));
       }
 
@@ -4360,11 +4519,20 @@
             });
             row.append(left, btn); body.appendChild(row);
           });
-        } catch (err) { body.innerHTML = '<div class="alert-box alert-bad">❌ ' + escHtml(err.message || 'تأكد من تحديث Code.gs إلى v2.1') + '</div>'; }
+        } catch (err) { body.innerHTML = '<div class="alert-box alert-bad">❌ ' + escHtml(err.message || 'تأكد من تحديث Code.gs إلى v100') + '</div>'; }
       }
 
       // ===== فحص صحة المنظومة الشامل (التوصية #68) =====
       function openDiagnosticsModal() { $('modal-diagnostics').classList.remove('hidden'); runFullDiagnostics(); }
+      async function cleanupCloudSessions() {
+        setBusy(true, 'جارٍ تنظيف الجلسات المنتهية على الخادم...');
+        try {
+          const res = await cloudPost({ action:'cleanupExpiredSessions' }, 20000);
+          toast('✅ تم تنظيف ' + (res.removedCount || 0) + ' جلسة منتهية بنجاح');
+          runFullDiagnostics();
+        } catch (err) { toast('⚠️ ' + (err.message || 'تأكد من تحديث Code.gs إلى v100')); }
+        finally { setBusy(false); }
+      }
       async function runFullDiagnostics() {
         const body = $('diag-list-body');
         body.innerHTML = '<p class="muted">جارٍ فحص جميع مكونات المنظومة...</p>';
@@ -4383,6 +4551,7 @@
         try {
           const r = await cloudPost({ action:'verifyAdmin' }, 15000);
           checks.push(['☁️ خادم Google Sheets', '✅ v' + r.version + (r.cacheReady ? ' (ذاكرة سريعة)' : '')]);
+          if (r.stats) checks.push(['📊 سجلات السحابة الحية', r.stats.exams + ' اختبار • ' + r.stats.results + ' نتيجة • ' + r.stats.sessions + ' جلسة']);
           checks.push(['⚡ جسر Gemini السحابي', r.relayReady ? '✅ مفعّل' : '❌ غير مفعّل']);
           checks.push(['⏱ التوقيت الخادمي الصارم', r.serverTimerReady ? '✅ مفعّل' : '⚠️ حدّث Code.gs']);
         } catch (err) {
@@ -4420,7 +4589,7 @@
         // الأحدث أولاً في state.results؛ نحافظ على أحدث مستوى دخل به الطالب ما لم يعدّله المعلم يدوياً
         state.results.forEach((r) => {
           distinctExams.add(r.examId);
-          const norm = normArClient(r.studentName);
+          const norm = optOn('o12') ? normArClient(r.studentName) : String(r.studentName || '').trim();
           if (!norm) return;
           if (!map[norm]) {
             map[norm] = {
@@ -4445,7 +4614,7 @@
           st.totalTimeSec += Number(r.timeSpentSec) || 0;
           st.examIds.add(r.examId);
           st.history.push(r);
-          if (st.levelId === 'GEN' && r.levelId) st.levelId = r.levelId;
+          if (!optOn('o14') && r.levelId) st.levelId = r.levelId; else if (st.levelId === 'GEN' && r.levelId) st.levelId = r.levelId;
         });
 
         const totalExamsCount = Math.max(1, distinctExams.size);
@@ -4552,13 +4721,17 @@
 
       function renderAutoClassesHub() {
         const hub = $('auto-classes-hub'); if (!hub) return;
+        hub.classList.toggle('hidden', !optOn('o11'));
+        if (!optOn('o11')) return;
         const data = buildAutoOrganizedStudents();
         $('unified-total-badge').textContent = data.all.length + ' طالب فريد';
 
         const bLv = $('btn-cls-mode-levels'), bUn = $('btn-cls-mode-unified'), bHd = $('btn-cls-mode-hide');
-        if (bLv) bLv.className = 'btn btn-xs ' + (state.classHubMode === 'levels' ? 'btn-primary' : 'btn-outline');
-        if (bUn) bUn.className = 'btn btn-xs ' + (state.classHubMode === 'unified' ? 'btn-gold' : 'btn-outline');
+        if (bLv) bLv.className = 'btn btn-xs ' + (state.classHubMode === 'levels' ? 'btn-primary' : 'btn-outline') + (optOn('o13') ? '' : ' hidden');
+        if (bUn) bUn.className = 'btn btn-xs ' + (state.classHubMode === 'unified' ? 'btn-gold' : 'btn-outline') + (optOn('o15') ? '' : ' hidden');
         if (bHd) bHd.className = 'btn btn-xs ' + (state.classHubMode === 'collapsed' ? 'btn-primary' : 'btn-outline');
+        if (state.classHubMode === 'levels' && !optOn('o13') && optOn('o15')) state.classHubMode = 'unified';
+        if (state.classHubMode === 'unified' && !optOn('o15') && optOn('o13')) state.classHubMode = 'levels';
 
         const body = $('auto-classes-body'); body.innerHTML = '';
         if (state.classHubMode === 'collapsed') return;
@@ -4592,7 +4765,7 @@
                 const row = document.createElement('div'); row.className = 'st-mini-row';
                 const left = document.createElement('div'); left.style.cursor = 'pointer';
                 left.onclick = () => openStudentProfileModal(st.name);
-                left.innerHTML = '<strong>' + (idx + 1) + '. ' + escHtml(st.name) + '</strong> <span class="muted" style="font-size:0.71rem;">(' + st.examsCount + ' اختبار • مواظبة ' + st.attPct + '%)</span>';
+                left.innerHTML = '<strong>' + (idx + 1) + '. ' + escHtml(st.name) + '</strong> <span class="muted" style="font-size:0.71rem;">(' + st.examsCount + ' اختبار' + (optOn('o16') ? (' • مواظبة ' + st.attPct + '%') : '') + ')</span>';
 
                 const right = document.createElement('div'); right.style.cssText = 'display:flex;align-items:center;gap:5px;';
                 const sc = document.createElement('span');
@@ -4655,7 +4828,7 @@
             let tags = '';
             if (optOn('o18') && st.avgPct >= 90) tags += ' 👑';
             if (optOn('o17') && st.avgPct < 60) tags += ' ⚠️';
-            left.innerHTML = '<strong>' + rk + ' ' + (lvEmo[st.levelId] || '📘') + ' ' + escHtml(st.name) + tags + '</strong><br><span class="muted" style="font-size:0.71rem;">اختبارات: ' + st.examsCount + ' • مواظبة: ' + st.attPct + '% • أعلى: ' + st.bestPct + '%</span>';
+            left.innerHTML = '<strong>' + rk + ' ' + (lvEmo[st.levelId] || '📘') + ' ' + escHtml(st.name) + tags + '</strong><br><span class="muted" style="font-size:0.71rem;">اختبارات: ' + st.examsCount + (optOn('o16') ? (' • مواظبة: ' + st.attPct + '%') : '') + ' • أعلى: ' + st.bestPct + '%</span>';
             const sc = document.createElement('span');
             sc.className = 'badge ' + (st.avgPct >= 85 ? 'badge-ok' : (st.avgPct >= 60 ? 'badge-gold' : 'badge-bad'));
             sc.textContent = st.avgPct + '%';
@@ -4717,6 +4890,8 @@
         const szM = $('draft-size-meter');
         if (szM) szM.classList.toggle('hidden', !optOn('o75'));
         if (!optOn('o91')) { const fb = $('floating-pub-bar'); if (fb) fb.classList.add('hidden'); }
+        const absBtn = $('btn-open-absent'); if (absBtn) absBtn.classList.toggle('hidden', !optOn('o56'));
+        const diagBtn = $('btn-diag-home'); if (diagBtn) diagBtn.classList.toggle('hidden', !optOn('o90'));
         document.body.setAttribute('data-depth', optOn('o98') ? (state.settings.depthMode || '3d') : 'flat');
       }
 
@@ -4730,6 +4905,7 @@
         if (cntEl) cntEl.textContent = 'مفعّل: ' + activeCount + ' / 100';
 
         box.innerHTML = '';
+        const accFrag = document.createDocumentFragment();
         PRO_100_GROUPS.forEach((grp) => {
           const matched = grp.items.filter(([_, lbl]) => !q || lbl.toLowerCase().includes(q) || grp.g.toLowerCase().includes(q));
           if (!matched.length) return;
@@ -4759,11 +4935,12 @@
             sw.append(inp, sl); row.append(sp, sw); body.appendChild(row);
           });
           det.appendChild(body);
-          box.appendChild(det);
+          accFrag.appendChild(det);
         });
+        box.appendChild(accFrag);
       }
 
-      // ================= محرك v8.0 Legend: QR Code دون إنترنت + الرسوم البيانية + الطباعة + وضع التحكيم =================
+      // ================= محرك v100 APEX: QR Code دون إنترنت + الرسوم البيانية + الطباعة + وضع التحكيم =================
 
       // 1) مولّد QR Code أصلي 100% دون إنترنت (ISO/IEC 18004 V1..V5 ECC-L Mask-0)
       const QR_EXP = new Uint8Array(512);
@@ -5374,7 +5551,7 @@
           ctx.fillStyle = tpl.sub; ctx.font = '700 19px Cairo, Tahoma, sans-serif'; ctx.fillText(p.lbl, p.x, pBot + 34);
         });
 
-        drawCreativeFooter(ctx, W, 1350, tpl, showDate ? new Date().toLocaleDateString('ar-SY') : '', showSign);
+        drawCreativeFooter(ctx, W, 1350, tpl, showDate ? new Date().toLocaleDateString('ar-SY') : '', showSign, state.settings.schoolName + '|JOURNEY|' + studentName + '|' + avg + '%');
         if (isSquare) ctx.restore();
         if (optOn('o97')) drawCustomLogoOnCard(ctx, W);
 
@@ -5407,7 +5584,7 @@
         $('modal-card').classList.remove('hidden');
       }
 
-      // 6.5) توليد ومشاركة بطاقات جميع المتفوقين (≥85%) دفعة واحدة (ميزة v8.0 Legend)
+      // 6.5) توليد ومشاركة بطاقات جميع المتفوقين (≥85%) دفعة واحدة (ميزة v100 APEX)
       async function shareTopStudentsBatchCards() {
         const list = getFilteredResults().filter((r) => (Number(r.percentage) || 0) >= 85);
         if (!list.length) { toast('⚠️ لا يوجد متفوقون (85%+) في النتائج المحددة حالياً.'); return; }
@@ -5474,7 +5651,7 @@
           ['2️⃣ البرمجة المتطورة المستقرة (بوابة QA آلية + QR أصلي + ذاكرة سريعة + 0 أخطاء)', true],
           ['3️⃣ تنظيم الطلاب الفائق (فرز تلقائي للمستويات + الصف الموحّد + كشف الغائبين + Excel)', true],
           ['4️⃣ التحفيز الصوري المستمر (36 بطاقة زجاجية + بطاقة رحلة الأوسمة + نجم التحسّن + احتفال)', true],
-          ['5️⃣ وضوح التنظيم الخارق (عمود واحد للجوال + مسار 3 نقرات + مركز 100 خيار مطوي)', true],
+          ['5️⃣ وضوح التنظيم الخارق (عمود واحد للجوال + مسار 3 نقرات + مركز 100 خيار فعّال 100/100 مطوي)', true],
           ['6️⃣ سهولة مطلقة للطالب (دخول بـ QR + قراءة صوتية وتظليل + وضع براعم + A+ + استئناف)', true],
           ['7️⃣ عدل فائق (توقيت خادمي + قفل مستوى + خلط الأسئلة + منع تخمين + إعادة تصحيح يدوي)', true],
           ['🔐 جاهزية الربط الشخصي (مفتاح API وكلمة مرور المعلم)', !!(state.settings.adminKey && state.settings.geminiKey)]
@@ -5497,13 +5674,13 @@
 
       function copyCompetitionPitch() {
         const pitch =
-          '🏆 *خطاب العرض التحكيمي (3 دقائق) — منصة ' + state.settings.schoolName + ' (v8.0 Legend)*\n' +
+          '🏆 *خطاب العرض التحكيمي (3 دقائق) — منصة ' + state.settings.schoolName + ' (v100 APEX)*\n' +
           '✍️ *تطوير وإشراف:* ' + state.settings.signature + '\n\n' +
           '1️⃣ *الهندسة التعليمية العليا:* مرجع واحد (صورة كتاب) يولّد 3 مستويات متدرجة وفق تصنيف بلوم (براعم/أشبال/فرسان) مع 5 أنماط تفاعلية، وفاحص جودة آلي، وتوصية علاجية للحصة القادمة.\n' +
           '2️⃣ *البرمجة المتطورة المستقرة:* تطبيق أندرويد أصلي بتكلفة تشغيل صفرية، وبوابة فحص آلي في GitHub Actions، ومولّد QR دون إنترنت، وعرض (?id=DEMO) يعمل حتى دون شبكة.\n' +
           '3️⃣ *تنظيم الطلاب الفائق:* فرز تلقائي لكل طالب حسب مستواه فور تسليمه ثم جمع الجميع في «الصف الواحد الموحّد» مع نسب المواظبة ومنحنى التطور وكشف الغائبين.\n' +
           '4️⃣ *التحفيز الصوري المستمر:* استوديو 36 بطاقة زجاجية فاخرة مخصّصة لكل مستوى + بطاقة «رحلة التميز والأوسمة» التراكمية + لوحة شرف متعددة الصفحات + نبرة متزنة.\n' +
-          '5️⃣ *وضوح التنظيم الخارق:* واجهة عمود واحد للجوال، مسار 3 نقرات، ومركز 100 خيار مطوي بالبحث.\n' +
+          '5️⃣ *وضوح التنظيم الخارق:* واجهة عمود واحد للجوال، مسار 3 نقرات، ومركز 100 خيار فعّال 100/100 مطوي بالبحث.\n' +
           '6️⃣ *سهولة مطلقة للطالب:* مسح QR فوري، قراءة صوتية عربية متكيفة مع تظليل النص، وضع البراعم المكبّر، وتكبير A+.\n' +
           '7️⃣ *عدل فائق:* توقيت خادمي صارم، قفل المستوى الأصلي، خلط الأسئلة والخيارات، منع الإعادة بالاسم الموحّد، رصد التخمين السريع، وإعادة تصحيح يدوي وفك الجلسات عند انقطاع الشبكة.';
         copyText(pitch, '🎤 تم نسخ خطاب العرض المطابق للمعايير الـ 7!');
@@ -5512,28 +5689,184 @@
       async function exportCompetitionDossier() {
         const rd = computeCompetitionReadiness();
         const rowsHtml = rd.pillars.map(([t, ok], i) => '<tr><td>' + (i + 1) + '</td><td>' + t + '</td><td>' + (ok ? '✅ متحقّق 100%' : '⚙️ قيد الضبط') + '</td></tr>').join('');
-        const doc = '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>ملف التحكيم — مدرسة التوحيد v8.0</title><style>body{font-family:Cairo,Tahoma,sans-serif;max-width:850px;margin:20px auto;padding:20px;color:#0F172A;line-height:1.75;}table{width:100%;border-collapse:collapse;margin:14px 0;}th,td{border:1px solid #cbd5e1;padding:8px 10px;text-align:right;}th{background:#0B1F3A;color:#fff;}h1,h2{color:#0B1F3A;}</style></head><body>' +
-          '<h1>🏆 ملف التقديم التحكيمي المطابق للمعايير الـ 7 — ' + state.settings.schoolName + ' (v8.0 Legend)</h1>' +
+        const doc = '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>ملف التحكيم — مدرسة التوحيد v100</title><style>body{font-family:Cairo,Tahoma,sans-serif;max-width:850px;margin:20px auto;padding:20px;color:#0F172A;line-height:1.75;}table{width:100%;border-collapse:collapse;margin:14px 0;}th,td{border:1px solid #cbd5e1;padding:8px 10px;text-align:right;}th{background:#0B1F3A;color:#fff;}h1,h2{color:#0B1F3A;}</style></head><body>' +
+          '<h1>🏆 ملف التقديم التحكيمي المطابق للمعايير الـ 7 — ' + state.settings.schoolName + ' (v100 APEX)</h1>' +
           '<p><strong>المشرف والمطوّر:</strong> ' + state.settings.signature + ' | <strong>مؤشر الجاهزية:</strong> ' + rd.pct + '% | <strong>الرابط التجريبي المباشر:</strong> ' + buildShortLink('DEMO') + '</p>' +
           '<h2>مصفوفة إثبات معايير المسابقة السبعة</h2><table><thead><tr><th>#</th><th>معيار التحكيم وإثباته التطبيقي</th><th>الحالة</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>' +
           '</body></html>';
         try {
           const Cap = window.Capacitor && window.Capacitor.Plugins;
           if (Cap && Cap.Filesystem && Cap.Share) {
-            const saved = await Cap.Filesystem.writeFile({ path:'Tawhid_Competition_Dossier_v71.html', data:utf8ToBase64(doc), directory:'CACHE' });
+            const saved = await Cap.Filesystem.writeFile({ path:'Tawhid_Competition_Dossier_v100.html', data:utf8ToBase64(doc), directory:'CACHE' });
             await Cap.Share.share({ title:'ملف المسابقة — مدرسة التوحيد', files:[saved.uri] }); return;
           }
         } catch (_) {}
         const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([doc], { type:'text/html;charset=utf-8;' }));
-        a.download = 'ملف_التحكيم_مدرسة_التوحيد_v71.html'; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        a.download = 'ملف_التحكيم_مدرسة_التوحيد_v100.html'; document.body.appendChild(a); a.click(); document.body.removeChild(a);
         toast('✅ تم تصدير ملف التحكيم المطابق للمعايير الـ 7');
       }
 
-      function closeModal(id) { $(id).classList.add('hidden'); }
+      // ================= محرك v100 APEX: رادار القاعة الحيّ + مستورد الإنقاذ الميداني + الاختبار العلاجي الذكي =================
+      function fnv1aSeal(str) {
+        let h = 0x811c9dc5;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 0x01000193);
+        }
+        return (h >>> 0).toString(16).toUpperCase().padStart(8, '0');
+      }
+
+      function openOfflineImportModal() {
+        $('offline-import-input').value = '';
+        showDiag('offline-import-log', '', '');
+        $('modal-offline-import').classList.remove('hidden');
+      }
+
+      async function processOfflineRescueImport() {
+        const raw = $('offline-import-input').value.trim();
+        if (!raw) { toast('⚠️ الصق كود الإنقاذ الميداني أولاً.'); return; }
+        const matches = raw.match(/TAWHID_OFFLINE_V1:[A-Za-z0-9+/=]+\.[0-9A-Fa-f]{8}/g) || [];
+        if (!matches.length) {
+          showDiag('offline-import-log', 'bad', '❌ لم يُعثر على كود إنقاذ صالح يبدأ بـ TAWHID_OFFLINE_V1:');
+          return;
+        }
+        setBusy(true, 'جارٍ التحقق المشفّر وتصحيح ' + matches.length + ' ورقة ميدانية...');
+        const okLines = [], errLines = [];
+        try {
+          for (let i = 0; i < matches.length; i++) {
+            const token = matches[i];
+            const body = token.slice('TAWHID_OFFLINE_V1:'.length);
+            const dot = body.lastIndexOf('.');
+            const b64 = body.slice(0, dot), sig = body.slice(dot + 1).toUpperCase();
+            if (fnv1aSeal('TAWHID_APEX_V1|' + b64) !== sig) {
+              errLines.push('• كود #' + (i + 1) + ': توقيع غير مطابق (تعرض لتلاعب أو نقص في النسخ).');
+              continue;
+            }
+            const bin = atob(b64);
+            const bytes = new Uint8Array(bin.length);
+            for (let k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
+            const subObj = JSON.parse(new TextDecoder().decode(bytes));
+            try {
+              const res = await cloudPost({ action:'importOfflineSubmission', submission:subObj }, 25000);
+              const imp = res.imported || {};
+              okLines.push('✅ ' + (imp.studentName || subObj.studentName) + ': ' + imp.score + '/' + imp.totalPoints + ' (' + imp.percentage + '%)');
+            } catch (e) {
+              errLines.push('⚠️ ' + (subObj.studentName || ('كود #' + (i + 1))) + ': ' + (e.message || 'فشل الاستيراد'));
+            }
+          }
+          if (okLines.length) await syncAll(false);
+          const summary = okLines.concat(errLines).join('\n');
+          showDiag('offline-import-log', okLines.length && !errLines.length ? 'ok' : (okLines.length ? 'warn' : 'bad'), summary);
+          if (okLines.length) { toast('✅ تم استيراد وتصحيح ' + okLines.length + ' ورقة بنجاح!'); haptic(); }
+        } catch (err) {
+          showDiag('offline-import-log', 'bad', '❌ ' + (err.message || 'خطأ في فك الكود'));
+        } finally { setBusy(false); }
+      }
+
+      function openLiveRadarFromResults() {
+        const examId = $('res-exam-filter').value || (state.exams[0] && state.exams[0].examId) || '';
+        if (!examId) { toast('⚠️ لا يوجد اختبار نشط لمراقبته حالياً.'); return; }
+        const ex = state.exams.find((e) => e.examId === examId);
+        openLiveRadarModal(examId, ex ? ex.title : examId);
+      }
+
+      function openLiveRadarModal(examId, title) {
+        closeLiveRadar();
+        state.radarExamId = examId;
+        $('modal-radar-title').innerHTML = '<span class="live-pulse"></span>🛰️ رادار: ' + escHtml(title || examId);
+        $('modal-live-radar').classList.remove('hidden');
+        refreshLiveRadarNow();
+        state.radarTimer = setInterval(() => {
+          if (!$('modal-live-radar').classList.contains('hidden')) refreshLiveRadarNow();
+        }, 12000);
+      }
+
+      function closeLiveRadar() {
+        if (state.radarTimer) { clearInterval(state.radarTimer); state.radarTimer = null; }
+        $('modal-live-radar').classList.add('hidden');
+      }
+
+      async function refreshLiveRadarNow() {
+        if (!state.radarExamId) return;
+        const stBar = $('radar-status-bar');
+        try {
+          const data = await cloudPost({ action:'liveMonitor', examId:state.radarExamId }, 15000);
+          stBar.className = 'alert-box alert-ok';
+          stBar.textContent = '🟢 بث حيّ مباشر • آخر تحديث: ' + (data.serverTime || '') + ' • حالة الاختبار: ' + (data.examStatus === 'active' ? 'مفتوح' : 'مغلق');
+
+          $('radar-kpi-grid').innerHTML =
+            '<div class="hist-box"><div class="hist-num" style="color:#0284C7">' + (data.activeCount || 0) + '</div><div class="hist-lbl">يحلّون الآن</div></div>' +
+            '<div class="hist-box"><div class="hist-num" style="color:var(--success)">' + (data.submittedCount || 0) + '</div><div class="hist-lbl">سلّموا</div></div>' +
+            '<div class="hist-box"><div class="hist-num">' + (data.avgPct || 0) + '%</div><div class="hist-lbl">المتوسط</div></div>' +
+            '<div class="hist-box"><div class="hist-num" style="color:var(--danger)">' + ((data.violationsCount || 0) + (data.fastGuessCount || 0)) + '</div><div class="hist-lbl">تنبيهات نزاهة</div></div>';
+
+          const actBox = $('radar-active-list'); actBox.innerHTML = '';
+          const actTitle = document.createElement('div'); actTitle.style.cssText = 'font-weight:900;font-size:0.84rem;margin-bottom:6px;';
+          actTitle.textContent = '👥 الطلاب داخل القاعة الآن (' + (data.activeSessions || []).length + '):';
+          actBox.appendChild(actTitle);
+          if (!(data.activeSessions || []).length) {
+            const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'لا يوجد طلاب داخل القاعة في هذه اللحظة.'; actBox.appendChild(p);
+          } else {
+            data.activeSessions.forEach((s) => {
+              const r = document.createElement('div'); r.className = 'diag-row';
+              const l = document.createElement('div');
+              const remM = Math.floor((s.remainingSec || 0) / 60), remS = (s.remainingSec || 0) % 60;
+              l.innerHTML = '<strong>' + escHtml(s.normName) + '</strong> ' + (s.levelId ? ('<span class="badge badge-lv">' + escHtml(s.levelId) + '</span>') : '') + '<br><span class="muted" style="font-size:0.71rem;">' + (s.expired ? '🔴 انتهى الوقت/عالق' : ('⏱ متبقي ' + remM + 'د ' + remS + 'ث')) + '</span>';
+              const uBtn = makeBtn('🔓 فك', 'btn-gold btn-xs', async () => {
+                await cloudPost({ action:'clearSessions', examId:state.radarExamId, studentName:s.normName }, 15000);
+                toast('✅ تم فك جلسة ' + s.normName); refreshLiveRadarNow();
+              });
+              r.append(l, uBtn); actBox.appendChild(r);
+            });
+          }
+
+          const latBox = $('radar-latest-list'); latBox.innerHTML = '';
+          if ((data.latestSubmissions || []).length) {
+            const ltTitle = document.createElement('div'); ltTitle.style.cssText = 'font-weight:900;font-size:0.84rem;margin-bottom:6px;';
+            ltTitle.textContent = '📥 أحدث التسليمات الواصلة:';
+            latBox.appendChild(ltTitle);
+            data.latestSubmissions.slice(0, 6).forEach((sub) => {
+              const r = document.createElement('div'); r.className = 'diag-row';
+              r.innerHTML = '<span>' + escHtml(sub.studentName) + (sub.violations > 0 ? ' ⚠️' : '') + '</span><span class="badge ' + (sub.percentage >= 85 ? 'badge-ok' : (sub.percentage >= 60 ? 'badge-gold' : 'badge-bad')) + '">' + sub.score + '/' + sub.totalPoints + ' (' + sub.percentage + '%)</span>';
+              latBox.appendChild(r);
+            });
+          }
+        } catch (err) {
+          stBar.className = 'alert-box alert-bad';
+          stBar.textContent = '❌ ' + (err.message || 'تأكد من تحديث Code.gs إلى v100 APEX');
+        }
+      }
+
+      function launchRemedialExamBuilder() {
+        const weak = state.lastWeakQuestions || [];
+        if (!weak.length) { toast('⚠️ لا توجد أخطاء شائعة لتوليد اختبار علاجي.'); return; }
+        state.editingExamId = null;
+        state.isMultiLevelDraft = false;
+        $('ex-multilevel-toggle').checked = false;
+        syncMultiLevelUI();
+        const ex = state.exams.find((e) => e.examId === $('res-exam-filter').value);
+        $('ex-title').value = 'اختبار علاجي تعزيزي: ' + ((ex && ex.title) || 'نقاط الضعف المرصودة');
+        $('ex-subject').value = (ex && ex.subject) || 'مراجعة علاجية';
+        $('ex-qcount').value = '6';
+        $('ex-duration').value = '10';
+        $('ac-practice-mode').checked = true;
+        $('source-text').value =
+          'أعدّ اختباراً علاجياً تعزيزياً بأسئلة جديدة ومبسّطة وشرح وافٍ يعالج نقاط الضعف التالية التي أخطأ فيها الطلاب في الاختبار السابق:\n' +
+          weak.map((w, i) => (i + 1) + '. ' + w.rawText + ' (نسبة الإتقان السابقة: ' + w.pct + '%)').join('\n');
+        goTab('create');
+        saveDraftAuto();
+        toast('🩺 تم تجهيز خطة الاختبار العلاجي! اضغط «✨ توليد الأسئلة» فوراً.');
+      }
+
+      function closeModal(id) {
+        if (id === 'modal-live-radar') { closeLiveRadar(); return; }
+        $(id).classList.add('hidden');
+      }
 
       function init() {
         loadLocal(); preloadSchoolLogo(); applyAppearance(); populateSettingsForm(); applyDefaultExamPolicyToCreator();
-        renderRostersUI(); renderCustomPresetsSelect(); renderProOptionsUI(); applyProOptionsToUI(); restoreDraftAuto(); syncMultiLevelUI(); renderQuestionsEditor(); renderAllData();
+        state.classHubMode = optOn('o20') ? 'levels' : 'collapsed';
+        renderRostersUI(); renderCustomPresetsSelect(); applyProOptionsToUI(); restoreDraftAuto(); syncMultiLevelUI(); renderQuestionsEditor(); renderAllData();
         syncActiveLauncherAlias(); updateNetworkPill(); checkBackupReminder(); checkAppPinLock();
 
         $('btn-sync-top').onclick = () => syncAll(true);
@@ -5558,9 +5891,10 @@
 
         // فترة تهدئة 60 ثانية للمزامنة التلقائية لمنع إغراق Apps Script (إغلاق العيب #10)
         document.addEventListener('visibilitychange', () => {
-          if (!document.hidden && (Date.now() - state.lastSyncTs > 60000)) syncAll(false);
+          const cd = optOn('o72') ? 60000 : 10000;
+          if (!document.hidden && (Date.now() - state.lastSyncTs > cd)) syncAll(false);
         });
-        window.addEventListener('online', () => { updateNetworkPill(); if (Date.now() - state.lastSyncTs > 30000) syncAll(false); });
+        window.addEventListener('online', () => { updateNetworkPill(); if (optOn('o73') && Date.now() - state.lastSyncTs > 30000) syncAll(false); });
         window.addEventListener('offline', updateNetworkPill);
 
         // حماية الخروج عند الضغط على زر الرجوع أثناء تحرير مسودة (التوصية #97)
@@ -5570,7 +5904,7 @@
             CapApp.addListener('backButton', () => {
               const openModal = document.querySelector('.modal-bg:not(.hidden)');
               if (openModal) { openModal.classList.add('hidden'); return; }
-              if ($('page-create').classList.contains('active') && (state.draftQuestions.length || state.draftLevels.L1.length)) {
+              if (optOn('o85') && $('page-create').classList.contains('active') && (state.draftQuestions.length || state.draftLevels.L1.length)) {
                 askConfirm('تأكيد الخروج', 'لديك مسودة اختبار مفتوحة (محفوظة تلقائياً). هل تريد الخروج من التطبيق؟', 'خروج', () => CapApp.exitApp());
                 return;
               }
@@ -5629,7 +5963,7 @@
         openGroupCardModal, changeGroupCardPage, openDemoCardStudio, refreshCardNow, shareCurrentCardImage, downloadCurrentCardImage,
         shareGroupTextWhatsApp, copyPublishedLink, sharePublishedToWhatsApp, toggleAnalyticsDetails,
         saveSettings, applyLiveDisplayPrefs, testCloudConnection, testGeminiKey, discoverAvailableModels,
-        saveRoster, resetRosterForm, applyRosterToExam, quickSaveCurrentRoster, clearAllowedNames, submitClearSessions, unlockApp, clearSchoolLogo, resetSettingsOnly, toggleFavoriteCardTpl, applyPraisePreset, openSpecialAwardCard, runQualityAudit, openQBankModal, renderQBankModal, openBulkPasteModal, importBulkQuestions, saveCustomPreset, loadCustomPreset, openAbsentModal, computeAbsentReport, shareAbsentWhatsApp, exportMonthlyGradebookCSV, openDiagnosticsModal, runFullDiagnostics, createDemoSelfTest, shareAllGroupCardPages, setClassHubMode, openAutoClassesTab, openProOptionsPanel, applyProProfile, renderProOptionsUI, toggleJudgeDemoMode, openCompetitionModal, openDemoQRForJudges, copyCompetitionPitch, exportCompetitionDossier, openVisualJourneyCard, shareTopStudentsBatchCards, shareStudentJourneyWhatsApp, sharePublishedQRCard, shareModalQRCard, copyModalQRLink, exportResultsCSV, exportBackupJSON, closeModal
+        saveRoster, resetRosterForm, applyRosterToExam, quickSaveCurrentRoster, clearAllowedNames, submitClearSessions, unlockApp, clearSchoolLogo, resetSettingsOnly, toggleFavoriteCardTpl, applyPraisePreset, openSpecialAwardCard, runQualityAudit, openQBankModal, renderQBankModal, openBulkPasteModal, importBulkQuestions, saveCustomPreset, loadCustomPreset, openAbsentModal, computeAbsentReport, shareAbsentWhatsApp, exportMonthlyGradebookCSV, openDiagnosticsModal, runFullDiagnostics, cleanupCloudSessions, openOfflineImportModal, processOfflineRescueImport, openLiveRadarFromResults, openLiveRadarModal, closeLiveRadar, refreshLiveRadarNow, launchRemedialExamBuilder, createDemoSelfTest, shareAllGroupCardPages, setClassHubMode, openAutoClassesTab, openProOptionsPanel, applyProProfile, renderProOptionsUI, toggleJudgeDemoMode, openCompetitionModal, openDemoQRForJudges, copyCompetitionPitch, exportCompetitionDossier, openVisualJourneyCard, shareTopStudentsBatchCards, shareStudentJourneyWhatsApp, sharePublishedQRCard, shareModalQRCard, copyModalQRLink, exportResultsCSV, exportBackupJSON, closeModal
       };
     })();
   </script>
