@@ -1911,9 +1911,7 @@
               try {
                 const digestPrompt =
                   'استخرج من الصور/الملفات المرفقة ملخصاً علمياً دقيقاً وكاملاً لكل الحقائق والمفاهيم والأمثلة والأرقام والأسماء الواردة فيها باللغة العربية الفصيحة، مصنفة في نقاط مرقمة دون اختصار مخل حتى يُبنى عليها 3 مستويات اختبارات دون الحاجة لإعادة إرسال الصور.' +
-                  (sourceText ? ('
-توجيه المعلم:
-' + sourceText) : '');
+                  (sourceText ? ('\nتوجيه المعلم:\n' + sourceText) : '');
                 const dOut = await callGeminiWithSmartFallback(apiKey, [{ text: digestPrompt }].concat(mediaParts), { isJsonMode:false, forceLowThinking:true, timeoutMs:90000 }, (m) => { $('busy-text').textContent = 'قراءة المرجع مرة واحدة (توفير 66% إنترنت) — ' + m; });
                 if (dOut && dOut.text && dOut.text.trim().length > 80) {
                   extractedDigest = dOut.text.trim();
@@ -1923,10 +1921,7 @@
             }
 
             const levelMediaParts = extractedDigest ? [] : mediaParts;
-            const digestPrefix = extractedDigest ? ('المرجع العلمي الكامل المستخرج من الدرس:
-' + extractedDigest + '
-
-') : '';
+            const digestPrefix = extractedDigest ? ('المرجع العلمي الكامل المستخرج من الدرس:\n' + extractedDigest + '\n\n') : '';
 
             for (let idx = 0; idx < levelsToRun.length; idx++) {
               const lid = levelsToRun[idx];
