@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0B1F3A" />
-  <title>مدرسة التوحيد — المنصة الأكاديمية الشاملة v100 APEX 3D</title>
+  <title>مدرسة التوحيد — المنصة الأكاديمية الشاملة v102 APEX • بوستات محصّنة</title>
   <link rel="stylesheet" href="fonts/cairo-local.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -242,14 +242,14 @@
       position: fixed; bottom: 8px; left: 10px; right: 10px; max-width: 580px; margin: 0 auto;
       background: var(--nav-bg); will-change: transform;
       border: 1px solid var(--border); border-radius: 22px;
-      display: grid; grid-template-columns: repeat(5, 1fr);
+      display: grid; grid-template-columns: repeat(6, 1fr);
       padding: 6px 4px calc(env(safe-area-inset-bottom, 4px) + 6px);
       z-index: 50; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.16);
     }
     .nav-btn {
       background: none; border: none; padding: 6px 2px; border-radius: 15px;
       display: flex; flex-direction: column; align-items: center; gap: 2px;
-      color: var(--muted); font-family: inherit; font-size: 0.67rem; font-weight: 800; cursor: pointer;
+      color: var(--muted); font-family: inherit; font-size: 0.62rem; font-weight: 800; cursor: pointer;
     }
     .nav-btn.active { background: var(--accent-soft); color: var(--primary); transform: translateY(-2px); }
     [data-theme="midnight"] .nav-btn.active, [data-theme="obsidian-gold"] .nav-btn.active { color: var(--accent); }
@@ -369,6 +369,17 @@
   
     .live-pulse { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #10B981; margin-left: 6px; animation: radarPulse 1.4s infinite; }
     @keyframes radarPulse { 0% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(1.3); } 100% { opacity: 1; transform: scale(1); } }
+  
+    .post-theme-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; margin-bottom: 10px; }
+    .post-theme-btn { border: 2px solid var(--border); border-radius: 13px; background: var(--surface-2); padding: 8px 9px; display: flex; align-items: center; gap: 7px; cursor: pointer; font-family: inherit; font-size: 0.74rem; font-weight: 800; color: var(--text); text-align: right; }
+    .post-theme-btn.active { border-color: var(--accent); background: var(--accent-soft); color: #1A1A1A; }
+    .post-swatch { width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0; border: 2px solid var(--accent); }
+    .post-dots-bar { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 10px 0; }
+    .post-dot { min-width: 30px; height: 30px; padding: 0 7px; border-radius: 999px; border: 2px solid var(--border); background: var(--surface-2); color: var(--muted); font-family: inherit; font-size: 0.74rem; font-weight: 900; cursor: pointer; }
+    .post-dot.active { background: var(--primary); border-color: var(--accent); color: #FFFFFF; transform: scale(1.08); }
+    .post-preview-stage { border-radius: 20px; overflow: hidden; border: 2.5px solid var(--accent); background: #08182E; box-shadow: var(--shadow-3d); margin-bottom: 10px; }
+    .post-preview-stage img { display: block; width: 100%; height: auto; }
+    .post-meta-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
   </style>
 </head>
 <body data-theme="oxford" data-font="md" data-depth="3d">
@@ -389,7 +400,7 @@
         <div class="brand-icon-box" id="header-crest">🛡️</div>
         <div class="brand-meta">
           <h1 class="brand-name" id="header-school">مدرسة التوحيد</h1>
-          <p class="brand-teacher"><span id="header-teacher">إشراف: جمال خالد قطريب • v100 APEX 3D</span><span id="net-status-pill" class="net-pill">● متصل</span></p>
+          <p class="brand-teacher"><span id="header-teacher">إشراف: جمال خالد قطريب • v102 APEX • بوستات محصّنة</span><span id="net-status-pill" class="net-pill">● متصل</span></p>
         </div>
       </div>
       <div class="header-actions">
@@ -442,19 +453,23 @@
         </div>
         <div class="btn-row" style="margin-bottom:8px;">
           <button class="btn btn-primary btn-sm" type="button" onclick="App.goTab('create')">✨ صانع الاختبار</button>
-          <button class="btn btn-gold btn-sm" type="button" onclick="App.openDemoCardStudio()">🎨 استوديو البطاقات (36)</button>
+          <button class="btn btn-gold btn-sm" type="button" onclick="App.goTab('posts')">🖼️ بوستات تعليمية</button>
         </div>
         <div class="btn-row" style="margin-bottom:8px;">
-          <button class="btn btn-success btn-sm" type="button" onclick="App.openAutoClassesTab()">🏫 تنظيم الصفوف والصف الموحّد</button>
+          <button class="btn btn-outline btn-sm" type="button" onclick="App.openDemoCardStudio()">🎨 بطاقات النتائج (36)</button>
+          <button class="btn btn-success btn-sm" type="button" onclick="App.openAutoClassesTab()">🏫 تنظيم الصفوف</button>
+        </div>
+        <div class="btn-row" style="margin-bottom:8px;">
           <button class="btn btn-outline btn-sm" type="button" onclick="App.openProOptionsPanel()">🎛️ مركز الـ 100 خيار</button>
+          <button class="btn btn-gold btn-sm" type="button" onclick="App.openCompetitionModal()">🏆 ملف المسابقة والـ QR</button>
         </div>
         <div class="btn-row" style="margin-bottom:8px;">
-          <button class="btn btn-gold btn-sm" type="button" onclick="App.openCompetitionModal()">🏆 ملف المسابقة والـ QR</button>
           <button id="btn-judge-demo-home" class="btn btn-primary btn-sm" type="button" onclick="App.toggleJudgeDemoMode()">🎬 وضع لجنة التحكيم</button>
+          <button id="btn-diag-home" class="btn btn-outline btn-sm" type="button" onclick="App.openDiagnosticsModal()">🩺 فحص المنظومة</button>
         </div>
         <div class="btn-row">
-          <button id="btn-diag-home" class="btn btn-outline btn-sm" type="button" onclick="App.openDiagnosticsModal()">🩺 فحص المنظومة</button>
           <button class="btn btn-outline btn-sm" type="button" onclick="App.createDemoSelfTest()">🧪 اختبار تجريبي</button>
+          <button class="btn btn-outline btn-sm" type="button" onclick="App.loadDemoPostLesson()">🖼️ تجربة بوست جاهز</button>
         </div>
       </div>
 
@@ -770,6 +785,192 @@
       </div>
     </section>
 
+    <!-- ==================== 2.5 استوديو البوستات التعليمية ==================== -->
+    <section id="page-posts" class="page">
+      <div id="posts-status-box" class="alert-box hidden"></div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">🖼️ 1. المادة التعليمية (نص أو صور كتاب / PDF)</h2>
+          <button class="btn btn-outline btn-xs" type="button" onclick="App.loadDemoPostLesson()">🧪 مثال جاهز</button>
+        </div>
+        <p class="muted" style="margin-bottom:10px;">حوّل أي درس إلى سلسلة بوستات تعليمية متناسقة عالية الدقة (2160px) يتحدد عدد صورها تلقائياً حسب حجم المادة.</p>
+
+        <input id="post-file-picker" type="file" accept="image/*,application/pdf" multiple class="hidden" />
+        <div class="upload-zone" onclick="document.getElementById('post-file-picker').click()">
+          <p class="upload-title">📤 أرفق صور صفحات الدرس أو ملف PDF (اختياري)</p>
+          <p class="upload-sub">يستخلص الذكاء الاصطناعي منها سلسلة بوستات منظمة بلا طلاسم</p>
+        </div>
+        <div id="post-attached-files" class="file-chips"></div>
+
+        <div class="btn-row" style="margin-bottom:10px;">
+          <button class="btn btn-outline btn-xs" type="button" onclick="App.importLessonFromCreator()">📥 استيراد المرجع من الصانع</button>
+          <button class="btn btn-outline btn-xs" type="button" onclick="App.clearPostsStudio()">🗑️ تفريغ</button>
+        </div>
+
+        <div class="field">
+          <label for="post-title">عنوان السلسلة (يظهر على الغلاف) *</label>
+          <input id="post-title" class="input" type="text" placeholder="مثال: الطاقة الشمسية ومصادرها المتجددة" />
+        </div>
+        <div class="grid-2">
+          <div class="field"><label for="post-subject">المادة / التصنيف</label><input id="post-subject" class="input" type="text" placeholder="العلوم" /></div>
+          <div class="field"><label for="post-grade">الصف / الجمهور</label><input id="post-grade" class="input" type="text" placeholder="الصف السادس" /></div>
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label for="post-source-text">نص المادة التعليمية (ضع الكلمات المهمة بين **نجمتين** لتلوينها تلقائياً)</label>
+          <textarea id="post-source-text" class="textarea" style="min-height:115px;" placeholder="الصق نص الدرس هنا... يمكنك فصل الفقرات بسطر فارغ، وسيحسب التطبيق العدد المثالي للصور تلقائياً."></textarea>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">🎨 2. إعدادات التقسيم والهوية البصرية</h2>
+          <span class="badge badge-gold" id="post-est-badge">تلقائي</span>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="post-ratio">مقاس الصور (دقة فائقة 2x)</label>
+            <select id="post-ratio" class="select" onchange="App.onPostStyleChange()">
+              <option value="1:1" selected>مربّع 1:1 (2160×2160 فيسبوك وواتساب)</option>
+              <option value="4:5">عمودي 4:5 (2160×2700 أوسع للنصوص)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="post-count-mode">عدد الصور</label>
+            <select id="post-count-mode" class="select" onchange="App.updatePostWordEstimate()">
+              <option value="auto" selected>تلقائي حسب حجم المادة (مُوصى به)</option>
+              <option value="5">5 صور (ملخّص سريع)</option>
+              <option value="7">7 صور (متوازن)</option>
+              <option value="9">9 صور (مفصّل)</option>
+              <option value="12">12 صورة (شامل)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="post-density">كثافة النص في الصورة الواحدة</label>
+            <select id="post-density" class="select" onchange="App.updatePostWordEstimate()">
+              <option value="light">مريح جداً (~40 كلمة/صورة)</option>
+              <option value="balanced" selected>متوازن (~55 كلمة/صورة)</option>
+              <option value="dense">مكثّف (~75 كلمة/صورة)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="post-sign-pos">موضع التوقيع والأيقونة</label>
+            <select id="post-sign-pos" class="select" onchange="App.onPostStyleChange()">
+              <option value="right-wa" selected>أسفل اليمين + أيقونة واتساب</option>
+              <option value="right-fb">أسفل اليمين + أيقونة فيسبوك</option>
+              <option value="left-fb">أسفل اليسار + أيقونة فيسبوك</option>
+              <option value="left-cam">أسفل اليسار + شعار كاميرا</option>
+              <option value="right-none">أسفل اليمين (توقيع فقط)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="mini-checks">
+          <label class="mini-chk"><input id="post-opt-progress" type="checkbox" checked onchange="App.onPostStyleChange()" />شريط تقدّم</label>
+          <label class="mini-chk"><input id="post-opt-num" type="checkbox" checked onchange="App.onPostStyleChange()" />ترقيم (1/7)</label>
+          <label class="mini-chk"><input id="post-opt-logo" type="checkbox" checked onchange="App.onPostStyleChange()" />شعار المدرسة</label>
+          <label class="mini-chk"><input id="post-opt-quiz" type="checkbox" checked />سؤال ختامي</label>
+          <label class="mini-chk"><input id="post-opt-lock-brand" type="checkbox" onchange="App.togglePostIdentityLock()" />🔒 قفل الهوية الدائمة</label>
+        </div>
+
+        <div class="post-meta-bar">
+          <label style="font-size:0.82rem; font-weight:800; margin:0;">قالب الألوان (8 تصاميم WCAG AAA):</label>
+          <span id="post-wcag-badge" class="badge badge-ok">🛡️ تباين 15.8:1 (AAA)</span>
+        </div>
+        <div id="post-theme-grid" class="post-theme-grid"></div>
+
+        <div class="btn-row" style="margin-bottom:8px;">
+          <button class="btn btn-primary" type="button" onclick="App.generatePostsAutoLocal()">⚡ تقسيم فوري (بلا نت)</button>
+          <button class="btn btn-gold" type="button" onclick="App.generatePostsWithAI()">✨ صياغة ذكية بـ AI</button>
+        </div>
+      </div>
+
+      <div id="post-preview-card" class="card hidden">
+        <div class="card-head">
+          <h2 class="card-title">👁 3. المعاينة والتصدير (<span id="post-slide-counter">1 / 1</span>)</h2>
+          <button class="btn btn-outline btn-xs" type="button" onclick="App.sendPostLessonToExamCreator()">📝 حوّلها لاختبار</button>
+        </div>
+        <div class="post-meta-bar">
+          <span id="post-fit-badge" class="badge badge-ok">📐 قياس البكسل: مناسب 100%</span>
+          <span id="post-words-badge" class="badge badge-navy">📝 0 كلمة</span>
+        </div>
+
+        <div id="post-count-advisory" class="alert-box alert-warn hidden"></div>
+        <div id="post-overflow-advisory" class="alert-box alert-warn hidden"></div>
+
+        <div class="pager-bar">
+          <button id="btn-post-prev" class="btn btn-outline btn-xs" type="button" onclick="App.stepPostSlide(-1)">▶ السابقة</button>
+          <span id="post-pager-label" class="pager-info">شريحة 1 — غلاف</span>
+          <button id="btn-post-next" class="btn btn-outline btn-xs" type="button" onclick="App.stepPostSlide(1)">التالية ◀</button>
+        </div>
+
+        <div id="post-dots-bar" class="post-dots-bar"></div>
+
+        <div class="post-preview-stage">
+          <img id="post-preview-img" alt="معاينة البوست التعليمي" />
+        </div>
+
+        <div class="btn-row" style="margin-bottom:8px;">
+          <button class="btn btn-success btn-sm" type="button" onclick="App.shareCurrentPostImage()">📤 مشاركة هذه الصورة</button>
+          <button class="btn btn-gold btn-sm" type="button" onclick="App.downloadCurrentPostImage()">⬇️ حفظ هذه الصورة</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary btn-sm" type="button" onclick="App.shareAllPostImages()">📑 مشاركة جميع الصور</button>
+          <button class="btn btn-outline btn-sm" type="button" onclick="App.downloadAllPostsZip()">🗜️ تحميل الكل (ZIP)</button>
+        </div>
+      </div>
+
+      <div id="post-editor-card" class="card hidden">
+        <div class="card-head">
+          <h2 class="card-title">✏️ 4. تعديل الشريحة الحالية</h2>
+          <div style="display:flex; gap:5px;">
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.addBlankPostSlide()">+ شريحة</button>
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.splitCurrentPostSlide()">✂️ شطر</button>
+            <button class="btn btn-danger btn-xs" type="button" onclick="App.deleteCurrentPostSlide()">حذف</button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="pe-layout">تخطيط الشريحة</label>
+            <select id="pe-layout" class="select" onchange="App.onPostSlideEdit()">
+              <option value="cover">🎯 غلاف رئيسي</option>
+              <option value="bullets">📋 نقاط مرقّمة</option>
+              <option value="steps">🔢 خطوات متسلسلة (1 ← 2 ← 3)</option>
+              <option value="stat_hero">🔥 رقم / حقيقة بارزة</option>
+              <option value="rule_example">💡 قاعدة ومثال</option>
+              <option value="compare">⚖️ مقارنة ثنائية</option>
+              <option value="summary">✅ خلاصة مركّزة</option>
+              <option value="quiz">❓ سؤال تفاعلي</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="pe-tag">وسم / شارة علوية</label>
+            <input id="pe-tag" class="input" type="text" placeholder="مثال: فكرة أساسية" oninput="App.onPostSlideEdit()" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="pe-heading">عنوان الشريحة</label>
+          <input id="pe-heading" class="input" type="text" placeholder="عنوان واضح ومختصر..." oninput="App.onPostSlideEdit()" />
+        </div>
+
+        <div class="field">
+          <label for="pe-body" id="pe-body-lbl">المحتوى (كل سطر = نقطة/خطوة؛ «رقم بارز»: السطر 1 الرقم والباقي الشرح؛ «قاعدة ومثال»: السطر 1 قاعدة والباقي مثال؛ «مقارنة»: افصل بـ | )</label>
+          <textarea id="pe-body" class="textarea" style="min-height:105px;" oninput="App.onPostSlideEdit()"></textarea>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-outline btn-xs" type="button" onclick="App.moveCurrentPostSlide(-1)">▲ تقديم الشريحة</button>
+          <button class="btn btn-outline btn-xs" type="button" onclick="App.moveCurrentPostSlide(1)">▼ تأخير الشريحة</button>
+        </div>
+      </div>
+    </section>
+
     <!-- ==================== 3. بنك الاختبارات ==================== -->
     <section id="page-bank" class="page">
       <div class="card">
@@ -1033,6 +1234,7 @@
   <nav class="bottom-nav">
     <button class="nav-btn active" data-tab="home" onclick="App.goTab('home')">🏠<span>الرئيسية</span></button>
     <button class="nav-btn" data-tab="create" onclick="App.goTab('create')">✨<span>الصانع</span></button>
+    <button class="nav-btn" data-tab="posts" onclick="App.goTab('posts')">🖼️<span>بوستات</span></button>
     <button class="nav-btn" data-tab="bank" onclick="App.goTab('bank')">📚<span>الاختبارات</span></button>
     <button class="nav-btn" data-tab="results" onclick="App.goTab('results')">🏆<span>النتائج</span></button>
     <button class="nav-btn" data-tab="settings" onclick="App.goTab('settings')">⚙️<span>الإعدادات</span></button>
@@ -1460,7 +1662,11 @@
         schoolLogoDataUrl: '',
         lastBackupTs: 0,
         favCardIdxs: [0, 9, 18, 27, 33],
-        proOpts: buildDefaultProOpts()
+        proOpts: buildDefaultProOpts(),
+        postIdentityLocked: false,
+        postLockedTheme: 'royal_navy',
+        postLockedRatio: '1:1',
+        postLockedSignPos: 'right-wa'
       };
 
       const LAUNCHER_ICONS = [
@@ -1607,7 +1813,13 @@
         analyticsChartPending: false,
         radarTimer: null,
         radarExamId: '',
-        lastWeakQuestions: []
+        lastWeakQuestions: [],
+        postsUiBuilt: false,
+        postFiles: [],
+        postSlides: [],
+        postActiveIdx: 0,
+        postThemeId: 'royal_navy',
+        postCurrentDataUrl: ''
       };
 
       const $ = (id) => document.getElementById(id);
@@ -1830,7 +2042,7 @@
         document.body.setAttribute('data-font', state.settings.fontSize || 'md');
         document.body.setAttribute('data-depth', state.settings.depthMode || '3d');
         $('header-school').textContent = state.settings.schoolName || DEFAULTS.schoolName;
-        $('header-teacher').textContent = 'إشراف: ' + (state.settings.signature || DEFAULTS.signature) + ' • v100 APEX 3D';
+        $('header-teacher').textContent = 'إشراف: ' + (state.settings.signature || DEFAULTS.signature) + ' • v102 APEX • بوستات محصّنة';
         $('home-active-model-badge').textContent = state.settings.geminiModel || DEFAULTS.geminiModel;
 
         const ic = LAUNCHER_ICONS.find((x) => x.alias === state.settings.activeAlias) || LAUNCHER_ICONS[0];
@@ -1975,6 +2187,12 @@
         document.querySelectorAll('.page').forEach((p) => p.classList.remove('active'));
         const target = $('page-' + tabId); if (target) target.classList.add('active');
         document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.getAttribute('data-tab') === tabId));
+        if (tabId === 'posts' && !state.postsUiBuilt) {
+          state.postsUiBuilt = true;
+          renderPostThemeGrid();
+          restorePostsDraft();
+          updatePostWordEstimate();
+        }
         if (tabId === 'settings' && !state.settingsUiBuilt) {
           state.settingsUiBuilt = true;
           renderLauncherPicker();
@@ -5858,6 +6076,1322 @@
         toast('🩺 تم تجهيز خطة الاختبار العلاجي! اضغط «✨ توليد الأسئلة» فوراً.');
       }
 
+      // ================= استوديو تحويل المادة التعليمية إلى بوستات مصوّرة (v102 APEX • دروع الجودة الخمسة) =================
+      const POST_THEMES = [
+        { id:'royal_navy',    name:'كحلي ملكي زجاجي',      bg1:'#071529', bg2:'#0F284E', bg3:'#050E1C', card:'#0D213E', card2:'#162D4F', txt:'#FFFFFF', sub:'#CBD5E1', acc:'#F2C14E', acc2:'#38BDF8', pillTxt:'#071529', pill2Txt:'#071529', isLight:false },
+        { id:'clean_white',   name:'أبيض أكاديمي نقي',      bg1:'#FFFFFF', bg2:'#F5F8FD', bg3:'#EDF3FB', card:'#FFFFFF', card2:'#FFF9EB', txt:'#0B1F3A', sub:'#334155', acc:'#855600', acc2:'#0A6B4A', pillTxt:'#FFFFFF', pill2Txt:'#FFFFFF', isLight:true },
+        { id:'emerald_glass', name:'زمردي تربوي فاخر',      bg1:'#032B21', bg2:'#064E3B', bg3:'#021F18', card:'#073A2D', card2:'#0D4A3A', txt:'#FFFFFF', sub:'#D1FAE5', acc:'#F5C451', acc2:'#34D399', pillTxt:'#032B21', pill2Txt:'#032B21', isLight:false },
+        { id:'pastel_kids',   name:'باستيل البراعم المبهج', bg1:'#F8F8FF', bg2:'#ECFDF5', bg3:'#FEF9C3', card:'#FFFFFF', card2:'#FEF7DC', txt:'#0F2942', sub:'#334155', acc:'#046C4E', acc2:'#9A4200', pillTxt:'#FFFFFF', pill2Txt:'#FFFFFF', isLight:true },
+        { id:'obsidian_gold', name:'أوبسيديان أسود وذهبي',  bg1:'#09090B', bg2:'#15151A', bg3:'#040406', card:'#141419', card2:'#211E15', txt:'#FAFAFA', sub:'#D4D4D8', acc:'#E5B94B', acc2:'#FDE68A', pillTxt:'#09090B', pill2Txt:'#09090B', isLight:false },
+        { id:'sky_science',   name:'سماوي علمي مشرق',       bg1:'#082F49', bg2:'#0B4A6F', bg3:'#062236', card:'#0B3B5B', card2:'#124C70', txt:'#FFFFFF', sub:'#E0F2FE', acc:'#FACC15', acc2:'#7DD3FC', pillTxt:'#082F49', pill2Txt:'#082F49', isLight:false },
+        { id:'warm_cream',    name:'كريمي دافئ وياقوتي',    bg1:'#FFFDF7', bg2:'#FEF6E7', bg3:'#FBF0DC', card:'#FFFFFF', card2:'#FDF2F4', txt:'#2A0C12', sub:'#4A252C', acc:'#881337', acc2:'#825200', pillTxt:'#FFFFFF', pill2Txt:'#FFFFFF', isLight:true },
+        { id:'plum_modern',   name:'أرجواني عصري وذهبي',    bg1:'#1E1038', bg2:'#331257', bg3:'#120824', card:'#281548', card2:'#381D5E', txt:'#FFFFFF', sub:'#E9D5FF', acc:'#F5C451', acc2:'#D8B4FE', pillTxt='#1E1038', pill2Txt='#1E1038', isLight:false }
+      ];
+
+      const POST_LAYOUT_LABELS = {
+        cover: 'غلاف رئيسي',
+        bullets: 'نقاط مرقّمة',
+        steps: 'خطوات متسلسلة',
+        stat_hero: 'رقم / حقيقة بارزة',
+        rule_example: 'قاعدة ومثال',
+        compare: 'مقارنة ثنائية',
+        summary: 'خلاصة مركّزة',
+        quiz: 'سؤال تفاعلي'
+      };
+
+      // ===== درع التباين الرقمي WCAG 2.1 (AAA >= 7:1) =====
+      function calcWcagContrast(hex1, hex2) {
+        const lum = (hx) => {
+          const s = String(hx || '#000000').replace('#', '');
+          if (s.length !== 6) return 0;
+          const ch = [0, 2, 4].map((i) => {
+            const v = parseInt(s.slice(i, i + 2), 16) / 255;
+            return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+          });
+          return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+        };
+        const l1 = lum(hex1), l2 = lum(hex2);
+        return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+      }
+
+      function getPostTheme() {
+        return POST_THEMES.find((t) => t.id === state.postThemeId) || POST_THEMES[0];
+      }
+
+      function updatePostWcagBadge() {
+        const el = $('post-wcag-badge'); if (!el) return;
+        const tpl = getPostTheme();
+        const ratio = calcWcagContrast(tpl.txt, tpl.card);
+        const lvl = ratio >= 7 ? 'AAA' : (ratio >= 4.5 ? 'AA' : 'منخفض');
+        el.className = 'badge ' + (ratio >= 7 ? 'badge-ok' : (ratio >= 4.5 ? 'badge-gold' : 'badge-bad'));
+        el.textContent = '🛡️ تباين ' + ratio.toFixed(1) + ':1 (' + lvl + ')';
+      }
+
+      function renderPostThemeGrid() {
+        const g = $('post-theme-grid'); if (!g) return;
+        g.innerHTML = '';
+        POST_THEMES.forEach((t) => {
+          const b = document.createElement('button'); b.type = 'button';
+          b.className = 'post-theme-btn' + (state.postThemeId === t.id ? ' active' : '');
+          b.innerHTML = '<span class="post-swatch" style="background:linear-gradient(135deg,' + t.bg1 + ',' + t.acc + ');"></span><span>' + t.name + '</span>';
+          b.onclick = () => {
+            haptic(); state.postThemeId = t.id;
+            if (state.settings.postIdentityLocked) { state.settings.postLockedTheme = t.id; saveLocal(); }
+            renderPostThemeGrid(); updatePostWcagBadge(); savePostsDraft();
+            if (state.postSlides.length) renderActivePostPreview();
+          };
+          g.appendChild(b);
+        });
+        updatePostWcagBadge();
+      }
+
+      function togglePostIdentityLock() {
+        const on = $('post-opt-lock-brand') && $('post-opt-lock-brand').checked;
+        state.settings.postIdentityLocked = !!on;
+        if (on) {
+          state.settings.postLockedTheme = state.postThemeId;
+          state.settings.postLockedRatio = $('post-ratio').value;
+          state.settings.postLockedSignPos = $('post-sign-pos').value;
+          toast('🔒 تم قفل الهوية البصرية الدائمة لجميع سلاسل البوستات القادمة');
+        } else {
+          toast('🔓 تم فك قفل الهوية الدائمة');
+        }
+        saveLocal();
+      }
+
+      function savePostsDraft() {
+        if (state.settings.postIdentityLocked) {
+          state.settings.postLockedTheme = state.postThemeId;
+          state.settings.postLockedRatio = $('post-ratio').value;
+          state.settings.postLockedSignPos = $('post-sign-pos').value;
+          saveLocal();
+        }
+        try {
+          localStorage.setItem('tawhid_posts_draft_v1', JSON.stringify({
+            title: $('post-title').value, subject: $('post-subject').value, grade: $('post-grade').value,
+            sourceText: $('post-source-text').value, ratio: $('post-ratio').value,
+            countMode: $('post-count-mode').value, density: $('post-density').value,
+            signPos: $('post-sign-pos').value, themeId: state.postThemeId,
+            slides: state.postSlides, activeIdx: state.postActiveIdx
+          }));
+        } catch (_) {}
+      }
+
+      function restorePostsDraft() {
+        if ($('post-opt-lock-brand')) $('post-opt-lock-brand').checked = state.settings.postIdentityLocked === true;
+        if (state.settings.postIdentityLocked) {
+          if (state.settings.postLockedTheme) state.postThemeId = state.settings.postLockedTheme;
+          if (state.settings.postLockedRatio) $('post-ratio').value = state.settings.postLockedRatio;
+          if (state.settings.postLockedSignPos) $('post-sign-pos').value = state.settings.postLockedSignPos;
+        }
+        try {
+          const d = JSON.parse(localStorage.getItem('tawhid_posts_draft_v1') || 'null');
+          if (!d) { renderPostThemeGrid(); return; }
+          if (d.title) $('post-title').value = d.title;
+          if (d.subject) $('post-subject').value = d.subject;
+          if (d.grade) $('post-grade').value = d.grade;
+          if (d.sourceText) $('post-source-text').value = d.sourceText;
+          if (!state.settings.postIdentityLocked) {
+            if (d.ratio) $('post-ratio').value = d.ratio;
+            if (d.signPos) $('post-sign-pos').value = d.signPos;
+            if (d.themeId) state.postThemeId = d.themeId;
+          }
+          if (d.countMode) $('post-count-mode').value = d.countMode;
+          if (d.density) $('post-density').value = d.density;
+          renderPostThemeGrid();
+          if (Array.isArray(d.slides) && d.slides.length) {
+            state.postSlides = d.slides;
+            state.postActiveIdx = Math.min(d.slides.length - 1, Math.max(0, Number(d.activeIdx) || 0));
+            refreshPostsStudioUI();
+          }
+        } catch (_) {}
+      }
+
+      function updatePostWordEstimate() {
+        const txt = ($('post-source-text') && $('post-source-text').value || '').trim();
+        const words = txt ? txt.split(/\s+/).filter(Boolean).length : 0;
+        const dens = ($('post-density') && $('post-density').value) || 'balanced';
+        const wps = dens === 'light' ? 38 : (dens === 'dense' ? 65 : 52);
+        const mode = ($('post-count-mode') && $('post-count-mode').value) || 'auto';
+        const b = $('post-est-badge');
+        if (!b) return;
+        if (mode !== 'auto') { b.textContent = mode + ' صور محددة'; return; }
+        if (!words && !state.postFiles.length) { b.textContent = 'تلقائي حسب المادة'; return; }
+        const estBody = Math.max(1, Math.ceil(words / wps));
+        const estTotal = Math.min(18, Math.max(3, estBody + 2));
+        b.textContent = words + ' كلمة ≈ ' + estTotal + ' صور';
+      }
+
+      async function handlePostFilesSelected(fileList) {
+        const files = Array.from(fileList || []); if (!files.length) return;
+        setBusy(true, 'جارٍ ضغط وتجهيز صفحات الدرس...');
+        try {
+          for (const f of files) {
+            if (f.type === 'application/pdf') {
+              if (f.size > 12 * 1024 * 1024) { toast('⚠️ ملف PDF أكبر من 12 ميجابايت.'); continue; }
+              state.postFiles.push({ name:f.name, mimeType:'application/pdf', data:await readFileAsBase64(f), sizeKB:Math.round(f.size/1024), previewUrl:'' });
+            } else if (f.type.startsWith('image/')) {
+              const out = await compressImageToBase64(f, 1450, 0.82);
+              state.postFiles.push({ name:f.name, mimeType:'image/jpeg', data:out.b64, sizeKB:Math.round((out.b64.length*0.75)/1024), previewUrl:out.dataUrl });
+            }
+          }
+          renderPostAttachedFiles(); updatePostWordEstimate();
+          toast('✅ تم إرفاق ' + state.postFiles.length + ' ملف لتحويله إلى بوستات');
+        } catch (_) { toast('⚠️ تعذّرت قراءة أحد الملفات.'); }
+        finally { setBusy(false); $('post-file-picker').value = ''; }
+      }
+
+      function renderPostAttachedFiles() {
+        const wrap = $('post-attached-files'); if (!wrap) return;
+        wrap.innerHTML = '';
+        state.postFiles.forEach((f, idx) => {
+          const row = document.createElement('div'); row.className = 'file-chip';
+          const left = document.createElement('div'); left.className = 'file-chip-left';
+          if (f.previewUrl) { const img = document.createElement('img'); img.className = 'file-thumb'; img.src = f.previewUrl; left.appendChild(img); }
+          else { const b = document.createElement('div'); b.className = 'file-thumb'; b.textContent = 'PDF'; left.appendChild(b); }
+          const meta = document.createElement('div'); meta.className = 'file-meta';
+          const n = document.createElement('span'); n.className = 'file-chip-name'; n.textContent = f.name;
+          const sz = document.createElement('span'); sz.className = 'file-chip-size'; sz.textContent = f.sizeKB > 1024 ? ((f.sizeKB/1024).toFixed(1)+' MB') : (f.sizeKB+' KB');
+          meta.append(n, sz); left.appendChild(meta);
+          const del = document.createElement('button'); del.type = 'button'; del.className = 'chip-del'; del.textContent = 'حذف';
+          del.onclick = () => { state.postFiles.splice(idx, 1); renderPostAttachedFiles(); updatePostWordEstimate(); };
+          row.append(left, del); wrap.appendChild(row);
+        });
+      }
+
+      function importLessonFromCreator() {
+        const t = $('ex-title').value.trim(), s = $('ex-subject').value.trim(), g = $('ex-grade').value.trim();
+        const txt = $('source-text').value.trim() || $('ex-passage').value.trim();
+        if (t && !$('post-title').value.trim()) $('post-title').value = t;
+        if (s && !$('post-subject').value.trim()) $('post-subject').value = s;
+        if (g && !$('post-grade').value.trim()) $('post-grade').value = g;
+        if (txt) $('post-source-text').value = txt;
+        if (state.attachedFiles.length) {
+          state.postFiles = state.attachedFiles.slice();
+          renderPostAttachedFiles();
+        }
+        updatePostWordEstimate(); savePostsDraft();
+        toast('📥 تم استيراد المرجع من صانع الاختبار بنجاح');
+      }
+
+      function sendPostLessonToExamCreator() {
+        const t = $('post-title').value.trim(), s = $('post-subject').value.trim(), g = $('post-grade').value.trim();
+        const raw = $('post-source-text').value.trim();
+        const slidesTxt = state.postSlides.map((sl) => sl.heading + '\n' + (sl.lines || []).join('\n')).join('\n\n');
+        if (t) $('ex-title').value = 'اختبار: ' + t;
+        if (s) $('ex-subject').value = s;
+        if (g) $('ex-grade').value = g;
+        $('source-text').value = raw || slidesTxt;
+        if (state.postFiles.length && !state.attachedFiles.length) {
+          state.attachedFiles = state.postFiles.slice();
+          renderAttachedFiles();
+        }
+        goTab('create');
+        saveDraftAuto();
+        toast('✨ تم نقل المادة إلى صانع الاختبار — اضغط «توليد الأسئلة» الآن!');
+      }
+
+      function clearPostsStudio() {
+        state.postFiles = []; state.postSlides = []; state.postActiveIdx = 0;
+        $('post-title').value = ''; $('post-subject').value = ''; $('post-grade').value = ''; $('post-source-text').value = '';
+        renderPostAttachedFiles(); updatePostWordEstimate();
+        $('post-preview-card').classList.add('hidden');
+        $('post-editor-card').classList.add('hidden');
+        showDiag('posts-status-box', '', '');
+        localStorage.removeItem('tawhid_posts_draft_v1');
+        toast('تم تفريغ استوديو البوستات');
+      }
+
+      function loadDemoPostLesson() {
+        goTab('posts');
+        $('post-title').value = 'الطاقة الشمسية ومصادرها المتجددة';
+        $('post-subject').value = 'العلوم العامة';
+        $('post-grade').value = 'المرحلة الابتدائية والمتوسطة';
+        $('post-source-text').value =
+          '# ما هي الطاقة الشمسية؟\n' +
+          'تُعدّ **الطاقة الشمسية** أنظف مصدر للطاقة المتجددة على وجه الأرض.\n' +
+          'تمدّ **الشمس** النباتات بالضوء اللازم لصنع غذائها عبر البناء الضوئي.\n' +
+          'تولّد الألواح الشمسية **الكهرباء النظيفة** دون تلوث أو ضجيج.\n\n' +
+          '# حقيقة رقمية لافتة\n' +
+          '100% طاقة نظيفة\n' +
+          'منظومة منزلية من **7 ألواح شمسية** وبطارية **270 أمبير** تكفي لتشغيل احتياجات البيت اليومية بكفاءة واستقلالية عالية.\n\n' +
+          '# خطوات تحويل ضوء الشمس إلى كهرباء\n' +
+          'استقبال **أشعة الشمس** عبر الخلايا الكهروضوئية في الألواح.\n' +
+          'تنظيم الشحن وتخزين الكهرباء داخل **البطارية الأنبوبية**.\n' +
+          'تحويل التيار عبر **الإنفرتر** لتشغيل الإنارة والأجهزة بأمان.\n\n' +
+          '# قاعدة ومثال تطبيقي\n' +
+          'تتحول الطاقة الضوئية في **الألواح الشمسية** مباشرةً إلى طاقة كهربائية دون احتراق وقود.\n' +
+          'مثال عملي: توجيه الألواح نحو الجنوب بزاوية ميل مناسبة يرفع كفاءة الإنتاج اليومي بنسبة **25%**.\n\n' +
+          '# مقارنة بين مصادر الطاقة\n' +
+          'الطاقة المتجددة (الشمس والرياح) | لا تنفد وصديقة للبيئة وتكاليف تشغيلها منخفضة.\n' +
+          'الطاقة غير المتجددة (الوقود الأحفوري) | محدودة وتسبّب التلوث وارتفاع الانبعاثات.';
+        updatePostWordEstimate();
+        generatePostsAutoLocal();
+      }
+
+      // ===== درع 1 + 2 + 3: ضبط السقف الصارم + تنويع التخطيط لمنع الرتابة + الشطر الفيزيائي بالبكسل =====
+      function countSlideWords(sl) {
+        return (((sl && sl.heading) || '') + ' ' + ((sl && sl.lines) || []).join(' ')).trim().split(/\s+/).filter(Boolean).length;
+      }
+
+      function enforcePostHardCaps(rawSlides, maxWordsCap) {
+        const cap = Math.min(68, Math.max(38, Number(maxWordsCap) || 62));
+        const out = [];
+        (rawSlides || []).forEach((sl) => {
+          const lay = sl.layout || 'bullets';
+          const lines = Array.isArray(sl.lines) ? sl.lines.map((x) => String(x || '').trim()).filter(Boolean) : [];
+          // تفكيك أي سطر واحد طويل جداً (> 32 كلمة) إلى جمل
+          const splitLongLines = [];
+          lines.forEach((ln) => {
+            if (lay !== 'compare' && ln.split(/\s+/).length > 32) {
+              const sents = ln.split(/(?<=[\.؟!])\s+/).filter(Boolean);
+              sents.forEach((s) => splitLongLines.push(s));
+            } else {
+              splitLongLines.push(ln);
+            }
+          });
+
+          if (lay === 'cover' || lay === 'quiz' || lay === 'stat_hero') {
+            out.push(Object.assign({}, sl, { lines: splitLongLines.slice(0, 4) }));
+            return;
+          }
+
+          const headWords = String(sl.heading || '').trim().split(/\s+/).filter(Boolean).length;
+          const totalW = headWords + splitLongLines.join(' ').split(/\s+/).filter(Boolean).length;
+          if (totalW <= cap && splitLongLines.length <= 4) {
+            out.push(Object.assign({}, sl, { lines: splitLongLines }));
+            return;
+          }
+
+          // شطر آلي حتمي (Post-AI & Local Hard Cap) إلى شرائح متوازنة
+          let cur = [], curW = headWords, part = 1;
+          splitLongLines.forEach((ln) => {
+            const w = ln.split(/\s+/).filter(Boolean).length;
+            if (cur.length > 0 && (curW + w > cap || cur.length >= 4)) {
+              out.push({
+                layout: lay, tag: sl.tag,
+                heading: (sl.heading || '') + (part > 1 ? (' (' + part + ')') : ''),
+                lines: cur
+              });
+              cur = [ln]; curW = headWords + w; part++;
+            } else {
+              cur.push(ln); curW += w;
+            }
+          });
+          if (cur.length) {
+            out.push({
+              layout: lay, tag: sl.tag,
+              heading: (sl.heading || '') + (part > 1 ? (' (' + part + ')') : ''),
+              lines: cur
+            });
+          }
+        });
+        return out;
+      }
+
+      // درع منع التكرار المتتالي وكسر الرتابة البصرية (Anti-Repeat Rule)
+      function enforceLayoutVariety(slides) {
+        let prevBodyLay = '';
+        return slides.map((sl, idx) => {
+          if (idx === 0 || sl.layout === 'cover' || sl.layout === 'summary' || sl.layout === 'quiz') return sl;
+          let lay = sl.layout || 'bullets';
+          const joined = (sl.heading || '') + ' ' + (sl.lines || []).join(' ');
+
+          // ترقية ذكية تلقائية لشريحة رقمية بارزة أو خطوات متسلسلة
+          if (lay === 'bullets') {
+            const firstLine = String((sl.lines && sl.lines[0]) || '');
+            if (sl.lines.length <= 3 && /^[\d٠-٩]+[%٪]?\s/.test(firstLine) && firstLine.length <= 28) {
+              lay = 'stat_hero';
+            } else if (/خطوات|مراحل|طريقة|كيف|أولاً/.test(joined) && sl.lines.length >= 2 && sl.lines.length <= 4) {
+              lay = 'steps';
+            }
+          }
+
+          // منع تكرار نفس التخطيط مرتين متتاليتين في الوسط إن أمكن
+          if (lay === prevBodyLay && lay === 'bullets' && (sl.lines || []).length >= 2 && (sl.lines || []).length <= 4) {
+            lay = 'steps';
+          } else if (lay === prevBodyLay && lay === 'steps') {
+            lay = 'bullets';
+          }
+          prevBodyLay = lay;
+          return Object.assign({}, sl, { layout: lay });
+        });
+      }
+
+      // ===== 1. التقسيم التلقائي الدلالي الفوري (بلا إنترنت + القياس الفيزيائي بالبكسل) =====
+      async function generatePostsAutoLocal() {
+        haptic();
+        showDiag('posts-status-box', '', '');
+        const raw = $('post-source-text').value.trim();
+        if (!raw) {
+          toast('⚠️ اكتب أو الصق نص الدرس أولاً (أو استخدم التوليد الذكي بـ AI للصور والـ PDF).');
+          return;
+        }
+        const title = $('post-title').value.trim() || raw.split(/\r?\n/)[0].replace(/^[#\-\*\d\.\)\s]+/, '').slice(0, 52) || 'درس تعليمي مصوّر';
+        if (!$('post-title').value.trim()) $('post-title').value = title;
+        const subject = $('post-subject').value.trim() || 'معلومة تعليمية';
+        const grade = $('post-grade').value.trim();
+        const dens = $('post-density').value || 'balanced';
+        const maxWordsPerSlide = dens === 'light' ? 40 : (dens === 'dense' ? 65 : 54);
+        const countMode = $('post-count-mode').value || 'auto';
+        const includeQuiz = $('post-opt-quiz').checked;
+
+        const slides = [];
+        slides.push({
+          layout: 'cover',
+          tag: subject + (grade ? ('  •  ' + grade) : ''),
+          heading: title,
+          lines: ['ملخّص تعليمي بصري مركّز ومنظّم', 'اسحب لمتابعة الشرائح ←']
+        });
+
+        const rawBlocks = raw.split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean);
+        const sections = [];
+        rawBlocks.forEach((blk) => {
+          const lines = blk.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+          if (!lines.length) return;
+          let heading = '';
+          let bodyLines = lines;
+          if (/^#/.test(lines[0]) || (lines.length > 1 && lines[0].length <= 58 && !/[\.،]/.test(lines[0]))) {
+            heading = lines[0].replace(/^#+\s*/, '').replace(/^[\-\*•\d\.\)\s]+/, '');
+            bodyLines = lines.slice(1);
+          }
+          const cleanBody = [];
+          bodyLines.forEach((ln) => {
+            const cleaned = ln.replace(/^[\-\*•]\s*/, '').trim();
+            if (cleaned) cleanBody.push(cleaned);
+          });
+          sections.push({ heading: heading, lines: cleanBody.length ? cleanBody : [lines[0].replace(/^#+\s*/, '')] });
+        });
+
+        let secCounter = 0;
+        sections.forEach((sec) => {
+          const hasPipe = sec.lines.some((l) => l.indexOf('|') !== -1);
+          const hasRuleEx = sec.lines.some((l) => /^(مثال|تطبيق|مثال عملي)/.test(l)) || /قاعدة|مثال/.test(sec.heading);
+          const hasStat = sec.lines.length <= 3 && /^[\d٠-٩]+[%٪]?/.test(sec.lines[0] || '') && (sec.lines[0] || '').length <= 28;
+          const hasSteps = /خطوات|مراحل|ترتيب|كيف/.test(sec.heading || '');
+
+          if (hasPipe && sec.lines.length <= 4) {
+            slides.push({ layout: 'compare', tag: 'مقارنة واضحة', heading: sec.heading || 'مقارنة بين مفهومين', lines: sec.lines });
+          } else if (hasStat) {
+            slides.push({ layout: 'stat_hero', tag: 'حقيقة بارزة', heading: sec.heading || 'رقم يستحق التوقف', lines: sec.lines });
+          } else if (hasRuleEx && sec.lines.length >= 2 && sec.lines.length <= 4) {
+            slides.push({ layout: 'rule_example', tag: 'قاعدة وتطبيق', heading: sec.heading || 'القاعدة والمثال', lines: sec.lines });
+          } else {
+            secCounter++;
+            slides.push({
+              layout: hasSteps ? 'steps' : 'bullets',
+              tag: subject,
+              heading: sec.heading || ('المحور ' + secCounter),
+              lines: sec.lines
+            });
+          }
+        });
+
+        let finalSlides = enforcePostHardCaps(slides, maxWordsPerSlide);
+        finalSlides = enforceLayoutVariety(finalSlides);
+
+        if (countMode !== 'auto') {
+          const targetTotal = Math.max(3, Number(countMode) || 7);
+          const reservedEnd = includeQuiz ? 2 : 1;
+          const maxBodySlides = Math.max(1, targetTotal - 1 - reservedEnd);
+          while (finalSlides.length - 1 > maxBodySlides && finalSlides.length > 2) {
+            const last = finalSlides.pop();
+            const prev = finalSlides[finalSlides.length - 1];
+            prev.lines = (prev.lines || []).concat(last.lines || []).slice(0, 4);
+          }
+        }
+
+        const keyPoints = finalSlides.slice(1, 5).map((s) => '**' + s.heading + '**: ' + String((s.lines && s.lines[0]) || '').replace(/\*\*/g, '').slice(0, 56));
+        if (keyPoints.length >= 2) {
+          finalSlides.push({
+            layout: 'summary', tag: 'خلاصة الدرس',
+            heading: 'زبدة الدرس في 3 نقاط سريعة',
+            lines: keyPoints.slice(0, 3)
+          });
+        }
+
+        if (includeQuiz) {
+          finalSlides.push({
+            layout: 'quiz', tag: 'اختبر فهمك',
+            heading: 'سؤال سريع قبل المغادرة!',
+            lines: [
+              'ما أهم فكرة استفدتها من درس **' + title + '**؟',
+              'أ) اكتب إجابتك أو سؤالك في التعليقات',
+              'ب) احفظ البوست للمراجعة قبل الامتحان',
+              'ج) شاركه مع زملائك لتعمّ الفائدة'
+            ]
+          });
+        }
+
+        await ensurePostFontReady();
+        const splitResult = autoSplitOverflowSlides(finalSlides);
+        state.postSlides = splitResult.slides;
+        state.postActiveIdx = 0;
+        refreshPostsStudioUI();
+        savePostsDraft();
+        const extraNote = splitResult.splitsCount > 0 ? (' (تم شطر ' + splitResult.splitsCount + ' شريحة تلقائياً بقياس البكسل لمنع الازدحام)') : '';
+        showDiag('posts-status-box', 'ok', '✅ تم تحويل المادة إلى ' + state.postSlides.length + ' صورة محصّنة التباين والمقاس' + extraNote + '.');
+        toast('✅ جاهز: ' + state.postSlides.length + ' بوست محصّن!');
+      }
+
+      // ===== 2. الصياغة والتقسيم الذكي بـ Gemini AI (مع حارس السقف الصارم + القياس الفيزيائي بالبكسل) =====
+      async function generatePostsWithAI() {
+        showDiag('posts-status-box', '', '');
+        const apiKey = cleanApiKey(state.settings.geminiKey);
+        if (!apiKey) { showDiag('posts-status-box', 'warn', '⚠️ أدخل مفتاح Gemini API في الإعدادات أولاً، أو استخدم «تقسيم فوري بلا نت».'); goTab('settings'); return; }
+        const raw = $('post-source-text').value.trim();
+        if (!state.postFiles.length && raw.length < 15) { toast('⚠️ أرفق صورة درس/PDF أو اكتب نص المادة أولاً.'); return; }
+
+        const countMode = $('post-count-mode').value || 'auto';
+        const dens = $('post-density').value || 'balanced';
+        const includeQuiz = $('post-opt-quiz').checked;
+        const maxCap = dens === 'light' ? 42 : (dens === 'dense' ? 65 : 55);
+        const densDesc = dens === 'light' ? 'مريح جداً (30–40 كلمة كحد أقصى لكل شريحة)' : (dens === 'dense' ? 'مكثّف منضبط (50–65 كلمة كحد أقصى لكل شريحة)' : 'متوازن (40–55 كلمة كحد أقصى لكل شريحة)');
+        const countDesc = countMode === 'auto'
+          ? 'حدّد عدد الشرائح تلقائياً حسب حجم المادة (فكرة واحدة لكل شريحة، ولا تتجاوز 65 كلمة أبداً في أي شريحة).'
+          : ('التزم بالعدد الدقيق: ' + countMode + ' شرائح إجمالاً بما فيها الغلاف والخاتمة.');
+
+        const prompt =
+          'أنت خبير تصميم محتوى تعليمي بصري (Carousel Designer) باللغة العربية الفصيحة.\n' +
+          'حوّل المادة التعليمية المرفقة إلى سلسلة بوستات تعليمية متسلسلة وجذابة للقراءة على الجوال.\n' +
+          '- ' + countDesc + '\n' +
+          '- الكثافة المطلوبة: ' + densDesc + '.\n' +
+          '- الشريحة الأولى دائماً layout="cover" (عنوان خطّاف قوي من 4 إلى 9 كلمات).\n' +
+          '- نوّع التخطيطات دون تكرار متتالٍ بين: "bullets" (3–4 نقاط قصيرة)، "steps" (3–4 خطوات متسلسلة)، "stat_hero" (السطر الأول رقم أو نسبة بارزة مثل 75% والسطر الثاني الشرح)، "rule_example" (السطر الأول القاعدة والثاني المثال)، "compare" (كل سطر بصيغة: المفهوم | الشرح)، و"summary" (خلاصة في 3 سطور).\n' +
+          (includeQuiz ? '- اجعل الشريحة الأخيرة layout="quiz" فيها سؤال فهم حقيقي من الدرس مع 3 خيارات (أ، ب، ج).\n' : '') +
+          '- ضع الكلمات المفتاحية المهمة بين نجمتين مثل **الكلمة** لتلوينها تلقائياً على الصورة.\n' +
+          '- لغة عربية واضحة وسليمة 100% بلا أي رموز غريبة أو طلاسم.\n' +
+          (raw ? ('المادة النصية:\n' + raw + '\n') : '') +
+          'أرجع JSON صالحاً فقط بهذا الشكل حرفياً:\n' +
+          '{"title":"عنوان السلسلة","subject":"اسم المادة","grade":"المرحلة","slides":[{"layout":"cover","tag":"اسم المادة","heading":"العنوان","lines":["سطر 1","سطر 2"]}]}';
+
+        const mediaParts = state.postFiles.map((f) => ({ inline_data:{ mime_type:f.mimeType, data:f.data } }));
+        const t0 = Date.now();
+        setBusy(true, 'جارٍ هندسة الشرائح التعليمية بالذكاء الاصطناعي...');
+        try {
+          const out = await callGeminiWithSmartFallback(apiKey, [{ text: prompt }].concat(mediaParts), { isJsonMode:true, timeoutMs:95000 }, (m) => { $('busy-text').textContent = m; });
+          const parsed = safeParseAIJson(out.text);
+          if (!parsed || !Array.isArray(parsed.slides) || !parsed.slides.length) throw new Error('لم يُرجع الذكاء الاصطناعي شرائح صالحة، حاول مجدداً.');
+          if (parsed.title && !$('post-title').value.trim()) $('post-title').value = parsed.title;
+          if (parsed.subject && !$('post-subject').value.trim()) $('post-subject').value = parsed.subject;
+          if (parsed.grade && !$('post-grade').value.trim()) $('post-grade').value = parsed.grade;
+
+          const validLayouts = ['cover', 'bullets', 'steps', 'stat_hero', 'rule_example', 'compare', 'summary', 'quiz'];
+          let normalized = parsed.slides.map((sl, i) => ({
+            layout: validLayouts.indexOf(sl.layout) !== -1 ? sl.layout : (i === 0 ? 'cover' : 'bullets'),
+            tag: String(sl.tag || $('post-subject').value.trim() || 'مدرسة التوحيد'),
+            heading: String(sl.heading || ('الشريحة ' + (i + 1))),
+            lines: Array.isArray(sl.lines) ? sl.lines.map(String).filter(Boolean) : []
+          }));
+
+          // تطبيق دروع الجودة الحتمية على مخرجات الذكاء الاصطناعي (Post-AI Hard Cap + Variety + Pixel Auto-Split)
+          normalized = enforcePostHardCaps(normalized, maxCap);
+          normalized = enforceLayoutVariety(normalized);
+          await ensurePostFontReady();
+          const splitResult = autoSplitOverflowSlides(normalized);
+
+          state.postSlides = splitResult.slides;
+          state.postActiveIdx = 0;
+          refreshPostsStudioUI(); savePostsDraft();
+          const sec = ((Date.now() - t0) / 1000).toFixed(1);
+          const spMsg = splitResult.splitsCount > 0 ? (' • شطر تلقائي لـ ' + splitResult.splitsCount + ' شريحة') : '';
+          showDiag('posts-status-box', 'ok', '✅ صمّم AI ' + state.postSlides.length + ' بوست محصّن خلال ' + sec + 'ث عبر (' + out.usedModel + ')' + spMsg + '.');
+          toast('✅ تم تصميم ' + state.postSlides.length + ' صورة محصّنة!'); haptic();
+        } catch (err) {
+          showDiag('posts-status-box', 'bad', '❌ ' + (err.message || 'فشل التوليد'));
+          toast('⚠️ راجع الرسالة الحمراء');
+        } finally { setBusy(false); }
+      }
+
+      function refreshPostsStudioUI() {
+        const has = state.postSlides.length > 0;
+        $('post-preview-card').classList.toggle('hidden', !has);
+        $('post-editor-card').classList.toggle('hidden', !has);
+        if (!has) return;
+        if (state.postActiveIdx >= state.postSlides.length) state.postActiveIdx = state.postSlides.length - 1;
+        if (state.postActiveIdx < 0) state.postActiveIdx = 0;
+
+        const adv = $('post-count-advisory');
+        if (state.postSlides.length > 10) {
+          adv.textContent = '💡 نصيحة نشر: السلسلة تحتوي ' + state.postSlides.length + ' صورة. للحصول على أعلى قراءة في فيسبوك وواتساب، يُفضّل نشرها على جزأين (الجزء 1 والجزء 2).';
+          adv.classList.remove('hidden');
+        } else {
+          adv.classList.add('hidden');
+        }
+
+        const dots = $('post-dots-bar'); dots.innerHTML = '';
+        state.postSlides.forEach((sl, idx) => {
+          const b = document.createElement('button'); b.type = 'button';
+          b.className = 'post-dot' + (idx === state.postActiveIdx ? ' active' : '');
+          b.textContent = String(idx + 1);
+          b.title = POST_LAYOUT_LABELS[sl.layout] || '';
+          b.onclick = () => { haptic(); state.postActiveIdx = idx; refreshPostsStudioUI(); };
+          dots.appendChild(b);
+        });
+
+        const cur = state.postSlides[state.postActiveIdx];
+        $('post-slide-counter').textContent = (state.postActiveIdx + 1) + ' / ' + state.postSlides.length;
+        $('post-pager-label').textContent = 'شريحة ' + (state.postActiveIdx + 1) + ' — ' + (POST_LAYOUT_LABELS[cur.layout] || 'محتوى');
+        $('btn-post-prev').disabled = state.postActiveIdx === 0;
+        $('btn-post-next').disabled = state.postActiveIdx >= state.postSlides.length - 1;
+
+        $('pe-layout').value = cur.layout || 'bullets';
+        $('pe-tag').value = cur.tag || '';
+        $('pe-heading').value = cur.heading || '';
+        $('pe-body').value = (cur.lines || []).join('\n');
+
+        const wCount = countSlideWords(cur);
+        const wb = $('post-words-badge');
+        if (wb) {
+          wb.textContent = '📝 ' + wCount + ' كلمة';
+          wb.className = 'badge ' + (wCount <= 65 ? 'badge-navy' : 'badge-warn');
+        }
+
+        renderActivePostPreview();
+      }
+
+      function stepPostSlide(delta) {
+        const next = state.postActiveIdx + delta;
+        if (next < 0 || next >= state.postSlides.length) return;
+        haptic(); state.postActiveIdx = next; refreshPostsStudioUI();
+      }
+
+      function onPostStyleChange() {
+        updatePostWcagBadge();
+        savePostsDraft();
+        if (state.postSlides.length) renderActivePostPreview();
+      }
+
+      let postEditTimer = null;
+      function onPostSlideEdit() {
+        const cur = state.postSlides[state.postActiveIdx]; if (!cur) return;
+        cur.layout = $('pe-layout').value;
+        cur.tag = $('pe-tag').value.trim();
+        cur.heading = $('pe-heading').value.trim();
+        cur.lines = $('pe-body').value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+        clearTimeout(postEditTimer);
+        postEditTimer = setTimeout(() => { savePostsDraft(); refreshPostsStudioUI(); }, 180);
+      }
+
+      function addBlankPostSlide() {
+        state.postSlides.splice(state.postActiveIdx + 1, 0, {
+          layout: 'bullets',
+          tag: $('post-subject').value.trim() || 'فكرة جديدة',
+          heading: 'عنوان الشريحة الجديدة',
+          lines: ['النقطة الأولى الواضحة والمختصرة', 'النقطة الثانية مع **كلمة مميزة**']
+        });
+        state.postActiveIdx += 1;
+        savePostsDraft(); refreshPostsStudioUI(); toast('✅ أُضيفت شريحة جديدة');
+      }
+
+      function splitCurrentPostSlide() {
+        const cur = state.postSlides[state.postActiveIdx];
+        if (!cur || !Array.isArray(cur.lines) || cur.lines.length < 2) {
+          toast('⚠️ تحتاج الشريحة إلى سطرين على الأقل لشطرها.'); return;
+        }
+        const mid = Math.ceil(cur.lines.length / 2);
+        const secondHalf = cur.lines.slice(mid);
+        cur.lines = cur.lines.slice(0, mid);
+        state.postSlides.splice(state.postActiveIdx + 1, 0, {
+          layout: cur.layout === 'cover' ? 'bullets' : cur.layout,
+          tag: cur.tag,
+          heading: cur.heading + ' (تابع)',
+          lines: secondHalf
+        });
+        savePostsDraft(); refreshPostsStudioUI(); toast('✂️ تم شطر الشريحة إلى صورتين مريحتين');
+      }
+
+      function deleteCurrentPostSlide() {
+        if (state.postSlides.length <= 1) { toast('⚠️ لا يمكن حذف الشريحة الوحيدة.'); return; }
+        state.postSlides.splice(state.postActiveIdx, 1);
+        if (state.postActiveIdx >= state.postSlides.length) state.postActiveIdx = state.postSlides.length - 1;
+        savePostsDraft(); refreshPostsStudioUI(); toast('تم حذف الشريحة');
+      }
+
+      function moveCurrentPostSlide(dir) {
+        const t = state.postActiveIdx + dir;
+        if (t < 0 || t >= state.postSlides.length) return;
+        const tmp = state.postSlides[state.postActiveIdx];
+        state.postSlides[state.postActiveIdx] = state.postSlides[t];
+        state.postSlides[t] = tmp;
+        state.postActiveIdx = t;
+        savePostsDraft(); refreshPostsStudioUI();
+      }
+
+      // ===== درع 1: عزل الأرقام/اللاتيني (Unicode Isolates) + الرسم بالمقاطع المتصلة (Span-Level Rendering) =====
+      async function ensurePostFontReady() {
+        try {
+          if (document.fonts) {
+            await Promise.all([
+              document.fonts.load('700 32px Cairo'),
+              document.fonts.load('800 36px Cairo'),
+              document.fonts.load('900 54px Cairo'),
+              document.fonts.ready
+            ]);
+          }
+        } catch (_) {}
+      }
+
+      function isolateBidiTokens(raw) {
+        // عزل الأرقام والنسب والرموز الإنجليزية داخل النص العربي بـ LRI/PDI لمنع انقلابها
+        return String(raw || '').replace(/([A-Za-z0-9][A-Za-z0-9.,:%\/+\-]*)/g, '\u2066$1\u2069');
+      }
+
+      function parseHighlightTokens(text) {
+        const segs = [];
+        const parts = String(text || '').split(/(\*\*[^*]+\*\*)/g);
+        parts.forEach((p) => {
+          if (!p) return;
+          const isBold = p.startsWith('**') && p.endsWith('**') && p.length > 4;
+          const clean = isBold ? p.slice(2, -2) : p;
+          clean.split(/\s+/).filter(Boolean).forEach((w) => segs.push({ word: isolateBidiTokens(w), hi: isBold }));
+        });
+        return segs;
+      }
+
+      function layoutRichRtlLines(ctx, rawText, maxW, fontSize) {
+        const tokens = parseHighlightTokens(rawText);
+        if (!tokens.length) return [];
+        const rawLines = [];
+        let curTokens = [], curW = 0;
+
+        tokens.forEach((tk) => {
+          ctx.font = (tk.hi ? '900 ' : '700 ') + fontSize + 'px Cairo, Tahoma, sans-serif';
+          const w = ctx.measureText(tk.word + ' ').width;
+          if (curTokens.length > 0 && curW + w > maxW) {
+            rawLines.push(curTokens);
+            curTokens = [tk]; curW = w;
+          } else {
+            curTokens.push(tk); curW += w;
+          }
+        });
+        if (curTokens.length) rawLines.push(curTokens);
+
+        // دمج الكلمات المتجاورة ذات نفس اللون في «مقطع متصل واحد» (Span) للحفاظ على ترابط الحروف العربية 100%
+        return rawLines.map((lineTks) => {
+          const spans = [];
+          lineTks.forEach((tk) => {
+            if (spans.length && spans[spans.length - 1].hi === tk.hi) {
+              spans[spans.length - 1].text += ' ' + tk.word;
+            } else {
+              spans.push({ text: tk.word, hi: tk.hi });
+            }
+          });
+          let totalW = 0;
+          const measuredSpans = spans.map((sp, i) => {
+            ctx.font = (sp.hi ? '900 ' : '700 ') + fontSize + 'px Cairo, Tahoma, sans-serif';
+            const txtWithGap = i < spans.length - 1 ? (sp.text + ' ') : sp.text;
+            const w = ctx.measureText(txtWithGap).width;
+            totalW += w;
+            return { text: sp.text, hi: sp.hi, w: w };
+          });
+          return { spans: measuredSpans, width: totalW };
+        });
+      }
+
+      function drawRichRtlParagraph(ctx, rawText, rightX, startY, maxW, fontSize, lineH, baseColor, hiColor, alignCenter) {
+        const lines = layoutRichRtlLines(ctx, rawText, maxW, fontSize);
+        if (!lines.length) return startY;
+        let y = startY;
+        ctx.direction = 'rtl';
+        ctx.textAlign = 'right';
+        lines.forEach((ln) => {
+          let x = alignCenter ? (rightX + ln.width / 2) : rightX;
+          ln.spans.forEach((sp) => {
+            ctx.font = (sp.hi ? '900 ' : '700 ') + fontSize + 'px Cairo, Tahoma, sans-serif';
+            ctx.fillStyle = sp.hi ? hiColor : baseColor;
+            ctx.fillText(sp.text, x, y);
+            x -= sp.w;
+          });
+          y += lineH;
+        });
+        return y;
+      }
+
+      // ===== درع 2: القياس الجاف بالبكسل (Dry-Run Pixel Measurement) قبل رسم أي بكسل =====
+      function measureSlideFit(ctx, sl, W, H) {
+        const contentTop = 180, contentBot = H - 158;
+        const bodyTop = contentTop + 132;
+        const availH = contentBot - bodyTop;
+        const lines = Array.isArray(sl.lines) ? sl.lines : [];
+        const lay = sl.layout || 'bullets';
+
+        if (lay === 'cover' || lay === 'stat_hero') {
+          return { fontSize: 34, lineH: 54, overflows: false, usedH: Math.round(availH * 0.72), availH: availH };
+        }
+
+        const candidates = [35, 32, 29, 26];
+        for (let ci = 0; ci < candidates.length; ci++) {
+          const fs = candidates[ci], lh = Math.round(fs * 1.56);
+          let needH = 0;
+
+          if (lay === 'rule_example') {
+            const r1 = layoutRichRtlLines(ctx, lines[0] || '', W - 236, fs).length;
+            const r2 = layoutRichRtlLines(ctx, lines.slice(1).join(' — ') || '', W - 236, fs).length;
+            needH = (96 + r1 * lh + 26) + (96 + r2 * lh + 26) + 24;
+          } else if (lay === 'compare') {
+            const rows = lines.slice(0, 4);
+            rows.forEach((ln) => {
+              const desc = ln.split('|').slice(1).join(' ').trim();
+              const lc = desc ? layoutRichRtlLines(ctx, desc, W - 232, Math.min(30, fs)).length : 0;
+              needH += (76 + lc * Math.round(Math.min(30, fs) * 1.52) + 22) + 16;
+            });
+          } else if (lay === 'quiz') {
+            const qL = layoutRichRtlLines(ctx, lines[0] || '', W - 240, fs).length;
+            needH = (44 + qL * lh + 32) + 22;
+            lines.slice(1, 5).forEach((opt) => {
+              const oL = layoutRichRtlLines(ctx, opt.replace(/^[أبجد]\)\s*/, ''), W - 290, Math.min(29, fs)).length;
+              needH += Math.max(74, 24 + oL * 42) + 14;
+            });
+          } else {
+            // bullets / steps / summary
+            lines.slice(0, 5).forEach((ln) => {
+              const lCount = layoutRichRtlLines(ctx, ln, W - 294, fs).length;
+              needH += Math.max(92, 42 + lCount * lh + 24) + 16;
+            });
+          }
+
+          if (needH <= availH) {
+            return { fontSize: fs, lineH: lh, overflows: false, usedH: needH, availH: availH };
+          }
+          if (ci === candidates.length - 1) {
+            return { fontSize: 26, lineH: Math.round(26 * 1.52), overflows: true, usedH: needH, availH: availH };
+          }
+        }
+        return { fontSize: 30, lineH: 48, overflows: false, usedH: availH, availH: availH };
+      }
+
+      function autoSplitOverflowSlides(slides) {
+        const is45 = ($('post-ratio') && $('post-ratio').value) === '4:5';
+        const W = 1080, H = is45 ? 1350 : 1080;
+        const cv = $('render-canvas');
+        const ctx = cv.getContext('2d');
+        const out = [];
+        let splitsCount = 0;
+
+        slides.forEach((sl) => {
+          const fit = measureSlideFit(ctx, sl, W, H);
+          if (!fit.overflows || !Array.isArray(sl.lines) || sl.lines.length < 2 || sl.layout === 'cover' || sl.layout === 'quiz') {
+            out.push(sl);
+            return;
+          }
+          const mid = Math.ceil(sl.lines.length / 2);
+          out.push(Object.assign({}, sl, { lines: sl.lines.slice(0, mid) }));
+          out.push(Object.assign({}, sl, {
+            heading: (sl.heading || '') + ' (تابع)',
+            lines: sl.lines.slice(mid)
+          }));
+          splitsCount++;
+        });
+        return { slides: out, splitsCount: splitsCount };
+      }
+
+      // ===== محرك الرسم الفائق بدقة 2x (2160px) — 8 تخطيطات + منطقة نص نظيفة 100% =====
+      function renderPostSlideToDataUrl(slideIdx, scaleFactor) {
+        const sl = state.postSlides[slideIdx];
+        if (!sl) return { dataUrl: '', fit: null };
+        const total = state.postSlides.length;
+        const tpl = getPostTheme();
+        const is45 = ($('post-ratio') && $('post-ratio').value) === '4:5';
+        const showProg = $('post-opt-progress') && $('post-opt-progress').checked;
+        const showNum = $('post-opt-num') && $('post-opt-num').checked;
+        const showLogo = $('post-opt-logo') && $('post-opt-logo').checked;
+        const signPos = ($('post-sign-pos') && $('post-sign-pos').value) || 'right-wa';
+
+        const W = 1080, H = is45 ? 1350 : 1080;
+        const sc = scaleFactor || 2;
+        const canvas = $('render-canvas');
+        canvas.width = W * sc; canvas.height = H * sc;
+        const ctx = canvas.getContext('2d');
+        ctx.save();
+        ctx.scale(sc, sc);
+
+        // القياس الجاف بالبكسل قبل الرسم الفعلي
+        const fit = measureSlideFit(ctx, sl, W, H);
+        const dynBodyFont = fit.fontSize;
+        const dynLineH = fit.lineH;
+
+        // 1. خلفية ثلاثية التدرج + زخرفة محصورة تماماً في الزوايا البعيدة (Clean Text Zone — شفافية <= 0.065)
+        const bg = ctx.createLinearGradient(0, 0, W, H);
+        bg.addColorStop(0, tpl.bg1); bg.addColorStop(0.5, tpl.bg2); bg.addColorStop(1, tpl.bg3);
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+        ctx.save();
+        ctx.globalAlpha = 0.06;
+        ctx.strokeStyle = tpl.acc; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(46, 46, 140, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(46, 46, 190, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(W - 46, H - 46, 160, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+
+        // إطار مزدوج نظيف مع هامش أمان واسع
+        ctx.strokeStyle = tpl.acc; ctx.lineWidth = 5;
+        roundRect(ctx, 32, 32, W - 64, H - 64, 34); ctx.stroke();
+        ctx.save(); ctx.globalAlpha = 0.28; ctx.strokeStyle = tpl.acc2; ctx.lineWidth = 2;
+        roundRect(ctx, 48, 48, W - 96, H - 96, 26); ctx.stroke(); ctx.restore();
+
+        ctx.direction = 'rtl';
+
+        // 2. الترويسة العليا
+        const topY = 106;
+        ctx.textAlign = 'right';
+        ctx.fillStyle = tpl.txt; ctx.font = '900 28px Cairo, Tahoma, sans-serif';
+        ctx.fillText(state.settings.schoolName, W - 84, topY);
+
+        if (showNum) {
+          const badgeTxt = isolateBidiTokens((slideIdx + 1) + ' / ' + total);
+          ctx.fillStyle = tpl.acc;
+          roundRect(ctx, 84, topY - 34, 122, 46, 23); ctx.fill();
+          ctx.textAlign = 'center'; ctx.fillStyle = tpl.pillTxt;
+          ctx.font = '900 24px Cairo, Tahoma, sans-serif';
+          ctx.fillText(badgeTxt, 145, topY - 3);
+        }
+
+        ctx.save(); ctx.globalAlpha = 0.25; ctx.strokeStyle = tpl.acc; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(84, 134); ctx.lineTo(W - 84, 134); ctx.stroke(); ctx.restore();
+
+        // 3. رسم محتوى الشريحة (8 تخطيطات ذكية عالية التباين)
+        const contentTop = 180;
+        const contentBot = H - 158;
+        const availH = contentBot - contentTop;
+        const lines = Array.isArray(sl.lines) ? sl.lines : [];
+
+        if (sl.layout === 'cover') {
+          const cardH = Math.min(availH - 40, is45 ? 740 : 580);
+          const cardY = contentTop + (availH - cardH) / 2;
+          ctx.fillStyle = tpl.card; ctx.strokeStyle = tpl.acc; ctx.lineWidth = 3;
+          roundRect(ctx, 84, cardY, W - 168, cardH, 36); ctx.fill(); ctx.stroke();
+
+          if (sl.tag) {
+            ctx.fillStyle = tpl.acc;
+            roundRect(ctx, W / 2 - 235, cardY + 56, 470, 54, 27); ctx.fill();
+            ctx.textAlign = 'center'; ctx.fillStyle = tpl.pillTxt;
+            fitFontText(ctx, sl.tag, 430, 26, 17, 900);
+            ctx.fillText(sl.tag, W / 2, cardY + 92);
+          }
+
+          ctx.textAlign = 'center'; ctx.fillStyle = tpl.txt;
+          fitFontText(ctx, sl.heading || '', W - 260, 60, 38, 900);
+          const headH = wrapCenteredText(ctx, sl.heading || '', W / 2, cardY + 204, W - 250, 80, 3);
+
+          ctx.save(); ctx.strokeStyle = tpl.acc; ctx.lineWidth = 5;
+          ctx.beginPath(); ctx.moveTo(W / 2 - 90, headH + 14); ctx.lineTo(W / 2 + 90, headH + 14); ctx.stroke(); ctx.restore();
+
+          ctx.fillStyle = tpl.sub; ctx.font = '700 30px Cairo, Tahoma, sans-serif';
+          const sub1 = lines[0] || ('سلسلة تعليمية مركّزة في ' + total + ' صور');
+          wrapCenteredText(ctx, sub1, W / 2, headH + 72, W - 260, 46, 2);
+
+          ctx.fillStyle = tpl.card2; ctx.strokeStyle = tpl.acc; ctx.lineWidth = 2.5;
+          roundRect(ctx, W / 2 - 210, cardY + cardH - 96, 420, 58, 29); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = tpl.acc; ctx.font = '900 25px Cairo, Tahoma, sans-serif';
+          ctx.fillText('← اسحب لمتابعة الشرح (' + total + ' صور)', W / 2, cardY + cardH - 59);
+
+        } else if (sl.layout === 'stat_hero') {
+          // تخطيط رقم / حقيقة بارزة (يكسر رتابة البوستات ويبهر القارئ)
+          drawSlideHeaderBar(ctx, W, contentTop, sl.tag || 'حقيقة بارزة', sl.heading, tpl);
+          const heroY = contentTop + 138;
+          const heroH = contentBot - heroY - 12;
+          ctx.fillStyle = tpl.card; ctx.strokeStyle = tpl.acc; ctx.lineWidth = 3;
+          roundRect(ctx, 84, heroY, W - 168, heroH, 34); ctx.fill(); ctx.stroke();
+
+          const statStr = isolateBidiTokens(String(lines[0] || '100%').replace(/\*\*/g, ''));
+          const pillW = Math.min(W - 260, Math.max(360, statStr.length * 44 + 80));
+          const pillH = 156;
+          ctx.fillStyle = tpl.card2; ctx.strokeStyle = tpl.acc; ctx.lineWidth = 3.5;
+          roundRect(ctx, W / 2 - pillW / 2, heroY + 52, pillW, pillH, 32); ctx.fill(); ctx.stroke();
+
+          ctx.textAlign = 'center'; ctx.fillStyle = tpl.acc;
+          fitFontText(ctx, statStr, pillW - 44, 78, 42, 900);
+          ctx.fillText(statStr, W / 2, heroY + 152);
+
+          const descTxt = lines.slice(1).join(' ') || 'أضف شرح الحقيقة أو المعلومة التوضيحية في السطر الثاني.';
+          drawRichRtlParagraph(ctx, descTxt, W / 2, heroY + 276, W - 260, 34, 56, tpl.txt, tpl.acc, true);
+
+        } else if (sl.layout === 'steps') {
+          // تخطيط خطوات متسلسلة مع شريط ربط زمني عمودي (1 ← 2 ← 3)
+          drawSlideHeaderBar(ctx, W, contentTop, sl.tag || 'خطوات متسلسلة', sl.heading, tpl);
+          let sy = contentTop + 134;
+          const items = lines.slice(0, 4);
+          const gap = 18;
+          const boxH = Math.min(200, Math.floor((contentBot - sy - (items.length - 1) * gap) / Math.max(1, items.length)));
+          const railX = W - 130;
+
+          // خط الربط العمودي بين الخطوات
+          if (items.length > 1) {
+            ctx.save(); ctx.strokeStyle = tpl.acc; ctx.lineWidth = 5; ctx.globalAlpha = 0.55;
+            ctx.beginPath();
+            ctx.moveTo(railX, sy + boxH / 2);
+            ctx.lineTo(railX, sy + (items.length - 1) * (boxH + gap) + boxH / 2);
+            ctx.stroke(); ctx.restore();
+          }
+
+          items.forEach((ln, idx) => {
+            ctx.fillStyle = idx % 2 === 0 ? tpl.card : tpl.card2;
+            ctx.strokeStyle = idx % 2 === 0 ? tpl.acc : tpl.acc2; ctx.lineWidth = 2.5;
+            roundRect(ctx, 84, sy, W - 252, boxH, 24); ctx.fill(); ctx.stroke();
+
+            // عقدة المرحلة على الشريط اليميني
+            ctx.fillStyle = tpl.acc;
+            ctx.beginPath(); ctx.arc(railX, sy + boxH / 2, 30, 0, Math.PI * 2); ctx.fill();
+            ctx.textAlign = 'center'; ctx.fillStyle = tpl.pillTxt; ctx.font = '900 28px Cairo, Tahoma, sans-serif';
+            ctx.fillText(String(idx + 1), railX, sy + boxH / 2 + 10);
+
+            const lCount = layoutRichRtlLines(ctx, ln, W - 310, dynBodyFont).length;
+            const textBlockH = lCount * dynLineH;
+            const startY = sy + Math.max(46, Math.round((boxH - textBlockH) / 2 + dynBodyFont * 0.78));
+            drawRichRtlParagraph(ctx, ln, W - 196, startY, W - 310, dynBodyFont, dynLineH, tpl.txt, tpl.acc, false);
+            sy += boxH + gap;
+          });
+
+        } else if (sl.layout === 'rule_example') {
+          drawSlideHeaderBar(ctx, W, contentTop, sl.tag || 'قاعدة وتطبيق', sl.heading, tpl);
+          const yStart = contentTop + 132;
+          const boxH = Math.floor((contentBot - yStart - 26) / 2);
+
+          ctx.fillStyle = tpl.card; ctx.strokeStyle = tpl.acc; ctx.lineWidth = 3;
+          roundRect(ctx, 84, yStart, W - 168, boxH, 28); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = tpl.acc; roundRect(ctx, W - 290, yStart + 22, 180, 44, 22); ctx.fill();
+          ctx.textAlign = 'center'; ctx.fillStyle = tpl.pillTxt; ctx.font = '900 22px Cairo, Tahoma, sans-serif';
+          ctx.fillText('📌 القاعدة', W - 200, yStart + 52);
+          drawRichRtlParagraph(ctx, lines[0] || '', W - 118, yStart + 110, W - 236, dynBodyFont, dynLineH, tpl.txt, tpl.acc, false);
+
+          const yEx = yStart + boxH + 26;
+          ctx.fillStyle = tpl.card2; ctx.strokeStyle = tpl.acc2; ctx.lineWidth = 3;
+          roundRect(ctx, 84, yEx, W - 168, boxH, 28); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = tpl.acc2; roundRect(ctx, W - 300, yEx + 22, 190, 44, 22); ctx.fill();
+          ctx.textAlign = 'center'; ctx.fillStyle = tpl.pill2Txt; ctx.font = '900 22px Cairo, Tahoma, sans-serif';
+          ctx.fillText('💡 مثال تطبيقي', W - 205, yEx + 52);
+          drawRichRtlParagraph(ctx, lines.slice(1).join(' — ') || 'أضف المثال التطبيقي من المحرر أدناه.', W - 118, yEx + 110, W - 236, dynBodyFont, dynLineH, tpl.txt, tpl.acc, false);
+
+        } else if (sl.layout === 'compare') {
+          drawSlideHeaderBar(ctx, W, contentTop, sl.tag || 'مقارنة', sl.heading, tpl);
+          let cy = contentTop + 132;
+          const rows = lines.slice(0, 4);
+          const rowH = Math.min(220, Math.floor((contentBot - cy - (rows.length - 1) * 16) / Math.max(1, rows.length)));
+          rows.forEach((ln, idx) => {
+            const parts = ln.split('|');
+            const leftTit = (parts[0] || '').trim(), rightDesc = (parts.slice(1).join(' ') || '').trim();
+            ctx.fillStyle = idx % 2 === 0 ? tpl.card : tpl.card2;
+            ctx.strokeStyle = idx % 2 === 0 ? tpl.acc : tpl.acc2; ctx.lineWidth = 2.5;
+            roundRect(ctx, 84, cy, W - 168, rowH, 24); ctx.fill(); ctx.stroke();
+
+            ctx.textAlign = 'right'; ctx.fillStyle = idx % 2 === 0 ? tpl.acc : tpl.acc2;
+            fitFontText(ctx, '◆ ' + leftTit, W - 230, 32, 22, 900);
+            ctx.fillText('◆ ' + leftTit, W - 116, cy + 50);
+            if (rightDesc) {
+              drawRichRtlParagraph(ctx, rightDesc, W - 116, cy + 98, W - 232, Math.min(30, dynBodyFont), Math.min(46, dynLineH), tpl.txt, tpl.acc, false);
+            }
+            cy += rowH + 16;
+          });
+
+        } else if (sl.layout === 'quiz') {
+          drawSlideHeaderBar(ctx, W, contentTop, sl.tag || 'اختبر فهمك', sl.heading, tpl);
+          const qY = contentTop + 132;
+          ctx.fillStyle = tpl.card2; ctx.strokeStyle = tpl.acc; ctx.lineWidth = 3;
+          roundRect(ctx, 84, qY, W - 168, 170, 28); ctx.fill(); ctx.stroke();
+          drawRichRtlParagraph(ctx, lines[0] || 'سؤال تفاعلي سريع...', W - 120, qY + 66, W - 240, Math.min(34, dynBodyFont), Math.min(50, dynLineH), tpl.txt, tpl.acc, false);
+
+          let oy = qY + 196;
+          const opts = lines.slice(1, 5);
+          const oh = Math.min(110, Math.floor((contentBot - oy - 24) / Math.max(1, opts.length)) - 14);
+          opts.forEach((optTxt, i) => {
+            ctx.fillStyle = tpl.card; ctx.strokeStyle = tpl.acc; ctx.lineWidth = 2;
+            roundRect(ctx, 84, oy, W - 168, oh, 22); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = tpl.acc; roundRect(ctx, W - 156, oy + (oh - 50) / 2, 50, 50, 14); ctx.fill();
+            ctx.textAlign = 'center'; ctx.fillStyle = tpl.pillTxt; ctx.font = '900 26px Cairo, Tahoma, sans-serif';
+            ctx.fillText(['أ', 'ب', 'ج', 'د'][i] || String(i + 1), W - 131, oy + oh / 2 + 10);
+            drawRichRtlParagraph(ctx, optTxt.replace(/^[أبجد]\)\s*/, ''), W - 178, oy + oh / 2 + 10, W - 290, Math.min(29, dynBodyFont), 42, tpl.txt, tpl.acc, false);
+            oy += oh + 14;
+          });
+
+        } else {
+          // bullets أو summary
+          drawSlideHeaderBar(ctx, W, contentTop, sl.tag || (sl.layout === 'summary' ? 'خلاصة الدرس' : 'شرح مبسّط'), sl.heading, tpl);
+          let by = contentTop + 134;
+          const items = lines.slice(0, 5);
+          const itemH = Math.min(210, Math.floor((contentBot - by - (items.length - 1) * 16) / Math.max(1, items.length)));
+          items.forEach((ln, idx) => {
+            ctx.fillStyle = sl.layout === 'summary' ? tpl.card2 : tpl.card;
+            ctx.strokeStyle = sl.layout === 'summary' ? tpl.acc : (tpl.isLight ? '#CBD5E1' : 'rgba(255,255,255,0.22)');
+            ctx.lineWidth = sl.layout === 'summary' ? 2.5 : 2;
+            roundRect(ctx, 84, by, W - 168, itemH, 24); ctx.fill(); ctx.stroke();
+
+            ctx.fillStyle = tpl.acc;
+            ctx.beginPath(); ctx.arc(W - 134, by + 54, 26, 0, Math.PI * 2); ctx.fill();
+            ctx.textAlign = 'center'; ctx.fillStyle = tpl.pillTxt; ctx.font = '900 25px Cairo, Tahoma, sans-serif';
+            ctx.fillText(sl.layout === 'summary' ? '✓' : String(idx + 1), W - 134, by + 63);
+
+            const lCount = layoutRichRtlLines(ctx, ln, W - 294, dynBodyFont).length;
+            const textBlockH = lCount * dynLineH;
+            const startY = by + Math.max(54, Math.round((itemH - textBlockH) / 2 + dynBodyFont * 0.78));
+            drawRichRtlParagraph(ctx, ln, W - 182, startY, W - 294, dynBodyFont, dynLineH, tpl.txt, tpl.acc, false);
+            by += itemH + 16;
+          });
+        }
+
+        // 4. التذييل: شريط التقدم + التوقيع الموحّد + شعار المدرسة
+        const footY = H - 118;
+        if (showProg) {
+          const trackX = 84, trackW = W - 168, trackY = H - 138;
+          ctx.fillStyle = tpl.isLight ? 'rgba(15,23,42,0.14)' : 'rgba(255,255,255,0.18)';
+          roundRect(ctx, trackX, trackY, trackW, 8, 4); ctx.fill();
+          ctx.fillStyle = tpl.acc;
+          const fillW = Math.max(36, Math.round(trackW * ((slideIdx + 1) / Math.max(1, total))));
+          roundRect(ctx, trackX + (trackW - fillW), trackY, fillW, 8, 4); ctx.fill();
+        }
+
+        const isLeftSign = signPos.startsWith('left');
+        const iconTxt = signPos.endsWith('-wa') ? ' 💬' : (signPos.endsWith('-fb') ? ' 📘' : (signPos.endsWith('-cam') ? ' 📷' : ''));
+        ctx.textAlign = isLeftSign ? 'left' : 'right';
+        ctx.fillStyle = tpl.acc; ctx.font = '900 28px Cairo, Tahoma, sans-serif';
+        ctx.fillText(state.settings.signature + iconTxt, isLeftSign ? 84 : (W - 84), footY + 38);
+
+        ctx.textAlign = isLeftSign ? 'right' : 'left';
+        ctx.fillStyle = tpl.sub; ctx.font = '700 21px Cairo, Tahoma, sans-serif';
+        ctx.fillText($('post-subject').value.trim() || state.settings.schoolName, isLeftSign ? (W - 84) : 84, footY + 38);
+
+        if (showLogo && optOn('o97') && cachedLogoImg) {
+          try {
+            ctx.save();
+            const sz = 66, lx = W / 2 - sz / 2, ly = 64;
+            roundRect(ctx, lx, ly, sz, sz, 14); ctx.clip();
+            ctx.drawImage(cachedLogoImg, lx, ly, sz, sz);
+            ctx.restore();
+          } catch (_) {}
+        }
+
+        ctx.restore();
+        return { dataUrl: canvas.toDataURL('image/png'), fit: fit };
+      }
+
+      function drawSlideHeaderBar(ctx, W, topY, tagTxt, headingTxt, tpl) {
+        if (tagTxt) {
+          ctx.fillStyle = tpl.card2; ctx.strokeStyle = tpl.acc; ctx.lineWidth = 2;
+          roundRect(ctx, W - 340, topY - 12, 256, 42, 21); ctx.fill(); ctx.stroke();
+          ctx.textAlign = 'center'; ctx.fillStyle = tpl.acc; ctx.font = '900 21px Cairo, Tahoma, sans-serif';
+          ctx.fillText(String(tagTxt).slice(0, 22), W - 212, topY + 17);
+        }
+        ctx.textAlign = 'right'; ctx.fillStyle = tpl.txt;
+        fitFontText(ctx, headingTxt || '', W - 180, 44, 28, 900);
+        ctx.fillText(headingTxt || '', W - 84, topY + 86);
+      }
+
+      async function renderActivePostPreview() {
+        if (!state.postSlides.length) return;
+        if (optOn('o80')) await ensurePostFontReady();
+        const res = renderPostSlideToDataUrl(state.postActiveIdx, 1);
+        state.postCurrentDataUrl = res.dataUrl;
+        $('post-preview-img').src = res.dataUrl;
+
+        const fb = $('post-fit-badge'), ov = $('post-overflow-advisory');
+        if (res.fit && fb) {
+          if (res.fit.overflows) {
+            fb.className = 'badge badge-bad';
+            fb.textContent = '⚠️ تجاوز المساحة حتى عند 26px';
+            ov.innerHTML = '⚠️ قياس البكسل رصد ازدحاماً في هذه الشريحة (تتجاوز المساحة الآمنة). اضغط للشطر الفوري إلى صورتين: <button class="btn btn-primary btn-xs" style="margin-right:6px;" type="button" onclick="App.splitCurrentPostSlide()">✂️ شطر الآن</button>';
+            ov.classList.remove('hidden');
+          } else {
+            fb.className = 'badge badge-ok';
+            fb.textContent = '📐 لياقة نص ' + res.fit.fontSize + 'px • بدون تداخل';
+            ov.classList.add('hidden');
+          }
+        }
+      }
+
+      async function downloadCurrentPostImage() {
+        if (!state.postSlides.length) return;
+        setBusy(true, 'جارٍ تصدير الصورة بدقة فائقة (2160px)...');
+        try {
+          await ensurePostFontReady();
+          const hdUrl = renderPostSlideToDataUrl(state.postActiveIdx, 2).dataUrl;
+          const num = String(state.postActiveIdx + 1).padStart(2, '0');
+          const fname = 'Tawhid_Post_' + num + '_' + Date.now() + '.png';
+          const Cap = window.Capacitor && window.Capacitor.Plugins;
+          if (Cap && Cap.Filesystem) {
+            await Cap.Filesystem.writeFile({ path: fname, data: hdUrl.split(',')[1], directory: 'DOCUMENTS' });
+            toast('✅ تم حفظ الصورة ' + num + ' بدقة 2160px في المستندات');
+          } else {
+            const a = document.createElement('a'); a.href = hdUrl; a.download = fname;
+            document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            toast('✅ تم تنزيل الصورة ' + num + ' بدقة فائقة');
+          }
+        } finally { setBusy(false); renderActivePostPreview(); }
+      }
+
+      async function shareCurrentPostImage() {
+        if (!state.postSlides.length) return;
+        haptic();
+        setBusy(true, 'جارٍ تجهيز الصورة للمشاركة بدقة 2160px...');
+        try {
+          await ensurePostFontReady();
+          const hdUrl = renderPostSlideToDataUrl(state.postActiveIdx, 2).dataUrl;
+          const num = String(state.postActiveIdx + 1).padStart(2, '0');
+          const cap = '📘 ' + ($('post-title').value.trim() || state.settings.schoolName) + ' (' + (state.postActiveIdx + 1) + '/' + state.postSlides.length + ')';
+          const Cap = window.Capacitor && window.Capacitor.Plugins;
+          if (Cap && Cap.Filesystem && Cap.Share) {
+            const saved = await Cap.Filesystem.writeFile({ path: 'post_' + num + '_' + Date.now() + '.png', data: hdUrl.split(',')[1], directory: 'CACHE' });
+            setBusy(false);
+            await Cap.Share.share({ title: state.settings.schoolName, text: cap, files: [saved.uri], dialogTitle: 'مشاركة البوست التعليمي' });
+            return;
+          }
+          if (navigator.canShare) {
+            const f = new File([await (await fetch(hdUrl)).blob()], 'post_' + num + '.png', { type: 'image/png' });
+            if (navigator.canShare({ files: [f] })) { setBusy(false); await navigator.share({ title: cap, text: cap, files: [f] }); return; }
+          }
+          setBusy(false); await downloadCurrentPostImage();
+        } catch (err) {
+          setBusy(false);
+          if (!String(err).toLowerCase().includes('cancel')) toast('⚠️ تعذّرت المشاركة');
+        } finally { renderActivePostPreview(); }
+      }
+
+      async function shareAllPostImages() {
+        if (!state.postSlides.length) return;
+        haptic();
+        const total = state.postSlides.length;
+        setBusy(true, 'جارٍ تصدير ومشاركة جميع الصور (' + total + ' صور بدقة 2160px)...');
+        try {
+          await ensurePostFontReady();
+          const Cap = window.Capacitor && window.Capacitor.Plugins;
+          const uris = [], webFiles = [];
+          for (let i = 0; i < total; i++) {
+            $('busy-text').textContent = 'جارٍ رسم الصورة ' + (i + 1) + ' من ' + total + ' بدقة فائقة...';
+            const hdUrl = renderPostSlideToDataUrl(i, 2).dataUrl;
+            const num = String(i + 1).padStart(2, '0');
+            if (Cap && Cap.Filesystem) {
+              const saved = await Cap.Filesystem.writeFile({ path: 'tawhid_slide_' + num + '_' + Date.now() + '.png', data: hdUrl.split(',')[1], directory: 'CACHE' });
+              uris.push(saved.uri);
+            } else {
+              webFiles.push(new File([await (await fetch(hdUrl)).blob()], num + '_tawhid_post.png', { type: 'image/png' }));
+            }
+          }
+          setBusy(false);
+          const cap = '📘 ' + ($('post-title').value.trim() || state.settings.schoolName) + ' (' + total + ' صور تعليمية)\n✍️ ' + state.settings.signature;
+          if (Cap && Cap.Share && uris.length) {
+            await Cap.Share.share({ title: state.settings.schoolName, text: cap, files: uris, dialogTitle: 'مشاركة جميع صور السلسلة' });
+            return;
+          }
+          if (navigator.canShare && webFiles.length && navigator.canShare({ files: webFiles })) {
+            await navigator.share({ title: state.settings.schoolName, text: cap, files: webFiles });
+            return;
+          }
+          await downloadAllPostsZip();
+        } catch (err) {
+          setBusy(false);
+          if (!String(err).toLowerCase().includes('cancel')) toast('⚠️ تعذّرت المشاركة المجمّعة');
+        } finally { renderActivePostPreview(); }
+      }
+
+      // ===== منشئ ملفات ZIP أصلي 100% دون إنترنت أو مكتبات خارجية (CRC-32 + Store) =====
+      const ZIP_CRC_TBL = (function () {
+        const tbl = new Array(256);
+        for (let i = 0; i < 256; i++) {
+          let c = i;
+          for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+          tbl[i] = c >>> 0;
+        }
+        return tbl;
+      })();
+
+      function zipCrc32(bytes) {
+        let crc = 0xFFFFFFFF;
+        for (let i = 0; i < bytes.length; i++) crc = ZIP_CRC_TBL[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+        return (crc ^ 0xFFFFFFFF) >>> 0;
+      }
+
+      function zipSet16(arr, off, v) { arr[off] = v & 0xFF; arr[off + 1] = (v >>> 8) & 0xFF; }
+      function zipSet32(arr, off, v) { arr[off] = v & 0xFF; arr[off + 1] = (v >>> 8) & 0xFF; arr[off + 2] = (v >>> 16) & 0xFF; arr[off + 3] = (v >>> 24) & 0xFF; }
+
+      function buildZipUint8(filesArr) {
+        const enc = new TextEncoder();
+        const locals = [], centrals = [];
+        let offset = 0;
+        filesArr.forEach((f) => {
+          const nameB = enc.encode(f.name);
+          const dataB = f.bytes;
+          const crc = zipCrc32(dataB);
+          const lh = new Uint8Array(30 + nameB.length);
+          zipSet32(lh, 0, 0x04034B50);
+          zipSet16(lh, 4, 20);
+          zipSet16(lh, 8, 0);
+          zipSet32(lh, 14, crc);
+          zipSet32(lh, 18, dataB.length);
+          zipSet32(lh, 22, dataB.length);
+          zipSet16(lh, 26, nameB.length);
+          lh.set(nameB, 30);
+          locals.push(lh, dataB);
+
+          const ch = new Uint8Array(46 + nameB.length);
+          zipSet32(ch, 0, 0x02014B50);
+          zipSet16(ch, 4, 20);
+          zipSet16(ch, 6, 20);
+          zipSet32(ch, 16, crc);
+          zipSet32(ch, 20, dataB.length);
+          zipSet32(ch, 24, dataB.length);
+          zipSet16(ch, 28, nameB.length);
+          zipSet32(ch, 42, offset);
+          ch.set(nameB, 46);
+          centrals.push(ch);
+
+          offset += lh.length + dataB.length;
+        });
+
+        let cSize = 0;
+        centrals.forEach((c) => { cSize += c.length; });
+        const eocd = new Uint8Array(22);
+        zipSet32(eocd, 0, 0x06054B50);
+        zipSet16(eocd, 8, filesArr.length);
+        zipSet16(eocd, 10, filesArr.length);
+        zipSet32(eocd, 12, cSize);
+        zipSet32(eocd, 16, offset);
+
+        const out = new Uint8Array(offset + cSize + 22);
+        let pos = 0;
+        locals.forEach((b) => { out.set(b, pos); pos += b.length; });
+        centrals.forEach((b) => { out.set(b, pos); pos += b.length; });
+        out.set(eocd, pos);
+        return out;
+      }
+
+      async function downloadAllPostsZip() {
+        if (!state.postSlides.length) return;
+        const total = state.postSlides.length;
+        setBusy(true, 'جارٍ ضغط ' + total + ' صور عالية الدقة داخل ملف ZIP واحد...');
+        try {
+          const filesArr = [];
+          for (let i = 0; i < total; i++) {
+            $('busy-text').textContent = 'جارٍ تجهيز الصورة ' + (i + 1) + ' من ' + total + '...';
+            const hdUrl = renderPostSlideToDataUrl(i, 2).dataUrl;
+            const b64 = hdUrl.split(',')[1];
+            const bin = atob(b64);
+            const bytes = new Uint8Array(bin.length);
+            for (let k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
+            const num = String(i + 1).padStart(2, '0');
+            filesArr.push({ name: 'slide_' + num + '.png', bytes: bytes });
+          }
+          const zipBytes = buildZipUint8(filesArr);
+          const safeTitle = ($('post-title').value.trim() || 'Tawhid_Posts').replace(/[^\u0600-\u06FFa-zA-Z0-9]+/g, '_').slice(0, 30);
+          const zipName = safeTitle + '_' + total + '_slides.zip';
+
+          const Cap = window.Capacitor && window.Capacitor.Plugins;
+          if (Cap && Cap.Filesystem && Cap.Share) {
+            let zBin = '';
+            for (let i = 0; i < zipBytes.length; i += 0x8000) zBin += String.fromCharCode.apply(null, zipBytes.subarray(i, i + 0x8000));
+            const saved = await Cap.Filesystem.writeFile({ path: 'Tawhid_Posts_' + Date.now() + '.zip', data: btoa(zBin), directory: 'CACHE' });
+            setBusy(false);
+            await Cap.Share.share({ title: zipName, files: [saved.uri], dialogTitle: 'حفظ أو مشاركة ملف البوستات (ZIP)' });
+            return;
+          }
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(new Blob([zipBytes], { type: 'application/zip' }));
+          a.download = zipName;
+          document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          toast('✅ تم تحميل ملف ZIP يحتوي على ' + total + ' صورة مرقّمة بدقة 2160px');
+        } catch (err) {
+          toast('⚠️ تعذّر إنشاء ملف ZIP: ' + (err.message || err));
+        } finally { setBusy(false); renderActivePostPreview(); }
+      }
+
       function closeModal(id) {
         if (id === 'modal-live-radar') { closeLiveRadar(); return; }
         $(id).classList.add('hidden');
@@ -5873,6 +7407,10 @@
         $('file-picker').onchange = (e) => handleFilesSelected(e.target.files);
         $('restore-json-picker').onchange = (e) => handleRestoreBackup(e.target.files[0]);
         $('logo-picker').onchange = (e) => handleSchoolLogoSelected(e.target.files[0]);
+        $('post-file-picker').onchange = (e) => handlePostFilesSelected(e.target.files);
+        ['post-title','post-subject','post-grade','post-source-text'].forEach((pid) => {
+          const pel = $(pid); if (pel) pel.addEventListener('input', () => { updatePostWordEstimate(); savePostsDraft(); });
+        });
         $('btn-generate-ai').onclick = () => generateQuestionsWithAI('');
         $('btn-publish-exam').onclick = publishExam;
         $('bank-search').oninput = () => { state.bankLimit = 20; renderBank(); };
@@ -5916,7 +7454,7 @@
 
         // سحب أفقي سلس للتنقل بين الصفحات الـ 5 على الجوال (مع حماية القوائم القابلة للتمرير والنوافذ المنبثقة)
         (function setupSmoothPageSwipe() {
-          const TABS = ['home', 'create', 'bank', 'results', 'settings'];
+          const TABS = ['home', 'create', 'posts', 'bank', 'results', 'settings'];
           let sx = 0, sy = 0, tracking = false;
           document.addEventListener('touchstart', (ev) => {
             if (!ev.touches || ev.touches.length !== 1) { tracking = false; return; }
@@ -5963,7 +7501,7 @@
         openGroupCardModal, changeGroupCardPage, openDemoCardStudio, refreshCardNow, shareCurrentCardImage, downloadCurrentCardImage,
         shareGroupTextWhatsApp, copyPublishedLink, sharePublishedToWhatsApp, toggleAnalyticsDetails,
         saveSettings, applyLiveDisplayPrefs, testCloudConnection, testGeminiKey, discoverAvailableModels,
-        saveRoster, resetRosterForm, applyRosterToExam, quickSaveCurrentRoster, clearAllowedNames, submitClearSessions, unlockApp, clearSchoolLogo, resetSettingsOnly, toggleFavoriteCardTpl, applyPraisePreset, openSpecialAwardCard, runQualityAudit, openQBankModal, renderQBankModal, openBulkPasteModal, importBulkQuestions, saveCustomPreset, loadCustomPreset, openAbsentModal, computeAbsentReport, shareAbsentWhatsApp, exportMonthlyGradebookCSV, openDiagnosticsModal, runFullDiagnostics, cleanupCloudSessions, openOfflineImportModal, processOfflineRescueImport, openLiveRadarFromResults, openLiveRadarModal, closeLiveRadar, refreshLiveRadarNow, launchRemedialExamBuilder, createDemoSelfTest, shareAllGroupCardPages, setClassHubMode, openAutoClassesTab, openProOptionsPanel, applyProProfile, renderProOptionsUI, toggleJudgeDemoMode, openCompetitionModal, openDemoQRForJudges, copyCompetitionPitch, exportCompetitionDossier, openVisualJourneyCard, shareTopStudentsBatchCards, shareStudentJourneyWhatsApp, sharePublishedQRCard, shareModalQRCard, copyModalQRLink, exportResultsCSV, exportBackupJSON, closeModal
+        saveRoster, resetRosterForm, applyRosterToExam, quickSaveCurrentRoster, clearAllowedNames, submitClearSessions, unlockApp, clearSchoolLogo, resetSettingsOnly, toggleFavoriteCardTpl, applyPraisePreset, openSpecialAwardCard, runQualityAudit, openQBankModal, renderQBankModal, openBulkPasteModal, importBulkQuestions, saveCustomPreset, loadCustomPreset, openAbsentModal, computeAbsentReport, shareAbsentWhatsApp, exportMonthlyGradebookCSV, openDiagnosticsModal, runFullDiagnostics, cleanupCloudSessions, openOfflineImportModal, processOfflineRescueImport, openLiveRadarFromResults, openLiveRadarModal, closeLiveRadar, refreshLiveRadarNow, launchRemedialExamBuilder, loadDemoPostLesson, importLessonFromCreator, sendPostLessonToExamCreator, clearPostsStudio, updatePostWordEstimate, onPostStyleChange, togglePostIdentityLock, generatePostsAutoLocal, generatePostsWithAI, stepPostSlide, onPostSlideEdit, addBlankPostSlide, splitCurrentPostSlide, deleteCurrentPostSlide, moveCurrentPostSlide, downloadCurrentPostImage, shareCurrentPostImage, shareAllPostImages, downloadAllPostsZip, createDemoSelfTest, shareAllGroupCardPages, setClassHubMode, openAutoClassesTab, openProOptionsPanel, applyProProfile, renderProOptionsUI, toggleJudgeDemoMode, openCompetitionModal, openDemoQRForJudges, copyCompetitionPitch, exportCompetitionDossier, openVisualJourneyCard, shareTopStudentsBatchCards, shareStudentJourneyWhatsApp, sharePublishedQRCard, shareModalQRCard, copyModalQRLink, exportResultsCSV, exportBackupJSON, closeModal
       };
     })();
   </script>
