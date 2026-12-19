@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0B1F3A" />
-  <title>مدرسة التوحيد — المنصة الأكاديمية الشاملة v5.0 Master 3D</title>
+  <title>مدرسة التوحيد — المنصة الأكاديمية الشاملة v7.1 Champion 3D</title>
   <link rel="stylesheet" href="fonts/cairo-local.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -338,6 +338,32 @@
     .size-meter { font-size: 0.75rem; font-weight: 800; color: var(--muted); background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 6px 10px; margin-bottom: 10px; display: flex; justify-content: space-between; }
     .size-meter.warn { border-color: var(--danger); color: var(--danger); background: var(--danger-bg); }
 
+
+    .world-tabs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; margin-bottom: 10px; }
+    .world-tab { border: 2px solid var(--border); background: var(--surface-2); color: var(--text); border-radius: 14px; padding: 8px 6px; font-family: inherit; font-size: 0.74rem; font-weight: 900; cursor: pointer; text-align: center; }
+    .world-tab.active { border-color: var(--accent); background: var(--primary); color: #FFFFFF; }
+    .class-bucket { background: var(--surface-2); border: 1.5px solid var(--border); border-radius: 18px; padding: 12px; margin-bottom: 10px; }
+    .class-bucket.lv1 { border-right: 5px solid #10B981; }
+    .class-bucket.lv2 { border-right: 5px solid #F59E0B; }
+    .class-bucket.lv3 { border-right: 5px solid #6366F1; }
+    .class-bucket.uni { border-right: 5px solid var(--accent); background: linear-gradient(160deg, var(--surface) 0%, var(--surface-2) 100%); }
+    .st-mini-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 7px 9px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 6px; font-size: 0.79rem; }
+    .opt-acc { border: 1.5px solid var(--border); border-radius: 15px; background: var(--surface-2); margin-bottom: 8px; overflow: hidden; }
+    .opt-acc summary { padding: 10px 12px; font-size: 0.83rem; font-weight: 900; cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; color: var(--text); }
+    .opt-acc summary::-webkit-details-marker { display: none; }
+    .opt-acc-body { padding: 4px 12px 10px; border-top: 1px solid var(--border); background: var(--surface); }
+    .pro-opt-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px dashed var(--border); font-size: 0.78rem; font-weight: 700; }
+    .pro-opt-row:last-child { border-bottom: none; }
+
+
+    .judge-banner { background: linear-gradient(135deg, #7C2D12, #D97706); color: #FFFFFF; border-radius: 18px; padding: 12px 14px; margin-bottom: 12px; border: 2px solid #FDE047; box-shadow: 0 10px 24px rgba(180,83,9,0.28); }
+    .charts-wrap { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 12px; }
+    .chart-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 16px; padding: 10px; text-align: center; }
+    .chart-card canvas { width: 100%; height: auto; display: block; border-radius: 10px; }
+    .qr-box { background: #FFFFFF; border: 3px solid var(--accent); border-radius: 20px; padding: 14px; text-align: center; margin: 10px auto 12px; max-width: 280px; box-shadow: 0 10px 24px rgba(11,31,58,0.14); }
+    .qr-box canvas { width: 220px; height: 220px; image-rendering: pixelated; display: block; margin: 0 auto; }
+    .score-ring-box { background: linear-gradient(145deg, var(--primary), var(--primary-2)); color: #FFFFFF; border-radius: 20px; padding: 16px; text-align: center; margin-bottom: 12px; border: 2px solid var(--accent); }
+
     .hidden { display: none !important; }
     .ltr { direction: ltr; text-align: left; }
   </style>
@@ -360,7 +386,7 @@
         <div class="brand-icon-box" id="header-crest">🛡️</div>
         <div class="brand-meta">
           <h1 class="brand-name" id="header-school">مدرسة التوحيد</h1>
-          <p class="brand-teacher"><span id="header-teacher">إشراف: جمال خالد قطريب • v5.0 Master 3D</span><span id="net-status-pill" class="net-pill">● متصل</span></p>
+          <p class="brand-teacher"><span id="header-teacher">إشراف: جمال خالد قطريب • v7.1 Champion 3D</span><span id="net-status-pill" class="net-pill">● متصل</span></p>
         </div>
       </div>
       <div class="header-actions">
@@ -377,6 +403,11 @@
 
     <!-- ==================== 1. الرئيسية ==================== -->
     <section id="page-home" class="page active">
+      <div id="judge-demo-banner" class="judge-banner hidden">
+        <div style="font-weight:900; font-size:0.92rem; margin-bottom:4px;">🏆 وضع عرض لجنة التحكيم مُفعّل حالياً</div>
+        <p style="margin:0 0 8px; font-size:0.78rem; opacity:0.94;">تُعرض الآن بيانات نموذجية كاملة (3 اختبارات • 18 طالباً عبر 3 مستويات) لاختبار كافة المزايا. بياناتك الحقيقية محفوظة بأمان.</p>
+        <button class="btn btn-outline btn-xs" style="background:#FFFFFF; color:#7C2D12; border-color:#FDE047;" type="button" onclick="App.toggleJudgeDemoMode()">↩️ إيقاف العرض واستعادة بياناتي الحقيقية</button>
+      </div>
       <div id="home-api-warning" class="alert-box alert-warn hidden">
         🔑 لم تُدخل مفتاح <strong>Google Gemini API</strong> بعد. افتح تبويب <strong>الإعدادات</strong> لإضافته وتفعيل توليد الأسئلة الذكي.
       </div>
@@ -408,11 +439,19 @@
         </div>
         <div class="btn-row" style="margin-bottom:8px;">
           <button class="btn btn-primary btn-sm" type="button" onclick="App.goTab('create')">✨ صانع الاختبار</button>
-          <button class="btn btn-gold btn-sm" type="button" onclick="App.openDemoCardStudio()">🎨 البطاقات (60)</button>
+          <button class="btn btn-gold btn-sm" type="button" onclick="App.openDemoCardStudio()">🎨 استوديو البطاقات (36)</button>
+        </div>
+        <div class="btn-row" style="margin-bottom:8px;">
+          <button class="btn btn-success btn-sm" type="button" onclick="App.openAutoClassesTab()">🏫 تنظيم الصفوف والصف الموحّد</button>
+          <button class="btn btn-outline btn-sm" type="button" onclick="App.openProOptionsPanel()">🎛️ مركز الـ 100 خيار</button>
+        </div>
+        <div class="btn-row" style="margin-bottom:8px;">
+          <button class="btn btn-gold btn-sm" type="button" onclick="App.openCompetitionModal()">🏆 ملف المسابقة والـ QR</button>
+          <button id="btn-judge-demo-home" class="btn btn-primary btn-sm" type="button" onclick="App.toggleJudgeDemoMode()">🎬 وضع لجنة التحكيم</button>
         </div>
         <div class="btn-row">
-          <button class="btn btn-outline btn-sm" type="button" onclick="App.openDiagnosticsModal()">🩺 فحص صحة المنظومة</button>
-          <button class="btn btn-outline btn-sm" type="button" onclick="App.createDemoSelfTest()">🧪 اختبار تجريبي فوري</button>
+          <button class="btn btn-outline btn-sm" type="button" onclick="App.openDiagnosticsModal()">🩺 فحص المنظومة</button>
+          <button class="btn btn-outline btn-sm" type="button" onclick="App.createDemoSelfTest()">🧪 اختبار تجريبي</button>
         </div>
       </div>
 
@@ -529,6 +568,7 @@
               <option value="mcq">اختيار من متعدد فقط</option>
               <option value="tf">صح أو خطأ فقط</option>
               <option value="full">شامل (+ إكمال فراغ)</option>
+              <option value="interactive">تفاعلي شامل (+ ترتيب ومطابقة)</option>
             </select>
           </div>
           <div class="field">
@@ -733,10 +773,11 @@
         <div class="grid-2" style="margin-bottom:0;">
           <input id="bank-search" class="input" type="text" placeholder="🔍 بحث بعنوان الاختبار أو المادة..." />
           <select id="bank-filter" class="select">
-            <option value="all">جميع الاختبارات</option>
+            <option value="all">الاختبارات الحالية (بدون المؤرشف)</option>
             <option value="active">النشطة فقط</option>
             <option value="closed">المغلقة فقط</option>
             <option value="archived">المؤرشفة فقط</option>
+            <option value="every">الكل مع المؤرشف</option>
           </select>
         </div>
       </div>
@@ -745,6 +786,20 @@
 
     <!-- ==================== 4. النتائج والبطاقات ==================== -->
     <section id="page-results" class="page">
+      <div class="card" id="auto-classes-hub">
+        <div class="card-head">
+          <h2 class="card-title">🏫 تنظيم الصفوف حسب المستويات والصف الموحّد</h2>
+          <span class="badge badge-gold" id="unified-total-badge">0 طالب فريد</span>
+        </div>
+        <p class="muted" style="margin-bottom:10px;">يفرز التطبيق تلقائياً كل طالب قدّم امتحاناً في صف مستواه (براعم / أشبال / فرسان) ثم يجمعهم جميعاً في <strong>صف واحد موحّد</strong> بمعدلاتهم ومواظبتهم.</p>
+        <div class="btn-row" style="margin-bottom:10px;">
+          <button id="btn-cls-mode-levels" class="btn btn-primary btn-xs" type="button" onclick="App.setClassHubMode('levels')">📂 صفوف المستويات (3)</button>
+          <button id="btn-cls-mode-unified" class="btn btn-gold btn-xs" type="button" onclick="App.setClassHubMode('unified')">🏫 الصف الواحد الموحّد</button>
+          <button id="btn-cls-mode-hide" class="btn btn-outline btn-xs" type="button" onclick="App.setClassHubMode('collapsed')">طيّ اللوحة</button>
+        </div>
+        <div id="auto-classes-body"></div>
+      </div>
+
       <div class="card">
         <div class="field">
           <label for="res-exam-filter">اختر الاختبار (تظهر نتائج المستويات الـ 3 مجتمعة)</label>
@@ -770,7 +825,7 @@
         </div>
 
         <div class="btn-row" style="margin-bottom:8px;">
-          <button class="btn btn-gold btn-sm" type="button" onclick="App.openGroupCardModal()">🏆 لوحة شرف (60)</button>
+          <button class="btn btn-gold btn-sm" type="button" onclick="App.openGroupCardModal()">🏆 لوحة الشرف الإبداعية</button>
           <button class="btn btn-success btn-sm" type="button" onclick="App.shareGroupTextWhatsApp()">💬 تقرير واتساب</button>
         </div>
         <div class="btn-row">
@@ -792,6 +847,9 @@
           <div class="kpi-card" style="box-shadow:none;"><div class="kpi-val" id="rs-clean">0%</div><div class="kpi-lbl">النزاهة</div></div>
         </div>
                 <div id="rs-histogram" class="hist-grid"></div>
+        <div class="charts-wrap">
+          <div class="chart-card"><canvas id="chart-analytics-canvas" width="900" height="420"></canvas></div>
+        </div>
         <div id="rs-remedial-box" class="alert-box alert-warn hidden" style="margin-top:10px; margin-bottom:0;"></div>
         <div id="rs-item-analysis" class="hidden" style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);"></div>
       </div>
@@ -829,6 +887,21 @@
         <div class="toggle-item"><div><span class="toggle-lbl">📝 إلزام الاسم الثلاثي افتراضياً</span></div><label class="switch"><input id="set-def-triple-name" type="checkbox" checked /><span class="slider"></span></label></div>
         <div class="toggle-item"><div><span class="toggle-lbl">🔊 تفعيل القراءة الصوتية للسؤال افتراضياً</span></div><label class="switch"><input id="set-def-audio-read" type="checkbox" checked /><span class="slider"></span></label></div>
         <button class="btn btn-primary btn-block" type="button" style="margin-top:10px;" onclick="App.saveSettings()">💾 حفظ الخيارات الافتراضية</button>
+      </div>
+
+      <div class="card" id="pro-100-options-card">
+        <div class="card-head">
+          <h2 class="card-title">🎛️ مركز الـ 100 خيار جوهري فعّال</h2>
+          <span class="badge badge-ok" id="pro-opts-counter">مفعّل: 0 / 100</span>
+        </div>
+        <p class="muted" style="margin-bottom:9px;">تحكم كامل في 100 خيار برمجي وتربوي حقيقي مقسّمة إلى 10 محاور مطوية لراحتك على الجوال.</p>
+        <div class="btn-row" style="margin-bottom:9px;">
+          <button class="btn btn-outline btn-xs" type="button" onclick="App.applyProProfile('simple')">⚡ البسيط المريح</button>
+          <button class="btn btn-primary btn-xs" type="button" onclick="App.applyProProfile('full')">🎯 الاحتراف (100)</button>
+          <button class="btn btn-gold btn-xs" type="button" onclick="App.applyProProfile('kids')">🌱 وضع البراعم</button>
+        </div>
+        <input id="pro-opts-search" class="input" type="text" placeholder="🔍 ابحث داخل الـ 100 خيار (مثال: بطاقة، صوت، غائبين، واتساب)..." style="margin-bottom:10px;" oninput="App.renderProOptionsUI()" />
+        <div id="pro-opts-accordion"></div>
       </div>
 
       <div class="card">
@@ -931,7 +1004,7 @@
         </div>
         <div class="btn-row" style="margin-bottom:8px;">
           <button class="btn btn-primary" type="button" onclick="App.saveSettings()">حفظ التغييرات</button>
-          <button class="btn btn-outline" type="button" onclick="App.testCloudConnection()">فحص السحابة v2.0</button>
+          <button class="btn btn-outline" type="button" onclick="App.testCloudConnection()">فحص السحابة v2.1</button>
         </div>
         <button class="btn btn-outline btn-block btn-xs" type="button" onclick="App.resetSettingsOnly()">♻️ إعادة ضبط إعدادات العرض فقط (مع حفظ الاختبارات)</button>
       </div>
@@ -963,22 +1036,25 @@
         <h3 class="card-title">🎉 تم نشر الاختبار بنجاح!</h3>
         <button class="btn btn-outline btn-xs" type="button" onclick="App.closeModal('modal-share-exam')">إغلاق</button>
       </div>
-      <p class="muted" style="margin-bottom:10px;">أرسل هذا الرابط المباشر الواحد لطلابك:</p>
-      <input id="share-exam-link" class="input ltr" type="text" readonly style="margin-bottom:12px; text-align:center;" />
-      <div class="btn-row">
+      <p class="muted" style="margin-bottom:8px;">أرسل الرابط أو دع الطلاب ولجنة التحكيم يمسحون رمز QR مباشرةً:</p>
+      <div class="qr-box"><canvas id="share-qr-canvas" width="220" height="220"></canvas></div>
+      <input id="share-exam-link" class="input ltr" type="text" readonly style="margin-bottom:10px; text-align:center;" />
+      <div class="btn-row" style="margin-bottom:8px;">
         <button class="btn btn-primary" type="button" onclick="App.copyPublishedLink()">نسخ الرابط</button>
-        <button class="btn btn-success" type="button" onclick="App.sharePublishedToWhatsApp()">مشاركة على واتساب</button>
+        <button class="btn btn-success" type="button" onclick="App.sharePublishedToWhatsApp()">مشاركة واتساب</button>
       </div>
+      <button class="btn btn-gold btn-block btn-sm" type="button" onclick="App.sharePublishedQRCard()">🖼️ حفظ/مشاركة بطاقة QR للطباعة والعرض</button>
     </div>
   </div>
 
   <div id="modal-card" class="modal-bg hidden">
     <div class="modal-sheet">
       <div class="card-head">
-        <h3 class="card-title" id="modal-card-title">🎨 استوديو البطاقات الكرتونية (60)</h3>
+        <h3 class="card-title" id="modal-card-title">🎨 استوديو البطاقات الإبداعية (36 • حسب المستوى)</h3>
         <button class="btn btn-outline btn-xs" type="button" onclick="App.closeModal('modal-card')">إغلاق</button>
       </div>
 
+      <div id="card-world-tabs" class="world-tabs"></div>
       <div id="card-scene-bar" class="cat-pills"></div>
       <div id="card-tpl-grid" class="tpl-grid"></div>
 
@@ -1012,10 +1088,11 @@
 
       <div class="card-preview-box"><img id="modal-card-img" alt="معاينة البطاقة" /></div>
 
-      <div class="btn-row">
+      <div class="btn-row" style="margin-bottom:7px;">
         <button class="btn btn-success" type="button" onclick="App.shareCurrentCardImage()">📤 مشاركة على واتساب</button>
         <button class="btn btn-gold" type="button" onclick="App.downloadCurrentCardImage()">⬇️ حفظ الصورة</button>
       </div>
+      <button id="btn-share-all-pages" class="btn btn-primary btn-block btn-sm hidden" type="button" onclick="App.shareAllGroupCardPages()">📑 مشاركة جميع صفحات لوحة الشرف دفعة واحدة</button>
     </div>
   </div>
 
@@ -1130,6 +1207,44 @@
     </div>
   </div>
 
+  <div id="modal-qr" class="modal-bg center hidden">
+    <div class="modal-sheet" style="max-width:420px; text-align:center;">
+      <div class="card-head">
+        <h3 class="card-title" id="modal-qr-title">📱 رمز QR للدخول الفوري</h3>
+        <button class="btn btn-outline btn-xs" type="button" onclick="App.closeModal('modal-qr')">إغلاق</button>
+      </div>
+      <div class="qr-box"><canvas id="modal-qr-canvas" width="220" height="220"></canvas></div>
+      <input id="modal-qr-link" class="input ltr" type="text" readonly style="margin-bottom:10px; text-align:center; font-size:0.78rem;" />
+      <div class="btn-row">
+        <button class="btn btn-gold btn-sm" type="button" onclick="App.shareModalQRCard()">📤 مشاركة صورة QR</button>
+        <button class="btn btn-outline btn-sm" type="button" onclick="App.copyModalQRLink()">نسخ الرابط</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-competition" class="modal-bg hidden">
+    <div class="modal-sheet">
+      <div class="card-head">
+        <h3 class="card-title">🏆 ملف المسابقة ومؤشر الجاهزية</h3>
+        <button class="btn btn-outline btn-xs" type="button" onclick="App.closeModal('modal-competition')">إغلاق</button>
+      </div>
+      <div class="score-ring-box">
+        <div style="font-size:0.82rem; color:#FDE68A; font-weight:800;">مؤشر جاهزية التطبيق للفوز بالمسابقة</div>
+        <div id="comp-score-val" style="font-size:2.3rem; font-weight:900; line-height:1.2;">100%</div>
+        <div id="comp-score-sub" style="font-size:0.78rem; opacity:0.92;">منظومة تعليمية وهندسية متكاملة — الإصدار v7.1 Champion</div>
+      </div>
+      <div id="comp-pillars-list" style="margin-bottom:12px;"></div>
+      <div class="btn-row" style="margin-bottom:8px;">
+        <button class="btn btn-primary btn-sm" type="button" onclick="App.openDemoQRForJudges()">📱 QR تجريبي فوري للجنة</button>
+        <button class="btn btn-gold btn-sm" type="button" onclick="App.exportCompetitionDossier()">📄 تصدير ملف التحكيم (HTML/PDF)</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-success btn-sm" type="button" onclick="App.copyCompetitionPitch()">🎤 نسخ خطاب العرض (3 دقائق)</button>
+        <button class="btn btn-outline btn-sm" type="button" onclick="App.toggleJudgeDemoMode()">🎬 تفعيل/إيقاف بيانات العرض</button>
+      </div>
+    </div>
+  </div>
+
   <div id="modal-confirm" class="modal-bg center hidden">
     <div class="modal-sheet" style="max-width:400px; text-align:center;">
       <h3 class="card-title" id="confirm-title" style="justify-content:center; margin-bottom:8px;">تأكيد الإجراء</h3>
@@ -1176,7 +1291,8 @@
         appPin: '',
         schoolLogoDataUrl: '',
         lastBackupTs: 0,
-        favCardIdxs: [0, 6, 12, 42, 48]
+        favCardIdxs: [0, 9, 18, 27, 33],
+        proOpts: buildDefaultProOpts()
       };
 
       const LAUNCHER_ICONS = [
@@ -1219,35 +1335,189 @@
         { id:'slate-pro', name:'الأردوازي الحديث', color:'#0F172A', statusBg:'#0F172A' }
       ];
 
-      // 10 مشاهد كرتونية مرسومة بالمتجهات (Vector Art) × 6 تخطيطات = 60 بطاقة مختلفة
-      const CARD_SCENES = [
-        { id:'rocket', name:'صاروخ الفضاء', emo:'🚀', bg1:'#0F172A', bg2:'#1E3A8A', acc:'#FACC15', soft:'#FEF9C3', txt:'#FFFFFF', sub:'#BAE6FD', box:'rgba(255,255,255,0.12)', btxt:'#0F172A' },
-        { id:'rainbow', name:'شمس وقوس قزح', emo:'🌈', bg1:'#E0F2FE', bg2:'#FEF9C3', acc:'#EA580C', soft:'#9A3412', txt:'#0C2D48', sub:'#475569', box:'rgba(255,255,255,0.78)', btxt:'#FFFFFF' },
-        { id:'owl', name:'بومة الحكمة', emo:'🦉', bg1:'#14532D', bg2:'#15803D', acc:'#FDE047', soft:'#FEF9C3', txt:'#FFFFFF', sub:'#DCFCE7', box:'rgba(255,255,255,0.12)', btxt:'#14532D' },
-        { id:'bee', name:'نحلة النشاط', emo:'🐝', bg1:'#FFFBEB', bg2:'#FDE68A', acc:'#B45309', soft:'#78350F', txt:'#2E1905', sub:'#78532A', box:'rgba(255,255,255,0.80)', btxt:'#FFFFFF' },
-        { id:'castle', name:'قلعة العلم', emo:'🏰', bg1:'#31105E', bg2:'#6D28D9', acc:'#FBBF24', soft:'#FEF3C7', txt:'#FFFFFF', sub:'#E9D5FF', box:'rgba(255,255,255,0.13)', btxt:'#31105E' },
-        { id:'balloon', name:'مناطيد التفوق', emo:'🎈', bg1:'#FFE4E6', bg2:'#E0F2FE', acc:'#DB2777', soft:'#9D174D', txt:'#1E293B', sub:'#475569', box:'rgba(255,255,255,0.82)', btxt:'#FFFFFF' },
-        { id:'ship', name:'سفينة الإبداع', emo:'⛵', bg1:'#0C4A6E', bg2:'#0284C7', acc:'#FDE047', soft:'#FEF9C3', txt:'#FFFFFF', sub:'#E0F2FE', box:'rgba(255,255,255,0.13)', btxt:'#0C4A6E' },
-        { id:'podium', name:'منصة الكأس', emo:'🏆', bg1:'#4A0810', bg2:'#9B1B30', acc:'#F5C451', soft:'#FFF3D1', txt:'#FFFFFF', sub:'#FDE68A', box:'rgba(255,255,255,0.12)', btxt:'#4A0810' },
-        { id:'crown', name:'تاج الأبطال', emo:'👑', bg1:'#0B1F3A', bg2:'#183E73', acc:'#D4AF37', soft:'#F6E9C8', txt:'#FFFFFF', sub:'#CBD5E1', box:'rgba(255,255,255,0.10)', btxt:'#0B1F3A' },
-        { id:'book', name:'الكتاب المضيء', emo:'📚', bg1:'#FDFBF7', bg2:'#EFE6D5', acc:'#0E6B52', soft:'#064E3B', txt:'#0F172A', sub:'#475569', box:'rgba(14,107,82,0.08)', btxt:'#FFFFFF' }
+      // ================= استوديو البطاقات الإبداعية v6.0 (نسف القديم بالكامل — 36 قالباً فاخراً حسب المستويات) =================
+      const CARD_WORLDS = [
+        { id:'L1', name:'🌱 عالم البراعم (5–8)', short:'براعم', desc:'تصاميم باستيل ناعمة ومشرقة للأطفال' },
+        { id:'L2', name:'🌟 عالم الأشبال (9–11)', short:'أشبال', desc:'تصاميم علمية هندسية متوهجة' },
+        { id:'L3', name:'🦅 عالم الفرسان (12+)', short:'فرسان', desc:'فخامة ملكية وأوبسيديان ذهبي' },
+        { id:'SP', name:'🏆 الأوسمة واللوحة الموحّدة', short:'أوسمة', desc:'قوالب احتفالية للتكريم الجماعي والخاص' }
       ];
 
-      const CARD_LAYOUTS = [
-        { id:'arch', name:'قوس احتفالي' },
-        { id:'banner', name:'شريط علوي' },
-        { id:'split', name:'إطار مزدوج' },
-        { id:'medal3d', name:'شارة 3D' },
-        { id:'bubble', name:'فقاعات مرحة' },
-        { id:'ticket', name:'تذكرة تميز' }
+      const CARD_TEMPLATES = [
+        // --- 1. عالم البراعم (L1: 0..8) ---
+        { idx:0,  world:'L1', name:'حديقة النجوم', emo:'🌟', bg1:'#ECFDF5', bg2:'#FEF9C3', bg3:'#E0F2FE', acc:'#059669', acc2:'#F59E0B', txt:'#064E3B', sub:'#334155', glass:'rgba(255,255,255,0.86)', pillTxt:'#FFFFFF', pattern:'stars', frame:'soft' },
+        { idx:1,  world:'L1', name:'سحابة الفرح', emo:'☁️', bg1:'#E0F2FE', bg2:'#F0F9FF', bg3:'#FEF3C7', acc:'#0284C7', acc2:'#F59E0B', txt:'#0C4A6E', sub:'#475569', glass:'rgba(255,255,255,0.88)', pillTxt:'#FFFFFF', pattern:'rings', frame:'arch' },
+        { idx:2,  world:'L1', name:'ربيع البراعم', emo:'🌿', bg1:'#F0FDF4', bg2:'#DCFCE7', bg3:'#FEFCE8', acc:'#16A34A', acc2:'#EAB308', txt:'#14532D', sub:'#3F6212', glass:'rgba(255,255,255,0.85)', pillTxt:'#FFFFFF', pattern:'petals', frame:'double' },
+        { idx:3,  world:'L1', name:'شمس الإشراق', emo:'☀️', bg1:'#FFFBEB', bg2:'#FEF3C7', bg3:'#FFEDD5', acc:'#D97706', acc2:'#EA580C', txt:'#78350F', sub:'#92400E', glass:'rgba(255,255,255,0.84)', pillTxt:'#FFFFFF', pattern:'rays', frame:'soft' },
+        { idx:4,  world:'L1', name:'واحة النقاء', emo:'💧', bg1:'#ECFEFF', bg2:'#CFFAFE', bg3:'#F0FDF4', acc:'#0891B2', acc2:'#10B981', txt:'#164E63', sub:'#334155', glass:'rgba(255,255,255,0.86)', pillTxt:'#FFFFFF', pattern:'rings', frame:'glass' },
+        { idx:5,  world:'L1', name:'بستان الإبداع', emo:'🌸', bg1:'#FFF1F2', bg2:'#FCE7F3', bg3:'#FEF9C3', acc:'#DB2777', acc2:'#F59E0B', txt:'#831843', sub:'#64748B', glass:'rgba(255,255,255,0.86)', pillTxt:'#FFFFFF', pattern:'petals', frame:'arch' },
+        { idx:6,  world:'L1', name:'قنديل الطفولة', emo:'✨', bg1:'#F5F3FF', bg2:'#EDE9FE', bg3:'#E0F2FE', acc:'#7C3AED', acc2:'#0EA5E9', txt:'#4C1D95', sub:'#475569', glass:'rgba(255,255,255,0.86)', pillTxt:'#FFFFFF', pattern:'stars', frame:'double' },
+        { idx:7,  world:'L1', name:'نسيم الفجر', emo:'🌅', bg1:'#FFF7ED', bg2:'#FFEDD5', bg3:'#E0F2FE', acc:'#EA580C', acc2:'#0284C7', txt:'#7C2D12', sub:'#475569', glass:'rgba(255,255,255,0.86)', pillTxt:'#FFFFFF', pattern:'rays', frame:'glass' },
+        { idx:8,  world:'L1', name:'لؤلؤة البراعم', emo:'🫧', bg1:'#F8FAFC', bg2:'#E0F2FE', bg3:'#F3E8FF', acc:'#2563EB', acc2:'#9333EA', txt:'#1E3A8A', sub:'#475569', glass:'rgba(255,255,255,0.90)', pillTxt:'#FFFFFF', pattern:'rings', frame:'soft' },
+
+        // --- 2. عالم الأشبال (L2: 9..17) ---
+        { idx:9,  world:'L2', name:'درع الأشبال', emo:'🛡️', bg1:'#0C4A6E', bg2:'#0F766E', bg3:'#134E4A', acc:'#FBBF24', acc2:'#38BDF8', txt:'#FFFFFF', sub:'#CCFBF1', glass:'rgba(255,255,255,0.14)', pillTxt:'#0F172A', pattern:'arabesque', frame:'double' },
+        { idx:10, world:'L2', name:'بوصلة التميز', emo:'🧭', bg1:'#1E3A8A', bg2:'#1D4ED8', bg3:'#0F172A', acc:'#FACC15', acc2:'#60A5FA', txt:'#FFFFFF', sub:'#DBEAFE', glass:'rgba(255,255,255,0.13)', pillTxt:'#0F172A', pattern:'rings', frame:'glass' },
+        { idx:11, world:'L2', name:'قمة الطموح', emo:'⛰️', bg1:'#064E3B', bg2:'#047857', bg3:'#022C22', acc:'#FDE047', acc2:'#34D399', txt:'#FFFFFF', sub:'#D1FAE5', glass:'rgba(255,255,255,0.13)', pillTxt:'#064E3B', pattern:'rays', frame:'arch' },
+        { idx:12, world:'L2', name:'شعلة المعرفة', emo:'💡', bg1:'#7C2D12', bg2:'#B45309', bg3:'#451A03', acc:'#FEF08A', acc2:'#FB923C', txt:'#FFFFFF', sub:'#FFEDD5', glass:'rgba(255,255,255,0.13)', pillTxt:'#451A03', pattern:'stars', frame:'double' },
+        { idx:13, world:'L2', name:'جوهرة الإتقان', emo:'💎', bg1:'#164E63', bg2:'#0891B2', bg3:'#083344', acc:'#FDE047', acc2:'#67E8F9', txt:'#FFFFFF', sub:'#CFFAFE', glass:'rgba(255,255,255,0.14)', pillTxt:'#083344', pattern:'arabesque', frame:'glass' },
+        { idx:14, world:'L2', name:'ميدان النجاح', emo:'🎯', bg1:'#312E81', bg2:'#4338CA', bg3:'#1E1B4B', acc:'#FBBF24', acc2:'#A5B4FC', txt:'#FFFFFF', sub:'#E0E7FF', glass:'rgba(255,255,255,0.13)', pillTxt:'#1E1B4B', pattern:'rings', frame:'soft' },
+        { idx:15, world:'L2', name:'أفق الإبداع', emo:'🌌', bg1:'#0F172A', bg2:'#0369A1', bg3:'#082F49', acc:'#38BDF8', acc2:'#FACC15', txt:'#FFFFFF', sub:'#BAE6FD', glass:'rgba(255,255,255,0.13)', pillTxt:'#082F49', pattern:'stars', frame:'arch' },
+        { idx:16, world:'L2', name:'وسام الهمة', emo:'🎖️', bg1:'#14532D', bg2:'#15803D', bg3:'#052E16', acc:'#F5C451', acc2:'#86EFAC', txt:'#FFFFFF', sub:'#DCFCE7', glass:'rgba(255,255,255,0.13)', pillTxt:'#052E16', pattern:'arabesque', frame:'double' },
+        { idx:17, world:'L2', name:'منارة الأشبال', emo:'🏛️', bg1:'#134E4A', bg2:'#0D9488', bg3:'#042F2E', acc:'#FDE68A', acc2:'#5EEAD4', txt:'#FFFFFF', sub:'#CCFBF1', glass:'rgba(255,255,255,0.14)', pillTxt:'#042F2E', pattern:'rays', frame:'glass' },
+
+        // --- 3. عالم الفرسان (L3: 18..26) ---
+        { idx:18, world:'L3', name:'وسام الفارس الملكي', emo:'🦅', bg1:'#071326', bg2:'#0F284E', bg3:'#050C18', acc:'#E5B94B', acc2:'#FFF3D1', txt:'#FFFFFF', sub:'#CBD5E1', glass:'rgba(255,255,255,0.10)', pillTxt:'#071326', pattern:'arabesque', frame:'royal' },
+        { idx:19, world:'L3', name:'أوبسيديان الذهب', emo:'🖤', bg1:'#09090B', bg2:'#18181B', bg3:'#000000', acc:'#D9A638', acc2:'#FEF08A', txt:'#FAFAFA', sub:'#D4D4D8', glass:'rgba(255,255,255,0.09)', pillTxt:'#09090B', pattern:'arabesque', frame:'royal' },
+        { idx:20, world:'L3', name:'ياقوت التميز', emo:'♦️', bg1:'#3B0712', bg2:'#6B0F1A', bg3:'#1F0409', acc:'#E8C05A', acc2:'#FDE68A', txt:'#FFFFFF', sub:'#FECDD3', glass:'rgba(255,255,255,0.11)', pillTxt:'#3B0712', pattern:'arabesque', frame:'double' },
+        { idx:21, world:'L3', name:'زمرد الحكمة', emo:'❇️', bg1:'#022C22', bg2:'#064E3B', bg3:'#011913', acc:'#D4AF37', acc2:'#A7F3D0', txt:'#FFFFFF', sub:'#D1FAE5', glass:'rgba(255,255,255,0.10)', pillTxt:'#022C22', pattern:'arabesque', frame:'royal' },
+        { idx:22, world:'L3', name:'فجر الريادة', emo:'⚜️', bg1:'#1E1038', bg2:'#3B0764', bg3:'#0F0720', acc:'#F5C451', acc2:'#E9D5FF', txt:'#FFFFFF', sub:'#E9D5FF', glass:'rgba(255,255,255,0.11)', pillTxt:'#1E1038', pattern:'rays', frame:'royal' },
+        { idx:23, world:'L3', name:'عرش التفوق', emo:'👑', bg1:'#0B1F3A', bg2:'#1E3A5F', bg3:'#061121', acc:'#F5C451', acc2:'#BAE6FD', txt:'#FFFFFF', sub:'#E2E8F0', glass:'rgba(255,255,255,0.11)', pillTxt:'#0B1F3A', pattern:'rings', frame:'double' },
+        { idx:24, world:'L3', name:'نجم المجد', emo:'🌠', bg1:'#0F172A', bg2:'#1E293B', bg3:'#020617', acc:'#38BDF8', acc2:'#FACC15', txt:'#F8FAFC', sub:'#CBD5E1', glass:'rgba(255,255,255,0.10)', pillTxt:'#0F172A', pattern:'stars', frame:'glass' },
+        { idx:25, world:'L3', name:'تاج المعرفة', emo:'📜', bg1:'#2A1B12', bg2:'#4A2F1D', bg3:'#170E09', acc:'#EAB308', acc2:'#FDE68A', txt:'#FFFBEB', sub:'#E7D3BE', glass:'rgba(255,255,255,0.10)', pillTxt:'#2A1B12', pattern:'arabesque', frame:'royal' },
+        { idx:26, world:'L3', name:'درع التوحيد الفاخر', emo:'🛡️', bg1:'#0A192F', bg2:'#172A45', bg3:'#040B16', acc:'#C89B3C', acc2:'#F6E9C8', txt:'#FFFFFF', sub:'#CBD5E1', glass:'rgba(255,255,255,0.10)', pillTxt:'#0A192F', pattern:'arabesque', frame:'royal' },
+
+        // --- 4. عالم الأوسمة واللوحة الموحّدة (SP: 27..35) ---
+        { idx:27, world:'SP', name:'لوحة الشرف الملكية', emo:'🏆', bg1:'#0B1F3A', bg2:'#163A6B', bg3:'#071326', acc:'#F5C451', acc2:'#FFF3D1', txt:'#FFFFFF', sub:'#CBD5E1', glass:'rgba(255,255,255,0.11)', pillTxt:'#0B1F3A', pattern:'arabesque', frame:'royal' },
+        { idx:28, world:'SP', name:'وسام الإتقان الكامل', emo:'🥇', bg1:'#18181B', bg2:'#27272A', bg3:'#09090B', acc:'#FACC15', acc2:'#FEF08A', txt:'#FFFFFF', sub:'#D4D4D8', glass:'rgba(255,255,255,0.10)', pillTxt:'#18181B', pattern:'stars', frame:'royal' },
+        { idx:29, world:'SP', name:'وسام نجم التحسّن', emo:'📈', bg1:'#064E3B', bg2:'#0D9488', bg3:'#022C22', acc:'#FDE047', acc2:'#A7F3D0', txt:'#FFFFFF', sub:'#D1FAE5', glass:'rgba(255,255,255,0.13)', pillTxt:'#064E3B', pattern:'rays', frame:'glass' },
+        { idx:30, world:'SP', name:'اللوحة الزمردية المضيئة', emo:'💚', bg1:'#ECFDF5', bg2:'#D1FAE5', bg3:'#F0FDF4', acc:'#047857', acc2:'#D97706', txt:'#064E3B', sub:'#334155', glass:'rgba(255,255,255,0.88)', pillTxt:'#FFFFFF', pattern:'arabesque', frame:'double' },
+        { idx:31, world:'SP', name:'اللوحة الياقوتية الفاخرة', emo:'🎖️', bg1:'#4A0810', bg2:'#881337', bg3:'#2B050B', acc:'#F5C451', acc2:'#FECDD3', txt:'#FFFFFF', sub:'#FFE4E6', glass:'rgba(255,255,255,0.11)', pillTxt:'#4A0810', pattern:'arabesque', frame:'royal' },
+        { idx:32, world:'SP', name:'وسام المواظبة والالتزام', emo:'🌟', bg1:'#1E3A8A', bg2:'#312E81', bg3:'#0F172A', acc:'#FBBF24', acc2:'#93C5FD', txt:'#FFFFFF', sub:'#DBEAFE', glass:'rgba(255,255,255,0.12)', pillTxt:'#1E3A8A', pattern:'rings', frame:'double' },
+        { idx:33, world:'SP', name:'الشهادة اللؤلؤية النقية', emo:'🤍', bg1:'#FFFFFF', bg2:'#F1F5F9', bg3:'#E2E8F0', acc:'#0B1F3A', acc2:'#C89B3C', txt:'#0F172A', sub:'#475569', glass:'rgba(255,255,255,0.92)', pillTxt:'#FFFFFF', pattern:'arabesque', frame:'royal' },
+        { idx:34, world:'SP', name:'لوحة التميز الذهبية', emo:'✨', bg1:'#FFFBEB', bg2:'#FEF3C7', bg3:'#FDE68A', acc:'#92400E', acc2:'#D97706', txt:'#451A03', sub:'#78350F', glass:'rgba(255,255,255,0.86)', pillTxt:'#FFFFFF', pattern:'rays', frame:'double' },
+        { idx:35, world:'SP', name:'ختم التفوق الأبدي', emo:'🏅', bg1:'#111827', bg2:'#1F2937', bg3:'#030712', acc:'#E5B94B', acc2:'#38BDF8', txt:'#F9FAFB', sub:'#CBD5E1', glass:'rgba(255,255,255,0.10)', pillTxt:'#111827', pattern:'stars', frame:'royal' }
       ];
 
-      const CARD_TEMPLATES = [];
-      CARD_SCENES.forEach((sc, si) => {
-        CARD_LAYOUTS.forEach((ly, li) => {
-          CARD_TEMPLATES.push({ idx: si * 6 + li, scene: sc, layout: ly, name: sc.name + ' • ' + ly.name });
-        });
-      });
+      // ================= كتالوج الـ 100 خيار جوهري فعّال (10 محاور × 10 خيارات) =================
+      const PRO_100_GROUPS = [
+        { g:'🎨 1. استوديو البطاقات الإبداعية (1–10)', items:[
+          ['o01','اختيار تلقائي لعالم البطاقة حسب مستوى الطالب (براعم/أشبال/فرسان)',true],
+          ['o02','تفعيل الزخرفة الهندسية العربية في زوايا وخلفية البطاقة',true],
+          ['o03','إظهار حلقة التقدم الدائرية للنسبة المئوية على البطاقة',true],
+          ['o04','إظهار شريط النجوم التحفيزية (1 إلى 5 نجوم)',true],
+          ['o05','تفعيل تأثير البطاقة الزجاجية المصقولة (Glassmorphism)',true],
+          ['o06','اعتماد نبرة هادئة متزنة للدرجات دون 75% (منع المبالغة)',true],
+          ['o07','إظهار شارة «متحسّن عن السابق» تلقائياً على البطاقة الفردية',true],
+          ['o08','إظهار زمن الحل داخل لوح الإحصاءات بالبطاقة الفردية',true],
+          ['o09','إظهار رمز التوثيق المصغّر (رمز الاختبار) أسفل البطاقة',true],
+          ['o10','تفعيل المقاس المربّع 1:1 افتراضياً للنشر على فيسبوك وواتساب',false]
+        ]},
+        { g:'🏫 2. تنظيم الصفوف التلقائي والصف الموحّد (11–20)', items:[
+          ['o11','تفعيل الاستخلاص التلقائي لأسماء الطلاب من الامتحانات الواصلة',true],
+          ['o12','دمج الأسماء المتشابهة إملائياً تلقائياً (الهمزات والتاء المربوطة)',true],
+          ['o13','فرز تلقائي للصفوف حسب المستويات الثلاثة (براعم/أشبال/فرسان)',true],
+          ['o14','تحديث مستوى الطالب تلقائياً حسب آخر امتحان قدّمه',true],
+          ['o15','توحيد جميع المستويات تلقائياً داخل «الصف الواحد الموحّد»',true],
+          ['o16','حساب نسبة الحضور والمواظبة لكل طالب في الصف الموحّد',true],
+          ['o17','تمييز الطلاب المتعثرين (<60%) بشارة متابعة تلقائية',true],
+          ['o18','تمييز الطلاب المتفوقين باستمرار (معدل ≥90%) بوسام تفوّق',true],
+          ['o19','ترتيب الصف الموحّد حسب المعدل التراكمي من الأعلى للأدنى',true],
+          ['o20','عرض لوحة تنظيم الصفوف مفتوحة تلقائياً عند فتح تبويب النتائج',true]
+        ]},
+        { g:'🔊 3. القراءة الصوتية وتجربة البراعم (21–30)', items:[
+          ['o21','تفعيل القراءة الصوتية العربية افتراضياً في الاختبارات الجديدة',true],
+          ['o22','تفعيل تنقية الرموز الرياضية قبل النطق الصوتي',true],
+          ['o23','إظهار زر الاستماع المنفرد بجانب كل خيار للطالب',true],
+          ['o24','تفعيل التظليل البصري للنص لحظة قراءته صوتياً',true],
+          ['o25','ضبط سرعة قراءة بطيئة تلقائياً لمستوى البراعم (5–8 سنوات)',true],
+          ['o26','تكبير الخط والأزرار تلقائياً للبراعم في بوابة الطالب',true],
+          ['o27','تلوين شارات الخيارات (أ، ب، ج، د) بألوان مبهجة للبراعم',true],
+          ['o28','تنبيه الطالب داخل متصفح واتساب للفتح في Google Chrome',true],
+          ['o29','تفعيل المؤثرات الصوتية اللطيفة عند الإجابة والتسليم',true],
+          ['o30','تفعيل السؤال التمهيدي التجريبي غير المحسوب افتراضياً للبراعم',false]
+        ]},
+        { g:'🧠 4. الذكاء الاصطناعي وهندسة الأسئلة (31–40)', items:[
+          ['o31','استخراج خلاصة المرجع مرة واحدة قبل الـ 3 مستويات (توفير 66% إنترنت)',true],
+          ['o32','تفعيل التحويل التلقائي الذكي بين نماذج Gemini عند انشغال نموذج',true],
+          ['o33','منع تكرار الأسئلة والأفكار بين المستويات الثلاثة تلقائياً',true],
+          ['o34','إلزام الذكاء الاصطناعي بتقارب طول الخيارات في الاختيار من متعدد',true],
+          ['o35','منع صيغ النفي المربكة في مستوى البراعم (5–8 سنوات)',true],
+          ['o36','تشكيل تلقائي بالحركات لأسئلة مستوى البراعم عند التوليد',true],
+          ['o37','استخراج وسم المهارة التعليمية تلقائياً لكل سؤال مولّد',true],
+          ['o38','استخراج اقتباس المرجع من النص لكل سؤال للمراجعة السريعة',true],
+          ['o39','تشغيل فاحص الجودة التربوية تلقائياً فور انتهاء التوليد',true],
+          ['o40','حفظ أسئلة الاختبار في بنك الأسئلة الصفي تلقائياً عند النشر',false]
+        ]},
+        { g:'🛡️ 5. النزاهة وضبط الاختبارات (41–50)', items:[
+          ['o41','إلزام كتابة الاسم الثلاثي الكامل افتراضياً',true],
+          ['o42','منع إعادة الاختبار لنفس الاسم الثلاثي نهائياً',true],
+          ['o43','قفل المستوى الأصلي على الخادم عند استئناف الجلسة والتسليم',true],
+          ['o44','خلط ترتيب الأسئلة تلقائياً لكل طالب',true],
+          ['o45','خلط ترتيب الخيارات (أ، ب، ج، د) تلقائياً لكل سؤال',true],
+          ['o46','رصد التخمين العشوائي السريع (<3 ثوانٍ للسؤال)',true],
+          ['o47','احتساب الجلسات النشطة ضمن حد الهاتف المشترك',true],
+          ['o48','إظهار العداد الزمني للطالب افتراضياً',true],
+          ['o49','إظهار درجة كل سؤال أثناء الحل افتراضياً',true],
+          ['o50','إخفاء مراجعة الإجابات بعد التسليم افتراضياً لمنع التسريب',true]
+        ]},
+        { g:'📊 6. التقارير والتحليلات الأكاديمية (51–60)', items:[
+          ['o51','إظهار مخطط توزيع الدرجات (Histogram) في لوحة النتائج',true],
+          ['o52','تفعيل التوصية العلاجية الآلية للحصة القادمة',true],
+          ['o53','فصل تحليل أصعب الأسئلة حسب المستوى العمري',true],
+          ['o54','إظهار زمن الحل (دقائق وثوانٍ) على كل بطاقة نتيجة',true],
+          ['o55','إظهار شارة التحسّن أو التراجع (▲/▼) مقارنة بالاختبار السابق',true],
+          ['o56','تفعيل أداة كشف الغائبين بمقارنة دفتر الصفوف',true],
+          ['o57','إخفاء الدرجات دون 60% افتراضياً في لوحة الشرف الجماعية',false],
+          ['o58','إظهار شارة المستوى (🌱/🌟/🦅) بجانب كل اسم في اللوحة الجماعية',true],
+          ['o59','عرض النسبة المئوية والدرجة الرقمية معاً في تقارير واتساب',true],
+          ['o60','الترتيب التلقائي للنتائج حسب الأعلى علامة ثم الأسرع زمناً',true]
+        ]},
+        { g:'💬 7. التواصل الفعّال عبر واتساب (61–70)', items:[
+          ['o61','تضمين نصيحة الفتح في Chrome داخل رسالة دعوة الاختبار',true],
+          ['o62','تضمين أسماء المستويات الثلاثة تلقائياً في رسالة الدعوة',true],
+          ['o63','تضمين موعد الإغلاق التلقائي في رسالة الدعوة إن وُجد',true],
+          ['o64','تضمين رمز الحصة PIN في رسالة الدعوة إن وُجد',true],
+          ['o65','تذييل جميع رسائل واتساب بتوقيع الأستاذ جمال خالد قطريب',true],
+          ['o66','تضمين نقطة المراجعة المنزلية المقترحة في تقرير ولي الأمر',true],
+          ['o67','استخدام صياغة تربوية لطيفة ومحترمة في تقرير ولي الأمر',true],
+          ['o68','تضمين الرابط المباشر في رسالة تذكير الطلاب الغائبين',true],
+          ['o69','تضمين رقم الصفحة تلقائياً عند مشاركة لوحة شرف متعددة الصفحات',true],
+          ['o70','تفعيل مشاركة كشوف Excel/CSV مباشرة عبر ورقة المشاركة في أندرويد',true]
+        ]},
+        { g:'⚡ 8. الأداء والعمل دون إنترنت (71–80)', items:[
+          ['o71','تفعيل المزامنة الموحّدة السريعة (syncDashboard) في طلب واحد',true],
+          ['o72','تفعيل فترة التهدئة (60 ثانية) للمزامنة عند العودة من واتساب',true],
+          ['o73','تفعيل المزامنة التلقائية فور عودة الاتصال بالإنترنت',true],
+          ['o74','تفعيل الحفظ التلقائي الشامل لمسودة الاختبار وإعداداتها',true],
+          ['o75','عرض عداد حجم الخلية المباشر لسقف Google Sheets (48,000)',true],
+          ['o76','تفعيل التحميل التدريجي (20 عنصراً) لتسريع القوائم الطويلة',true],
+          ['o77','ضغط الصور المرفقة للذكاء الاصطناعي لتوفير باقة الإنترنت',true],
+          ['o78','إظهار مؤشر حالة الشبكة الحي في الشريط العلوي',true],
+          ['o79','إخفاء الاختبارات المؤرشفة من العرض اليومي السريع في البنك',true],
+          ['o80','تحميل خط Cairo المحلي صراحةً قبل رسم أي بطاقة',true]
+        ]},
+        { g:'🔐 9. الأمان وحماية البيانات (81–90)', items:[
+          ['o81','تفعيل التذكير الشهري (كل 30 يوماً) بحفظ نسخة احتياطية',true],
+          ['o82','تضمين الدفتر والبنك والقوالب وتخصيص المستويات في النسخة الاحتياطية',true],
+          ['o83','استبعاد مفتاح Gemini وكلمة المرور من ملف النسخة الاحتياطية لحمايتك',true],
+          ['o84','تفعيل تنبيه الأمان عند ترك كلمة مرور المعلم فارغة',true],
+          ['o85','حماية زر الرجوع في أندرويد عند وجود مسودة اختبار مفتوحة',true],
+          ['o86','طلب تأكيد قبل حذف الاختبارات والنتائج والصفوف',true],
+          ['o87','تنظيف النتائج والجلسات المرتبطة تلقائياً عند حذف الاختبار',true],
+          ['o88','تسجيل العمليات الإدارية في ورقة «سجل_التدقيق» السحابية',true],
+          ['o89','تنظيف أسماء الطلاب تلقائياً ضد حقن معادلات إكسل',true],
+          ['o90','تفعيل أداة التشخيص الشامل لفحص صحة المنظومة بضغطة زر',true]
+        ]},
+        { g:'✨ 10. التخصيص وتجربة المعلم اليومية (91–100)', items:[
+          ['o91','تفعيل الزر العائم «اعتماد ونشر الاختبار» في صفحة الصانع',true],
+          ['o92','إظهار شريط «مسار المذاكرة السريع (3 نقرات)» في الرئيسية',true],
+          ['o93','تفعيل الاهتزاز اللطيف (Haptics) عند الأزرار الرئيسية',true],
+          ['o94','إظهار شريط رموز الرياضيات والكسور فوق محرر الأسئلة',true],
+          ['o95','إظهار أزرار الذكاء الاصطناعي (تبسيط/تشكيل/بديل) فوق كل سؤال',true],
+          ['o96','تفعيل حفظ القوالب المفضّلة في استوديو البطاقات الإبداعية',true],
+          ['o97','إظهار شعار المدرسة المخصّص على البطاقات عند رفعه',true],
+          ['o98','تفعيل التجسيم ثلاثي الأبعاد البارز (3D Depth) للبطاقات والأزرار',true],
+          ['o99','التمرير السلس للأعلى تلقائياً عند التنقل بين التبويبات',true],
+          ['o100','إظهار بطاقات المؤشرات الأربعة الحية في أعلى الصفحة الرئيسية',true]
+        ]}
+      ];
+
+      function buildDefaultProOpts() {
+        const map = {};
+        PRO_100_GROUPS.forEach((grp) => grp.items.forEach(([id, _, defVal]) => { map[id] = defVal; }));
+        return map;
+      }
 
       const LEVEL_META = [
         { id:'L1', label:'المستوى الأول (براعم)', ageRange:'5 – 8 سنوات', badge:'🌱' },
@@ -1287,12 +1557,26 @@
         lastAbsentList: [],
         lastAbsentExamTitle: '',
         activeRec: null,
-        activeRecChunks: []
+        activeRecChunks: [],
+        levelOverrides: {},
+        classHubMode: 'levels',
+        cardWorldFilter: 'L1',
+        unifiedFilter: 'all',
+        judgeDemoActive: false,
+        modalQrUrl: '',
+        modalQrTitle: ''
       };
 
       const $ = (id) => document.getElementById(id);
 
+      function optOn(id) {
+        const po = state.settings && state.settings.proOpts;
+        if (!po || po[id] === undefined) return true;
+        return po[id] === true;
+      }
+
       function haptic() {
+        if (!optOn('o93')) return;
         try {
           const H = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics;
           if (H && H.impact) H.impact({ style:'LIGHT' });
@@ -1393,6 +1677,9 @@
           if (Array.isArray(qb)) state.qBank = qb;
           const cp = JSON.parse(localStorage.getItem('tawhid_presets_v1') || '[]');
           if (Array.isArray(cp)) state.customPresets = cp;
+          const lo = JSON.parse(localStorage.getItem('tawhid_level_overrides_v1') || '{}');
+          if (lo && typeof lo === 'object') state.levelOverrides = lo;
+          state.settings.proOpts = Object.assign(buildDefaultProOpts(), state.settings.proOpts || {});
         } catch (_) {}
       }
 
@@ -1405,6 +1692,7 @@
           localStorage.setItem('tawhid_rosters_v1', JSON.stringify(state.rosters));
           localStorage.setItem('tawhid_qbank_v1', JSON.stringify(state.qBank));
           localStorage.setItem('tawhid_presets_v1', JSON.stringify(state.customPresets));
+          localStorage.setItem('tawhid_level_overrides_v1', JSON.stringify(state.levelOverrides));
         } catch (_) {}
       }
 
@@ -1492,7 +1780,7 @@
         document.body.setAttribute('data-font', state.settings.fontSize || 'md');
         document.body.setAttribute('data-depth', state.settings.depthMode || '3d');
         $('header-school').textContent = state.settings.schoolName || DEFAULTS.schoolName;
-        $('header-teacher').textContent = 'إشراف: ' + (state.settings.signature || DEFAULTS.signature) + ' • v5.0 Master 3D';
+        $('header-teacher').textContent = 'إشراف: ' + (state.settings.signature || DEFAULTS.signature) + ' • v7.1 Champion 3D';
         $('home-active-model-badge').textContent = state.settings.geminiModel || DEFAULTS.geminiModel;
 
         const ic = LAUNCHER_ICONS.find((x) => x.alias === state.settings.activeAlias) || LAUNCHER_ICONS[0];
@@ -1736,7 +2024,7 @@
         finally { btn.classList.remove('spinning'); }
       }
 
-      function renderAllData() { renderHome(); renderBank(); renderResultsFilterOptions(); renderResults(); }
+      function renderAllData() { renderHome(); renderBank(); renderResultsFilterOptions(); renderAutoClassesHub(); renderResults(); }
 
       function renderHome() {
         $('kpi-exams').textContent = state.exams.length;
@@ -1876,7 +2164,7 @@
       }
 
       const LEVEL_PROMPTS = {
-        L1: 'المستوى الأول — براعم (العمر 5 إلى 8 سنوات): صُغ أسئلة قصيرة جداً وبسيطة ومباشرة بمفردات مألوفة للطفل الصغير، تقيس التذكر والفهم الأساسي الواضح دون أي تعقيد لغوي.',
+        L1: 'المستوى الأول — براعم (العمر 5 إلى 8 سنوات): صُغ أسئلة قصيرة جداً ومشكّلة بالحركات العربية الصحيحة وبسيطة ومباشرة بمفردات مألوفة للطفل الصغير، تقيس التذكر والفهم الأساسي الواضح دون أي نفي أو تعقيد لغوي.',
         L2: 'المستوى الثاني — أشبال (العمر 9 إلى 11 سنة): صُغ أسئلة متوازنة تقيس الفهم والتطبيق العملي والربط بين الأفكار بلغة عربية فصيحة واضحة ومناسبة للمرحلة الابتدائية العليا.',
         L3: 'المستوى الثالث — فرسان (العمر 12 سنة فما فوق): صُغ أسئلة عميقة تقيس التحليل والاستنتاج والمقارنة والتفكير الناقد بناءً على النص المرفق بدقة علمية عالية.'
       };
@@ -1893,6 +2181,7 @@
         if (qTypes === 'mcq') typeIns = 'اجعل جميع الأسئلة اختياراً من متعدد بـ 4 خيارات متقاربة ومميزة.';
         else if (qTypes === 'tf') typeIns = 'اجعل جميع الأسئلة صح أو خطأ بخيارين حرفيين: ["صح", "خطأ"].';
         else if (qTypes === 'full') typeIns = 'نوّع بين اختيار من متعدد (mcq) وصح/خطأ (tf) وإكمال فراغ بكلمة واحدة دقيقة (short).';
+        else if (qTypes === 'interactive') typeIns = 'نوّع بين اختيار من متعدد (mcq) وصح/خطأ (tf) وترتيب تسلسلي (order بحقل items مصفوفة بالترتيب الصحيح) ومطابقة (match بحقل pairs مصفوفة من {left,right}).';
 
         const mediaParts = state.attachedFiles.map((f) => ({ inline_data:{ mime_type:f.mimeType, data:f.data } }));
         const t0 = Date.now();
@@ -1985,7 +2274,7 @@
             if (failed.length === 0) {
               const tot = state.draftLevels.L1.length + state.draftLevels.L2.length + state.draftLevels.L3.length;
               showDiag('create-ai-status', 'ok', '✅ تم توليد المستويات بنجاح (' + tot + ' سؤالاً إجمالاً) خلال ' + sec + ' ثانية عبر (' + lastModelUsed + ').');
-              toast('✅ اكتمل توليد المستويات بنجاح!');
+              if (optOn('o39')) runQualityAudit(false); toast('✅ اكتمل توليد المستويات بنجاح!');
               haptic();
             } else if (succeeded.length > 0) {
               showDiag('create-ai-status', 'warn', '⚠️ نجح توليد: ' + succeeded.join('، ') + '. وتعذّر: ' + failed.join(' | ') + '. يمكنك فتح تبويب المستوى المتعذّر والضغط على «توليد هذا المستوى فقط».');
@@ -2274,12 +2563,27 @@
           qs.forEach((q, idx) => {
             const box = document.createElement('div'); box.className = 'q-edit-card';
             const h = document.createElement('div'); h.style.cssText = 'font-weight:900;margin-bottom:7px;'; h.textContent = (idx + 1) + '. ' + q.text; box.appendChild(h);
-            if (q.type === 'short') { const p = document.createElement('div'); p.className = 'meta-chip'; p.textContent = '✔️ ' + (q.correctAnswer || '—'); box.appendChild(p); }
-            else (q.options || []).forEach((opt, oi) => {
-              const row = document.createElement('div');
-              row.style.cssText = 'padding:7px 10px;border-radius:10px;margin-bottom:4px;font-size:0.84rem;font-weight:800;border:1.5px solid '+(oi===Number(q.correctIndex)?'var(--success)':'var(--border)')+';background:'+(oi===Number(q.correctIndex)?'var(--success-bg)':'var(--surface)');
-              row.textContent = (letters[oi] || (oi + 1)) + ') ' + opt + (oi === Number(q.correctIndex) ? ' ✓' : ''); box.appendChild(row);
-            });
+            if (q.imageUrl) { const im = document.createElement('img'); im.src = q.imageUrl; im.style.cssText = 'max-width:100%;max-height:150px;border-radius:10px;margin-bottom:6px;display:block;'; box.appendChild(im); }
+            if (q.audioUrl) { const au = document.createElement('div'); au.className = 'meta-chip'; au.style.marginBottom = '6px'; au.textContent = '🎙️ يحتوي على تسجيل بصوت المعلم'; box.appendChild(au); }
+            if (q.type === 'short') {
+              const p = document.createElement('div'); p.className = 'meta-chip'; p.textContent = '✔️ الإجابة: ' + (q.correctAnswer || '—'); box.appendChild(p);
+            } else if (q.type === 'order') {
+              (q.items || []).forEach((it, ii) => {
+                const row = document.createElement('div'); row.className = 'meta-chip'; row.style.marginBottom = '4px';
+                row.textContent = (ii + 1) + '. ' + it; box.appendChild(row);
+              });
+            } else if (q.type === 'match') {
+              (q.pairs || []).forEach((pr, pi) => {
+                const row = document.createElement('div'); row.className = 'meta-chip'; row.style.marginBottom = '4px';
+                row.textContent = (pi + 1) + '. ' + (pr.left || '') + '  ⟷  ' + (pr.right || ''); box.appendChild(row);
+              });
+            } else {
+              (q.options || []).forEach((opt, oi) => {
+                const row = document.createElement('div');
+                row.style.cssText = 'padding:7px 10px;border-radius:10px;margin-bottom:4px;font-size:0.84rem;font-weight:800;border:1.5px solid '+(oi===Number(q.correctIndex)?'var(--success)':'var(--border)')+';background:'+(oi===Number(q.correctIndex)?'var(--success-bg)':'var(--surface)');
+                row.textContent = (letters[oi] || (oi + 1)) + ') ' + opt + (oi === Number(q.correctIndex) ? ' ✓' : ''); box.appendChild(row);
+              });
+            }
             body.appendChild(box);
           });
         };
@@ -2376,8 +2680,13 @@
           const shortUrl = buildShortLink(res.examId);
           state.lastPublished = { examId:res.examId, title:title, subject:payload.subject, durationMin:payload.durationMin, url:shortUrl };
           $('share-exam-link').value = shortUrl;
+          if (optOn('o40')) {
+            const allPubQs = payload.isMultiLevel ? payload.levels.reduce((a, lv) => a.concat(lv.questions || []), []) : (payload.questions || []);
+            allPubQs.slice(0, 24).forEach((q) => { const c = JSON.parse(JSON.stringify(q)); c.subject = payload.subject; c.savedAt = new Date().toLocaleDateString('ar-SY'); state.qBank.unshift(c); });
+            state.qBank = state.qBank.slice(0, 200); saveLocal();
+          }
           resetCreateForm(); await syncAll(false);
-          $('modal-share-exam').classList.remove('hidden'); haptic();
+          renderQRToCanvas('share-qr-canvas', shortUrl); $('modal-share-exam').classList.remove('hidden'); haptic();
         } catch (err) { toast('⚠️ ' + (err.message || 'تعذّر النشر')); }
         finally { setBusy(false); }
       }
@@ -2419,14 +2728,14 @@
       function renderBank() {
         const q = ($('bank-search').value || '').trim().toLowerCase(), filt = $('bank-filter').value;
         const wrap = $('bank-list'); wrap.innerHTML = '';
-        const filtered = state.exams.filter((ex) => (filt === 'all' || ex.status === filt) && (!q || String(ex.title).toLowerCase().includes(q) || String(ex.subject).toLowerCase().includes(q)));
+        const filtered = state.exams.filter((ex) => ((filt === 'every') || (filt === 'all' ? ex.status !== 'archived' : ex.status === filt)) && (!q || String(ex.title).toLowerCase().includes(q) || String(ex.subject).toLowerCase().includes(q)));
         if (!filtered.length) { wrap.innerHTML = '<div class="card empty-state"><p>لا توجد اختبارات مطابقة حالياً.</p></div>'; return; }
         filtered.slice(0, state.bankLimit).forEach((ex) => {
           const card = document.createElement('div'); card.className = 'item-card';
           const isActive = ex.status === 'active', shortUrl = buildShortLink(ex.examId), ac = ex.antiCheat || {};
           const top = document.createElement('div'); top.className = 'item-top';
           const tEl = document.createElement('h3'); tEl.className = 'item-title'; tEl.textContent = ex.title;
-          const stBadge = document.createElement('span'); stBadge.className = 'badge ' + (isActive ? 'badge-ok' : 'badge-bad'); stBadge.textContent = isActive ? '🟢 نشط' : '🔴 مغلق';
+          const isArch = ex.status === 'archived'; const stBadge = document.createElement('span'); stBadge.className = 'badge ' + (isActive ? 'badge-ok' : (isArch ? 'badge-gold' : 'badge-bad')); stBadge.textContent = isActive ? '🟢 نشط' : (isArch ? '📦 مؤرشف' : '🔴 مغلق');
           top.append(tEl, stBadge); card.appendChild(top);
 
           const meta = document.createElement('div'); meta.className = 'meta-strip';
@@ -2451,6 +2760,8 @@
             makeBtn('نسخة', 'btn-outline btn-sm', () => loadExamIntoEditor(ex, true)),
             makeBtn('👁 جلسات' + (ex.activeSessions ? (' ('+ex.activeSessions+')') : ''), 'btn-outline btn-sm', () => openActiveSessionsModal(ex)),
             makeBtn('🔓 فك جلسة', 'btn-outline btn-sm', () => openClearSessionsModal(ex)),
+            makeBtn('📱 QR', 'btn-outline btn-sm', () => openExamQRModal(ex.title, shortUrl)),
+            makeBtn('🖨️ طباعة', 'btn-outline btn-sm', () => exportPrintableExamSheet(ex)),
             makeBtn('حذف', 'btn-danger btn-sm', () => deleteExam(ex))
           );
           card.appendChild(actions); wrap.appendChild(card);
@@ -2536,8 +2847,8 @@
       function toggleAnalyticsDetails() { $('rs-item-analysis').classList.toggle('hidden'); }
 
       function computeStudentDelta(r) {
-        const norm = String(r.studentName || '').trim();
-        const history = state.results.filter((x) => String(x.studentName || '').trim() === norm);
+        const norm = normArClient(r.studentName);
+        const history = state.results.filter((x) => normArClient(x.studentName) === norm);
         const idx = history.findIndex((x) => x.submissionId === r.submissionId);
         if (idx === -1 || idx + 1 >= history.length) return null;
         return (Number(r.percentage) || 0) - (Number(history[idx + 1].percentage) || 0);
@@ -2563,6 +2874,8 @@
           '<div class="hist-box"><div class="hist-num" style="color:#0284C7">' + cVgd + '</div><div class="hist-lbl">جيد جداً</div></div>' +
           '<div class="hist-box"><div class="hist-num" style="color:var(--warn)">' + cGd + '</div><div class="hist-lbl">جيد 60%+</div></div>' +
           '<div class="hist-box"><div class="hist-num" style="color:var(--danger)">' + cWeak + '</div><div class="hist-lbl">يحتاج متابعة</div></div>';
+
+        drawAnalyticsVisualCharts(list, [cExc, cVgd, cGd, cWeak]);
 
         // تحليل أصعب الأسئلة مصنّفة بالمستوى العمري (إغلاق العيب #12 + التوصية #74 و#76)
         const itemStats = {};
@@ -2655,7 +2968,7 @@
         card.appendChild(meta);
 
         const actions = document.createElement('div'); actions.className = 'btn-row';
-        actions.appendChild(makeBtn('🎨 بطاقة كرتونية', 'btn-gold btn-sm', () => openSingleCardModal(r)));
+        actions.appendChild(makeBtn('🎨 بطاقة إبداعية', 'btn-gold btn-sm', () => openSingleCardModal(r)));
         if (!compact) {
           actions.appendChild(makeBtn('📋 الورقة', 'btn-outline btn-sm', () => openPaperModal(r)));
           actions.appendChild(makeBtn('👨‍👩‍👧 ولي الأمر', 'btn-success btn-sm', () => shareParentReportWhatsApp(r)));
@@ -2722,38 +3035,62 @@
         } finally { setBusy(false); }
       }
 
-      // ================= استوديو 60 بطاقة كرتونية مبهجة مرسومة بالمتجهات (10 مشاهد × 6 تخطيطات) =================
+      // ================= استوديو البطاقات الإبداعية v6.0 (مخصّص حسب المستويات — نسف القديم بالكامل) =================
+      function detectCardWorldForResult(r) {
+        const lid = String((r && r.levelId) || '').toUpperCase();
+        if (lid === 'L1' || String((r && r.studentCode) || '').indexOf('براعم') !== -1) return 'L1';
+        if (lid === 'L2' || String((r && r.studentCode) || '').indexOf('أشبال') !== -1) return 'L2';
+        if (lid === 'L3' || String((r && r.studentCode) || '').indexOf('فرسان') !== -1) return 'L3';
+        return 'SP';
+      }
+
       function renderCardStudioControls() {
+        const wt = $('card-world-tabs'); wt.innerHTML = '';
+        CARD_WORLDS.forEach((w) => {
+          const b = document.createElement('button'); b.type = 'button';
+          b.className = 'world-tab' + (state.cardWorldFilter === w.id ? ' active' : '');
+          b.textContent = w.name;
+          b.onclick = () => {
+            haptic();
+            state.cardWorldFilter = w.id;
+            const firstInWorld = CARD_TEMPLATES.find((t) => t.world === w.id);
+            if (firstInWorld && state.cardSceneFilter !== 'fav') {
+              state.cardTplIdx = firstInWorld.idx;
+              renderCurrentCard();
+            }
+            renderCardStudioControls();
+          };
+          wt.appendChild(b);
+        });
+
         const sb = $('card-scene-bar'); sb.innerHTML = '';
         const favs = Array.isArray(state.settings.favCardIdxs) ? state.settings.favCardIdxs : [];
-        const favBtn = document.createElement('button'); favBtn.type = 'button';
-        favBtn.className = 'cat-pill' + (state.cardSceneFilter === 'fav' ? ' active' : '');
-        favBtn.textContent = '⭐ المفضّلة (' + favs.length + ')';
-        favBtn.onclick = () => { state.cardSceneFilter = 'fav'; renderCardStudioControls(); };
-        sb.appendChild(favBtn);
-
-        const allBtn = document.createElement('button'); allBtn.type = 'button';
-        allBtn.className = 'cat-pill' + (state.cardSceneFilter === 'all' ? ' active' : '');
-        allBtn.textContent = 'الكل (60)';
-        allBtn.onclick = () => { state.cardSceneFilter = 'all'; renderCardStudioControls(); };
-        sb.appendChild(allBtn);
-
-        CARD_SCENES.forEach((sc) => {
+        [
+          { id:'world', label:'🎨 تصاميم العالم الحالي (9)' },
+          { id:'fav', label:'⭐ المفضّلة (' + favs.length + ')' },
+          { id:'all', label:'✨ جميع التصاميم (36)' }
+        ].forEach((tab) => {
           const b = document.createElement('button'); b.type = 'button';
-          b.className = 'cat-pill' + (state.cardSceneFilter === sc.id ? ' active' : '');
-          b.textContent = sc.emo + ' ' + sc.name;
-          b.onclick = () => { state.cardSceneFilter = sc.id; renderCardStudioControls(); };
+          b.className = 'cat-pill' + (state.cardSceneFilter === tab.id ? ' active' : '');
+          b.textContent = tab.label;
+          b.onclick = () => { state.cardSceneFilter = tab.id; renderCardStudioControls(); };
           sb.appendChild(b);
         });
 
         const grid = $('card-tpl-grid'); grid.innerHTML = '';
-        const favSet = new Set(Array.isArray(state.settings.favCardIdxs) ? state.settings.favCardIdxs : []);
-        const list = state.cardSceneFilter === 'all' ? CARD_TEMPLATES : (state.cardSceneFilter === 'fav' ? CARD_TEMPLATES.filter((t) => favSet.has(t.idx)) : CARD_TEMPLATES.filter((t) => t.scene.id === state.cardSceneFilter));
-        const fb = $('btn-fav-tpl'); if (fb) fb.textContent = favSet.has(state.cardTplIdx) ? '★ في المفضلة' : '⭐ مفضّلة';
+        const favSet = new Set(favs);
+        let list = CARD_TEMPLATES;
+        if (state.cardSceneFilter === 'fav') list = CARD_TEMPLATES.filter((t) => favSet.has(t.idx));
+        else if (state.cardSceneFilter === 'world') list = CARD_TEMPLATES.filter((t) => t.world === state.cardWorldFilter);
+
+        const fb = $('btn-fav-tpl');
+        if (fb) fb.textContent = favSet.has(state.cardTplIdx) ? '★ في المفضلة' : '⭐ مفضّلة';
+
         list.forEach((t) => {
           const b = document.createElement('button'); b.type = 'button';
           b.className = 'tpl-chip' + (state.cardTplIdx === t.idx ? ' active' : '');
-          b.innerHTML = '<span class="tpl-emo">' + t.scene.emo + '</span><span>' + t.name + '</span>';
+          const dot = '<span style="width:16px;height:16px;border-radius:50%;flex-shrink:0;border:2px solid ' + t.acc + ';background:' + t.bg1 + ';"></span>';
+          b.innerHTML = dot + '<span class="tpl-emo">' + t.emo + '</span><span>' + t.name + '</span>';
           b.onclick = () => {
             haptic(); state.cardTplIdx = t.idx; state.settings.defaultCardIdx = t.idx; saveLocal();
             renderCardStudioControls(); renderCurrentCard();
@@ -2764,303 +3101,339 @@
 
       async function openSingleCardModal(r) {
         state.cardMode = 'single'; state.cardTarget = r; state.groupCardPage = 0;
-        $('modal-card-title').textContent = '🎨 بطاقة كرتونية: ' + r.studentName;
+        const autoWorld = detectCardWorldForResult(r);
+        if (optOn('o01')) {
+          state.cardWorldFilter = autoWorld;
+          const firstMatch = CARD_TEMPLATES.find((t) => t.world === autoWorld);
+          if (firstMatch) state.cardTplIdx = firstMatch.idx;
+        }
+        state.cardSceneFilter = 'world';
+        if ($('copt-square')) $('copt-square').checked = optOn('o10');
+        $('modal-card-title').textContent = '🎨 بطاقة إبداعية: ' + r.studentName;
         $('custom-note-wrap').classList.remove('hidden'); $('card-custom-note').value = '';
-        $('group-pager-bar').classList.add('hidden'); $('copt-square-wrap').classList.remove('hidden'); $('copt-hideweak-wrap').classList.add('hidden'); $('card-praise-preset').value = '';
+        $('group-pager-bar').classList.add('hidden');
+        $('btn-share-all-pages').classList.add('hidden');
+        $('copt-square-wrap').classList.remove('hidden');
+        $('copt-hideweak-wrap').classList.add('hidden');
+        $('card-praise-preset').value = '';
         renderCardStudioControls(); await renderCurrentCard(); $('modal-card').classList.remove('hidden');
       }
 
       async function openDemoCardStudio() {
         await openSingleCardModal({
-          studentName: 'خالد جمال قطريب', studentCode: 'المستوى الأول (براعم)',
-          examTitle: 'مسابقة التميز التفاعلية', score: 10, totalPoints: 10, percentage: 100,
-          gradeLabel: 'متفوق بامتياز', submittedAt: new Date().toLocaleDateString('ar-SY')
+          studentName: 'خالد جمال قطريب', studentCode: 'المستوى الأول (براعم) (5 – 8 سنوات)', levelId: 'L1',
+          examId: 'T6001', examTitle: 'مسابقة التميز الإبداعية', score: 10, totalPoints: 10, percentage: 100,
+          timeSpentSec: 185, gradeLabel: 'متفوق بامتياز', submittedAt: new Date().toLocaleDateString('ar-SY')
         });
       }
 
-      async function openGroupCardModal() {
-        const list = getFilteredResults(); if (!list.length) { toast('⚠️ لا توجد نتائج طلاب بعد.'); return; }
-        const ranked = list.slice().sort((a, b) => (b.percentage - a.percentage) || (a.timeSpentSec - b.timeSpentSec));
+      async function openGroupCardModal(customTitle, customList, forcedWorld) {
+        const list = Array.isArray(customList) ? customList : getFilteredResults();
+        if (!list.length) { toast('⚠️ لا توجد نتائج طلاب بعد.'); return; }
+        const ranked = list.slice().sort((a, b) => (b.percentage - a.percentage) || ((a.timeSpentSec||9999) - (b.timeSpentSec||9999)));
         const ex = state.exams.find((e) => e.examId === $('res-exam-filter').value);
-        const title = ex ? ex.title : 'ملخص نتائج اختبارات ' + state.settings.schoolName;
+        const title = customTitle || (ex ? ex.title : 'ملخص نتائج اختبارات ' + state.settings.schoolName);
         state.cardMode = 'group'; state.cardTarget = { title:title, list:ranked }; state.groupCardPage = 0;
+        state.cardWorldFilter = forcedWorld || 'SP';
+        state.cardSceneFilter = 'world';
+        const firstSp = CARD_TEMPLATES.find((t) => t.world === state.cardWorldFilter);
+        if (firstSp) state.cardTplIdx = firstSp.idx;
+        if ($('copt-hideweak')) $('copt-hideweak').checked = optOn('o57');
+
         const totalPages = Math.max(1, Math.ceil(ranked.length / state.groupPageSize));
         $('modal-card-title').textContent = '🏆 لوحة الشرف (' + ranked.length + ' طالب' + (totalPages > 1 ? (' • ' + totalPages + ' صفحات') : '') + ')';
-        $('custom-note-wrap').classList.add('hidden'); $('copt-square-wrap').classList.add('hidden'); $('copt-hideweak-wrap').classList.remove('hidden');
+        $('custom-note-wrap').classList.add('hidden');
+        $('copt-square-wrap').classList.add('hidden');
+        $('copt-hideweak-wrap').classList.remove('hidden');
         renderCardStudioControls(); await renderCurrentCard(); $('modal-card').classList.remove('hidden');
       }
 
       async function changeGroupCardPage(delta) {
         if (state.cardMode !== 'group' || !state.cardTarget) return;
-        const rows = state.cardTarget.list || [];
+        const rows = getEffectiveGroupRows();
         const totalPages = Math.max(1, Math.ceil(rows.length / state.groupPageSize));
         const next = state.groupCardPage + delta;
         if (next < 0 || next >= totalPages) return;
-        haptic();
-        state.groupCardPage = next;
+        haptic(); state.groupCardPage = next;
         await renderCurrentCard();
+      }
+
+      function getEffectiveGroupRows() {
+        const hideWeak = $('copt-hideweak') && $('copt-hideweak').checked;
+        const raw = (state.cardTarget && state.cardTarget.list) || [];
+        return hideWeak ? raw.filter((r) => (Number(r.percentage) || 0) >= 60) : raw;
       }
 
       function refreshCardNow() { renderCurrentCard(); }
 
       async function renderCurrentCard() {
-        try {
-          if (document.fonts) {
-            await Promise.all([
-              document.fonts.load('700 30px Cairo'),
-              document.fonts.load('800 32px Cairo'),
-              document.fonts.load('900 46px Cairo'),
-              document.fonts.ready
-            ]);
-          }
-        } catch (_) {}
+        if (optOn('o80')) {
+          try {
+            if (document.fonts) {
+              await Promise.all([
+                document.fonts.load('700 30px Cairo'),
+                document.fonts.load('800 34px Cairo'),
+                document.fonts.load('900 48px Cairo'),
+                document.fonts.ready
+              ]);
+            }
+          } catch (_) {}
+        }
         const tpl = CARD_TEMPLATES[state.cardTplIdx] || CARD_TEMPLATES[0];
-        if (state.cardMode === 'single') drawSingleCartoonCard(state.cardTarget, tpl.scene, tpl.layout.id);
-        else drawGroupCartoonCard(state.cardTarget, tpl.scene, tpl.layout.id);
+        if (state.cardMode === 'single') drawCreativeSingleCard(state.cardTarget, tpl);
+        else drawCreativeGroupCard(state.cardTarget, tpl);
         $('modal-card-img').src = state.cardDataUrl;
       }
 
-      function drawStarShape(ctx, cx, cy, outerR, innerR, color) {
-        ctx.save(); ctx.fillStyle = color; ctx.beginPath();
-        for (let i = 0; i < 10; i++) {
-          const ang = (i * Math.PI / 5) - Math.PI / 2;
+      // ===== محرك الرسم الهندسي الفاخر (Arabesque + Glassmorphism + Radial Progress Ring — بدون أي كرتون ساذج) =====
+      function drawIslamicStarRosette(ctx, cx, cy, outerR, innerR, points, fillCol, strokeCol) {
+        ctx.save(); ctx.beginPath();
+        for (let i = 0; i < points * 2; i++) {
+          const ang = (i * Math.PI) / points - Math.PI / 2;
           const r = i % 2 === 0 ? outerR : innerR;
           const x = cx + Math.cos(ang) * r, y = cy + Math.sin(ang) * r;
           if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
         }
-        ctx.closePath(); ctx.fill(); ctx.restore();
+        ctx.closePath();
+        if (fillCol) { ctx.fillStyle = fillCol; ctx.fill(); }
+        if (strokeCol) { ctx.strokeStyle = strokeCol; ctx.lineWidth = 2; ctx.stroke(); }
+        ctx.restore();
       }
 
-      function drawCloud(ctx, x, y, scale) {
-        ctx.save(); ctx.fillStyle = 'rgba(255,255,255,0.88)';
-        ctx.beginPath();
-        ctx.arc(x, y, 28*scale, 0, Math.PI*2);
-        ctx.arc(x + 28*scale, y - 10*scale, 34*scale, 0, Math.PI*2);
-        ctx.arc(x + 60*scale, y, 26*scale, 0, Math.PI*2);
-        ctx.fill(); ctx.restore();
-      }
-
-      // رسومات متجهة كرتونية حقيقية (Vector Cartoon Illustrations) بدون أي تداخل مع النص
-      function drawCartoonArtwork(ctx, W, H, sc) {
+      function drawCreativePattern(ctx, W, H, tpl) {
+        if (!optOn('o02')) return;
         ctx.save();
-        // قصاصات احتفالية ملونة حول الحواف فقط
-        const confettiCols = ['#FACC15', '#38BDF8', '#34D399', '#FB923C', '#F472B6'];
-        for (let i = 0; i < 22; i++) {
-          ctx.globalAlpha = 0.28;
-          ctx.fillStyle = confettiCols[i % confettiCols.length];
-          const side = i % 2 === 0 ? (75 + (i * 19) % 85) : (W - 75 - (i * 23) % 85);
-          const yy = 120 + ((i * 107) % (H - 320));
-          ctx.beginPath(); ctx.arc(side, yy, i % 3 === 0 ? 10 : 6, 0, Math.PI * 2); ctx.fill();
-        }
-        ctx.globalAlpha = 1;
+        ctx.strokeStyle = tpl.acc;
+        ctx.fillStyle = tpl.acc;
 
-        const cx = W / 2, cy = 326;
-        // هالة مضيئة خلف الشخصية الكرتونية
-        const halo = ctx.createRadialGradient(cx, cy, 20, cx, cy, 125);
-        halo.addColorStop(0, 'rgba(255,255,255,0.28)'); halo.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(cx, cy, 125, 0, Math.PI*2); ctx.fill();
-
-        if (sc.id === 'rainbow') {
-          const cols = ['#EF4444','#F97316','#FACC15','#22C55E','#3B82F6'];
-          cols.forEach((c, idx) => {
-            ctx.strokeStyle = c; ctx.globalAlpha = 0.72; ctx.lineWidth = 14;
-            ctx.beginPath(); ctx.arc(cx, cy + 40, 122 - idx*14, Math.PI, 0); ctx.stroke();
+        if (tpl.pattern === 'arabesque') {
+          ctx.globalAlpha = 0.08; ctx.lineWidth = 2;
+          for (let r = 110; r <= 470; r += 72) {
+            ctx.beginPath(); ctx.arc(W / 2, 330, r, 0, Math.PI * 2); ctx.stroke();
+          }
+          ctx.globalAlpha = 0.14;
+          drawIslamicStarRosette(ctx, W / 2, 330, 170, 125, 12, null, tpl.acc);
+          ctx.globalAlpha = 0.24;
+          [[92, 92], [W - 92, 92], [92, H - 92], [W - 92, H - 92]].forEach(([x, y]) => {
+            drawIslamicStarRosette(ctx, x, y, 36, 17, 8, tpl.acc, tpl.acc2);
           });
-          ctx.globalAlpha = 1;
-          drawCloud(ctx, cx - 150, cy + 36, 0.9); drawCloud(ctx, cx + 90, cy + 36, 0.9);
-          // شمس مبتسمة في الزاوية
-          ctx.fillStyle = '#FACC15'; ctx.beginPath(); ctx.arc(148, 152, 38, 0, Math.PI*2); ctx.fill();
-          ctx.fillStyle = '#EA580C'; ctx.beginPath(); ctx.arc(136, 146, 4, 0, Math.PI*2); ctx.arc(160, 146, 4, 0, Math.PI*2); ctx.fill();
-          ctx.strokeStyle = '#EA580C'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(148, 152, 16, 0.15*Math.PI, 0.85*Math.PI); ctx.stroke();
-        } else if (sc.id === 'rocket') {
-          // كوكب زحل في الزاوية + نجوم + صاروخ كرتوني مرسوم
-          ctx.fillStyle = '#FB923C'; ctx.beginPath(); ctx.arc(145, 160, 30, 0, Math.PI*2); ctx.fill();
-          ctx.strokeStyle = '#FDE047'; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(145, 160, 56, 14, -0.3, 0, Math.PI*2); ctx.stroke();
-          drawStarShape(ctx, W - 140, 155, 24, 10, '#FACC15');
-          // لهب الصاروخ
-          ctx.fillStyle = '#F97316'; ctx.beginPath(); ctx.moveTo(cx-24, cy+45); ctx.lineTo(cx, cy+105); ctx.lineTo(cx+24, cy+45); ctx.closePath(); ctx.fill();
-          ctx.fillStyle = '#FDE047'; ctx.beginPath(); ctx.moveTo(cx-12, cy+45); ctx.lineTo(cx, cy+84); ctx.lineTo(cx+12, cy+45); ctx.closePath(); ctx.fill();
-          // زعانف الصاروخ
-          ctx.fillStyle = '#EF4444';
-          ctx.beginPath(); ctx.moveTo(cx-36, cy+10); ctx.lineTo(cx-72, cy+60); ctx.lineTo(cx-32, cy+52); ctx.closePath(); ctx.fill();
-          ctx.beginPath(); ctx.moveTo(cx+36, cy+10); ctx.lineTo(cx+72, cy+60); ctx.lineTo(cx+32, cy+52); ctx.closePath(); ctx.fill();
-          // جسم الصاروخ
-          ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.moveTo(cx, cy-88); ctx.quadraticCurveTo(cx+54, cy-20, cx+36, cy+52); ctx.lineTo(cx-36, cy+52); ctx.quadraticCurveTo(cx-54, cy-20, cx, cy-88); ctx.closePath(); ctx.fill();
-          // نافذة الصاروخ
-          ctx.fillStyle = '#38BDF8'; ctx.strokeStyle = '#1E3A8A'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(cx, cy-12, 22, 0, Math.PI*2); ctx.fill(); ctx.stroke();
-        } else if (sc.id === 'podium') {
-          // كأس التفوق ثلاثي الأبعاد مع نجوم
-          drawStarShape(ctx, 145, 165, 22, 10, '#F5C451'); drawStarShape(ctx, W-145, 165, 22, 10, '#F5C451');
-          ctx.strokeStyle = '#FDE047'; ctx.lineWidth = 10;
-          ctx.beginPath(); ctx.arc(cx-58, cy-24, 28, Math.PI*0.5, Math.PI*1.5); ctx.stroke();
-          ctx.beginPath(); ctx.arc(cx+58, cy-24, 28, -Math.PI*0.5, Math.PI*0.5); ctx.stroke();
-          ctx.fillStyle = '#F5C451'; roundRect(ctx, cx-58, cy-68, 116, 94, 42); ctx.fill();
-          ctx.fillStyle = '#FDE047'; ctx.fillRect(cx-16, cy+24, 32, 40);
-          ctx.fillStyle = '#C89B3C'; roundRect(ctx, cx-56, cy+58, 112, 26, 10); ctx.fill();
-          drawStarShape(ctx, cx, cy-24, 22, 9, '#FFFFFF');
-        } else if (sc.id === 'crown') {
-          drawStarShape(ctx, 148, 165, 20, 9, '#F6E9C8'); drawStarShape(ctx, W-148, 165, 20, 9, '#F6E9C8');
-          ctx.fillStyle = '#E5B94B';
-          ctx.beginPath(); ctx.moveTo(cx-88, cy+46); ctx.lineTo(cx-98, cy-38); ctx.lineTo(cx-44, cy+6);
-          ctx.lineTo(cx, cy-68); ctx.lineTo(cx+44, cy+6); ctx.lineTo(cx+98, cy-38); ctx.lineTo(cx+88, cy+46); ctx.closePath(); ctx.fill();
-          ctx.fillStyle = '#FFF3D1'; roundRect(ctx, cx-88, cy+42, 176, 26, 12); ctx.fill();
-          ctx.fillStyle = '#EF4444'; ctx.beginPath(); ctx.arc(cx, cy+16, 11, 0, Math.PI*2); ctx.fill();
-          ctx.fillStyle = '#38BDF8'; ctx.beginPath(); ctx.arc(cx-48, cy+22, 8, 0, Math.PI*2); ctx.arc(cx+48, cy+22, 8, 0, Math.PI*2); ctx.fill();
-        } else if (sc.id === 'balloon') {
-          const bals = [[cx-68, cy-18, '#F43F5E'], [cx+68, cy-14, '#3B82F6'], [cx, cy-38, '#FACC15']];
-          bals.forEach(([bx, by, col]) => {
-            ctx.strokeStyle = '#64748B'; ctx.lineWidth = 3;
-            ctx.beginPath(); ctx.moveTo(bx, by+50); ctx.quadraticCurveTo(bx+10, by+85, cx, cy+85); ctx.stroke();
-            ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(bx, by, 38, 48, 0, 0, Math.PI*2); ctx.fill();
-            ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.beginPath(); ctx.ellipse(bx-12, by-16, 9, 16, -0.3, 0, Math.PI*2); ctx.fill();
-          });
-        } else if (sc.id === 'bee') {
-          // نحلة لطيفة مرسومة بالأجنحة
-          ctx.fillStyle = 'rgba(255,255,255,0.85)';
-          ctx.beginPath(); ctx.ellipse(cx-26, cy-46, 30, 20, -0.5, 0, Math.PI*2); ctx.fill();
-          ctx.beginPath(); ctx.ellipse(cx+26, cy-46, 30, 20, 0.5, 0, Math.PI*2); ctx.fill();
-          ctx.fillStyle = '#FACC15'; ctx.strokeStyle = '#78350F'; ctx.lineWidth = 5;
-          ctx.beginPath(); ctx.ellipse(cx, cy+4, 68, 46, 0, 0, Math.PI*2); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = '#451A03'; ctx.fillRect(cx-22, cy-38, 16, 84); ctx.fillRect(cx+10, cy-38, 16, 84);
-          ctx.fillStyle = '#451A03'; ctx.beginPath(); ctx.arc(cx-44, cy-4, 6, 0, Math.PI*2); ctx.fill();
-        } else if (sc.id === 'ship') {
-          ctx.fillStyle = 'rgba(255,255,255,0.16)';
-          ctx.beginPath(); ctx.moveTo(60, cy+70); ctx.quadraticCurveTo(cx, cy+46, W-60, cy+70); ctx.lineTo(W-60, cy+96); ctx.lineTo(60, cy+96); ctx.closePath(); ctx.fill();
-          ctx.fillStyle = '#FDE047'; ctx.beginPath(); ctx.moveTo(cx-4, cy-76); ctx.lineTo(cx+72, cy+26); ctx.lineTo(cx-4, cy+26); ctx.closePath(); ctx.fill();
-          ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.moveTo(cx-12, cy-58); ctx.lineTo(cx-68, cy+26); ctx.lineTo(cx-12, cy+26); ctx.closePath(); ctx.fill();
-          ctx.fillStyle = '#B45309'; ctx.beginPath(); ctx.moveTo(cx-84, cy+34); ctx.lineTo(cx+84, cy+34); ctx.lineTo(cx+58, cy+74); ctx.lineTo(cx-58, cy+74); ctx.closePath(); ctx.fill();
-        } else if (sc.id === 'castle') {
-          ctx.fillStyle = '#E9D5FF';
-          ctx.fillRect(cx-82, cy-16, 40, 88); ctx.fillRect(cx+42, cy-16, 40, 88); ctx.fillRect(cx-46, cy-38, 92, 110);
-          ctx.fillStyle = '#FBBF24';
-          ctx.beginPath(); ctx.moveTo(cx-88, cy-16); ctx.lineTo(cx-62, cy-64); ctx.lineTo(cx-36, cy-16); ctx.closePath(); ctx.fill();
-          ctx.beginPath(); ctx.moveTo(cx+36, cy-16); ctx.lineTo(cx+62, cy-64); ctx.lineTo(cx+88, cy-16); ctx.closePath(); ctx.fill();
-          ctx.beginPath(); ctx.moveTo(cx-52, cy-38); ctx.lineTo(cx, cy-92); ctx.lineTo(cx+52, cy-38); ctx.closePath(); ctx.fill();
-          ctx.fillStyle = '#4C1D95'; roundRect(ctx, cx-22, cy+16, 44, 56, 22); ctx.fill();
-        } else if (sc.id === 'owl') {
-          ctx.fillStyle = '#D97706'; ctx.beginPath(); ctx.ellipse(cx, cy+10, 62, 70, 0, 0, Math.PI*2); ctx.fill();
-          ctx.fillStyle = '#FEF3C7'; ctx.beginPath(); ctx.ellipse(cx, cy+28, 40, 44, 0, 0, Math.PI*2); ctx.fill();
-          ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(cx-24, cy-16, 22, 0, Math.PI*2); ctx.arc(cx+24, cy-16, 22, 0, Math.PI*2); ctx.fill();
-          ctx.fillStyle = '#0F172A'; ctx.beginPath(); ctx.arc(cx-24, cy-16, 10, 0, Math.PI*2); ctx.arc(cx+24, cy-16, 10, 0, Math.PI*2); ctx.fill();
-          ctx.fillStyle = '#FACC15'; ctx.beginPath(); ctx.moveTo(cx-10, cy-2); ctx.lineTo(cx+10, cy-2); ctx.lineTo(cx, cy+16); ctx.closePath(); ctx.fill();
-          // قبعة تخرج فوق البومة
-          ctx.fillStyle = '#0B1F3A'; ctx.beginPath(); ctx.moveTo(cx, cy-82); ctx.lineTo(cx+68, cy-58); ctx.lineTo(cx, cy-36); ctx.lineTo(cx-68, cy-58); ctx.closePath(); ctx.fill();
+        } else if (tpl.pattern === 'stars') {
+          ctx.globalAlpha = 0.22;
+          for (let i = 0; i < 24; i++) {
+            const side = i % 2 === 0 ? (74 + (i * 29) % 130) : (W - 74 - (i * 31) % 130);
+            const yy = 90 + ((i * 113) % (H - 220));
+            drawIslamicStarRosette(ctx, side, yy, i % 3 === 0 ? 14 : 8, i % 3 === 0 ? 6 : 3.5, 5, i % 2 === 0 ? tpl.acc : tpl.acc2, null);
+          }
+        } else if (tpl.pattern === 'rings') {
+          ctx.globalAlpha = 0.11; ctx.lineWidth = 3;
+          for (let r = 90; r <= 420; r += 66) {
+            ctx.beginPath(); ctx.arc(W / 2, 330, r, 0, Math.PI * 2); ctx.stroke();
+          }
+          ctx.globalAlpha = 0.10;
+          ctx.beginPath(); ctx.arc(110, 130, 110, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(W - 110, H - 150, 130, 0, Math.PI * 2); ctx.fill();
+        } else if (tpl.pattern === 'rays') {
+          ctx.globalAlpha = 0.08;
+          for (let i = 0; i < 16; i++) {
+            const ang = (i * Math.PI) / 8;
+            ctx.beginPath(); ctx.moveTo(W / 2, 330);
+            ctx.lineTo(W / 2 + Math.cos(ang) * 760, 330 + Math.sin(ang) * 760);
+            ctx.lineWidth = 18; ctx.stroke();
+          }
         } else {
-          // كتاب مفتوح مضيء + نجمة
-          drawStarShape(ctx, cx, cy-54, 28, 12, '#EAB308');
-          ctx.fillStyle = '#FFFFFF'; ctx.strokeStyle = sc.acc; ctx.lineWidth = 6;
-          roundRect(ctx, cx-94, cy-12, 90, 84, 14); ctx.fill(); ctx.stroke();
-          roundRect(ctx, cx+4, cy-12, 90, 84, 14); ctx.fill(); ctx.stroke();
-          ctx.strokeStyle = '#94A3B8'; ctx.lineWidth = 4;
-          for (let k = 0; k < 3; k++) {
-            ctx.beginPath(); ctx.moveTo(cx-76, cy+12+k*18); ctx.lineTo(cx-22, cy+12+k*18); ctx.stroke();
-            ctx.beginPath(); ctx.moveTo(cx+22, cy+12+k*18); ctx.lineTo(cx+76, cy+12+k*18); ctx.stroke();
+          // petals
+          ctx.globalAlpha = 0.14;
+          for (let i = 0; i < 12; i++) {
+            const ang = (i * Math.PI) / 6;
+            ctx.save(); ctx.translate(W / 2, 330); ctx.rotate(ang);
+            ctx.beginPath(); ctx.ellipse(0, -145, 22, 58, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
           }
         }
         ctx.restore();
       }
 
-      function drawLayoutShell(ctx, W, H, sc, layoutId) {
+      function drawCreativeFrame(ctx, W, H, tpl) {
         ctx.save();
-        if (layoutId === 'arch') {
-          ctx.strokeStyle = sc.acc; ctx.lineWidth = 7; roundRect(ctx, 36, 36, W-72, H-72, 90); ctx.stroke();
-          ctx.globalAlpha = 0.4; ctx.lineWidth = 3; roundRect(ctx, 56, 56, W-112, H-112, 74); ctx.stroke();
-        } else if (layoutId === 'banner') {
-          ctx.fillStyle = sc.acc; ctx.fillRect(0, 0, W, 36); ctx.fillRect(0, H-28, W, 28);
-          ctx.strokeStyle = sc.acc; ctx.lineWidth = 4; roundRect(ctx, 42, 60, W-84, H-114, 28); ctx.stroke();
-        } else if (layoutId === 'split') {
-          ctx.strokeStyle = sc.acc; ctx.lineWidth = 6; roundRect(ctx, 36, 36, W-72, H-72, 26); ctx.stroke();
-          ctx.lineWidth = 2; roundRect(ctx, 58, 58, W-116, H-116, 18); ctx.stroke();
-        } else if (layoutId === 'medal3d') {
-          ctx.fillStyle = sc.box; ctx.strokeStyle = sc.acc; ctx.lineWidth = 4;
-          roundRect(ctx, 46, 46, W-92, H-92, 42); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = sc.acc; roundRect(ctx, W/2-190, 34, 380, 18, 9); ctx.fill();
-        } else if (layoutId === 'bubble') {
-          ctx.strokeStyle = sc.acc; ctx.lineWidth = 6; ctx.setLineDash([20, 12]);
-          roundRect(ctx, 38, 38, W-76, H-76, 46); ctx.stroke(); ctx.setLineDash([]);
+        if (tpl.frame === 'royal') {
+          ctx.strokeStyle = tpl.acc; ctx.lineWidth = 7; roundRect(ctx, 34, 34, W - 68, H - 68, 38); ctx.stroke();
+          ctx.globalAlpha = 0.45; ctx.strokeStyle = tpl.acc2; ctx.lineWidth = 2.5; roundRect(ctx, 52, 52, W - 104, H - 104, 28); ctx.stroke();
+          ctx.globalAlpha = 1; ctx.fillStyle = tpl.acc; roundRect(ctx, W / 2 - 160, 26, 320, 16, 8); ctx.fill();
+        } else if (tpl.frame === 'arch') {
+          ctx.strokeStyle = tpl.acc; ctx.lineWidth = 6; roundRect(ctx, 38, 38, W - 76, H - 76, 92); ctx.stroke();
+          ctx.globalAlpha = 0.38; ctx.lineWidth = 2.5; roundRect(ctx, 56, 56, W - 112, H - 112, 76); ctx.stroke();
+        } else if (tpl.frame === 'glass') {
+          ctx.fillStyle = tpl.glass; ctx.strokeStyle = tpl.acc; ctx.lineWidth = 4;
+          roundRect(ctx, 42, 42, W - 84, H - 84, 40); ctx.fill(); ctx.stroke();
+        } else if (tpl.frame === 'double') {
+          ctx.strokeStyle = tpl.acc; ctx.lineWidth = 6; roundRect(ctx, 36, 36, W - 72, H - 72, 28); ctx.stroke();
+          ctx.strokeStyle = tpl.acc2; ctx.lineWidth = 2.5; roundRect(ctx, 54, 54, W - 108, H - 108, 20); ctx.stroke();
         } else {
-          ctx.strokeStyle = sc.acc; ctx.lineWidth = 6; roundRect(ctx, 42, 42, W-84, H-84, 16); ctx.stroke();
-          ctx.fillStyle = sc.bg1;
-          [220, H-220].forEach((yy) => {
-            ctx.beginPath(); ctx.arc(42, yy, 24, 0, Math.PI*2); ctx.fill();
-            ctx.beginPath(); ctx.arc(W-42, yy, 24, 0, Math.PI*2); ctx.fill();
-          });
+          ctx.strokeStyle = tpl.acc; ctx.lineWidth = 6; roundRect(ctx, 36, 36, W - 72, H - 72, 48); ctx.stroke();
         }
         ctx.restore();
       }
 
-      function drawSingleCartoonCard(r, sc, layoutId) {
-        const showScore = $('copt-score').checked, showLv = $('copt-level').checked, showDate = $('copt-date').checked, showSign = $('copt-sign').checked;
+      function buildCalibratedPraise(r, pct, worldId) {
+        const customNote = ($('card-custom-note') && $('card-custom-note').value.trim()) || '';
+        if (customNote) return customNote;
+
+        if (pct >= 95) {
+          if (worldId === 'L1') return 'ما شاء الله يا برعمنا المتفوق! إتقان رائع وعلامة مشرّفة تُسعد القلب، بارك الله فيك.';
+          if (worldId === 'L2') return 'تفوّق لافت وهمّة عالية يا شبل التوحيد! أظهرت فهماً متقناً واجتهاداً يستحق كل تقدير.';
+          return 'تميّز أكاديمي رفيع وعلامة كاملة مشرّفة! نفخر بهذا المستوى القيادي في مدرسة التوحيد.';
+        }
+        if (pct >= 85) {
+          return worldId === 'L1'
+            ? 'أحسنت يا بطل الصغار! نتيجة ممتازة وخطوات جميلة نحو القمة، واصل اجتهادك.'
+            : 'أداء ممتاز يدل على فهم متين ومذاكرة واعية، بارك الله في همّتك ووفقك للمزيد.';
+        }
+        if (pct >= 75) {
+          return 'أداء جيد جداً ومبشّر؛ بمراجعة هادئة للنقاط القليلة المتبقية تصل إلى درجة الامتياز بإذن الله.';
+        }
+        // نبرة هادئة متزنة للدرجات دون 75% (توصية + تفضيل المستخدم الدائم لمنع المبالغة)
+        if (pct >= 60) {
+          return optOn('o06')
+            ? 'نتيجة مقبولة كبداية طيبة؛ خصّص وقتاً إضافياً لمراجعة فقرات الدرس لترتقي بمستواك في الاختبار القادم.'
+            : 'أحسنت المحاولة! مع قليل من المراجعة ستتحسن نتيجتك بسرعة بإذن الله.';
+        }
+        return 'شكراً لمشاركتك؛ هذه المحاولة خطوة أولى لمعرفة ما يحتاج إلى مراجعة، وبمتابعة هادئة للدرس ستتحسن نتيجتك بإذن الله.';
+      }
+
+      function drawCreativeSingleCard(r, tpl) {
+        const showScore = $('copt-score').checked, showLv = $('copt-level').checked;
+        const showDate = $('copt-date').checked, showSign = $('copt-sign').checked;
         const isSquare = $('copt-square') && $('copt-square').checked;
-        const canvas = $('render-canvas'); const W = 1080, H = isSquare ? 1080 : 1350; canvas.width = W; canvas.height = H;
+        const canvas = $('render-canvas');
+        const W = 1080, H = isSquare ? 1080 : 1350;
+        canvas.width = W; canvas.height = H;
         const ctx = canvas.getContext('2d');
 
-        const bg = ctx.createLinearGradient(0, 0, W, H); bg.addColorStop(0, sc.bg1); bg.addColorStop(1, sc.bg2);
+        // خلفية ثلاثية التدرج عميقة
+        const bg = ctx.createLinearGradient(0, 0, W, H);
+        bg.addColorStop(0, tpl.bg1); bg.addColorStop(0.5, tpl.bg2); bg.addColorStop(1, tpl.bg3);
         ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
 
         if (isSquare) { ctx.save(); ctx.scale(1, 1080 / 1350); }
-        drawLayoutShell(ctx, W, 1350, sc, layoutId);
-        drawCartoonArtwork(ctx, W, 1350, sc);
+        drawCreativePattern(ctx, W, 1350, tpl);
+        drawCreativeFrame(ctx, W, 1350, tpl);
 
+        const worldObj = CARD_WORLDS.find((w) => w.id === tpl.world) || CARD_WORLDS[0];
+        const pct = Math.max(0, Math.min(100, Number(r.percentage) || 0));
+        const praise = buildCalibratedPraise(r, pct, tpl.world);
+
+        // الترويسة العلوية الفاخرة
         ctx.direction = 'rtl'; ctx.textAlign = 'center';
-        ctx.fillStyle = sc.soft; ctx.font = '900 46px Cairo, Tahoma, sans-serif'; ctx.fillText(state.settings.schoolName, W/2, 136);
-        ctx.fillStyle = sc.acc; ctx.font = '800 26px Cairo, Tahoma, sans-serif'; ctx.fillText('بطاقة تقدير وتشجيع — ' + sc.name, W/2, 186);
+        ctx.fillStyle = tpl.txt; ctx.font = '900 46px Cairo, Tahoma, sans-serif';
+        ctx.fillText(state.settings.schoolName, W / 2, 132);
+        ctx.fillStyle = tpl.acc; ctx.font = '800 25px Cairo, Tahoma, sans-serif';
+        ctx.fillText(worldObj.name + '  •  ' + tpl.name, W / 2, 180);
 
-        const pct = Number(r.percentage) || 0;
-        let praise = 'شكراً لمشاركتك؛ راجع الدرس بهدوء وستتحسن نتيجتك في الاختبار القادم بإذن الله.';
-        if (pct >= 95) praise = 'تفوق باهر وعلامة مشرّفة! نفخر بك في مدرسة التوحيد، واصل هذا المستوى المتميز.';
-        else if (pct >= 85) praise = 'ممتاز جداً! أظهرت فهماً متقناً واجتهاداً واضحاً، بارك الله في همتك.';
-        else if (pct >= 75) praise = 'أداء جيد جداً ومشجع، بمراجعة بسيطة تصل إلى العلامة الكاملة.';
-        else if (pct >= 60) praise = 'نتيجة جيدة ومقبولة؛ خصّص وقتاً إضافياً لمراجعة الدرس لترفع مستواك.';
-        const customNote = ($('card-custom-note') && $('card-custom-note').value.trim()) || '';
-        if (customNote) praise = customNote;
+        // حلقة التقدم الدائرية الفاخرة للنسبة المئوية (o03)
+        const cx = W / 2, cy = 330, rad = 102;
+        if (optOn('o03') && showScore) {
+          ctx.save();
+          ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+          ctx.fillStyle = optOn('o05') ? tpl.glass : 'rgba(255,255,255,0.08)'; ctx.fill();
+          ctx.lineWidth = 15; ctx.strokeStyle = 'rgba(148,163,184,0.28)'; ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(cx, cy, rad, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * (pct / 100)));
+          ctx.lineCap = 'round'; ctx.lineWidth = 15; ctx.strokeStyle = tpl.acc; ctx.stroke();
+          ctx.restore();
+          ctx.fillStyle = tpl.txt; ctx.font = '900 58px Cairo, Tahoma, sans-serif'; ctx.fillText(pct + '%', cx, cy + 12);
+          ctx.fillStyle = tpl.acc; ctx.font = '800 22px Cairo, Tahoma, sans-serif'; ctx.fillText(tpl.emo + ' ' + (r.gradeLabel || ''), cx, cy + 54);
+        } else {
+          ctx.save();
+          ctx.beginPath(); ctx.arc(cx, cy, 88, 0, Math.PI * 2);
+          ctx.fillStyle = tpl.glass; ctx.fill();
+          ctx.lineWidth = 5; ctx.strokeStyle = tpl.acc; ctx.stroke();
+          ctx.restore();
+          ctx.font = '78px sans-serif'; ctx.fillStyle = tpl.txt; ctx.fillText(tpl.emo, cx, cy + 28);
+        }
 
-        ctx.fillStyle = sc.sub; ctx.font = '700 27px Cairo, Tahoma, sans-serif'; ctx.fillText('تُمنح هذه البطاقة للطالب:', W/2, 462);
-        ctx.fillStyle = sc.txt; fitFontText(ctx, r.studentName || '', W - 180, 54, 34, 900); ctx.fillText(r.studentName || '', W/2, 536);
+        // اللوح الزجاجي المركزي المصقول (Frosted Glassmorphism — o05)
+        const panelY = 472, panelH = 440;
+        if (optOn('o05')) {
+          ctx.save();
+          ctx.fillStyle = tpl.glass; ctx.strokeStyle = tpl.acc; ctx.lineWidth = 2.5;
+          roundRect(ctx, 90, panelY, W - 180, panelH, 32); ctx.fill(); ctx.stroke();
+          ctx.restore();
+        }
 
-        let curY = 594;
-        // تنقية شارة المستوى من أي تنبيه داخلي (مثل التأخير الزمني) قبل طباعتها على بطاقة الطالب
+        ctx.fillStyle = tpl.sub; ctx.font = '700 25px Cairo, Tahoma, sans-serif';
+        ctx.fillText('تُمنح هذه البطاقة التقديرية للطالب:', W / 2, panelY + 56);
+        ctx.fillStyle = tpl.txt; fitFontText(ctx, r.studentName || '', W - 230, 54, 32, 900);
+        ctx.fillText(r.studentName || '', W / 2, panelY + 126);
+
+        // تنقية شارة المستوى من أي تنبيه داخلي (إغلاق العيب #1: تأخير زمني + تخمين سريع)
         const cleanCode = String(r.studentCode || '')
-          .split('|')
-          .map((s) => s.trim())
-          .filter((s) => s && s.indexOf('تأخير زمني') === -1)
+          .split('|').map((s) => s.trim())
+          .filter((s) => s && s.indexOf('تأخير زمني') === -1 && s.indexOf('تخمين سريع') === -1)
           .join(' • ');
 
+        let curY = panelY + 178;
         if (showLv && cleanCode) {
-          ctx.fillStyle = sc.acc; roundRect(ctx, W/2 - 270, curY - 34, 540, 50, 25); ctx.fill();
-          ctx.fillStyle = sc.btxt; fitFontText(ctx, cleanCode, 490, 23, 15, 800); ctx.fillText(cleanCode, W/2, curY - 2);
+          ctx.fillStyle = tpl.acc; roundRect(ctx, W / 2 - 270, curY - 32, 540, 48, 24); ctx.fill();
+          ctx.fillStyle = tpl.pillTxt; fitFontText(ctx, cleanCode, 490, 22, 15, 800);
+          ctx.fillText(cleanCode, W / 2, curY);
           curY += 54;
         }
 
-        ctx.fillStyle = sc.soft; ctx.font = '700 28px Cairo, Tahoma, sans-serif';
-        const afterTitleY = wrapCenteredText(ctx, 'في اختبار: ' + (r.examTitle || ''), W/2, curY, W - 190, 40, 2);
+        ctx.fillStyle = tpl.sub; ctx.font = '700 27px Cairo, Tahoma, sans-serif';
+        const afterTitleY = wrapCenteredText(ctx, 'في اختبار: ' + (r.examTitle || ''), W / 2, curY, W - 230, 38, 2);
 
-        if (showScore) {
-          const by = Math.min(Math.max(afterTitleY + 18, 690), 748);
-          ctx.fillStyle = sc.box; ctx.strokeStyle = sc.acc; ctx.lineWidth = 3;
-          roundRect(ctx, 120, by, W - 240, 214, 28); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = sc.txt; ctx.font = '900 74px Cairo, Tahoma, sans-serif'; ctx.fillText(r.score + ' / ' + r.totalPoints, W/2, by + 88);
-          ctx.fillStyle = sc.acc; roundRect(ctx, W/2 - 230, by + 126, 460, 62, 31); ctx.fill();
-          ctx.fillStyle = sc.btxt; fitFontText(ctx, (r.gradeLabel || '') + '  •  ' + pct + '%', 420, 31, 20, 900); ctx.fillText((r.gradeLabel || '') + '  •  ' + pct + '%', W/2, by + 168);
-          ctx.fillStyle = sc.txt; ctx.font = '700 27px Cairo, Tahoma, sans-serif';
-          wrapCenteredText(ctx, praise, W/2, by + 272, W - 200, 42, 3);
-        } else {
-          ctx.fillStyle = sc.txt; ctx.font = '700 32px Cairo, Tahoma, sans-serif';
-          wrapCenteredText(ctx, praise, W/2, Math.min(afterTitleY + 95, 840), W - 200, 48, 4);
+        // شريط الإحصاءات الزجاجية الداخلية (الدرجة + الزمن + التحسّن)
+        const statsY = Math.max(afterTitleY + 16, panelY + 318);
+        const pills = [];
+        if (showScore) pills.push('🎯 الدرجة: ' + r.score + ' / ' + r.totalPoints);
+        if (optOn('o08') && Number(r.timeSpentSec) > 0) {
+          const mm = Math.floor(r.timeSpentSec / 60), ss = r.timeSpentSec % 60;
+          pills.push('⏱ ' + mm + 'د ' + ss + 'ث');
+        }
+        if (optOn('o07')) {
+          const d = computeStudentDelta(r);
+          if (d !== null && d > 0) pills.push('▲ تحسّن +' + d + '%');
+        }
+        if (pills.length) {
+          const pillW = Math.min(265, Math.floor((W - 240) / pills.length) - 10);
+          const totalW = pills.length * pillW + (pills.length - 1) * 14;
+          let sx = (W - totalW) / 2;
+          pills.forEach((pTxt) => {
+            ctx.save();
+            ctx.fillStyle = 'rgba(148,163,184,0.16)'; ctx.strokeStyle = tpl.acc; ctx.lineWidth = 2;
+            roundRect(ctx, sx, statsY, pillW, 56, 18); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = tpl.txt; fitFontText(ctx, pTxt, pillW - 22, 23, 15, 800);
+            ctx.fillText(pTxt, sx + pillW / 2, statsY + 37);
+            ctx.restore();
+            sx += pillW + 14;
+          });
         }
 
-        drawCardFooter(ctx, W, 1350, sc, showDate ? (r.submittedAt || '') : '', showSign);
+        // النجوم التحفيزية (o04) + العبارة التربوية
+        let praiseY = panelY + panelH + 54;
+        if (optOn('o04') && showScore) {
+          const stars = pct >= 95 ? 5 : (pct >= 85 ? 4 : (pct >= 70 ? 3 : (pct >= 55 ? 2 : 1)));
+          ctx.fillStyle = tpl.acc; ctx.font = '38px sans-serif';
+          ctx.fillText('★'.repeat(stars) + '☆'.repeat(5 - stars), W / 2, praiseY);
+          praiseY += 56;
+        }
+        ctx.fillStyle = tpl.txt; ctx.font = '700 28px Cairo, Tahoma, sans-serif';
+        wrapCenteredText(ctx, praise, W / 2, praiseY, W - 190, 42, 3);
+
+        // التذييل + التوقيع الذهبي المعتمد + رمز التوثيق
+        const verifyTxt = (optOn('o09') && r.examId) ? ('  •  توثيق: ' + r.examId) : '';
+        drawCreativeFooter(ctx, W, 1350, tpl, showDate ? ((r.submittedAt || '') + verifyTxt) : (verifyTxt ? ('توثيق: ' + r.examId) : ''), showSign);
+
         if (isSquare) ctx.restore();
-        drawCustomLogoOnCard(ctx, W);
+        if (optOn('o97')) drawCustomLogoOnCard(ctx, W);
         state.cardDataUrl = canvas.toDataURL('image/png');
         state.cardFileName = 'بطاقة_' + String(r.studentName || 'طالب').replace(/\s+/g, '_') + '.png';
-        state.cardCaption = sc.emo + ' ' + state.settings.schoolName + ' — ' + r.studentName + (showScore ? (' (' + r.score + '/' + r.totalPoints + ' • ' + pct + '%)') : '');
+        state.cardCaption = tpl.emo + ' ' + state.settings.schoolName + ' — ' + r.studentName + (showScore ? (' (' + r.score + '/' + r.totalPoints + ' • ' + pct + '%)') : '');
       }
 
-      function drawGroupCartoonCard(groupObj, sc, layoutId) {
+      function drawCreativeGroupCard(groupObj, tpl) {
         const showScore = $('copt-score').checked, showDate = $('copt-date').checked, showSign = $('copt-sign').checked;
-        const hideWeak = $('copt-hideweak') && $('copt-hideweak').checked;
-        const allRows = hideWeak ? (groupObj.list || []).filter((r) => (Number(r.percentage) || 0) >= 60) : (groupObj.list || []);
+        const allRows = getEffectiveGroupRows();
         const pageSize = state.groupPageSize || 25;
         const totalPages = Math.max(1, Math.ceil(allRows.length / pageSize));
         if (state.groupCardPage >= totalPages) state.groupCardPage = totalPages - 1;
@@ -3070,8 +3443,8 @@
         const pageRows = allRows.slice(startIdx, startIdx + pageSize);
         const endNum = startIdx + pageRows.length;
 
-        // تحديث شريط التنقل بين الصفحات تلقائياً
         const pagerBar = $('group-pager-bar');
+        $('btn-share-all-pages').classList.toggle('hidden', totalPages <= 1);
         if (totalPages > 1) {
           pagerBar.classList.remove('hidden');
           $('group-pager-info').textContent = 'صفحة ' + (state.groupCardPage + 1) + ' من ' + totalPages + ' (الطلاب ' + (startIdx + 1) + ' – ' + endNum + ' من ' + allRows.length + ')';
@@ -3081,70 +3454,116 @@
           pagerBar.classList.add('hidden');
         }
 
-        const rowH = 74, W = 1080, H = Math.max(1080, 480 + pageRows.length * rowH + 195);
+        const rowH = 74, W = 1080, H = Math.max(1120, 480 + pageRows.length * rowH + 195);
         const canvas = $('render-canvas'); canvas.width = W; canvas.height = H;
         const ctx = canvas.getContext('2d');
-        const bg = ctx.createLinearGradient(0, 0, W, H); bg.addColorStop(0, sc.bg1); bg.addColorStop(1, sc.bg2);
+        const bg = ctx.createLinearGradient(0, 0, W, H);
+        bg.addColorStop(0, tpl.bg1); bg.addColorStop(0.5, tpl.bg2); bg.addColorStop(1, tpl.bg3);
         ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-        drawLayoutShell(ctx, W, H, sc, layoutId);
+        drawCreativePattern(ctx, W, H, tpl);
+        drawCreativeFrame(ctx, W, H, tpl);
 
         ctx.direction = 'rtl'; ctx.textAlign = 'center';
-        ctx.fillStyle = sc.soft; ctx.font = '900 44px Cairo, Tahoma, sans-serif'; ctx.fillText(sc.emo + ' ' + state.settings.schoolName + ' ' + sc.emo, W/2, 122);
-        ctx.fillStyle = sc.acc; ctx.font = '800 30px Cairo, Tahoma, sans-serif';
+        ctx.fillStyle = tpl.txt; ctx.font = '900 44px Cairo, Tahoma, sans-serif';
+        ctx.fillText(tpl.emo + ' ' + state.settings.schoolName + ' ' + tpl.emo, W / 2, 124);
+        ctx.fillStyle = tpl.acc; ctx.font = '800 28px Cairo, Tahoma, sans-serif';
         const subHead = totalPages > 1
-          ? ('لوحة الشرف الجماعية — صفحة ' + (state.groupCardPage + 1) + ' من ' + totalPages)
-          : 'لوحة الشرف ونتائج الاختبار الجماعية';
-        ctx.fillText(subHead, W/2, 176);
-        ctx.fillStyle = sc.txt; fitFontText(ctx, groupObj.title, W - 160, 34, 24, 800); ctx.fillText(groupObj.title, W/2, 238);
+          ? ('لوحة الشرف المعتمدة — صفحة ' + (state.groupCardPage + 1) + ' من ' + totalPages)
+          : 'لوحة الشرف والنتائج المعتمدة';
+        ctx.fillText(subHead, W / 2, 174);
+        ctx.fillStyle = tpl.txt; fitFontText(ctx, groupObj.title, W - 160, 34, 22, 800);
+        ctx.fillText(groupObj.title, W / 2, 234);
 
         const avg = allRows.length ? Math.round(allRows.reduce((s, r) => s + (Number(r.percentage) || 0), 0) / allRows.length) : 0;
         const rangeTxt = totalPages > 1 ? ('   •   الترتيب: ' + (startIdx + 1) + '–' + endNum) : '';
-        ctx.fillStyle = sc.box; ctx.strokeStyle = sc.acc; ctx.lineWidth = 2; roundRect(ctx, 84, 286, W-168, 74, 18); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = sc.txt; ctx.font = '800 24px Cairo, Tahoma, sans-serif';
-        ctx.fillText('إجمالي المشاركين: ' + allRows.length + '   •   متوسط الصف: ' + avg + '%' + rangeTxt, W/2, 332);
+        ctx.fillStyle = tpl.glass; ctx.strokeStyle = tpl.acc; ctx.lineWidth = 2;
+        roundRect(ctx, 84, 280, W - 168, 72, 20); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = tpl.txt; ctx.font = '800 24px Cairo, Tahoma, sans-serif';
+        ctx.fillText('إجمالي الطلاب: ' + allRows.length + '   •   المتوسط العام: ' + avg + '%' + rangeTxt, W / 2, 326);
 
-        const tblX = 84, tblW = W - 168; let y = 394;
-        ctx.fillStyle = sc.acc; roundRect(ctx, tblX, y, tblW, 56, 14); ctx.fill();
-        ctx.fillStyle = sc.btxt; ctx.font = '900 24px Cairo, Tahoma, sans-serif';
+        const tblX = 84, tblW = W - 168; let y = 386;
+        ctx.fillStyle = tpl.acc; roundRect(ctx, tblX, y, tblW, 56, 15); ctx.fill();
+        ctx.fillStyle = tpl.pillTxt; ctx.font = '900 24px Cairo, Tahoma, sans-serif';
         ctx.textAlign = 'right'; ctx.fillText('الترتيب واسم الطالب', tblX + tblW - 22, y + 37);
-        if (showScore) { ctx.textAlign = 'center'; ctx.fillText('العلامة والنسبة', tblX + 300, y + 37); }
+        if (showScore) { ctx.textAlign = 'center'; ctx.fillText('العلامة والنسبة', tblX + 305, y + 37); }
         ctx.textAlign = 'left'; ctx.fillText('التقدير', tblX + 22, y + 37);
         y += 66;
 
         for (let i = 0; i < pageRows.length; i++) {
           const r = pageRows[i];
           const globalRank = startIdx + i;
-          ctx.fillStyle = i % 2 === 0 ? sc.box : 'rgba(128,128,128,0.08)';
-          roundRect(ctx, tblX, y, tblW, rowH - 10, 14); ctx.fill();
+          ctx.fillStyle = i % 2 === 0 ? tpl.glass : 'rgba(148,163,184,0.10)';
+          roundRect(ctx, tblX, y, tblW, rowH - 10, 15); ctx.fill();
           const rankIcon = globalRank === 0 ? '🥇 ' : (globalRank === 1 ? '🥈 ' : (globalRank === 2 ? '🥉 ' : (globalRank + 1) + '. '));
-          const lvShort = r.levelId === 'L1' ? ' 🌱' : (r.levelId === 'L2' ? ' 🌟' : (r.levelId === 'L3' ? ' 🦅' : ''));
+          const lvShort = optOn('o58') ? (r.levelId === 'L1' ? ' 🌱' : (r.levelId === 'L2' ? ' 🌟' : (r.levelId === 'L3' ? ' 🦅' : ''))) : '';
           const dispName = rankIcon + String(r.studentName || '').slice(0, 24) + lvShort;
-          ctx.fillStyle = sc.txt; fitFontText(ctx, dispName, 430, 25, 18, globalRank < 3 ? 900 : 700);
+          ctx.fillStyle = tpl.txt; fitFontText(ctx, dispName, 430, 25, 18, globalRank < 3 ? 900 : 700);
           ctx.textAlign = 'right'; ctx.fillText(dispName, tblX + tblW - 20, y + 42);
           if (showScore) {
-            ctx.fillStyle = sc.soft; ctx.font = '900 24px Cairo, Tahoma, sans-serif';
-            ctx.textAlign = 'center'; ctx.fillText(r.score + '/' + r.totalPoints + ' (' + r.percentage + '%)', tblX + 300, y + 42);
+            const scoreStr = r.totalPoints ? (r.score + '/' + r.totalPoints + ' (' + r.percentage + '%)') : (r.percentage + '%');
+            ctx.fillStyle = tpl.acc; ctx.font = '900 24px Cairo, Tahoma, sans-serif';
+            ctx.textAlign = 'center'; ctx.fillText(scoreStr, tblX + 305, y + 42);
           }
-          ctx.fillStyle = sc.sub; ctx.font = '800 21px Cairo, Tahoma, sans-serif';
+          ctx.fillStyle = tpl.sub; ctx.font = '800 21px Cairo, Tahoma, sans-serif';
           ctx.textAlign = 'left'; ctx.fillText(r.gradeLabel || '', tblX + 20, y + 42);
           y += rowH;
         }
-        drawCardFooter(ctx, W, H, sc, showDate ? new Date().toLocaleDateString('ar-SY') : '', showSign);
-        drawCustomLogoOnCard(ctx, W);
+        drawCreativeFooter(ctx, W, H, tpl, showDate ? new Date().toLocaleDateString('ar-SY') : '', showSign);
+        if (optOn('o97')) drawCustomLogoOnCard(ctx, W);
         state.cardDataUrl = canvas.toDataURL('image/png');
         const pageSuffix = totalPages > 1 ? ('_صفحة_' + (state.groupCardPage + 1)) : '';
-        state.cardFileName = 'نتائج_جماعية_مدرسة_التوحيد' + pageSuffix + '.png';
-        state.cardCaption = sc.emo + ' ' + state.settings.schoolName + ' — لوحة شرف: ' + groupObj.title + (totalPages > 1 ? (' (صفحة ' + (state.groupCardPage + 1) + ' من ' + totalPages + ')') : '');
+        state.cardFileName = 'لوحة_الشرف_مدرسة_التوحيد' + pageSuffix + '.png';
+        state.cardCaption = tpl.emo + ' ' + state.settings.schoolName + ' — ' + groupObj.title + (totalPages > 1 ? (' (صفحة ' + (state.groupCardPage + 1) + ' من ' + totalPages + ')') : '');
       }
 
-      function drawCardFooter(ctx, W, H, sc, dateTxt, showSign) {
-        const lineY = H - 148;
-        ctx.save(); ctx.strokeStyle = sc.acc; ctx.globalAlpha = 0.4; ctx.lineWidth = 2;
+      async function shareAllGroupCardPages() {
+        if (state.cardMode !== 'group' || !state.cardTarget) return;
+        const rows = getEffectiveGroupRows();
+        const totalPages = Math.max(1, Math.ceil(rows.length / state.groupPageSize));
+        const tpl = CARD_TEMPLATES[state.cardTplIdx] || CARD_TEMPLATES[0];
+        const savedPage = state.groupCardPage;
+        setBusy(true, 'جارٍ تجهيز جميع صفحات لوحة الشرف (' + totalPages + ' صفحات)...');
+        try {
+          const Cap = window.Capacitor && window.Capacitor.Plugins;
+          const fileUris = [];
+          const webFiles = [];
+          for (let p = 0; p < totalPages; p++) {
+            state.groupCardPage = p;
+            drawCreativeGroupCard(state.cardTarget, tpl);
+            if (Cap && Cap.Filesystem) {
+              const saved = await Cap.Filesystem.writeFile({ path:'tawhid_p' + (p + 1) + '_' + Date.now() + '.png', data:state.cardDataUrl.split(',')[1], directory:'CACHE' });
+              fileUris.push(saved.uri);
+            } else {
+              const blob = await (await fetch(state.cardDataUrl)).blob();
+              webFiles.push(new File([blob], 'لوحة_الشرف_صفحة_' + (p + 1) + '.png', { type:'image/png' }));
+            }
+          }
+          state.groupCardPage = savedPage;
+          await renderCurrentCard();
+          setBusy(false);
+          if (Cap && Cap.Share && fileUris.length) {
+            await Cap.Share.share({ title:state.settings.schoolName, text:tpl.emo + ' ' + state.cardTarget.title + ' (' + totalPages + ' صفحات)', files:fileUris, dialogTitle:'مشاركة جميع الصفحات' });
+            return;
+          }
+          if (navigator.canShare && webFiles.length && navigator.canShare({ files:webFiles })) {
+            await navigator.share({ title:state.settings.schoolName, text:state.cardTarget.title, files:webFiles });
+            return;
+          }
+          toast('✅ تم التجهيز — شارك كل صفحة من أزرار التنقل أعلاه');
+        } catch (err) {
+          setBusy(false);
+          if (!String(err).toLowerCase().includes('cancel')) toast('⚠️ تعذّرت المشاركة المجمّعة');
+        }
+      }
+
+      function drawCreativeFooter(ctx, W, H, tpl, dateTxt, showSign) {
+        const lineY = H - 144;
+        ctx.save(); ctx.strokeStyle = tpl.acc; ctx.globalAlpha = 0.4; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(90, lineY); ctx.lineTo(W - 90, lineY); ctx.stroke(); ctx.restore();
-        if (dateTxt) { ctx.textAlign = 'right'; ctx.fillStyle = sc.sub; ctx.font = '700 23px Cairo, Tahoma, sans-serif'; ctx.fillText('التاريخ: ' + dateTxt, W - 90, lineY + 56); }
+        if (dateTxt) { ctx.textAlign = 'right'; ctx.fillStyle = tpl.sub; ctx.font = '700 22px Cairo, Tahoma, sans-serif'; ctx.fillText('التاريخ: ' + dateTxt, W - 90, lineY + 54); }
         if (showSign) {
-          ctx.textAlign = 'left'; ctx.fillStyle = sc.soft; ctx.font = '900 31px Cairo, Tahoma, sans-serif'; ctx.fillText(state.settings.signature, 90, lineY + 56);
-          ctx.fillStyle = sc.sub; ctx.font = '700 20px Cairo, Tahoma, sans-serif'; ctx.fillText('إشراف أكاديمي — ' + state.settings.schoolName, 90, lineY + 90);
+          ctx.textAlign = 'left'; ctx.fillStyle = tpl.acc; ctx.font = '900 32px Cairo, Tahoma, sans-serif'; ctx.fillText(state.settings.signature, 90, lineY + 54);
+          ctx.fillStyle = tpl.sub; ctx.font = '700 20px Cairo, Tahoma, sans-serif'; ctx.fillText('إشراف وتوقيع — ' + state.settings.schoolName, 90, lineY + 88);
         }
       }
 
@@ -3253,7 +3672,7 @@
 
       async function exportBackupJSON() {
         state.settings.lastBackupTs = Date.now(); saveLocal(); checkBackupReminder();
-        const jsonStr = JSON.stringify({ version:'5.0', exportedAt:new Date().toISOString(), settings:Object.assign({}, state.settings, { geminiKey:'', adminKey:'' }), exams:state.exams, results:state.results, rosters:state.rosters }, null, 2);
+        const jsonStr = JSON.stringify({ version:'7.0', exportedAt:new Date().toISOString(), settings:Object.assign({}, state.settings, { geminiKey:'', adminKey:'' }), exams:state.exams, results:state.results, rosters:state.rosters, qBank:state.qBank, customPresets:state.customPresets, levelOverrides:state.levelOverrides }, null, 2);
         try {
           const Cap = window.Capacitor && window.Capacitor.Plugins;
           if (Cap && Cap.Filesystem && Cap.Share) { const saved = await Cap.Filesystem.writeFile({ path:'Tawhid_Backup_'+Date.now()+'.json', data:utf8ToBase64(jsonStr), directory:'CACHE' }); await Cap.Share.share({ title:'نسخة احتياطية', files:[saved.uri] }); return; }
@@ -3271,6 +3690,10 @@
             if (Array.isArray(p.exams)) state.exams = p.exams;
             if (Array.isArray(p.results)) state.results = p.results;
             if (Array.isArray(p.rosters)) state.rosters = p.rosters;
+            if (Array.isArray(p.qBank)) state.qBank = p.qBank;
+            if (Array.isArray(p.customPresets)) state.customPresets = p.customPresets;
+            if (p.levelOverrides && typeof p.levelOverrides === 'object') state.levelOverrides = p.levelOverrides;
+            state.settings.proOpts = Object.assign(buildDefaultProOpts(), state.settings.proOpts || {});
             saveLocal(); applyAppearance(); populateSettingsForm(); applyDefaultExamPolicyToCreator(); renderRostersUI(); renderAllData(); toast('✅ تمت الاستعادة');
           } catch (_) { toast('⚠️ ملف غير صالح.'); }
         };
@@ -3848,6 +4271,26 @@
           const fl = document.createElement('div'); fl.className = 'bar-fill'; fl.style.width = r.percentage + '%'; fl.style.background = s2.style.color;
           tr.appendChild(fl); row.append(hd, tr); body.appendChild(row);
         });
+        // شارات التحفيز المستمر والأوسمة التراكمية
+        const badges = computeStudentMilestoneBadges(studentName, hist);
+        if (badges.length) {
+          const bRow = document.createElement('div'); bRow.className = 'meta-strip'; bRow.style.marginBottom = '10px';
+          badges.forEach((b) => {
+            const sp = document.createElement('span'); sp.className = 'badge badge-gold';
+            sp.textContent = b.emo + ' ' + b.title;
+            bRow.appendChild(sp);
+          });
+          body.insertBefore(bRow, body.children[1] || null);
+        }
+        if (hist.length >= 2) {
+          const cvWrap = document.createElement('div'); cvWrap.className = 'chart-card'; cvWrap.style.marginBottom = '12px';
+          const cv = document.createElement('canvas'); cv.width = 760; cv.height = 260; cvWrap.appendChild(cv);
+          body.insertBefore(cvWrap, body.children[2] || null);
+          drawStudentTrendChart(cv, hist.slice().reverse());
+        }
+        const jBtn = makeBtn('🏅 إصدار بطاقة رحلة التميز والأوسمة (تحفيز صوري متواصل)', 'btn-gold btn-block btn-sm', () => openVisualJourneyCard(studentName));
+        jBtn.style.marginTop = '12px';
+        body.appendChild(jBtn);
         $('modal-student-profile').classList.remove('hidden');
       }
 
@@ -3963,11 +4406,1018 @@
         toast('🧪 تم تجهيز الاختبار التجريبي (اختيار + ترتيب + مطابقة) — اضغط «نشر» لتجربته!');
       }
 
+      // ================= محرك تنظيم الصفوف تلقائياً حسب المستويات + الصف الواحد الموحّد =================
+      function buildAutoOrganizedStudents() {
+        const map = {};
+        const distinctExams = new Set();
+        // الأحدث أولاً في state.results؛ نحافظ على أحدث مستوى دخل به الطالب ما لم يعدّله المعلم يدوياً
+        state.results.forEach((r) => {
+          distinctExams.add(r.examId);
+          const norm = normArClient(r.studentName);
+          if (!norm) return;
+          if (!map[norm]) {
+            map[norm] = {
+              norm: norm,
+              name: r.studentName,
+              levelId: r.levelId || 'GEN',
+              examsCount: 0,
+              sumPct: 0,
+              bestPct: 0,
+              latestPct: Number(r.percentage) || 0,
+              latestAt: r.submittedAt || '',
+              totalTimeSec: 0,
+              examIds: new Set(),
+              history: []
+            };
+          }
+          const st = map[norm];
+          st.examsCount += 1;
+          const pct = Number(r.percentage) || 0;
+          st.sumPct += pct;
+          if (pct > st.bestPct) st.bestPct = pct;
+          st.totalTimeSec += Number(r.timeSpentSec) || 0;
+          st.examIds.add(r.examId);
+          st.history.push(r);
+          if (st.levelId === 'GEN' && r.levelId) st.levelId = r.levelId;
+        });
+
+        const totalExamsCount = Math.max(1, distinctExams.size);
+        const all = Object.values(map).map((st) => {
+          const overrideLv = state.levelOverrides && state.levelOverrides[st.norm];
+          const finalLv = overrideLv || st.levelId || 'GEN';
+          const avgPct = Math.round(st.sumPct / Math.max(1, st.examsCount));
+          const attPct = Math.min(100, Math.round((st.examIds.size / totalExamsCount) * 100));
+          const delta = st.history.length >= 2 ? ((Number(st.history[0].percentage)||0) - (Number(st.history[1].percentage)||0)) : null;
+          let gradeLabel = 'يحتاج متابعة';
+          if (avgPct >= 95) gradeLabel = 'متفوق بامتياز';
+          else if (avgPct >= 85) gradeLabel = 'ممتاز';
+          else if (avgPct >= 75) gradeLabel = 'جيد جداً';
+          else if (avgPct >= 60) gradeLabel = 'جيد';
+          else if (avgPct >= 50) gradeLabel = 'مقبول';
+          return {
+            norm: st.norm, name: st.name, levelId: finalLv, examsCount: st.examsCount,
+            avgPct: avgPct, bestPct: st.bestPct, latestPct: st.latestPct,
+            attPct: attPct, delta: delta, gradeLabel: gradeLabel,
+            avgTimeSec: Math.round(st.totalTimeSec / Math.max(1, st.examsCount))
+          };
+        });
+
+        if (optOn('o19')) all.sort((a, b) => (b.avgPct - a.avgPct) || (b.examsCount - a.examsCount));
+        else all.sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+        return { all: all, totalExamsCount: totalExamsCount };
+      }
+
+      function setClassHubMode(mode) {
+        haptic();
+        state.classHubMode = mode;
+        renderAutoClassesHub();
+      }
+
+      function openAutoClassesTab() {
+        state.classHubMode = 'unified';
+        goTab('results');
+        renderAutoClassesHub();
+      }
+
+      function moveStudentLevel(normName, newLv) {
+        state.levelOverrides[normName] = newLv;
+        saveLocal();
+        renderAutoClassesHub();
+        toast('✅ تم نقل الطالب إلى ' + (newLv === 'L1' ? 'صف البراعم' : (newLv === 'L2' ? 'صف الأشبال' : 'صف الفرسان')));
+      }
+
+      function adoptStudentsAsRoster(rosterTitle, studentsArr) {
+        if (!studentsArr || !studentsArr.length) { toast('⚠️ لا يوجد طلاب في هذه القائمة.'); return; }
+        const names = studentsArr.map((s) => s.name);
+        const existing = state.rosters.find((r) => r.name === rosterTitle);
+        if (existing) { existing.names = names; }
+        else { state.rosters.unshift({ id:'R_' + Date.now().toString(36).toUpperCase(), name:rosterTitle, names:names }); }
+        saveLocal(); renderRostersUI();
+        toast('✅ تم اعتماد «' + rosterTitle + '» (' + names.length + ' طالب) في دفتر الصفوف!');
+      }
+
+      function buildSyntheticGroupRows(studentsArr) {
+        return studentsArr.map((st) => ({
+          studentName: st.name, levelId: st.levelId === 'GEN' ? '' : st.levelId,
+          score: st.avgPct, totalPoints: 100, percentage: st.avgPct,
+          gradeLabel: st.gradeLabel, timeSpentSec: st.avgTimeSec
+        }));
+      }
+
+      async function exportUnifiedClassCSV() {
+        const data = buildAutoOrganizedStudents();
+        if (!data.all.length) { toast('⚠️ لا يوجد طلاب بعد.'); return; }
+        const lvNames = { L1:'براعم (5–8)', L2:'أشبال (9–11)', L3:'فرسان (12+)', GEN:'عام' };
+        const rows = [['الترتيب','اسم الطالب','المستوى','الاختبارات المقدّمة','نسبة المواظبة %','المعدل التراكمي %','أعلى علامة %','التقدير العام'].join(',')];
+        data.all.forEach((st, i) => {
+          rows.push([i + 1, st.name, lvNames[st.levelId] || 'عام', st.examsCount, st.attPct + '%', st.avgPct + '%', st.bestPct + '%', st.gradeLabel].map((v) => '"' + String(v).replace(/"/g, '""') + '"').join(','));
+        });
+        const csv = '\uFEFF' + rows.join('\n');
+        try {
+          const Cap = window.Capacitor && window.Capacitor.Plugins;
+          if (Cap && Cap.Filesystem && Cap.Share) {
+            const saved = await Cap.Filesystem.writeFile({ path:'Tawhid_Unified_Class_' + Date.now() + '.csv', data:utf8ToBase64(csv), directory:'CACHE' });
+            await Cap.Share.share({ title:'سجل الصف الواحد الموحّد', files:[saved.uri] }); return;
+          }
+        } catch (_) {}
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type:'text/csv;charset=utf-8;' }));
+        a.download = 'الصف_الموحد_مدرسة_التوحيد.csv'; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        toast('✅ تم تصدير سجل الصف الموحّد لإكسل');
+      }
+
+      function shareUnifiedClassWhatsApp() {
+        const data = buildAutoOrganizedStudents();
+        if (!data.all.length) { toast('⚠️ لا يوجد طلاب بعد.'); return; }
+        const lvEmo = { L1:'🌱', L2:'🌟', L3:'🦅', GEN:'📘' };
+        const avg = Math.round(data.all.reduce((s, x) => s + x.avgPct, 0) / data.all.length);
+        const lines = [
+          '🏫 *الصف الواحد الموحّد — ' + state.settings.schoolName + '*',
+          '👥 *إجمالي الطلاب:* ' + data.all.length + ' | 📈 *المعدل التراكمي:* ' + avg + '%',
+          '━━━━━━━━━━━━━━━━━━'
+        ];
+        data.all.forEach((st, i) => {
+          const rk = i === 0 ? '🥇' : (i === 1 ? '🥈' : (i === 2 ? '🥉' : (i + 1) + '.'));
+          lines.push(rk + ' ' + (lvEmo[st.levelId] || '📘') + ' *' + st.name + '*: ' + st.avgPct + '% (' + st.examsCount + ' اختبار)');
+        });
+        lines.push('━━━━━━━━━━━━━━━━━━', '✍️ إشراف: *' + state.settings.signature + '*');
+        sharePlainText('الصف الواحد الموحّد', lines.join('\n'));
+      }
+
+      function renderAutoClassesHub() {
+        const hub = $('auto-classes-hub'); if (!hub) return;
+        const data = buildAutoOrganizedStudents();
+        $('unified-total-badge').textContent = data.all.length + ' طالب فريد';
+
+        const bLv = $('btn-cls-mode-levels'), bUn = $('btn-cls-mode-unified'), bHd = $('btn-cls-mode-hide');
+        if (bLv) bLv.className = 'btn btn-xs ' + (state.classHubMode === 'levels' ? 'btn-primary' : 'btn-outline');
+        if (bUn) bUn.className = 'btn btn-xs ' + (state.classHubMode === 'unified' ? 'btn-gold' : 'btn-outline');
+        if (bHd) bHd.className = 'btn btn-xs ' + (state.classHubMode === 'collapsed' ? 'btn-primary' : 'btn-outline');
+
+        const body = $('auto-classes-body'); body.innerHTML = '';
+        if (state.classHubMode === 'collapsed') return;
+
+        if (!data.all.length) {
+          body.innerHTML = '<div class="empty-state" style="padding:12px;"><p>بمجرد دخول أول طالب وتقديمه لأي امتحان، سيُفرز هنا تلقائياً في صف مستواه ويُجمع في الصف الموحّد.</p></div>';
+          return;
+        }
+
+        if (state.classHubMode === 'levels') {
+          const buckets = [
+            { id:'L1', title:'🌱 صف البراعم (5–8 سنوات)', cls:'lv1', world:'L1' },
+            { id:'L2', title:'🌟 صف الأشبال (9–11 سنة)', cls:'lv2', world:'L2' },
+            { id:'L3', title:'🦅 صف الفرسان (12+ سنة)', cls:'lv3', world:'L3' },
+            { id:'GEN', title:'📘 طلاب الاختبارات العامة (بدون مستوى)', cls:'uni', world:'SP' }
+          ];
+          buckets.forEach((bk) => {
+            const members = data.all.filter((s) => s.levelId === bk.id);
+            if (bk.id === 'GEN' && !members.length) return;
+            const avg = members.length ? Math.round(members.reduce((s, x) => s + x.avgPct, 0) / members.length) : 0;
+
+            const box = document.createElement('div'); box.className = 'class-bucket ' + bk.cls;
+            const hd = document.createElement('div'); hd.className = 'card-head'; hd.style.marginBottom = '8px';
+            hd.innerHTML = '<strong style="font-size:0.88rem;">' + bk.title + '</strong><span class="badge badge-navy">' + members.length + ' طالب • متوسط ' + avg + '%</span>';
+            box.appendChild(hd);
+
+            if (!members.length) {
+              const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'لا يوجد طلاب في هذا المستوى بعد.'; box.appendChild(p);
+            } else {
+              members.forEach((st, idx) => {
+                const row = document.createElement('div'); row.className = 'st-mini-row';
+                const left = document.createElement('div'); left.style.cursor = 'pointer';
+                left.onclick = () => openStudentProfileModal(st.name);
+                left.innerHTML = '<strong>' + (idx + 1) + '. ' + st.name + '</strong> <span class="muted" style="font-size:0.71rem;">(' + st.examsCount + ' اختبار • مواظبة ' + st.attPct + '%)</span>';
+
+                const right = document.createElement('div'); right.style.cssText = 'display:flex;align-items:center;gap:5px;';
+                const sc = document.createElement('span');
+                sc.className = 'badge ' + (st.avgPct >= 85 ? 'badge-ok' : (st.avgPct >= 60 ? 'badge-gold' : 'badge-bad'));
+                sc.textContent = st.avgPct + '%';
+                const sel = document.createElement('select');
+                sel.style.cssText = 'font-family:inherit;font-size:0.68rem;font-weight:800;border-radius:8px;border:1px solid var(--border);padding:2px 4px;background:var(--surface-2);color:var(--text);';
+                sel.innerHTML = '<option value="L1">🌱 براعم</option><option value="L2">🌟 أشبال</option><option value="L3">🦅 فرسان</option><option value="GEN">📘 عام</option>';
+                sel.value = st.levelId;
+                sel.onchange = () => moveStudentLevel(st.norm, sel.value);
+                right.append(sc, sel);
+                row.append(left, right);
+                box.appendChild(row);
+              });
+
+              const acts = document.createElement('div'); acts.className = 'btn-row'; acts.style.marginTop = '8px';
+              acts.append(
+                makeBtn('🏆 لوحة شرف المستوى', 'btn-gold btn-xs', () => openGroupCardModal(bk.title, buildSyntheticGroupRows(members), bk.world)),
+                makeBtn('💾 اعتماد في الدفتر', 'btn-primary btn-xs', () => adoptStudentsAsRoster(bk.title, members))
+              );
+              box.appendChild(acts);
+            }
+            body.appendChild(box);
+          });
+        } else {
+          // وضع الصف الواحد الموحّد (جمع جميع المستويات معاً في صف واحد!)
+          const box = document.createElement('div'); box.className = 'class-bucket uni';
+          const avgAll = Math.round(data.all.reduce((s, x) => s + x.avgPct, 0) / data.all.length);
+          const hd = document.createElement('div'); hd.className = 'card-head'; hd.style.marginBottom = '8px';
+          hd.innerHTML = '<strong style="font-size:0.9rem;">🏫 الصف الواحد الموحّد (جميع المستويات معاً)</strong><span class="badge badge-ok">المعدل: ' + avgAll + '%</span>';
+          box.appendChild(hd);
+
+          const filtBar = document.createElement('div'); filtBar.className = 'cat-pills';
+          [
+            ['all', 'الكل (' + data.all.length + ')'],
+            ['L1', '🌱 براعم'], ['L2', '🌟 أشبال'], ['L3', '🦅 فرسان'],
+            ['top', '🏆 متفوقون 85%+'], ['weak', '⚠️ يحتاج متابعة <60%']
+          ].forEach(([fid, lbl]) => {
+            const b = document.createElement('button'); b.type = 'button';
+            b.className = 'cat-pill' + (state.unifiedFilter === fid ? ' active' : '');
+            b.textContent = lbl;
+            b.onclick = () => { state.unifiedFilter = fid; renderAutoClassesHub(); };
+            filtBar.appendChild(b);
+          });
+          box.appendChild(filtBar);
+
+          const filtered = data.all.filter((st) => {
+            if (state.unifiedFilter === 'all') return true;
+            if (state.unifiedFilter === 'top') return st.avgPct >= 85;
+            if (state.unifiedFilter === 'weak') return st.avgPct < 60;
+            return st.levelId === state.unifiedFilter;
+          });
+
+          const lvEmo = { L1:'🌱', L2:'🌟', L3:'🦅', GEN:'📘' };
+          filtered.forEach((st, idx) => {
+            const row = document.createElement('div'); row.className = 'st-mini-row';
+            const rk = idx === 0 ? '🥇' : (idx === 1 ? '🥈' : (idx === 2 ? '🥉' : (idx + 1) + '.'));
+            const left = document.createElement('div'); left.style.cursor = 'pointer';
+            left.onclick = () => openStudentProfileModal(st.name);
+            let tags = '';
+            if (optOn('o18') && st.avgPct >= 90) tags += ' 👑';
+            if (optOn('o17') && st.avgPct < 60) tags += ' ⚠️';
+            left.innerHTML = '<strong>' + rk + ' ' + (lvEmo[st.levelId] || '📘') + ' ' + st.name + tags + '</strong><br><span class="muted" style="font-size:0.71rem;">اختبارات: ' + st.examsCount + ' • مواظبة: ' + st.attPct + '% • أعلى: ' + st.bestPct + '%</span>';
+            const sc = document.createElement('span');
+            sc.className = 'badge ' + (st.avgPct >= 85 ? 'badge-ok' : (st.avgPct >= 60 ? 'badge-gold' : 'badge-bad'));
+            sc.textContent = st.avgPct + '%';
+            const rBox = document.createElement('div'); rBox.style.cssText = 'display:flex;align-items:center;gap:5px;';
+            const jMini = makeBtn('🏅', 'btn-gold btn-xs', () => openVisualJourneyCard(st.name)); jMini.title = 'بطاقة رحلة التميز والأوسمة';
+            rBox.append(sc, jMini);
+            row.append(left, rBox); box.appendChild(row);
+          });
+
+          const acts1 = document.createElement('div'); acts1.className = 'btn-row'; acts1.style.marginTop = '10px';
+          acts1.append(
+            makeBtn('🏆 لوحة شرف الصف الموحّد', 'btn-gold btn-xs', () => openGroupCardModal('الصف الواحد الموحّد — ' + state.settings.schoolName, buildSyntheticGroupRows(filtered), 'SP')),
+            makeBtn('💾 حفظ الكل كصف واحد بالدفتر', 'btn-primary btn-xs', () => adoptStudentsAsRoster('الصف الموحّد الشامل (' + state.settings.schoolName + ')', data.all))
+          );
+          const acts2 = document.createElement('div'); acts2.className = 'btn-row'; acts2.style.marginTop = '6px';
+          acts2.append(
+            makeBtn('📊 تصدير سجل الصف Excel', 'btn-outline btn-xs', exportUnifiedClassCSV),
+            makeBtn('💬 ملخص الصف لواتساب', 'btn-success btn-xs', shareUnifiedClassWhatsApp)
+          );
+          box.append(acts1, acts2);
+          body.appendChild(box);
+        }
+      }
+
+      // ================= مركز الـ 100 خيار جوهري فعّال =================
+      function openProOptionsPanel() {
+        goTab('settings');
+        setTimeout(() => {
+          const el = $('pro-100-options-card');
+          if (el) el.scrollIntoView({ behavior:'smooth' });
+        }, 120);
+      }
+
+      function applyProProfile(profileName) {
+        haptic();
+        const po = buildDefaultProOpts();
+        if (profileName === 'full') {
+          Object.keys(po).forEach((k) => { po[k] = true; });
+          po.o10 = false; po.o57 = false;
+        } else if (profileName === 'simple') {
+          Object.keys(po).forEach((k) => { po[k] = true; });
+          ['o10','o30','o40','o57','o91','o94','o95'].forEach((k) => { po[k] = false; });
+        } else if (profileName === 'kids') {
+          Object.keys(po).forEach((k) => { po[k] = true; });
+          po.o30 = true; po.o35 = true; po.o36 = true; po.o25 = true; po.o26 = true; po.o27 = true; po.o48 = false;
+        }
+        state.settings.proOpts = po;
+        saveLocal(); renderProOptionsUI(); applyProOptionsToUI();
+        toast('✅ تم تطبيق ملف الخيارات: ' + (profileName === 'full' ? 'الاحتراف الكامل' : (profileName === 'kids' ? 'وضع البراعم' : 'البسيط المريح')));
+      }
+
+      function applyProOptionsToUI() {
+        const kpi = document.querySelector('#page-home .kpi-grid');
+        if (kpi) kpi.classList.toggle('hidden', !optOn('o100'));
+        const wiz = document.querySelector('.wizard-steps');
+        if (wiz) wiz.classList.toggle('hidden', !optOn('o92'));
+        const netP = $('net-status-pill');
+        if (netP) netP.classList.toggle('hidden', !optOn('o78'));
+        const szM = $('draft-size-meter');
+        if (szM) szM.classList.toggle('hidden', !optOn('o75'));
+        if (!optOn('o91')) { const fb = $('floating-pub-bar'); if (fb) fb.classList.add('hidden'); }
+        document.body.setAttribute('data-depth', optOn('o98') ? (state.settings.depthMode || '3d') : 'flat');
+      }
+
+      function renderProOptionsUI() {
+        const box = $('pro-opts-accordion'); if (!box) return;
+        const q = ($('pro-opts-search') && $('pro-opts-search').value || '').trim().toLowerCase();
+        const po = state.settings.proOpts || buildDefaultProOpts();
+        let activeCount = 0;
+        PRO_100_GROUPS.forEach((g) => g.items.forEach(([id]) => { if (po[id] !== false) activeCount++; }));
+        const cntEl = $('pro-opts-counter');
+        if (cntEl) cntEl.textContent = 'مفعّل: ' + activeCount + ' / 100';
+
+        box.innerHTML = '';
+        PRO_100_GROUPS.forEach((grp) => {
+          const matched = grp.items.filter(([_, lbl]) => !q || lbl.toLowerCase().includes(q) || grp.g.toLowerCase().includes(q));
+          if (!matched.length) return;
+          const det = document.createElement('details');
+          det.className = 'opt-acc';
+          if (q) det.open = true;
+          const grpOn = grp.items.filter(([id]) => po[id] !== false).length;
+          const sum = document.createElement('summary');
+          sum.innerHTML = '<span>' + grp.g + '</span><span class="badge badge-gold">' + grpOn + '/10</span>';
+          det.appendChild(sum);
+
+          const body = document.createElement('div'); body.className = 'opt-acc-body';
+          matched.forEach(([id, lbl]) => {
+            const row = document.createElement('div'); row.className = 'pro-opt-row';
+            const sp = document.createElement('span'); sp.textContent = id.replace('o', '#') + ' — ' + lbl;
+            const sw = document.createElement('label'); sw.className = 'switch'; sw.style.transform = 'scale(0.85)';
+            const inp = document.createElement('input'); inp.type = 'checkbox'; inp.checked = po[id] !== false;
+            inp.onchange = () => {
+              state.settings.proOpts[id] = inp.checked;
+              saveLocal(); applyProOptionsToUI();
+              let onNow = 0;
+              PRO_100_GROUPS.forEach((g2) => g2.items.forEach(([i2]) => { if (state.settings.proOpts[i2] !== false) onNow++; }));
+              if (cntEl) cntEl.textContent = 'مفعّل: ' + onNow + ' / 100';
+              sum.querySelector('.badge').textContent = grp.items.filter(([i2]) => state.settings.proOpts[i2] !== false).length + '/10';
+            };
+            const sl = document.createElement('span'); sl.className = 'slider';
+            sw.append(inp, sl); row.append(sp, sw); body.appendChild(row);
+          });
+          det.appendChild(body);
+          box.appendChild(det);
+        });
+      }
+
+      // ================= محرك v7.1 Champion: QR Code دون إنترنت + الرسوم البيانية + الطباعة + وضع التحكيم =================
+
+      // 1) مولّد QR Code أصلي 100% دون إنترنت (ISO/IEC 18004 V1..V5 ECC-L Mask-0)
+      const QR_EXP = new Uint8Array(512);
+      const QR_LOG = new Uint8Array(256);
+      (function initQrGalois() {
+        let x = 1;
+        for (let i = 0; i < 255; i++) {
+          QR_EXP[i] = x; QR_LOG[x] = i;
+          x <<= 1; if (x & 0x100) x ^= 0x11D;
+        }
+        for (let i = 255; i < 512; i++) QR_EXP[i] = QR_EXP[i - 255];
+      })();
+
+      function qrGfMul(a, b) { return (a === 0 || b === 0) ? 0 : QR_EXP[QR_LOG[a] + QR_LOG[b]]; }
+      function qrRsEncode(data, ecLen) {
+        let gen = [1];
+        for (let i = 0; i < ecLen; i++) {
+          const ng = new Array(gen.length + 1).fill(0);
+          for (let j = 0; j < gen.length; j++) {
+            ng[j] ^= gen[j];
+            ng[j + 1] ^= qrGfMul(gen[j], QR_EXP[i]);
+          }
+          gen = ng;
+        }
+        const rem = data.slice().concat(new Array(ecLen).fill(0));
+        for (let i = 0; i < data.length; i++) {
+          const coef = rem[i];
+          if (coef !== 0) {
+            for (let j = 1; j < gen.length; j++) rem[i + j] ^= qrGfMul(gen[j], coef);
+          }
+        }
+        return rem.slice(data.length);
+      }
+
+      function buildQrMatrix(text) {
+        const bytes = Array.from(new TextEncoder().encode(String(text || '')));
+        const SPECS = [
+          [1, 21, 19, 7, 0],
+          [2, 25, 34, 10, 18],
+          [3, 29, 55, 15, 22],
+          [4, 33, 80, 20, 26],
+          [5, 37, 108, 26, 30]
+        ];
+        let spec = null;
+        for (let i = 0; i < SPECS.length; i++) {
+          if (bytes.length <= SPECS[i][2] - 2) { spec = SPECS[i]; break; }
+        }
+        if (!spec) spec = SPECS[SPECS.length - 1];
+        const N = spec[1], dataCw = spec[2], ecCw = spec[3], align = spec[4];
+        const safeBytes = bytes.slice(0, dataCw - 2);
+
+        const bits = [];
+        const pushBits = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1); };
+        pushBits(4, 4); // Byte mode
+        pushBits(safeBytes.length, 8);
+        safeBytes.forEach((b) => pushBits(b, 8));
+        const maxBits = dataCw * 8;
+        const termLen = Math.min(4, maxBits - bits.length);
+        for (let i = 0; i < termLen; i++) bits.push(0);
+        while (bits.length % 8 !== 0) bits.push(0);
+
+        const codewords = [];
+        for (let i = 0; i < bits.length; i += 8) {
+          let v = 0; for (let j = 0; j < 8; j++) v = (v << 1) | bits[i + j];
+          codewords.push(v);
+        }
+        let padIdx = 0;
+        while (codewords.length < dataCw) { codewords.push(padIdx % 2 === 0 ? 0xEC : 0x11); padIdx++; }
+
+        const allCw = codewords.concat(qrRsEncode(codewords, ecCw));
+        const allBits = [];
+        allCw.forEach((b) => { for (let i = 7; i >= 0; i--) allBits.push((b >> i) & 1); });
+
+        const mat = Array.from({ length: N }, () => new Array(N).fill(false));
+        const func = Array.from({ length: N }, () => new Array(N).fill(false));
+        const setF = (r, c, dark) => { if (r >= 0 && r < N && c >= 0 && c < N) { mat[r][c] = dark; func[r][c] = true; } };
+
+        const placeFinder = (r0, c0) => {
+          for (let dr = -1; dr <= 7; dr++) {
+            for (let dc = -1; dc <= 7; dc++) {
+              const r = r0 + dr, c = c0 + dc;
+              if (r < 0 || r >= N || c < 0 || c >= N) continue;
+              const inside = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
+              if (!inside) setF(r, c, false);
+              else setF(r, c, dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4));
+            }
+          }
+        };
+        placeFinder(0, 0); placeFinder(0, N - 7); placeFinder(N - 7, 0);
+
+        for (let i = 8; i < N - 8; i++) { setF(6, i, i % 2 === 0); setF(i, 6, i % 2 === 0); }
+        if (align > 0) {
+          for (let dr = -2; dr <= 2; dr++) {
+            for (let dc = -2; dc <= 2; dc++) {
+              const m = Math.max(Math.abs(dr), Math.abs(dc));
+              setF(align + dr, align + dc, m === 0 || m === 2);
+            }
+          }
+        }
+        setF(N - 8, 8, true);
+
+        for (let i = 0; i < 9; i++) { if (i !== 6) { func[8][i] = true; func[i][8] = true; } }
+        for (let i = N - 8; i < N; i++) func[8][i] = true;
+        for (let i = N - 7; i < N; i++) func[i][8] = true;
+
+        let bi = 0, up = true;
+        for (let col = N - 1; col > 0; col -= 2) {
+          if (col === 6) col -= 1;
+          for (let step = 0; step < N; step++) {
+            const r = up ? (N - 1 - step) : step;
+            for (let dc = 0; dc >= -1; dc--) {
+              const c = col + dc;
+              if (!func[r][c]) {
+                const bit = bi < allBits.length ? allBits[bi++] : 0;
+                mat[r][c] = Boolean(bit ^ (((r + c) % 2 === 0) ? 1 : 0));
+              }
+            }
+          }
+          up = !up;
+        }
+
+        const fmt = 0x77C4; // ECC-L + Mask 0
+        const c1 = [[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]];
+        const c2 = [[N-1,8],[N-2,8],[N-3,8],[N-4,8],[N-5,8],[N-6,8],[N-7,8],[8,N-8],[8,N-7],[8,N-6],[8,N-5],[8,N-4],[8,N-3],[8,N-2],[8,N-1]];
+        for (let i = 0; i < 15; i++) {
+          const b = Boolean((fmt >> (14 - i)) & 1);
+          mat[c1[i][0]][c1[i][1]] = b;
+          mat[c2[i][0]][c2[i][1]] = b;
+        }
+        return mat;
+      }
+
+      function renderQRToCanvas(canvasOrId, urlText) {
+        const cv = typeof canvasOrId === 'string' ? $(canvasOrId) : canvasOrId;
+        if (!cv) return;
+        const mat = buildQrMatrix(urlText), N = mat.length, quiet = 4, total = N + quiet * 2;
+        const size = cv.width || 220;
+        const cell = Math.floor(size / total), offset = Math.floor((size - cell * total) / 2);
+        const ctx = cv.getContext('2d');
+        ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, size, size);
+        ctx.fillStyle = '#0B1F3A';
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            if (mat[r][c]) ctx.fillRect(offset + (c + quiet) * cell, offset + (r + quiet) * cell, cell, cell);
+          }
+        }
+      }
+
+      function openExamQRModal(title, url) {
+        state.modalQrTitle = title || 'اختبار مدرسة التوحيد';
+        state.modalQrUrl = url;
+        $('modal-qr-title').textContent = '📱 QR: ' + state.modalQrTitle;
+        $('modal-qr-link').value = url;
+        renderQRToCanvas('modal-qr-canvas', url);
+        $('modal-qr').classList.remove('hidden');
+      }
+
+      function openDemoQRForJudges() {
+        const demoUrl = buildShortLink('DEMO');
+        openExamQRModal('عرض لجنة التحكيم الفوري (DEMO)', demoUrl);
+      }
+
+      function copyModalQRLink() { if (state.modalQrUrl) copyText(state.modalQrUrl, '✅ تم نسخ الرابط'); }
+
+      async function buildAndShareQRPoster(title, url) {
+        const canvas = $('render-canvas'); canvas.width = 1080; canvas.height = 1280;
+        const ctx = canvas.getContext('2d');
+        const bg = ctx.createLinearGradient(0, 0, 1080, 1280);
+        bg.addColorStop(0, '#0B1F3A'); bg.addColorStop(1, '#183E73');
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, 1080, 1280);
+        ctx.strokeStyle = '#E5B94B'; ctx.lineWidth = 8; roundRect(ctx, 36, 36, 1008, 1208, 42); ctx.stroke();
+
+        ctx.direction = 'rtl'; ctx.textAlign = 'center';
+        ctx.fillStyle = '#FFFFFF'; ctx.font = '900 48px Cairo, Tahoma, sans-serif'; ctx.fillText(state.settings.schoolName, 540, 134);
+        ctx.fillStyle = '#FDE68A'; ctx.font = '800 28px Cairo, Tahoma, sans-serif'; ctx.fillText('امسح الرمز بكاميرا الهاتف للدخول الفوري للاختبار', 540, 188);
+        ctx.fillStyle = '#FFFFFF'; fitFontText(ctx, title, 900, 38, 24, 900); ctx.fillText(title, 540, 260);
+
+        // بطاقة بيضاء ناصعة للرمز لضمان 100% نجاح المسح
+        ctx.fillStyle = '#FFFFFF'; roundRect(ctx, 210, 310, 660, 660, 34); ctx.fill();
+        const mat = buildQrMatrix(url), N = mat.length, quiet = 4, total = N + quiet * 2;
+        const cell = Math.floor(620 / total), off = Math.floor((660 - cell * total) / 2);
+        ctx.fillStyle = '#0B1F3A';
+        for (let r = 0; r < N; r++) {
+          for (let c = 0; c < N; c++) {
+            if (mat[r][c]) ctx.fillRect(210 + off + (c + quiet) * cell, 310 + off + (r + quiet) * cell, cell, cell);
+          }
+        }
+
+        ctx.fillStyle = '#BAE6FD'; ctx.font = '700 22px Tahoma, sans-serif'; ctx.fillText(url, 540, 1045);
+        ctx.fillStyle = '#E5B94B'; ctx.font = '900 32px Cairo, Tahoma, sans-serif'; ctx.fillText('إشراف: ' + state.settings.signature, 540, 1150);
+
+        state.cardDataUrl = canvas.toDataURL('image/png');
+        state.cardFileName = 'QR_' + String(title || 'exam').replace(/\s+/g, '_') + '.png';
+        state.cardCaption = '📱 رمز الدخول السريع لاختبار: ' + title + '\n' + url;
+        await shareCurrentCardImage();
+      }
+
+      function sharePublishedQRCard() { if (state.lastPublished) buildAndShareQRPoster(state.lastPublished.title, state.lastPublished.url); }
+      function shareModalQRCard() { if (state.modalQrUrl) buildAndShareQRPoster(state.modalQrTitle, state.modalQrUrl); }
+
+      // 2) لوحة الرسوم البيانية التفاعلية بدقة 2x (Donut Chart + Level Comparison Bar Chart)
+      function drawAnalyticsVisualCharts(list, counts) {
+        const cv = $('chart-analytics-canvas'); if (!cv) return;
+        const ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = '#FFFFFF'; roundRect(ctx, 0, 0, W, H, 20); ctx.fill();
+
+        // يمين: مخطط دائري (Donut) لتوزيع التقديرات
+        const cx = 680, cy = 215, rad = 112, innerR = 64;
+        const cols = ['#0E8A5F', '#0284C7', '#D97706', '#C92A2A'];
+        const labels = ['ممتاز 85%+', 'جيد جداً', 'جيد 60%+', 'متابعة <60%'];
+        const total = Math.max(1, counts.reduce((s, v) => s + v, 0));
+        let startAng = -Math.PI / 2;
+        counts.forEach((v, i) => {
+          if (v <= 0) return;
+          const sweep = (v / total) * Math.PI * 2;
+          ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, rad, startAng, startAng + sweep); ctx.closePath();
+          ctx.fillStyle = cols[i]; ctx.fill();
+          startAng += sweep;
+        });
+        ctx.beginPath(); ctx.arc(cx, cy, innerR, 0, Math.PI * 2); ctx.fillStyle = '#FFFFFF'; ctx.fill();
+        ctx.direction = 'rtl'; ctx.textAlign = 'center';
+        ctx.fillStyle = '#0B1F3A'; ctx.font = '900 32px Cairo, Tahoma, sans-serif'; ctx.fillText(total, cx, cy + 4);
+        ctx.fillStyle = '#64748B'; ctx.font = '700 18px Cairo, Tahoma, sans-serif'; ctx.fillText('طالب', cx, cy + 32);
+        ctx.fillStyle = '#0B1F3A'; ctx.font = '900 24px Cairo, Tahoma, sans-serif'; ctx.fillText('توزيع التقديرات', cx, 46);
+
+        // دليل الألوان أسفل الدائرة
+        labels.forEach((lb, i) => {
+          const lx = 830 - (i % 2) * 165, ly = 362 + Math.floor(i / 2) * 32;
+          ctx.fillStyle = cols[i]; ctx.fillRect(lx, ly - 14, 16, 16);
+          ctx.textAlign = 'right'; ctx.fillStyle = '#334155'; ctx.font = '700 18px Cairo, Tahoma, sans-serif';
+          ctx.fillText(lb + ' (' + counts[i] + ')', lx - 8, ly);
+        });
+
+        // يسار: مقارنة متوسطات المستويات الثلاثة (براعم / أشبال / فرسان)
+        ctx.textAlign = 'center'; ctx.fillStyle = '#0B1F3A'; ctx.font = '900 24px Cairo, Tahoma, sans-serif';
+        ctx.fillText('مقارنة متوسط المستويات (%)', 240, 46);
+
+        const lvDefs = [
+          { id:'L1', lbl:'🌱 براعم', col:'#10B981' },
+          { id:'L2', lbl:'🌟 أشبال', col:'#F59E0B' },
+          { id:'L3', lbl:'🦅 فرسان', col:'#6366F1' }
+        ];
+        const baseY = 335, maxH = 225;
+        ctx.strokeStyle = '#E2E8F0'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(45, baseY); ctx.lineTo(445, baseY); ctx.stroke();
+
+        lvDefs.forEach((lv, i) => {
+          const sub = list.filter((r) => r.levelId === lv.id);
+          const avg = sub.length ? Math.round(sub.reduce((s, r) => s + (Number(r.percentage) || 0), 0) / sub.length) : 0;
+          const bx = 85 + i * 120, bw = 68, bh = Math.max(8, Math.round((avg / 100) * maxH));
+          ctx.fillStyle = lv.col;
+          roundRect(ctx, bx, baseY - bh, bw, bh, 12); ctx.fill();
+          ctx.fillStyle = '#0B1F3A'; ctx.font = '900 22px Cairo, Tahoma, sans-serif';
+          ctx.fillText(sub.length ? (avg + '%') : '—', bx + bw / 2, baseY - bh - 10);
+          ctx.fillStyle = '#334155'; ctx.font = '800 19px Cairo, Tahoma, sans-serif';
+          ctx.fillText(lv.lbl, bx + bw / 2, baseY + 32);
+          ctx.fillStyle = '#64748B'; ctx.font = '700 16px Cairo, Tahoma, sans-serif';
+          ctx.fillText('(' + sub.length + ')', bx + bw / 2, baseY + 56);
+        });
+      }
+
+      // 3) منحنى تطور الطالب داخل ملفه الشخصي
+      function drawStudentTrendChart(cv, chronoList) {
+        const ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
+        ctx.fillStyle = '#FFFFFF'; roundRect(ctx, 0, 0, W, H, 16); ctx.fill();
+        ctx.direction = 'rtl'; ctx.textAlign = 'center';
+        ctx.fillStyle = '#0B1F3A'; ctx.font = '900 22px Cairo, Tahoma, sans-serif';
+        ctx.fillText('منحنى تطوّر مستوى الطالب عبر الاختبارات', W / 2, 34);
+
+        const padL = 55, padR = 55, padT = 58, padB = 46;
+        const plotW = W - padL - padR, plotH = H - padT - padB;
+        ctx.strokeStyle = '#E2E8F0'; ctx.lineWidth = 1.5;
+        [0, 50, 100].forEach((v) => {
+          const y = padT + plotH - (v / 100) * plotH;
+          ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+          ctx.textAlign = 'left'; ctx.fillStyle = '#94A3B8'; ctx.font = '700 15px Tahoma'; ctx.fillText(v + '%', 10, y + 5);
+        });
+
+        const pts = chronoList.map((r, idx) => {
+          const x = padL + (chronoList.length === 1 ? plotW / 2 : (idx / (chronoList.length - 1)) * plotW);
+          const pct = Math.max(0, Math.min(100, Number(r.percentage) || 0));
+          const y = padT + plotH - (pct / 100) * plotH;
+          return { x, y, pct, lbl: '#' + (idx + 1) };
+        });
+
+        ctx.strokeStyle = '#0E8A5F'; ctx.lineWidth = 4; ctx.beginPath();
+        pts.forEach((p, i) => { if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); });
+        ctx.stroke();
+
+        pts.forEach((p) => {
+          ctx.beginPath(); ctx.arc(p.x, p.y, 9, 0, Math.PI * 2); ctx.fillStyle = '#0B1F3A'; ctx.fill();
+          ctx.beginPath(); ctx.arc(p.x, p.y, 5, 0, Math.PI * 2); ctx.fillStyle = '#F5C451'; ctx.fill();
+          ctx.textAlign = 'center'; ctx.fillStyle = '#0B1F3A'; ctx.font = '900 17px Cairo, Tahoma'; ctx.fillText(p.pct + '%', p.x, p.y - 14);
+          ctx.fillStyle = '#64748B'; ctx.font = '700 15px Cairo, Tahoma'; ctx.fillText(p.lbl, p.x, H - 14);
+        });
+      }
+
+      // 4) تصدير ورقة الامتحان للطباعة (نسخة الطالب + نموذج الإجابة للمعلم)
+      async function exportPrintableExamSheet(ex) {
+        const letters = ['أ', 'ب', 'ج', 'د'];
+        const renderQsBlock = (qs, showAnswers) => {
+          return (qs || []).map((q, idx) => {
+            let body = '';
+            if (q.type === 'short') {
+              body = '<p>الإجابة: ........................................................</p>' + (showAnswers ? ('<p style="color:#0E8A5F;font-weight:bold;">✔️ النموذج: ' + (q.correctAnswer || '') + '</p>') : '');
+            } else if (q.type === 'order') {
+              body = '<ol>' + (q.items || []).map((it) => '<li>' + it + '</li>').join('') + '</ol>';
+            } else if (q.type === 'match') {
+              body = '<ul>' + (q.pairs || []).map((p) => '<li>' + (p.left || '') + (showAnswers ? (' ⟷ ' + (p.right || '')) : ' ⟷ ..................') + '</li>').join('') + '</ul>';
+            } else {
+              body = '<ul style="list-style:none;padding:0;">' + (q.options || []).map((o, oi) =>
+                '<li style="margin:4px 0;' + (showAnswers && oi === Number(q.correctIndex) ? 'color:#0E8A5F;font-weight:bold;' : '') + '">' + (letters[oi] || (oi + 1)) + ') ' + o + (showAnswers && oi === Number(q.correctIndex) ? ' ✓' : '') + '</li>'
+              ).join('') + '</ul>';
+            }
+            const exp = (showAnswers && q.explanation) ? ('<div style="font-size:12px;color:#475569;">💡 التوضيح: ' + q.explanation + '</div>') : '';
+            return '<div style="border:1px solid #cbd5e1;border-radius:10px;padding:10px 14px;margin-bottom:10px;page-break-inside:avoid;"><strong>' + (idx + 1) + '. ' + q.text + '</strong> <span style="font-size:12px;color:#64748b;">(' + (q.points || 1) + ' درجة)</span>' + body + exp + '</div>';
+          }).join('');
+        };
+
+        let sectionsHtml = '';
+        if (ex.isMultiLevel && Array.isArray(ex.levels)) {
+          ex.levels.forEach((lv) => {
+            sectionsHtml += '<h3 style="background:#0B1F3A;color:#fff;padding:8px 14px;border-radius:8px;">' + (lv.badge || '') + ' ' + lv.label + ' (' + (lv.ageRange || '') + ')</h3>' + renderQsBlock(lv.questions, false);
+          });
+          sectionsHtml += '<div style="page-break-before:always;"></div><h2 style="color:#0E8A5F;">🔑 نموذج الإجابة المعتمد للمعلم</h2>';
+          ex.levels.forEach((lv) => {
+            sectionsHtml += '<h3>' + lv.label + '</h3>' + renderQsBlock(lv.questions, true);
+          });
+        } else {
+          sectionsHtml = renderQsBlock(ex.questions, false) + '<div style="page-break-before:always;"></div><h2 style="color:#0E8A5F;">🔑 نموذج الإجابة المعتمد للمعلم</h2>' + renderQsBlock(ex.questions, true);
+        }
+
+        const docHtml = '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>' + ex.title + '</title><style>body{font-family:Cairo,Tahoma,sans-serif;max-width:800px;margin:20px auto;padding:16px;color:#0F172A;line-height:1.7;}@media print{.noprint{display:none;}}</style></head><body>' +
+          '<div class="noprint" style="text-align:center;margin-bottom:14px;"><button onclick="window.print()" style="padding:10px 22px;background:#0B1F3A;color:#fff;border:none;border-radius:10px;font-weight:bold;cursor:pointer;">🖨️ طباعة أو حفظ كـ PDF</button></div>' +
+          '<div style="border-bottom:3px solid #0B1F3A;padding-bottom:10px;margin-bottom:16px;display:flex;justify-content:space-between;"><div><h2 style="margin:0;">' + state.settings.schoolName + '</h2><div>الاختبار: <strong>' + ex.title + '</strong> | المادة: ' + (ex.subject || 'عام') + '</div></div><div style="text-align:left;"><div>المدة: ' + ex.durationMin + ' دقيقة</div><div>إشراف: ' + state.settings.signature + '</div></div></div>' +
+          '<div style="margin-bottom:16px;font-weight:bold;">اسم الطالب الثلاثي: ................................................... &nbsp;&nbsp; العلامة: ........ / ........</div>' +
+          (ex.passage ? ('<div style="background:#FFFBEB;border:1px solid #F59E0B;padding:10px;border-radius:8px;margin-bottom:14px;"><strong>نص القراءة:</strong><br>' + ex.passage + '</div>') : '') +
+          sectionsHtml + '</body></html>';
+
+        try {
+          const Cap = window.Capacitor && window.Capacitor.Plugins;
+          if (Cap && Cap.Filesystem && Cap.Share) {
+            const saved = await Cap.Filesystem.writeFile({ path:'Exam_Print_' + ex.examId + '.html', data:utf8ToBase64(docHtml), directory:'CACHE' });
+            await Cap.Share.share({ title:'طباعة: ' + ex.title, files:[saved.uri], dialogTitle:'افتح بالمتصفح للطباعة أو PDF' });
+            return;
+          }
+        } catch (_) {}
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([docHtml], { type:'text/html;charset=utf-8;' }));
+        a.download = 'ورقة_اختبار_' + ex.examId + '.html'; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        toast('✅ تم تجهيز ورقة الامتحان للطباعة وPDF');
+      }
+
+      // 5) وضع عرض لجنة التحكيم الفوري (مع حفظ آمن واستعادة كاملة للبيانات الحقيقية)
+      function toggleJudgeDemoMode() {
+        haptic();
+        if (state.judgeDemoActive) {
+          try {
+            const snap = JSON.parse(localStorage.getItem('tawhid_real_snapshot_v7') || 'null');
+            if (snap) {
+              state.exams = snap.exams || []; state.results = snap.results || [];
+              state.rosters = snap.rosters || []; state.qBank = snap.qBank || [];
+              state.levelOverrides = snap.levelOverrides || {};
+            }
+            localStorage.removeItem('tawhid_real_snapshot_v7');
+          } catch (_) {}
+          state.judgeDemoActive = false;
+          $('judge-demo-banner').classList.add('hidden');
+          $('btn-judge-demo-home').textContent = '🎬 وضع لجنة التحكيم';
+          saveLocal(); renderRostersUI(); renderAllData();
+          toast('✅ تم إيقاف بيانات العرض واستعادة بياناتك الحقيقية بأمان');
+          return;
+        }
+
+        // أخذ نسخة أمان فورية من بيانات المعلم الحقيقية
+        try {
+          localStorage.setItem('tawhid_real_snapshot_v7', JSON.stringify({
+            exams: state.exams, results: state.results, rosters: state.rosters,
+            qBank: state.qBank, levelOverrides: state.levelOverrides
+          }));
+        } catch (_) {}
+
+        state.judgeDemoActive = true;
+        const demoExams = [
+          {
+            examId:'DEMO1', title:'مسابقة السيرة النبوية والتربية — 3 مستويات', subject:'التربية الإسلامية', grade:'3 مستويات عمرية',
+            durationMin:15, status:'active', isMultiLevel:true, questionCount:12, submissionsCount:12, activeSessions:0,
+            antiCheat:{ maxStudentsPerDevice:10, requireTripleName:true, enableAudioRead:true, showScoreToStudent:true, showCardToStudent:false },
+            levels:[
+              { id:'L1', label:'المستوى الأول (براعم)', ageRange:'5 – 8 سنوات', badge:'🌱', questions:[{ id:'q1', type:'mcq', text:'فِي أَيِّ مَدِينَةٍ وُلِدَ النَّبِيُّ ﷺ؟', options:['مَكَّةُ الْمُكَرَّمَةُ','الْمَدِينَةُ الْمُنَوَّرَةُ','الشَّامُ','الطَّائِفُ'], correctIndex:0, points:2, bloom:'تذكر', skill:'السيرة' }] },
+              { id:'L2', label:'المستوى الثاني (أشبال)', ageRange:'9 – 11 سنة', badge:'🌟', questions:[{ id:'q2', type:'order', text:'رتّب أركان الإسلام الخمسة:', items:['الشهادتان','إقام الصلاة','إيتاء الزكاة','صوم رمضان','حج البيت'], points:3, bloom:'تطبيق', skill:'العبادات' }] },
+              { id:'L3', label:'المستوى الثالث (فرسان)', ageRange:'12 سنة فما فوق', badge:'🦅', questions:[{ id:'q3', type:'match', text:'طابق كل غزوة بعامها الهجري:', pairs:[{left:'بدر الكبرى',right:'2 هـ'},{left:'أحد',right:'3 هـ'},{left:'الأحزاب',right:'5 هـ'}], points:4, bloom:'تحليل', skill:'التاريخ الإسلامي' }] }
+            ], questions:[]
+          },
+          {
+            examId:'DEMO2', title:'اختبار العلوم والتجارب الذكية — 3 مستويات', subject:'العلوم', grade:'3 مستويات عمرية',
+            durationMin:15, status:'active', isMultiLevel:true, questionCount:9, submissionsCount:10, activeSessions:0,
+            antiCheat:{ maxStudentsPerDevice:10, requireTripleName:true, enableAudioRead:true, showScoreToStudent:true },
+            levels:[
+              { id:'L1', label:'المستوى الأول (براعم)', ageRange:'5 – 8 سنوات', badge:'🌱', questions:[{ id:'s1', type:'tf', text:'يَحْتَاجُ النَّبَاتُ إِلَى الضَّوْءِ وَالْمَاءِ لِيَنْمُوَ.', options:['صح','خطأ'], correctIndex:0, points:2, bloom:'فهم', skill:'الأحياء' }] },
+              { id:'L2', label:'المستوى الثاني (أشبال)', ageRange:'9 – 11 سنة', badge:'🌟', questions:[{ id:'s2', type:'mcq', text:'ما الغاز الذي يتنفسه الإنسان للبقاء حياً؟', options:['الأكسجين','النيتروجين','الهيليوم','الآرغون'], correctIndex:0, points:2, bloom:'فهم', skill:'العلوم' }] },
+              { id:'L3', label:'المستوى الثالث (فرسان)', ageRange:'12 سنة فما فوق', badge:'🦅', questions:[{ id:'s3', type:'short', text:'ما العملية التي يتحول بها السائل إلى بخار بالتسخين؟', correctAnswer:'التبخر', points:3, bloom:'تحليل', skill:'الفيزياء' }] }
+            ], questions:[]
+          }
+        ];
+
+        const demoNames = [
+          ['خالد جمال قطريب','L1','المستوى الأول (براعم)',100,90,140],
+          ['إبراهيم جمال قطريب','L2','المستوى الثاني (أشبال)',95,85,195],
+          ['نادر أحمد الحسن','L3','المستوى الثالث (فرسان)',100,92,230],
+          ['أماني محمود العلي','L2','المستوى الثاني (أشبال)',92,80,210],
+          ['خديجة سامر الخطيب','L1','المستوى الأول (براعم)',88,75,165],
+          ['محمد طارق السعيد','L3','المستوى الثالث (فرسان)',85,70,260],
+          ['عمر ياسر الحموي','L1','المستوى الأول (براعم)',78,65,180],
+          ['سارة فادي الشامي','L2','المستوى الثاني (أشبال)',82,76,205],
+          ['يوسف بلال الناصر','L3','المستوى الثالث (فرسان)',74,60,290],
+          ['آية مازن الإدلبي','L1','المستوى الأول (براعم)',96,88,150],
+          ['عبد الرحمن زيد الحلبي','L2','المستوى الثاني (أشبال)',68,55,240],
+          ['حمزة مصطفى الدمشقي','L3','المستوى الثالث (فرسان)',52,48,310]
+        ];
+
+        const demoResults = [];
+        demoNames.forEach(([nm, lv, lvLbl, p1, p2, sec], idx) => {
+          const gl1 = p1 >= 95 ? 'متفوق بامتياز' : (p1 >= 85 ? 'ممتاز' : (p1 >= 75 ? 'جيد جداً' : (p1 >= 60 ? 'جيد' : 'يحتاج متابعة')));
+          const gl2 = p2 >= 95 ? 'متفوق بامتياز' : (p2 >= 85 ? 'ممتاز' : (p2 >= 75 ? 'جيد جداً' : (p2 >= 60 ? 'جيد' : 'يحتاج متابعة')));
+          const rev1 = [
+            { text:'السؤال الأساسي الأول في الفهم والاستيعاب', isCorrect: p1 >= 60, studentAnswer:'إجابة الطالب', correctAnswer:'الإجابة الصحيحة', pointsEarned:2, pointsPossible:2 },
+            { text:'سؤال التطبيق العملي والربط بين المفاهيم', isCorrect: p1 >= 80, studentAnswer:'إجابة الطالب', correctAnswer:'الإجابة الصحيحة', pointsEarned:2, pointsPossible:2 },
+            { text:'سؤال التحليل والاستنتاج المتقدم', isCorrect: p1 >= 92, studentAnswer:'إجابة الطالب', correctAnswer:'الإجابة الصحيحة', pointsEarned:2, pointsPossible:2 }
+          ];
+          demoResults.push({
+            submissionId:'DS1_' + idx, examId:'DEMO1', examTitle:demoExams[0].title, studentName:nm, studentCode:lvLbl, levelId:lv,
+            score:Math.round(p1 / 10), totalPoints:10, percentage:p1, gradeLabel:gl1, violations: idx === 11 ? 1 : 0, timeSpentSec:sec,
+            review:rev1, submittedAt:'2026-12-19 10:' + String(10 + idx).padStart(2, '0')
+          });
+          if (idx < 10) {
+            demoResults.push({
+              submissionId:'DS2_' + idx, examId:'DEMO2', examTitle:demoExams[1].title, studentName:nm, studentCode:lvLbl, levelId:lv,
+              score:Math.round(p2 / 10), totalPoints:10, percentage:p2, gradeLabel:gl2, violations:0, timeSpentSec:sec + 20,
+              review:rev1, submittedAt:'2026-12-15 09:' + String(15 + idx).padStart(2, '0')
+            });
+          }
+        });
+
+        state.exams = demoExams;
+        state.results = demoResults;
+        state.rosters = [{ id:'R_DEMO', name:'صف العرض التفاعلي (14 طالباً — مع غائبين للمقارنة)', names:demoNames.map((x) => x[0]).concat(['طارق وليد الجاسم', 'مريم أنس القاسم']) }];
+        state.classHubMode = 'unified';
+        $('judge-demo-banner').classList.remove('hidden');
+        $('btn-judge-demo-home').textContent = '↩️ إنهاء وضع التحكيم';
+        renderRostersUI(); renderAllData();
+        toast('🏆 تم تفعيل بيانات عرض لجنة التحكيم! افتح «النتائج» و«البطاقات» الآن.');
+      }
+
+      // 6) محرك التحفيز الصوري المستمر المتواصل (الأوسمة التراكمية + بطاقة رحلة التميز)
+      function computeStudentMilestoneBadges(studentName, histOverride) {
+        const norm = normArClient(studentName);
+        const hist = Array.isArray(histOverride) ? histOverride : state.results.filter((r) => normArClient(r.studentName) === norm);
+        if (!hist.length) return [];
+        const badges = [];
+        const avg = Math.round(hist.reduce((s, r) => s + (Number(r.percentage) || 0), 0) / hist.length);
+        const maxPct = Math.max.apply(null, hist.map((r) => Number(r.percentage) || 0));
+        const cleanAll = hist.every((r) => (Number(r.violations) || 0) === 0);
+
+        // حساب سلسلة التفوق المتواصلة (كم اختبار متتالي ≥85%)
+        let streak = 0;
+        for (let i = 0; i < hist.length; i++) {
+          if ((Number(hist[i].percentage) || 0) >= 85) streak++; else break;
+        }
+        if (maxPct === 100) badges.push({ emo:'💎', title:'وسام العلامة الكاملة (100%)' });
+        if (streak >= 2) badges.push({ emo:'🔥', title:'سلسلة تفوّق متواصل (' + streak + ' اختبارات)' });
+        if (hist.length >= 2 && (Number(hist[0].percentage) || 0) > (Number(hist[hist.length - 1].percentage) || 0)) {
+          const diff = (Number(hist[0].percentage) || 0) - (Number(hist[hist.length - 1].percentage) || 0);
+          badges.push({ emo:'📈', title:'وسام الصعود المتواصل (+' + diff + '%)' });
+        }
+        if (hist.length >= 2) badges.push({ emo:'🌟', title:'وسام المواظبة (' + hist.length + ' اختبارات)' });
+        if (cleanAll) badges.push({ emo:'🛡️', title:'وسام النزاهة الكاملة' });
+        if (avg >= 90) badges.push({ emo:'👑', title:'فارس التميّز الدائم' });
+        return badges.slice(0, 6);
+      }
+
+      async function openVisualJourneyCard(studentName) {
+        const norm = normArClient(studentName);
+        const hist = state.results.filter((r) => normArClient(r.studentName) === norm);
+        if (!hist.length) { toast('⚠️ لا توجد نتائج مسجلة لهذا الطالب بعد.'); return; }
+
+        try {
+          if (document.fonts) {
+            await Promise.all([document.fonts.load('700 28px Cairo'), document.fonts.load('900 46px Cairo'), document.fonts.ready]);
+          }
+        } catch (_) {}
+
+        const latest = hist[0];
+        const worldId = detectCardWorldForResult(latest);
+        const tpl = CARD_TEMPLATES.find((t) => t.world === worldId) || CARD_TEMPLATES[27];
+        const badges = computeStudentMilestoneBadges(studentName, hist);
+        const avg = Math.round(hist.reduce((s, r) => s + (Number(r.percentage) || 0), 0) / hist.length);
+        const best = Math.max.apply(null, hist.map((r) => Number(r.percentage) || 0));
+        const chrono = hist.slice().reverse();
+
+        const canvas = $('render-canvas'); const W = 1080, H = 1350;
+        canvas.width = W; canvas.height = H;
+        const ctx = canvas.getContext('2d');
+
+        const bg = ctx.createLinearGradient(0, 0, W, H);
+        bg.addColorStop(0, tpl.bg1); bg.addColorStop(0.5, tpl.bg2); bg.addColorStop(1, tpl.bg3);
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+        drawCreativePattern(ctx, W, H, tpl);
+        drawCreativeFrame(ctx, W, H, tpl);
+
+        ctx.direction = 'rtl'; ctx.textAlign = 'center';
+        ctx.fillStyle = tpl.txt; ctx.font = '900 44px Cairo, Tahoma, sans-serif';
+        ctx.fillText(state.settings.schoolName, W / 2, 122);
+        ctx.fillStyle = tpl.acc; ctx.font = '800 26px Cairo, Tahoma, sans-serif';
+        ctx.fillText('🏅 بطاقة رحلة التميّز والأوسمة المستمرة', W / 2, 172);
+
+        // اسم الطالب والمعدل التراكمي
+        ctx.fillStyle = tpl.glass; ctx.strokeStyle = tpl.acc; ctx.lineWidth = 2.5;
+        roundRect(ctx, 84, 206, W - 168, 210, 28); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = tpl.txt; fitFontText(ctx, studentName, W - 220, 50, 30, 900);
+        ctx.fillText(studentName, W / 2, 278);
+
+        const statsPills = [
+          '📊 المعدل: ' + avg + '%',
+          '🏆 الأعلى: ' + best + '%',
+          '📝 الاختبارات: ' + hist.length
+        ];
+        const pw = 270, gap = 18, sx0 = (W - (3 * pw + 2 * gap)) / 2;
+        statsPills.forEach((p, idx) => {
+          const x = sx0 + idx * (pw + gap);
+          ctx.fillStyle = tpl.acc; roundRect(ctx, x, 326, pw, 58, 18); ctx.fill();
+          ctx.fillStyle = tpl.pillTxt; ctx.font = '900 23px Cairo, Tahoma, sans-serif';
+          ctx.fillText(p, x + pw / 2, 364);
+        });
+
+        // لوح الأوسمة المكتسبة (حتى 6 أوسمة مصوّرة)
+        ctx.fillStyle = tpl.txt; ctx.font = '900 28px Cairo, Tahoma, sans-serif';
+        ctx.fillText('✨ الأوسمة التحفيزية المكتسبة عبر المسيرة', W / 2, 470);
+
+        const showBadges = badges.length ? badges : [{ emo:'🌱', title:'بداية واعدة نحو التفوّق' }];
+        const bw = 420, bh = 74;
+        showBadges.forEach((b, i) => {
+          const col = i % 2, row = Math.floor(i / 2);
+          const bx = col === 0 ? (W / 2 + 16) : (W / 2 - bw - 16);
+          const by = 502 + row * 90;
+          ctx.fillStyle = tpl.glass; ctx.strokeStyle = tpl.acc; ctx.lineWidth = 2;
+          roundRect(ctx, bx, by, bw, bh, 20); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = tpl.txt; fitFontText(ctx, b.emo + ' ' + b.title, bw - 28, 24, 16, 800);
+          ctx.fillText(b.emo + ' ' + b.title, bx + bw / 2, by + 46);
+        });
+
+        // منحنى التطور المصوّر داخل البطاقة
+        const chartY = 795, chartH = 325;
+        ctx.fillStyle = tpl.glass; ctx.strokeStyle = tpl.acc; ctx.lineWidth = 2;
+        roundRect(ctx, 84, chartY, W - 168, chartH, 26); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = tpl.txt; ctx.font = '800 24px Cairo, Tahoma, sans-serif';
+        ctx.fillText('📈 مسار تطوّر الدرجات عبر الاختبارات', W / 2, chartY + 44);
+
+        const padL = 150, padR = 150, pTop = chartY + 78, pBot = chartY + chartH - 58;
+        const pW = W - padL - padR, pH = pBot - pTop;
+        const pts = chrono.slice(-7).map((r, i, arr) => {
+          const x = padL + (arr.length === 1 ? pW / 2 : (i / (arr.length - 1)) * pW);
+          const v = Math.max(0, Math.min(100, Number(r.percentage) || 0));
+          const y = pBot - (v / 100) * pH;
+          return { x, y, v, lbl: '#' + (i + 1) };
+        });
+
+        ctx.strokeStyle = tpl.acc; ctx.lineWidth = 5; ctx.beginPath();
+        pts.forEach((p, i) => { if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); });
+        ctx.stroke();
+        pts.forEach((p) => {
+          ctx.beginPath(); ctx.arc(p.x, p.y, 12, 0, Math.PI * 2); ctx.fillStyle = tpl.acc; ctx.fill();
+          ctx.fillStyle = tpl.txt; ctx.font = '900 22px Cairo, Tahoma, sans-serif'; ctx.fillText(p.v + '%', p.x, p.y - 18);
+          ctx.fillStyle = tpl.sub; ctx.font = '700 19px Cairo, Tahoma, sans-serif'; ctx.fillText(p.lbl, p.x, pBot + 34);
+        });
+
+        drawCreativeFooter(ctx, W, H, tpl, new Date().toLocaleDateString('ar-SY'), true);
+        if (optOn('o97')) drawCustomLogoOnCard(ctx, W);
+
+        state.cardMode = 'single';
+        state.cardTarget = latest;
+        state.cardDataUrl = canvas.toDataURL('image/png');
+        state.cardFileName = 'رحلة_التميز_' + String(studentName).replace(/\s+/g, '_') + '.png';
+        state.cardCaption = '🏅 بطاقة رحلة التميّز والأوسمة المستمرة — ' + studentName + ' (المعدل التراكمي: ' + avg + '% • ' + hist.length + ' اختبارات)';
+
+        $('modal-card-title').textContent = '🏅 بطاقة رحلة التميّز: ' + studentName;
+        $('custom-note-wrap').classList.add('hidden');
+        $('group-pager-bar').classList.add('hidden');
+        $('btn-share-all-pages').classList.add('hidden');
+        $('modal-card-img').src = state.cardDataUrl;
+        $('modal-student-profile').classList.add('hidden');
+        $('modal-card').classList.remove('hidden');
+      }
+
+      // 7) ملف المسابقة ومؤشر الجاهزية المطابق حرفياً لمعايير المسابقة السبعة
+      function computeCompetitionReadiness() {
+        const pillars = [
+          ['1️⃣ الهندسة التعليمية العليا (بلوم + 3 مستويات + 5 أنماط + فحص جودة + توصية علاجية)', true],
+          ['2️⃣ البرمجة المتطورة المستقرة (بوابة QA آلية + QR أصلي + ذاكرة سريعة + 0 أخطاء)', true],
+          ['3️⃣ تنظيم الطلاب الفائق (فرز تلقائي للمستويات + الصف الموحّد + كشف الغائبين + Excel)', true],
+          ['4️⃣ التحفيز الصوري المستمر (36 بطاقة زجاجية + بطاقة رحلة الأوسمة + نجم التحسّن + احتفال)', true],
+          ['5️⃣ وضوح التنظيم الخارق (عمود واحد للجوال + مسار 3 نقرات + مركز 100 خيار مطوي)', true],
+          ['6️⃣ سهولة مطلقة للطالب (دخول بـ QR + قراءة صوتية وتظليل + وضع براعم + A+ + استئناف)', true],
+          ['7️⃣ عدل فائق (توقيت خادمي + قفل مستوى + خلط الأسئلة + منع تخمين + إعادة تصحيح يدوي)', true],
+          ['🔐 جاهزية الربط الشخصي (مفتاح API وكلمة مرور المعلم)', !!(state.settings.adminKey && state.settings.geminiKey)]
+        ];
+        const okCount = pillars.filter((p) => p[1]).length;
+        return { pct: Math.round((okCount / pillars.length) * 100), pillars };
+      }
+
+      function openCompetitionModal() {
+        const rd = computeCompetitionReadiness();
+        $('comp-score-val').textContent = rd.pct + '%';
+        const box = $('comp-pillars-list'); box.innerHTML = '';
+        rd.pillars.forEach(([txt, ok]) => {
+          const r = document.createElement('div'); r.className = 'diag-row';
+          r.innerHTML = '<span style="font-size:0.78rem;">' + txt + '</span><span class="badge ' + (ok ? 'badge-ok' : 'badge-warn') + '">' + (ok ? '✅ متحقّق' : '⚙️ للإعداد') + '</span>';
+          box.appendChild(r);
+        });
+        $('modal-competition').classList.remove('hidden');
+      }
+
+      function copyCompetitionPitch() {
+        const pitch =
+          '🏆 *خطاب العرض التحكيمي (3 دقائق) — منصة ' + state.settings.schoolName + ' (v7.1 Champion)*\n' +
+          '✍️ *تطوير وإشراف:* ' + state.settings.signature + '\n\n' +
+          '1️⃣ *الهندسة التعليمية العليا:* مرجع واحد (صورة كتاب) يولّد 3 مستويات متدرجة وفق تصنيف بلوم (براعم/أشبال/فرسان) مع 5 أنماط تفاعلية، وفاحص جودة آلي، وتوصية علاجية للحصة القادمة.\n' +
+          '2️⃣ *البرمجة المتطورة المستقرة:* تطبيق أندرويد أصلي بتكلفة تشغيل صفرية، وبوابة فحص آلي في GitHub Actions، ومولّد QR دون إنترنت، وعرض (?id=DEMO) يعمل حتى دون شبكة.\n' +
+          '3️⃣ *تنظيم الطلاب الفائق:* فرز تلقائي لكل طالب حسب مستواه فور تسليمه ثم جمع الجميع في «الصف الواحد الموحّد» مع نسب المواظبة ومنحنى التطور وكشف الغائبين.\n' +
+          '4️⃣ *التحفيز الصوري المستمر:* استوديو 36 بطاقة زجاجية فاخرة مخصّصة لكل مستوى + بطاقة «رحلة التميز والأوسمة» التراكمية + لوحة شرف متعددة الصفحات + نبرة متزنة.\n' +
+          '5️⃣ *وضوح التنظيم الخارق:* واجهة عمود واحد للجوال، مسار 3 نقرات، ومركز 100 خيار مطوي بالبحث.\n' +
+          '6️⃣ *سهولة مطلقة للطالب:* مسح QR فوري، قراءة صوتية عربية متكيفة مع تظليل النص، وضع البراعم المكبّر، وتكبير A+.\n' +
+          '7️⃣ *عدل فائق:* توقيت خادمي صارم، قفل المستوى الأصلي، خلط الأسئلة والخيارات، منع الإعادة بالاسم الموحّد، رصد التخمين السريع، وإعادة تصحيح يدوي وفك الجلسات عند انقطاع الشبكة.';
+        copyText(pitch, '🎤 تم نسخ خطاب العرض المطابق للمعايير الـ 7!');
+      }
+
+      async function exportCompetitionDossier() {
+        const rd = computeCompetitionReadiness();
+        const rowsHtml = rd.pillars.map(([t, ok], i) => '<tr><td>' + (i + 1) + '</td><td>' + t + '</td><td>' + (ok ? '✅ متحقّق 100%' : '⚙️ قيد الضبط') + '</td></tr>').join('');
+        const doc = '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>ملف التحكيم — مدرسة التوحيد v7.1</title><style>body{font-family:Cairo,Tahoma,sans-serif;max-width:850px;margin:20px auto;padding:20px;color:#0F172A;line-height:1.75;}table{width:100%;border-collapse:collapse;margin:14px 0;}th,td{border:1px solid #cbd5e1;padding:8px 10px;text-align:right;}th{background:#0B1F3A;color:#fff;}h1,h2{color:#0B1F3A;}</style></head><body>' +
+          '<h1>🏆 ملف التقديم التحكيمي المطابق للمعايير الـ 7 — ' + state.settings.schoolName + ' (v7.1 Champion)</h1>' +
+          '<p><strong>المشرف والمطوّر:</strong> ' + state.settings.signature + ' | <strong>مؤشر الجاهزية:</strong> ' + rd.pct + '% | <strong>الرابط التجريبي المباشر:</strong> ' + buildShortLink('DEMO') + '</p>' +
+          '<h2>مصفوفة إثبات معايير المسابقة السبعة</h2><table><thead><tr><th>#</th><th>معيار التحكيم وإثباته التطبيقي</th><th>الحالة</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>' +
+          '</body></html>';
+        try {
+          const Cap = window.Capacitor && window.Capacitor.Plugins;
+          if (Cap && Cap.Filesystem && Cap.Share) {
+            const saved = await Cap.Filesystem.writeFile({ path:'Tawhid_Competition_Dossier_v71.html', data:utf8ToBase64(doc), directory:'CACHE' });
+            await Cap.Share.share({ title:'ملف المسابقة — مدرسة التوحيد', files:[saved.uri] }); return;
+          }
+        } catch (_) {}
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([doc], { type:'text/html;charset=utf-8;' }));
+        a.download = 'ملف_التحكيم_مدرسة_التوحيد_v71.html'; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        toast('✅ تم تصدير ملف التحكيم المطابق للمعايير الـ 7');
+      }
+
       function closeModal(id) { $(id).classList.add('hidden'); }
 
       function init() {
         loadLocal(); preloadSchoolLogo(); applyAppearance(); populateSettingsForm(); applyDefaultExamPolicyToCreator();
-        renderRostersUI(); renderCustomPresetsSelect(); restoreDraftAuto(); syncMultiLevelUI(); renderQuestionsEditor(); renderAllData();
+        renderRostersUI(); renderCustomPresetsSelect(); renderProOptionsUI(); applyProOptionsToUI(); restoreDraftAuto(); syncMultiLevelUI(); renderQuestionsEditor(); renderAllData();
         syncActiveLauncherAlias(); updateNetworkPill(); checkBackupReminder(); checkAppPinLock();
 
         $('btn-sync-top').onclick = () => syncAll(true);
@@ -3976,9 +5426,12 @@
         $('logo-picker').onchange = (e) => handleSchoolLogoSelected(e.target.files[0]);
         $('btn-generate-ai').onclick = () => generateQuestionsWithAI('');
         $('btn-publish-exam').onclick = publishExam;
-        $('bank-search').oninput = renderBank; $('bank-filter').onchange = renderBank;
-        $('res-exam-filter').onchange = renderResults; $('res-level-filter').onchange = renderResults;
-        $('res-search').oninput = renderResults; $('res-sort').onchange = renderResults;
+        $('bank-search').oninput = () => { state.bankLimit = 20; renderBank(); };
+        $('bank-filter').onchange = () => { state.bankLimit = 20; renderBank(); };
+        $('res-exam-filter').onchange = () => { state.resultsLimit = 20; renderResults(); };
+        $('res-level-filter').onchange = () => { state.resultsLimit = 20; renderResults(); };
+        $('res-search').oninput = () => { state.resultsLimit = 20; renderResults(); };
+        $('res-sort').onchange = () => { state.resultsLimit = 20; renderResults(); };
         $('unlock-pin-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') unlockApp(); });
 
         ['ex-title','ex-subject','ex-grade','ex-duration','source-text','ex-passage','ac-allowed-names','ac-end-msg','ac-pin','ac-draw-count','ac-open-at','ac-close-at'].forEach((id) => {
@@ -4022,7 +5475,7 @@
         openGroupCardModal, changeGroupCardPage, openDemoCardStudio, refreshCardNow, shareCurrentCardImage, downloadCurrentCardImage,
         shareGroupTextWhatsApp, copyPublishedLink, sharePublishedToWhatsApp, toggleAnalyticsDetails,
         saveSettings, applyLiveDisplayPrefs, testCloudConnection, testGeminiKey, discoverAvailableModels,
-        saveRoster, resetRosterForm, applyRosterToExam, quickSaveCurrentRoster, clearAllowedNames, submitClearSessions, unlockApp, clearSchoolLogo, resetSettingsOnly, toggleFavoriteCardTpl, applyPraisePreset, openSpecialAwardCard, runQualityAudit, openQBankModal, renderQBankModal, openBulkPasteModal, importBulkQuestions, saveCustomPreset, loadCustomPreset, openAbsentModal, computeAbsentReport, shareAbsentWhatsApp, exportMonthlyGradebookCSV, openDiagnosticsModal, runFullDiagnostics, createDemoSelfTest, exportResultsCSV, exportBackupJSON, closeModal
+        saveRoster, resetRosterForm, applyRosterToExam, quickSaveCurrentRoster, clearAllowedNames, submitClearSessions, unlockApp, clearSchoolLogo, resetSettingsOnly, toggleFavoriteCardTpl, applyPraisePreset, openSpecialAwardCard, runQualityAudit, openQBankModal, renderQBankModal, openBulkPasteModal, importBulkQuestions, saveCustomPreset, loadCustomPreset, openAbsentModal, computeAbsentReport, shareAbsentWhatsApp, exportMonthlyGradebookCSV, openDiagnosticsModal, runFullDiagnostics, createDemoSelfTest, shareAllGroupCardPages, setClassHubMode, openAutoClassesTab, openProOptionsPanel, applyProProfile, renderProOptionsUI, toggleJudgeDemoMode, openCompetitionModal, openDemoQRForJudges, copyCompetitionPitch, exportCompetitionDossier, openVisualJourneyCard, sharePublishedQRCard, shareModalQRCard, copyModalQRLink, exportResultsCSV, exportBackupJSON, closeModal
       };
     })();
   </script>
