@@ -42,7 +42,6 @@
 
     body.exam-locked { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 
-    /* الترويسة المبهجة الأكاديمية */
     .top-banner {
       background: linear-gradient(145deg, var(--navy) 0%, var(--navy-mid) 58%, var(--navy-soft) 100%);
       color: #FFFFFF; padding: 20px 16px 56px; text-align: center;
@@ -69,7 +68,6 @@
     .brand-title { margin: 0; font-size: 1.4rem; font-weight: 900; color: #FFFFFF; }
     .brand-sub { margin: 0; font-size: 0.85rem; color: var(--gold-light); font-weight: 700; }
 
-    /* الحاوية - عمود واحد مريح للجوال */
     .container { max-width: 560px; margin: -36px auto 28px; padding: 0 13px; position: relative; z-index: 2; }
     .card {
       background: var(--surface); border-radius: 24px; box-shadow: var(--shadow-3d);
@@ -103,7 +101,6 @@
     .meta-val { display: block; font-size: 1.02rem; font-weight: 900; color: var(--navy); }
     .meta-lbl { display: block; font-size: 0.72rem; color: var(--muted); font-weight: 700; }
 
-    /* بطاقات اختيار المستوى العمري الـ 3 */
     .levels-wrap { margin: 16px 0; }
     .levels-title { font-size: 0.95rem; font-weight: 900; color: var(--navy); margin: 0 0 10px; }
     .level-cards { display: flex; flex-direction: column; gap: 10px; }
@@ -173,7 +170,29 @@
     .btn-success { background: linear-gradient(145deg, #10A06D 0%, #0A734E 100%); color: #FFFFFF; }
     .btn-outline { background: #FFFFFF; color: var(--navy); border: 2px solid var(--border); box-shadow: 0 3px 0 var(--border); }
 
-    /* واجهة الاختبار */
+    /* شريط القراءة الصوتية للبراعم والأطفال */
+    .audio-bar {
+      display: flex; gap: 8px; margin-bottom: 14px;
+    }
+    .btn-audio {
+      flex: 1; min-height: 44px; border: 2px solid #93C5FD; border-radius: 14px;
+      background: linear-gradient(145deg, #EFF6FF 0%, #DBEAFE 100%);
+      color: #1E3A8A; font-family: inherit; font-size: 0.88rem; font-weight: 900;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 12px; transition: all 0.15s;
+    }
+    .btn-audio.speaking {
+      background: linear-gradient(145deg, #10B981 0%, #059669 100%);
+      color: #FFFFFF; border-color: #059669;
+      box-shadow: 0 6px 16px rgba(16, 185, 129, 0.28);
+    }
+    .btn-audio-stop {
+      width: auto; min-width: 82px; min-height: 44px; border: 2px solid #FECACA;
+      border-radius: 14px; background: #FEF2F2; color: #B91C1C;
+      font-family: inherit; font-size: 0.84rem; font-weight: 900; cursor: pointer;
+      padding: 8px 12px;
+    }
+
     .exam-hud { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 11px; padding-bottom: 11px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
     .q-counter { font-size: 0.9rem; font-weight: 800; color: var(--navy); background: #EDF2FA; padding: 6px 12px; border-radius: 11px; }
     .lv-active-pill { font-size: 0.78rem; font-weight: 800; color: #754E07; background: var(--gold-light); padding: 5px 10px; border-radius: 10px; }
@@ -186,12 +205,12 @@
     .timer-pill.danger { background: var(--danger); animation: pulse 1s infinite; }
     @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.04); } }
 
-    .progress-track { width: 100%; height: 12px; background: #E3ECF6; border-radius: 999px; overflow: hidden; margin-bottom: 18px; }
+    .progress-track { width: 100%; height: 12px; background: #E3ECF6; border-radius: 999px; overflow: hidden; margin-bottom: 16px; }
     .progress-fill { height: 100%; background: linear-gradient(90deg, #F59E0B 0%, #10B981 55%, #0B1F3A 100%); border-radius: 999px; transition: width 0.35s ease; }
 
     .q-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
     .q-tag { font-size: 0.75rem; font-weight: 800; padding: 3px 10px; border-radius: 8px; background: var(--surface-alt); border: 1px solid var(--border); color: var(--muted); }
-    .q-text { font-size: 1.16rem; font-weight: 800; color: var(--text); margin: 0 0 18px; line-height: 1.75; }
+    .q-text { font-size: 1.16rem; font-weight: 800; color: var(--text); margin: 0 0 14px; line-height: 1.75; }
 
     .options-list { display: flex; flex-direction: column; gap: 11px; margin-bottom: 20px; }
     .option-btn {
@@ -312,7 +331,6 @@
 
       <div id="family-device-note" class="family-note hidden"></div>
 
-      <!-- قسم اختيار المستوى العمري (يظهر تلقائياً في الاختبارات ثلاثية المستويات) -->
       <div id="levels-picker-wrap" class="levels-wrap hidden">
         <p class="levels-title">🎯 اختر مستواك العمري قبل البدء:</p>
         <div id="level-cards-container" class="level-cards"></div>
@@ -322,7 +340,7 @@
         <div class="integrity-title">🛡️ تعليمات الاختبار قبل البدء:</div>
         <ul class="integrity-list">
           <li>يظهر سؤال واحد في كل شاشة، و<strong>لا يمكن الرجوع</strong> للسؤال السابق.</li>
-          <li>يُسمح بتقديم الاختبار <strong>مرة واحدة فقط</strong> لنفس الاسم الثلاثي.</li>
+          <li>يُسمح بتقديم الاختبار <strong>مرة واحدة فقط</strong> لنفس الاسم الثلاثي، والوقت محسوب بدقة على الخادم.</li>
           <li>حافظ على بقاء صفحة الاختبار مفتوحة حتى تسليم إجاباتك.</li>
           <li>عند انتهاء الوقت تُرسل إجاباتك تلقائياً دون فقدان أي سؤال.</li>
         </ul>
@@ -356,6 +374,12 @@
       <div class="q-tags" id="q-tags-wrap">
         <span class="q-tag" id="q-points-tag">1 درجة</span>
         <span class="q-tag hidden" id="q-bloom-tag"></span>
+      </div>
+
+      <!-- شريط القراءة الصوتية للبراعم والأطفال -->
+      <div id="audio-bar" class="audio-bar hidden">
+        <button id="btn-read-audio" class="btn-audio" type="button">🔊 استمع للسؤال والخيارات</button>
+        <button id="btn-stop-audio" class="btn-audio-stop hidden" type="button">⏹ إيقاف</button>
       </div>
 
       <h3 class="q-text" id="q-text"></h3>
@@ -444,7 +468,10 @@
         isSubmitting: false,
         lastViolationTs: 0,
         lastResult: null,
-        certDataUrl: ''
+        certDataUrl: '',
+        isSpeaking: false,
+        speakRunId: 0,
+        speakTimer: null
       };
 
       const $ = (id) => document.getElementById(id);
@@ -461,7 +488,146 @@
         return tok;
       }
 
+      // ================= القراءة الصوتية العربية المحسّنة لأندرويد Chrome =================
+      function supportsSpeech() {
+        return typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
+      }
+
+      function pickArabicVoice() {
+        try {
+          const voices = window.speechSynthesis.getVoices() || [];
+          const arVoices = voices.filter((v) => /^ar/i.test(String(v.lang || '')) || /arab/i.test(String(v.name || '')));
+          if (!arVoices.length) return null;
+          return arVoices.find((v) => /ar[-_]sa/i.test(v.lang))
+            || arVoices.find((v) => /ar[-_]eg/i.test(v.lang))
+            || arVoices.find((v) => /google/i.test(v.name))
+            || arVoices[0];
+        } catch (_) { return null; }
+      }
+
+      function warmupSpeechVoices() {
+        try {
+          if (supportsSpeech()) window.speechSynthesis.getVoices();
+        } catch (_) {}
+      }
+
+      function resetAudioButtons() {
+        state.isSpeaking = false;
+        const readBtn = $('btn-read-audio');
+        const stopBtn = $('btn-stop-audio');
+        if (readBtn) {
+          readBtn.classList.remove('speaking');
+          readBtn.textContent = '🔊 استمع للسؤال والخيارات';
+        }
+        if (stopBtn) stopBtn.classList.add('hidden');
+      }
+
+      function stopAudioRead() {
+        state.speakRunId += 1;
+        if (state.speakTimer) { clearTimeout(state.speakTimer); state.speakTimer = null; }
+        try {
+          if (supportsSpeech() && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
+            window.speechSynthesis.cancel();
+          }
+        } catch (_) {}
+        resetAudioButtons();
+      }
+
+      function buildSpeechChunks(q, qNumber) {
+        const chunks = [];
+        const cleanQ = String(q.text || '').replace(/\s+/g, ' ').trim();
+        chunks.push('السؤال رقم ' + qNumber + '. ' + cleanQ);
+        if (q.type !== 'short' && Array.isArray(q.options) && q.options.length) {
+          q.options.forEach((opt, idx) => {
+            const letter = ARABIC_LETTERS[idx] || String(idx + 1);
+            const cleanOpt = String(opt.text || '').replace(/\s+/g, ' ').trim();
+            if (cleanOpt) chunks.push('الخيار ' + letter + ': ' + cleanOpt);
+          });
+        } else if (q.type === 'short') {
+          chunks.push('اكتب إجابتك القصيرة في المربع.');
+        }
+        return chunks;
+      }
+
+      function speakCurrentQuestion() {
+        if (!state.session) return;
+        if (!supportsSpeech()) {
+          showToast('عذراً، هذا المتصفح لا يدعم القراءة الصوتية. افتح الرابط في Google Chrome.');
+          return;
+        }
+
+        const q = state.session.questions[state.session.currentIndex];
+        if (!q) return;
+
+        // إلغاء أي قراءة سابقة مع انتظار 130ms لتفادي خلل Chrome Android المعروف بكتم الصوت بعد cancel()
+        const hadActiveSpeech = !!(window.speechSynthesis.speaking || window.speechSynthesis.pending);
+        stopAudioRead();
+        const myRunId = state.speakRunId;
+        const chunks = buildSpeechChunks(q, state.session.currentIndex + 1);
+        if (!chunks.length) return;
+
+        const readBtn = $('btn-read-audio');
+        const stopBtn = $('btn-stop-audio');
+        state.isSpeaking = true;
+        if (readBtn) {
+          readBtn.classList.add('speaking');
+          readBtn.textContent = '🔊 جارٍ القراءة...';
+        }
+        if (stopBtn) stopBtn.classList.remove('hidden');
+
+        const speakChunkAt = (chunkIdx) => {
+          if (myRunId !== state.speakRunId || !state.session || state.session.submitted) return;
+          if (chunkIdx >= chunks.length) {
+            resetAudioButtons();
+            return;
+          }
+          try {
+            const utter = new SpeechSynthesisUtterance(chunks[chunkIdx]);
+            utter.lang = 'ar-SA';
+            utter.rate = 0.88;
+            utter.pitch = 1.0;
+            utter.volume = 1.0;
+            const arVoice = pickArabicVoice();
+            if (arVoice) utter.voice = arVoice;
+
+            let finished = false;
+            const advance = () => {
+              if (finished || myRunId !== state.speakRunId) return;
+              finished = true;
+              state.speakTimer = setTimeout(() => speakChunkAt(chunkIdx + 1), 160);
+            };
+
+            utter.onend = advance;
+            utter.onerror = (ev) => {
+              if (myRunId !== state.speakRunId) return;
+              const code = ev && ev.error ? String(ev.error) : '';
+              if (code === 'canceled' || code === 'interrupted') return;
+              stopAudioRead();
+              showToast('تأكد من رفع صوت الوسائط وفتح الرابط عبر متصفح Chrome.');
+            };
+
+            if (window.speechSynthesis.paused) {
+              try { window.speechSynthesis.resume(); } catch (_) {}
+            }
+            window.speechSynthesis.speak(utter);
+          } catch (_) {
+            stopAudioRead();
+            showToast('تعذّر تشغيل القراءة الصوتية على هذا المتصفح.');
+          }
+        };
+
+        state.speakTimer = setTimeout(() => speakChunkAt(0), hadActiveSpeech ? 140 : 30);
+      }
+
+      if (supportsSpeech()) {
+        warmupSpeechVoices();
+        if (window.speechSynthesis.onvoiceschanged !== undefined) {
+          window.speechSynthesis.onvoiceschanged = warmupSpeechVoices;
+        }
+      }
+
       function showView(viewId) {
+        stopAudioRead();
         ['view-loading', 'view-code', 'view-error', 'view-start', 'view-exam', 'view-retry-submit', 'view-result'].forEach((v) => {
           $(v).classList.toggle('hidden', v !== viewId);
         });
@@ -540,7 +706,6 @@
             return;
           }
 
-          // استئناف جلسة غير مكتملة
           const savedSessionRaw = safeGet(sessionKey(state.examId));
           if (savedSessionRaw) {
             try {
@@ -556,7 +721,6 @@
             } catch (_) { safeRemove(sessionKey(state.examId)); }
           }
 
-          // فحص حد الهاتف المشترك
           const ac = state.exam.antiCheat || {};
           const maxPerDev = ac.maxStudentsPerDevice !== undefined ? Number(ac.maxStudentsPerDevice) : (ac.allowSharedDevice === false ? 1 : 10);
 
@@ -600,7 +764,6 @@
         $('student-name').value = '';
         $('student-code').value = '';
 
-        // عرض بطاقات المستويات العمرية الثلاثة عند التفعيل
         const lvWrap = $('levels-picker-wrap');
         const lvBox = $('level-cards-container');
         lvBox.innerHTML = '';
@@ -648,7 +811,6 @@
           $('meta-qcount').textContent = (ex.questions || []).length;
         }
 
-        // تنبيه الهاتف المشترك
         const maxPerDev = ac.maxStudentsPerDevice !== undefined ? Number(ac.maxStudentsPerDevice) : (ac.allowSharedDevice === false ? 1 : 10);
         const famNote = $('family-device-note');
         if (maxPerDev === 0) {
@@ -697,14 +859,37 @@
           alertBox.classList.remove('hidden'); nameInput.focus(); return;
         }
 
-        btn.disabled = true; btn.textContent = 'جارٍ التحقق من الأهلية...';
+        btn.disabled = true; btn.textContent = 'جارٍ توثيق الجلسة والوقت على الخادم...';
         try {
-          const check = await apiGet({ action: 'checkStudent', id: state.examId, name: studentName, device: getDeviceToken() });
-          if (!check || !check.ok) {
-            alertBox.textContent = (check && check.message) || 'عذراً، لا يمكنك بدء الاختبار حالياً.';
+          // توثيق وقت البدء على الخادم لمنع تلاعب المؤقت أو مسح الذاكرة
+          let sessResp = await apiPost({
+            action: 'startSession',
+            examId: state.examId,
+            studentName: studentName,
+            deviceToken: getDeviceToken(),
+            levelId: chosenLevel ? chosenLevel.id : ''
+          });
+
+          // توافق احتياطي إن كان الخادم ما زال على إصدار قديم بدون startSession
+          if (sessResp && !sessResp.ok && (sessResp.error === 'UNAUTHORIZED' || sessResp.error === 'UNKNOWN_ACTION')) {
+            sessResp = await apiGet({ action: 'checkStudent', id: state.examId, name: studentName, device: getDeviceToken() });
+          }
+
+          if (!sessResp || !sessResp.ok) {
+            alertBox.textContent = (sessResp && sessResp.message) || 'عذراً، لا يمكنك بدء الاختبار حالياً.';
             alertBox.classList.remove('hidden'); btn.disabled = false; btn.textContent = 'ابدأ الاختبار الآن 🚀'; return;
           }
 
+          if (isMulti && sessResp.resumed && sessResp.levelId) {
+            const lockedLv = state.exam.levels.find((lv) => String(lv.id).toUpperCase() === String(sessResp.levelId).toUpperCase());
+            if (lockedLv && chosenLevel && lockedLv.id !== chosenLevel.id) {
+              chosenLevel = lockedLv;
+              showToast('🔒 تم استئناف مستواك الأصلي المسجّل على الخادم (' + lockedLv.label + ').');
+            } else if (lockedLv) {
+              chosenLevel = lockedLv;
+            }
+          }
+          warmupSpeechVoices();
           const rawQuestions = isMulti ? (chosenLevel.questions || []) : (state.exam.questions || []);
           let prepared = rawQuestions.map((q, idx) => {
             const opts = Array.isArray(q.options) ? q.options.map((txt, origIdx) => ({ text: txt, origIdx: origIdx })) : [];
@@ -717,19 +902,31 @@
           });
           if (ac.shuffleQuestions !== false && prepared.length > 1) prepared = shuffleArray(prepared);
 
-          const now = Date.now(), durationMs = (Number(state.exam.durationMin) || 15) * 60 * 1000;
+          const now = Date.now();
+          const defaultDurSec = (Number(state.exam.durationMin) || 15) * 60;
+          const remainingSec = (sessResp.remainingSec !== undefined && !isNaN(Number(sessResp.remainingSec)))
+            ? Number(sessResp.remainingSec)
+            : defaultDurSec;
+
           state.session = {
             examId: state.examId,
+            sessionToken: sessResp.sessionToken || '',
             levelId: chosenLevel ? chosenLevel.id : '',
             levelLabel: chosenLevel ? (chosenLevel.label + (chosenLevel.ageRange ? (' • ' + chosenLevel.ageRange) : '')) : '',
             studentName: studentName, studentCode: studentCode,
             deviceToken: getDeviceToken(), questions: prepared, currentIndex: 0,
-            answers: {}, violations: 0, startTimeMs: now, endTimeMs: now + durationMs, submitted: false
+            answers: {}, violations: 0,
+            startTimeMs: now,
+            endTimeMs: now + remainingSec * 1000,
+            submitted: false
           };
 
           persistSession(); activateExamLock(); startTimer(); renderCurrentQuestion(); showView('view-exam');
+          if (sessResp.resumed) {
+            showToast('⏱ تم استئناف الوقت الأصلي المتبقي لجلستك على الخادم.');
+          }
         } catch (_) {
-          alertBox.textContent = 'تعذّر الاتصال بالخادم للتحقق من الاسم. تأكد من الإنترنت وحاول مجدداً.';
+          alertBox.textContent = 'تعذّر الاتصال بالخادم لتوثيق الجلسة. تأكد من الإنترنت وحاول مجدداً.';
           alertBox.classList.remove('hidden');
         } finally {
           btn.disabled = false; btn.textContent = 'ابدأ الاختبار الآن 🚀';
@@ -738,7 +935,7 @@
 
       function persistSession() { if (state.session) safeSet(sessionKey(state.examId), JSON.stringify(state.session)); }
       function activateExamLock() { document.body.classList.add('exam-locked'); try { history.pushState({ tawhidLock: true }, '', window.location.href); } catch (_) {} }
-      function deactivateExamLock() { document.body.classList.remove('exam-locked'); clearInterval(state.timerHandle); }
+      function deactivateExamLock() { document.body.classList.remove('exam-locked'); clearInterval(state.timerHandle); stopAudioRead(); }
 
       window.addEventListener('popstate', () => {
         if (state.session && !state.session.submitted) {
@@ -751,6 +948,7 @@
 
       document.addEventListener('visibilitychange', () => {
         if (!document.hidden || !state.session || state.session.submitted || state.isSubmitting) return;
+        stopAudioRead();
         const now = Date.now(); if (now - state.lastViolationTs < 1800) return;
         state.lastViolationTs = now;
         state.session.violations = (state.session.violations || 0) + 1;
@@ -799,6 +997,7 @@
       }
 
       function renderCurrentQuestion() {
+        stopAudioRead();
         const s = state.session, ac = (state.exam && state.exam.antiCheat) || {};
         const total = s.questions.length, idx = s.currentIndex, q = s.questions[idx];
 
@@ -818,6 +1017,10 @@
         else { bloomTag.classList.add('hidden'); }
         $('q-tags-wrap').classList.toggle('hidden', !showPts);
 
+        // إظهار شريط القراءة الصوتية إذا كان مفعلاً من المعلم ومدعوماً في المتصفح
+        const allowAudio = ac.enableAudioRead !== false && supportsSpeech();
+        $('audio-bar').classList.toggle('hidden', !allowAudio);
+
         $('q-text').textContent = q.text;
         const optsWrap = $('options-container'), shortWrap = $('short-answer-wrap'), shortInput = $('short-answer-input'), nextBtn = $('btn-next');
         optsWrap.innerHTML = ''; nextBtn.disabled = true;
@@ -832,6 +1035,7 @@
           shortInput.value = existingVal !== undefined ? String(existingVal) : '';
           nextBtn.disabled = shortInput.value.trim().length === 0;
           shortInput.oninput = () => { const v = shortInput.value.trim(); s.answers[q.id] = v; nextBtn.disabled = v.length === 0; persistSession(); };
+          shortInput.onkeydown = (ev) => { if (ev.key === 'Enter' && !nextBtn.disabled) handleNextClick(); };
         } else {
           shortWrap.classList.add('hidden'); optsWrap.classList.remove('hidden');
           q.options.forEach((opt, visualIdx) => {
@@ -858,6 +1062,7 @@
       }
 
       function handleNextClick() {
+        stopAudioRead();
         const s = state.session; if (!s || state.isSubmitting) return;
         if (s.currentIndex < s.questions.length - 1) {
           s.currentIndex += 1; persistSession(); renderCurrentQuestion(); window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -881,8 +1086,8 @@
 
         const s = state.session;
         const payload = {
-          action: 'submitExam', examId: s.examId, levelId: s.levelId || '',
-          studentName: s.studentName, studentCode: s.studentCode,
+          action: 'submitExam', examId: s.examId, sessionToken: s.sessionToken || '',
+          levelId: s.levelId || '', studentName: s.studentName, studentCode: s.studentCode,
           deviceToken: s.deviceToken, answers: s.answers, violations: s.violations || 0,
           timeSpentSec: Math.max(1, Math.round((Date.now() - s.startTimeMs) / 1000))
         };
@@ -997,7 +1202,6 @@
         bgGrad.addColorStop(0, '#0B2447'); bgGrad.addColorStop(0.55, '#19376D'); bgGrad.addColorStop(1, '#0B2447');
         ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, W, H);
 
-        // نجوم مبهجة في الخلفية
         ctx.save();
         for (let i = 0; i < 34; i++) {
           ctx.fillStyle = i % 2 === 0 ? 'rgba(250, 204, 21, 0.22)' : 'rgba(56, 189, 248, 0.18)';
@@ -1077,6 +1281,8 @@
       $('btn-start-exam').onclick = handleStartClick;
       $('btn-next').onclick = handleNextClick;
       $('btn-resend').onclick = () => submitCurrentExam('');
+      $('btn-read-audio').onclick = speakCurrentQuestion;
+      $('btn-stop-audio').onclick = stopAudioRead;
       $('btn-another-brother').onclick = () => { state.session = null; state.lastResult = null; state.selectedLevelId = ''; loadExam(state.examId); };
       $('btn-download-cert').onclick = () => {
         if (!state.certDataUrl) return;
