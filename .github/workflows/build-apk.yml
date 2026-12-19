@@ -1,4 +1,4 @@
-name: Build Signed Tawhid APK (v7.2 Champion — QA Verified)
+name: Build Signed Tawhid APK (v100 APEX — QA Verified)
 
 on:
   workflow_dispatch:
@@ -60,7 +60,16 @@ jobs:
               os.remove(tmp_js)
               if res.returncode != 0:
                   raise SystemExit(f"JS SYNTAX FAIL in {path}:\n{res.stderr}")
-              print(f"QA PASSED: {path} ({len(txt)} chars, JS syntax valid, no leaked secrets)")
+              style_blk = txt[:txt.find("</style>")]
+              def_v = set(re.findall(r"(--[a-zA-Z0-9_-]+)\s*:", style_blk))
+              use_v = set(re.findall(r"var\((--[a-zA-Z0-9_-]+)\)", style_blk))
+              if use_v - def_v:
+                  raise SystemExit(f"CSS VAR FAIL in {path}: undefined {use_v - def_v}")
+              for sel in set(re.findall(r"querySelector(?:All)?\(['\"]([^'\"]+)['\"]\)", m.group(1))):
+                  for cls in re.findall(r"\.([a-zA-Z0-9_-]+)", sel):
+                      if cls not in txt.replace(sel, ""):
+                          raise SystemExit(f"SELECTOR FAIL in {path}: missing .{cls} in {sel}")
+              print(f"QA PASSED: {path} ({len(txt)} chars, JS+CSS+Selectors+Security verified)")
 
           check_html_js("www/index.html")
           if os.path.exists("docs/index.html"):
@@ -75,7 +84,7 @@ jobs:
               "const fakeEl = { style:{}, classList:{add:noop,remove:noop,toggle:noop,contains:()=>false}, addEventListener:noop, setAttribute:noop, appendChild:noop, append:noop, querySelector:()=>null, querySelectorAll:()=>[], getContext:()=>({fillRect:noop,clearRect:noop,beginPath:noop,arc:noop,fill:noop,stroke:noop,moveTo:noop,lineTo:noop,quadraticCurveTo:noop,closePath:noop,save:noop,restore:noop,fillText:noop,measureText:()=>({width:10}),createLinearGradient:()=>({addColorStop:noop})}), value:'', checked:false, innerHTML:'', textContent:'', options:[] };\n"
               "const ctx = vm.createContext({ console, Math, Date, JSON, Array, Object, String, Number, Boolean, Set, Map, RegExp, Error, Promise, Uint8Array, TextEncoder, btoa:(s)=>Buffer.from(String(s),'binary').toString('base64'), atob:(s)=>Buffer.from(String(s),'base64').toString('binary'), setTimeout:()=>1, clearTimeout:noop, setInterval:()=>1, clearInterval:noop, encodeURIComponent, decodeURIComponent, parseInt, parseFloat, isNaN, navigator:{onLine:true,userAgent:'QA'}, localStorage:{getItem:()=>null,setItem:noop,removeItem:noop}, window:{addEventListener:noop,scrollTo:noop,open:noop}, document:{readyState:'loading',body:fakeEl,addEventListener:noop,getElementById:()=>fakeEl,querySelector:()=>fakeEl,querySelectorAll:()=>[],createElement:()=>fakeEl} });\n"
               "vm.runInContext(code + '; globalThis.__APP__ = typeof App !== \"undefined\" ? App : null;', ctx);\n"
-              "if (!ctx.__APP__ || typeof ctx.__APP__.goTab !== 'function' || typeof ctx.__APP__.toggleJudgeDemoMode !== 'function' || typeof ctx.__APP__.openVisualJourneyCard !== 'function') { throw new Error('App failed to initialize!'); }\n"
+              "if (!ctx.__APP__ || typeof ctx.__APP__.goTab !== 'function' || typeof ctx.__APP__.toggleJudgeDemoMode !== 'function' || typeof ctx.__APP__.openVisualJourneyCard !== 'function' || typeof ctx.__APP__.shareTopStudentsBatchCards !== 'function') { throw new Error('App failed to initialize!'); }\n"
               "console.log('RUNTIME QA PASSED: App initialized with', Object.keys(ctx.__APP__).length, 'exports & ZERO TDZ errors.');\n"
           )
           with open("_qa_runtime.js", "w", encoding="utf-8") as rf:
@@ -88,6 +97,29 @@ jobs:
           if rchk.returncode != 0:
               raise SystemExit(f"RUNTIME QA FAIL in www/index.html:\n{rchk.stderr}\n{rchk.stdout}")
           print(rchk.stdout.strip())
+
+          if os.path.exists("docs/index.html"):
+              with open("docs/index.html", "r", encoding="utf-8") as df:
+                  djs = re.search(r"<script>([\s\S]*?)</script>", df.read()).group(1)
+              dprobe = (
+                  "const vm = require('vm'), fs = require('fs');\n"
+                  "const code = fs.readFileSync('_qa_docs_rt.js', 'utf8');\n"
+                  "const noop = () => {};\n"
+                  "const fakeEl = { style:{}, classList:{add:noop,remove:noop,toggle:noop,contains:()=>false}, addEventListener:noop, setAttribute:noop, removeAttribute:noop, appendChild:noop, append:noop, querySelector:()=>null, querySelectorAll:()=>[], scrollIntoView:noop, focus:noop, click:noop, getContext:()=>({fillRect:noop,clearRect:noop,beginPath:noop,arc:noop,fill:noop,stroke:noop,moveTo:noop,lineTo:noop,quadraticCurveTo:noop,closePath:noop,save:noop,restore:noop,fillText:noop,measureText:()=>({width:10}),createLinearGradient:()=>({addColorStop:noop})}), value:'', checked:false, innerHTML:'', textContent:'', options:[] };\n"
+                  "const ctx = vm.createContext({ console, Math, Date, JSON, Array, Object, String, Number, Boolean, Set, Map, RegExp, Error, Promise, URLSearchParams, setTimeout:()=>1, clearTimeout:noop, setInterval:()=>1, clearInterval:noop, encodeURIComponent, decodeURIComponent, parseInt, parseFloat, isNaN, navigator:{onLine:true,userAgent:'QA'}, localStorage:{getItem:()=>null,setItem:noop,removeItem:noop}, window:{location:{search:'?id=DEMO',pathname:'/tawhid/'}, history:{replaceState:noop,pushState:noop}, addEventListener:noop, scrollTo:noop, speechSynthesis:null}, document:{readyState:'complete',body:fakeEl,addEventListener:noop,getElementById:()=>fakeEl,querySelector:()=>fakeEl,querySelectorAll:()=>[],createElement:()=>fakeEl} });\n"
+                  "vm.runInContext(code, ctx);\n"
+                  "console.log('DOCS RUNTIME QA PASSED: docs/index.html booted ?id=DEMO cleanly with ZERO TDZ/ReferenceErrors.');\n"
+              )
+              with open("_qa_docs_rt.js", "w", encoding="utf-8") as rf:
+                  rf.write(djs)
+              with open("_qa_docs_probe.js", "w", encoding="utf-8") as pf:
+                  pf.write(dprobe)
+              drchk = subprocess.run(["node", "_qa_docs_probe.js"], capture_output=True, text=True)
+              os.remove("_qa_docs_rt.js")
+              os.remove("_qa_docs_probe.js")
+              if drchk.returncode != 0:
+                  raise SystemExit(f"DOCS RUNTIME QA FAIL in docs/index.html:\n{drchk.stderr}\n{drchk.stdout}")
+              print(drchk.stdout.strip())
           PYEOF
 
       - name: Setup Java 21
@@ -457,8 +489,8 @@ jobs:
               content = f.read()
 
           run_num = int(os.environ.get("RUN_NUM", "1"))
-          vcode = 900 + run_num
-          vname = f"7.2.{run_num}"
+          vcode = 10100 + run_num
+          vname = f"100.1.{run_num}"
 
           content = re.sub(r"versionCode\s+\d+", f"versionCode {vcode}", content)
           content = re.sub(r'versionName\s+"[^"]+"', f'versionName "{vname}"', content)
@@ -545,13 +577,13 @@ jobs:
             --ks-key-alias tawhidkey \
             --ks-pass "pass:${SIGN_PASS}" \
             --key-pass "pass:${SIGN_PASS}" \
-            --out "Tawhid-Exams-v7.2.${RUN_NUM}.apk" \
+            --out "Tawhid-Exams-v100-APEX.${RUN_NUM}.apk" \
             app-aligned.apk
-          "$BUILD_TOOLS/apksigner" verify --verbose "Tawhid-Exams-v7.2.${RUN_NUM}.apk"
+          "$BUILD_TOOLS/apksigner" verify --verbose "Tawhid-Exams-v100-APEX.${RUN_NUM}.apk"
           rm -f app-aligned.apk
 
       - name: Upload Signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: Tawhid-Exams-APK-v7.2.${{ github.run_number }}
-          path: Tawhid-Exams-v7.2.${{ github.run_number }}.apk
+          name: Tawhid-Exams-APK-v100-APEX.${{ github.run_number }}
+          path: Tawhid-Exams-v100-APEX.${{ github.run_number }}.apk
