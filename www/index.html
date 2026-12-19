@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0B1F3A" />
-  <title>مدرسة التوحيد — المنصة الأكاديمية الشاملة v104 TITAN • استوديو 4K ومصنع الدروس الذكي</title>
+  <title>مدرسة التوحيد — المنصة الأكاديمية الشاملة v106 ATELIER AI • استوديو الإبداع العالمي 4K</title>
   <link rel="stylesheet" href="fonts/cairo-local.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -16,8 +16,8 @@
       --border: #D5E0EE; --success: #0E8A5F; --success-bg: #E6F7F0; --danger: #C92A2A; --danger-bg: #FDECEC;
       --warn: #B76E00; --warn-bg: #FFF5E0; --nav-bg: rgba(255, 255, 255, 0.96);
       --radius: 22px; --font-scale: 1;
-      --shadow-3d: 0 14px 30px rgba(11, 31, 58, 0.10), 0 4px 8px rgba(11, 31, 58, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-      --btn-depth: 0 5px 0 rgba(0, 0, 0, 0.22), 0 10px 18px rgba(11, 31, 58, 0.16);
+      --shadow-3d: 0 10px 32px rgba(11, 31, 58, 0.07), 0 2px 6px rgba(11, 31, 58, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      --btn-depth: 0 6px 18px rgba(11, 31, 58, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.22);
     }
 
     /* 16 سمة ثلاثية الأبعاد */
@@ -118,7 +118,7 @@
     .btn-gold { background: linear-gradient(145deg, var(--accent) 0%, #9A6D17 100%); color: #FFFFFF; }
     .btn-success { background: linear-gradient(145deg, #12A371 0%, #0A734E 100%); color: #FFFFFF; }
     .btn-danger { background: var(--danger-bg); color: var(--danger); border: 1.5px solid rgba(201, 42, 42, 0.28); box-shadow: none; }
-    .btn-outline { background: var(--surface-2); color: var(--text); border: 1.5px solid var(--border); box-shadow: 0 3px 0 var(--border); }
+    .btn-outline { background: var(--surface); color: var(--text); border: 1.5px solid var(--border); box-shadow: 0 2px 8px rgba(11, 31, 58, 0.05); }
     .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
     .btn-row > .btn { flex: 1; min-width: 108px; }
 
@@ -447,6 +447,31 @@
       padding: 10px; text-align: center; -webkit-overflow-scrolling: touch;
     }
     .zoom-viewport img { display: block; margin: 0 auto; border-radius: 10px; transition: width 0.18s ease; }
+
+    .atelier-bar {
+      background: linear-gradient(145deg, #070D19 0%, #101E38 55%, #091224 100%);
+      color: #FFFFFF; border: 1.5px solid #D4A63F; border-radius: 20px; padding: 13px;
+      margin-bottom: 12px; box-shadow: 0 14px 32px rgba(7, 13, 25, 0.28);
+    }
+    .atelier-bar .at-title { margin: 0 0 4px; font-size: 0.94rem; font-weight: 900; color: #FDE68A; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .atelier-bar .at-sub { margin: 0 0 10px; font-size: 0.74rem; color: #CBD5E1; font-weight: 700; line-height: 1.5; }
+    .atelier-gallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+    .atelier-style-card {
+      border: 2px solid var(--border); border-radius: 16px; padding: 10px 9px; cursor: pointer;
+      font-family: inherit; text-align: right; position: relative; overflow: hidden;
+      transition: transform 0.14s, border-color 0.16s, box-shadow 0.16s;
+      color: #FFFFFF; min-height: 76px; display: flex; flex-direction: column; justify-content: flex-end;
+    }
+    .atelier-style-card:active { transform: scale(0.97); }
+    .atelier-style-card.active { border-color: #F5C451; box-shadow: 0 0 0 3px rgba(245, 196, 81, 0.28), 0 10px 22px rgba(0, 0, 0, 0.22); }
+    .atelier-style-card .as-name { font-size: 0.79rem; font-weight: 900; display: block; line-height: 1.25; }
+    .atelier-style-card .as-desc { font-size: 0.66rem; opacity: 0.86; font-weight: 700; display: block; margin-top: 2px; }
+    .atelier-mode-pills { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 10px; background: rgba(255,255,255,0.08); padding: 4px; border-radius: 14px; }
+    .atelier-mode-pill {
+      border: none; border-radius: 10px; padding: 8px 6px; font-family: inherit; font-size: 0.75rem; font-weight: 900;
+      cursor: pointer; background: transparent; color: #CBD5E1; transition: all 0.15s;
+    }
+    .atelier-mode-pill.active { background: linear-gradient(135deg, #E5B94B, #B47B17); color: #0B1220; }
   </style>
 </head>
 <body data-theme="oxford" data-font="md" data-depth="3d">
@@ -467,7 +492,7 @@
         <div class="brand-icon-box" id="header-crest">🛡️</div>
         <div class="brand-meta">
           <h1 class="brand-name" id="header-school">مدرسة التوحيد</h1>
-          <p class="brand-teacher"><span id="header-teacher">إشراف: جمال خالد قطريب • v104 TITAN • استوديو 4K ومصنع الدروس الذكي</span><span id="net-status-pill" class="net-pill">● متصل</span></p>
+          <p class="brand-teacher"><span id="header-teacher">إشراف: جمال خالد قطريب • v106 ATELIER AI • استوديو الإبداع العالمي 4K</span><span id="net-status-pill" class="net-pill">● متصل</span></p>
         </div>
       </div>
       <div class="header-actions">
@@ -504,10 +529,11 @@
         <p class="af-sub">اكتب عنوان الدرس أو الصق فقرته (أو أرفق صورة من الكتاب)، وسيُنتج لك في خطوة واحدة <strong>بوستر إنفوغرافيك 4K/PDF</strong> + <strong>اختباراً بـ 3 مستويات عمرية</strong>.</p>
         <input id="factory-topic-input" class="ai-factory-input" type="text" placeholder="مثال: الطاقة الشمسية، أو التناظر المركزي، أو غزوة بدر..." />
         <input id="factory-file-picker" type="file" accept="image/*,application/pdf" multiple class="hidden" />
-        <div class="btn-row">
-          <button class="btn btn-gold btn-sm" type="button" onclick="App.runUnifiedLessonFactory()">⚡ إنتاج بوستر 4K + اختبار</button>
+        <div class="btn-row" style="margin-bottom:7px;">
+          <button class="btn btn-gold btn-sm" type="button" onclick="App.runUnifiedLessonFactory(false)">⚡ إنتاج بوستر 4K + اختبار</button>
           <button class="btn btn-outline btn-sm" style="background:rgba(255,255,255,0.14); color:#FFFFFF; border-color:rgba(255,255,255,0.3); box-shadow:none;" type="button" onclick="document.getElementById('factory-file-picker').click()">📷 صوّر صفحة درس</button>
         </div>
+        <button class="btn btn-success btn-block btn-xs" type="button" onclick="App.runUnifiedLessonFactory(true)">🏆 إنتاج بوستر إبداعي عالمي AI 100% (Nano Banana Pro)</button>
       </div>
 
       <div class="kpi-grid">
@@ -909,6 +935,10 @@
           <span id="post-fit-badge" class="badge badge-ok">📐 4K فائق الوضوح</span>
           <span id="post-words-badge" class="badge badge-navy">📝 0 كلمة</span>
         </div>
+        <div id="post-ai-master-switch" class="atelier-mode-pills hidden" style="background:var(--surface-2); border:1.5px solid var(--accent);">
+          <button id="btn-view-ai-master" class="atelier-mode-pill active" style="color:var(--text);" type="button" onclick="App.setPostViewMode('ai_master')">🏆 تحفة الذكاء الاصطناعي الكاملة</button>
+          <button id="btn-view-hybrid" class="atelier-mode-pill" style="color:var(--text);" type="button" onclick="App.setPostViewMode('hybrid')">🧩 الوضع الهجين القابل للتعديل</button>
+        </div>
 
         <div id="post-count-advisory" class="alert-box alert-warn hidden"></div>
         <div id="post-overflow-advisory" class="alert-box alert-warn hidden"></div>
@@ -987,9 +1017,33 @@
           </button>
         </div>
 
-        <div class="btn-row">
-          <button class="btn btn-primary" type="button" onclick="App.generatePostsAutoLocal()">⚡ تصميم فوري (بلا نت)</button>
-          <button class="btn btn-gold" type="button" onclick="App.generatePostsWithAI()">🧠 المخرج الذكي AI</button>
+        <!-- استوديو الإخراج الإبداعي العالمي (Nano Banana Pro / Gemini Image) -->
+        <div class="atelier-bar" style="margin-top:6px;">
+          <div class="at-title">
+            <span>🏆 محرك الإبداع العالمي بالذكاء الاصطناعي (AI 100%)</span>
+            <span class="badge badge-gold">2K / 4K</span>
+          </div>
+          <p class="at-sub">يقرأ <strong>المخرج الفني AI</strong> درسك ثم يرسم <strong>Nano Banana Pro</strong> بوستراً إبداعياً كاملاً بإضاءة 3D وزجاج حقيقي وتكوين عالمي يضاهي كبرى الوكالات.</p>
+          <div id="atelier-style-gallery" class="atelier-gallery"></div>
+          <div class="grid-2" style="margin-bottom:9px;">
+            <select id="post-ai-model" class="select" style="padding:7px 9px; font-size:0.75rem; background:rgba(255,255,255,0.12); color:#fff; border-color:rgba(255,255,255,0.28);">
+              <option value="auto" selected style="color:#0F172A;">⚡ تلقائي ذكي (الأقوى المتاح)</option>
+              <option value="gemini-3-pro-image" style="color:#0F172A;">👑 Nano Banana Pro (الأدق للعربية)</option>
+              <option value="gemini-nano-banana-3" style="color:#0F172A;">🚀 Nano Banana 3 (جيل 2026)</option>
+              <option value="gemini-nano-banana-2.1" style="color:#0F172A;">💎 Nano Banana 2.1 (متوازن)</option>
+              <option value="gemini-3.1-flash-image" style="color:#0F172A;">⚡ Nano Banana 2 (سريع)</option>
+              <option value="gemini-2.5-flash-image" style="color:#0F172A;">🛡️ Gemini 2.5 Image (احتياطي)</option>
+            </select>
+            <select id="post-ai-size" class="select" style="padding:7px 9px; font-size:0.75rem; background:rgba(255,255,255,0.12); color:#fff; border-color:rgba(255,255,255,0.28);">
+              <option value="2K" selected style="color:#0F172A;">💎 دقة 2K أصلية (سريع وحاد)</option>
+              <option value="4K" style="color:#0F172A;">🖨️ دقة 4K مطبعية (4096px)</option>
+            </select>
+          </div>
+          <button class="btn btn-gold btn-block" style="margin-bottom:8px;" type="button" onclick="App.generateFullAiMasterpiecePoster()">🏆 ابتكار بوستر إبداعي عالمي AI 100% الآن</button>
+          <div class="btn-row">
+            <button class="btn btn-outline btn-xs" style="background:rgba(255,255,255,0.12); color:#fff; border-color:rgba(255,255,255,0.25);" type="button" onclick="App.generatePostsWithAI()">🧠 هجين AI (نص قابل للتعديل)</button>
+            <button class="btn btn-outline btn-xs" style="background:rgba(255,255,255,0.12); color:#fff; border-color:rgba(255,255,255,0.25);" type="button" onclick="App.generatePostsAutoLocal()">⚡ تصميم فوري بلا نت</button>
+          </div>
         </div>
       </div>
 
@@ -1130,21 +1184,39 @@
           </div>
         </div>
 
-        <!-- خلفية صورة مخصّصة مع تعتيم سينمائي -->
-        <div class="field" style="background:var(--surface-2); border:1px solid var(--border); border-radius:14px; padding:10px;">
-          <label style="margin-bottom:6px;">🖼️ خلفية فوتوغرافية سينمائية مخصّصة (اختياري):</label>
+        <!-- استوديو الرسومات الفنية بالذكاء الاصطناعي والخلفيات السينمائية -->
+        <div class="field" style="background:var(--surface-2); border:1.5px solid var(--accent); border-radius:16px; padding:11px;">
+          <div class="card-head" style="margin-bottom:8px;">
+            <label style="margin:0; font-size:0.84rem; color:var(--primary);">🎨 الرسومات الفنية بالذكاء الاصطناعي (AI Art)</label>
+            <span id="post-ai-art-badge" class="badge badge-gold">بدون رسمة</span>
+          </div>
+          <div class="grid-2" style="margin-bottom:7px;">
+            <select id="post-ai-art-style" class="select" style="padding:7px 9px; font-size:0.77rem;">
+              <option value="cinematic_3d" selected>🎬 ثلاثي الأبعاد سينمائي (Pixar/Sony)</option>
+              <option value="editorial_vector">📐 فيكتور تحريري فاخر (Adobe)</option>
+              <option value="storybook_paint">✨ لوحة قصصية مضيئة (Disney)</option>
+              <option value="sci_visual">🔬 رسم علمي تعليمي نظيف</option>
+              <option value="islamic_geo">🕌 زخرفة هندسية وإضاءة دافئة</option>
+            </select>
+            <select id="post-ai-art-mode" class="select" style="padding:7px 9px; font-size:0.77rem;" onchange="App.onPostStyleChange()">
+              <option value="hero_split" selected>🖼️ إطار فني مدمج بالبوستر (لا يغطي النص)</option>
+              <option value="full_backdrop">🌌 خلفية سينمائية بكامل اللوحة</option>
+            </select>
+          </div>
+          <input id="post-ai-art-prompt" class="input" type="text" style="padding:8px 10px; font-size:0.79rem; margin-bottom:7px;" placeholder="وصف المشهد (اختياري — اتركه فارغاً ليصمّمه AI تلقائياً من عنوان الدرس)..." />
           <input id="post-bg-photo-picker" type="file" accept="image/*" class="hidden" />
-          <div class="btn-row" style="margin-bottom:7px;">
-            <button class="btn btn-outline btn-xs" type="button" onclick="document.getElementById('post-bg-photo-picker').click()">📷 اختيار صورة خلفية</button>
-            <button class="btn btn-danger btn-xs" type="button" onclick="App.clearPostBgPhoto()">✖ إزالة الصورة</button>
+          <div class="btn-row" style="margin-bottom:8px;">
+            <button class="btn btn-gold btn-xs" type="button" onclick="App.generateAiPosterArtwork()">🎨 توليد رسمة AI</button>
+            <button class="btn btn-outline btn-xs" type="button" onclick="document.getElementById('post-bg-photo-picker').click()">📷 من الهاتف</button>
+            <button class="btn btn-danger btn-xs" type="button" onclick="App.clearPostBgPhoto()">✖ إزالة</button>
           </div>
           <div class="grid-2">
-            <select id="post-bg-scrim" class="select" style="padding:7px 9px; font-size:0.78rem;" onchange="App.onPostStyleChange()">
-              <option value="0.78" selected>تعتيم سينمائي متوازن (78%)</option>
+            <select id="post-bg-scrim" class="select" style="padding:7px 9px; font-size:0.77rem;" onchange="App.onPostStyleChange()">
+              <option value="0.78" selected>تعتيم الخلفية: متوازن (78%)</option>
               <option value="0.62">تعتيم خفيف (62%)</option>
               <option value="0.88">تعتيم قوي للنص (88%)</option>
             </select>
-            <select id="post-sign-pos" class="select" style="padding:7px 9px; font-size:0.78rem;" onchange="App.onPostStyleChange()">
+            <select id="post-sign-pos" class="select" style="padding:7px 9px; font-size:0.77rem;" onchange="App.onPostStyleChange()">
               <option value="right-wa" selected>توقيع يمين + واتساب</option>
               <option value="right-fb">توقيع يمين + فيسبوك</option>
               <option value="left-fb">توقيع يسار + فيسبوك</option>
@@ -1545,6 +1617,22 @@
       <div class="card-head">
         <h3 class="card-title" id="modal-card-title">🎨 استوديو البطاقات الإبداعية (36 • حسب المستوى)</h3>
         <button class="btn btn-outline btn-xs" type="button" onclick="App.closeModal('modal-card')">إغلاق</button>
+      </div>
+
+      <div class="atelier-bar">
+        <div class="at-title">
+          <span>🏆 استوديو التكريم الإبداعي بالذكاء الاصطناعي</span>
+          <span id="card-ai-mode-badge" class="badge badge-gold">زجاج مصقول</span>
+        </div>
+        <p class="at-sub">اختر بين <strong>تصميم بطاقة تكريم فنية كاملة بـ AI (ثلاثية الأبعاد بذهب سائل)</strong>، أو <strong>توليد خلفية فاخرة وحفظها مجاناً لكل طلاب الصف</strong>.</p>
+        <div class="btn-row" style="margin-bottom:6px;">
+          <button id="btn-card-ai-full" class="btn btn-gold btn-xs" type="button" onclick="App.generateAiMasterpieceAwardCard()">✨ بطاقة AI إبداعية كاملة</button>
+          <button class="btn btn-primary btn-xs" type="button" onclick="App.generateAiAwardBackdropForWorld()">🏛️ خلفية AI فاخرة للصف كله</button>
+        </div>
+        <div class="btn-row">
+          <button id="btn-card-ai-clear" class="btn btn-outline btn-xs hidden" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.28);" type="button" onclick="App.clearCardAiOverride()">↩️ العودة للقالب المعدّل</button>
+          <button class="btn btn-outline btn-xs" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.28);" type="button" onclick="App.shareCurrentCardAsPdf()">📄 مشاركة PDF (0% ضغط)</button>
+        </div>
       </div>
 
       <div id="card-world-tabs" class="world-tabs"></div>
@@ -2138,6 +2226,13 @@
         postHiStyle: 'marker',
         postBgScrim: 0.78,
         postBgPhotoImg: null,
+        postAiArtMode: 'hero_split',
+        postAtelierStyle: 'apple_glass',
+        postAiMasterDataUrl: '',
+        postAiMasterImg: null,
+        postViewMode: 'hybrid',
+        cardAiMasterDataUrl: '',
+        cardAiBackdrops: {},
         postStudioSubTab: 'content',
         postCurrentDataUrl: ''
       };
@@ -2362,7 +2457,7 @@
         document.body.setAttribute('data-font', state.settings.fontSize || 'md');
         document.body.setAttribute('data-depth', state.settings.depthMode || '3d');
         $('header-school').textContent = state.settings.schoolName || DEFAULTS.schoolName;
-        $('header-teacher').textContent = 'إشراف: ' + (state.settings.signature || DEFAULTS.signature) + ' • v104 TITAN • استوديو 4K ومصنع الدروس الذكي';
+        $('header-teacher').textContent = 'إشراف: ' + (state.settings.signature || DEFAULTS.signature) + ' • v106 ATELIER AI • استوديو الإبداع العالمي 4K';
         $('home-active-model-badge').textContent = state.settings.geminiModel || DEFAULTS.geminiModel;
 
         const ic = LAUNCHER_ICONS.find((x) => x.alias === state.settings.activeAlias) || LAUNCHER_ICONS[0];
@@ -2509,6 +2604,7 @@
         document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.getAttribute('data-tab') === tabId));
         if (tabId === 'posts' && !state.postsUiBuilt) {
           state.postsUiBuilt = true;
+          renderAtelierStyleGallery();
           renderPostThemeGrid();
           restorePostsDraft();
           updatePostWordEstimate();
@@ -3756,7 +3852,7 @@
       }
 
       async function openSingleCardModal(r) {
-        state.cardMode = 'single'; state.cardTarget = r; state.groupCardPage = 0;
+        state.cardMode = 'single'; state.cardTarget = r; state.groupCardPage = 0; state.cardAiMasterDataUrl = '';
         const autoWorld = detectCardWorldForResult(r);
         if (optOn('o01')) {
           state.cardWorldFilter = autoWorld;
@@ -3789,7 +3885,7 @@
         const ranked = list.slice().sort((a, b) => (b.percentage - a.percentage) || ((a.timeSpentSec||9999) - (b.timeSpentSec||9999)));
         const ex = state.exams.find((e) => e.examId === $('res-exam-filter').value);
         const title = customTitle || (ex ? ex.title : 'ملخص نتائج اختبارات ' + state.settings.schoolName);
-        state.cardMode = 'group'; state.cardTarget = { title:title, list:ranked }; state.groupCardPage = 0;
+        state.cardMode = 'group'; state.cardTarget = { title:title, list:ranked }; state.groupCardPage = 0; state.cardAiMasterDataUrl = '';
         state.cardWorldFilter = forcedWorld || 'SP';
         state.cardSceneFilter = 'world';
         const firstSp = CARD_TEMPLATES.find((t) => t.world === state.cardWorldFilter);
@@ -3957,138 +4053,543 @@
         return 'شكراً لمشاركتك؛ هذه المحاولة خطوة أولى لمعرفة ما يحتاج إلى مراجعة، وبمتابعة هادئة للدرس ستتحسن نتيجتك بإذن الله.';
       }
 
+
+      // ================= محرك الجرافيك الفاخر v106 ATELIER (زجاج مصقول حقيقي + ذهب سائل + حبيبات سينمائية + Nano Banana Pro) =================
+      const ATELIER_STYLES = [
+        { id:'apple_glass',     name:'🍎 Apple 3D Glass',      desc:'زجاج ضبابي مضيء وهندسة فائقة',      g1:'#0B132B', g2:'#1C2541', acc:'#60A5FA',
+          prompt:'Apple Keynote and Behance featured 3D glassmorphism studio poster, frosted translucent crystal panes floating in soft volumetric ambient lighting, subtle depth of field, ultra-clean architectural hierarchy, soft studio rim highlights' },
+        { id:'luxury_obsidian', name:'🖤 Obsidian & 24K Gold', desc:'أوبسيديان فاخر وذهب سائل منحوت',     g1:'#09090B', g2:'#1F1B14', acc:'#F5C451',
+          prompt:'Ultra-luxury dark obsidian marble editorial poster with sculpted brushed 24k liquid-gold metallic accents, warm dramatic chiaroscuro gallery lighting, subtle floating gold light dust, museum prestige aesthetic' },
+        { id:'natgeo_editorial',name:'🌍 NatGeo Magazine',     desc:'إخراج مجلات علمية عالمية',           g1:'#111827', g2:'#1F2937', acc:'#FACC15',
+          prompt:'National Geographic and Adobe award-winning editorial science infographic poster, bold dramatic macro photography hero centerpiece, crisp minimalist Swiss editorial framing, rich cinematic contrast, high-fashion publication polish' },
+        { id:'pixar_story',     name:'✨ Pixar Luminous 3D',   desc:'عوالم ثلاثية الأبعاد ساحرة للطلاب',   g1:'#1E1B4B', g2:'#312E81', acc:'#F472B6',
+          prompt:'Pixar and Disney Animation Studios 3D luminous miniature diorama poster, warm golden hour volumetric god-rays, magical glowing educational world, rich tactile materials, dreamy atmospheric depth' },
+        { id:'museum_arch',     name:'🏛️ Marble & Brass',      desc:'رخام معماري ونحاس مصقول',            g1:'#1C1917', g2:'#292524', acc:'#D6A756',
+          prompt:'Museum architectural monograph poster on warm dark travertine stone and brushed brass trim, dramatic gallery spotlighting, sculpted geometric relief depth, timeless intellectual luxury' },
+        { id:'botanical_pearl', name:'🌿 Pearl Minimalist',    desc:'لؤلؤي ناصع وإضاءة طبيعية فاخرة',      g1:'#065F46', g2:'#047857', acc:'#A7F3D0',
+          prompt:'Bright Kinfolk and Apple porcelain-white editorial poster with translucent emerald crystal and soft botanical morning sunlight shadows, airy gallery negative space, crisp ultra-refined typography' },
+        { id:'holo_science',    name:'🔬 Holographic Lab',     desc:'إضاءة علمية مستقبلية وتجسم بصري',     g1:'#082F49', g2:'#0E7490', acc:'#38BDF8',
+          prompt:'Futuristic scientific visualization studio poster, glowing holographic glass cutaway model suspended in dark sapphire studio space, razor-sharp precision lighting, Sony design center aesthetic' },
+        { id:'andalus_light',   name:'🕌 Andalusian Light',    desc:'نور أندلسي وزخرفة معمارية معاصرة',   g1:'#1E293B', g2:'#0F4C5C', acc:'#E5B94B',
+          prompt:'Contemporary Andalusian architectural light poster, dramatic warm sunlight streaming through modern sculpted geometric mashrabiya lattice onto dark sapphire stone, subtle gold leaf accents, serene monumental artistry' }
+      ];
+
+      let cachedGrainPatternCanvas = null;
+      function getMicroGrainCanvas() {
+        if (cachedGrainPatternCanvas) return cachedGrainPatternCanvas;
+        const g = document.createElement('canvas'); g.width = 128; g.height = 128;
+        const gx = g.getContext('2d');
+        const imgData = gx.createImageData(128, 128);
+        const d = imgData.data;
+        let seed = 1337;
+        for (let i = 0; i < d.length; i += 4) {
+          seed = (seed * 1664525 + 1013904223) >>> 0;
+          const v = (seed >>> 24) & 255;
+          d[i] = v; d[i + 1] = v; d[i + 2] = v; d[i + 3] = 255;
+        }
+        gx.putImageData(imgData, 0, 0);
+        cachedGrainPatternCanvas = g;
+        return g;
+      }
+
+      function applyMicroFilmGrain(ctx, W, H, alpha) {
+        try {
+          const pat = ctx.createPattern(getMicroGrainCanvas(), 'repeat');
+          if (!pat) return;
+          ctx.save(); ctx.globalAlpha = alpha || 0.032; ctx.fillStyle = pat;
+          ctx.fillRect(0, 0, W, H); ctx.restore();
+        } catch (_) {}
+      }
+
+      function makeLiquidGoldGradient(ctx, x1, y1, x2, y2, isLight) {
+        const g = ctx.createLinearGradient(x1, y1, x2, y2);
+        if (isLight) {
+          g.addColorStop(0, '#784F0B'); g.addColorStop(0.32, '#B78321');
+          g.addColorStop(0.55, '#DFB14B'); g.addColorStop(0.82, '#9A6814'); g.addColorStop(1, '#5C3B06');
+        } else {
+          g.addColorStop(0, '#FFF5CC'); g.addColorStop(0.24, '#F5C451');
+          g.addColorStop(0.50, '#C8942E'); g.addColorStop(0.78, '#FFE89E'); g.addColorStop(1, '#9E6E16');
+        }
+        return g;
+      }
+
+      function drawLuxuryMeshAurora(ctx, W, H, bg1, bg2, bg3, acc, acc2, isLight) {
+        const base = ctx.createLinearGradient(0, 0, W, H);
+        base.addColorStop(0, bg1); base.addColorStop(0.52, bg2); base.addColorStop(1, bg3);
+        ctx.fillStyle = base; ctx.fillRect(0, 0, W, H);
+        if (!ctx.createRadialGradient) return;
+        ctx.save();
+        const orbs = [
+          [W * 0.86, H * 0.14, W * 0.62, acc,  isLight ? 0.14 : 0.22],
+          [W * 0.14, H * 0.84, W * 0.58, acc2, isLight ? 0.12 : 0.18],
+          [W * 0.50, H * 0.30, W * 0.46, acc,  isLight ? 0.07 : 0.11]
+        ];
+        orbs.forEach(([ox, oy, rad, col, al]) => {
+          const rg = ctx.createRadialGradient(ox, oy, 10, ox, oy, rad);
+          rg.addColorStop(0, col); rg.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.globalAlpha = al; ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+        });
+        ctx.restore();
+      }
+
+      function createBlurredBackdropSnapshot(sourceCanvas) {
+        try {
+          const sw = Math.max(160, Math.round(sourceCanvas.width * 0.28));
+          const sh = Math.max(160, Math.round(sourceCanvas.height * 0.28));
+          const tmp = document.createElement('canvas'); tmp.width = sw; tmp.height = sh;
+          const tctx = tmp.getContext('2d');
+          try { tctx.filter = 'blur(9px) saturate(135%)'; } catch (_) {}
+          tctx.drawImage(sourceCanvas, 0, 0, sw, sh);
+          return tmp;
+        } catch (_) { return null; }
+      }
+
+      function drawTrueFrostedGlass(ctx, blurSnap, logicalW, logicalH, x, y, w, h, radius, tintFill, borderCol, isLight) {
+        const r = radius || 28;
+        ctx.save();
+        ctx.shadowColor = isLight ? 'rgba(15, 23, 42, 0.12)' : 'rgba(0, 0, 0, 0.52)';
+        ctx.shadowBlur = 32; ctx.shadowOffsetY = 14;
+        ctx.fillStyle = tintFill; roundRect(ctx, x, y, w, h, r); ctx.fill();
+        ctx.restore();
+
+        ctx.save();
+        roundRect(ctx, x, y, w, h, r); ctx.clip();
+        if (blurSnap) {
+          ctx.drawImage(blurSnap, 0, 0, blurSnap.width, blurSnap.height, 0, 0, logicalW, logicalH);
+        }
+        ctx.fillStyle = tintFill; ctx.fillRect(x, y, w, h);
+        // لمعة انعكاس زجاجي قطرية رقيقة على السطح
+        const sheen = ctx.createLinearGradient(x, y, x + w * 0.65, y + h * 0.55);
+        sheen.addColorStop(0, isLight ? 'rgba(255,255,255,0.48)' : 'rgba(255,255,255,0.16)');
+        sheen.addColorStop(0.45, 'rgba(255,255,255,0.03)');
+        sheen.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = sheen; ctx.fillRect(x, y, w, h);
+        ctx.restore();
+
+        // إطار معدني فائق الدقة + خط لمعان علوي
+        ctx.save();
+        ctx.strokeStyle = borderCol; ctx.lineWidth = 2.2;
+        roundRect(ctx, x, y, w, h, r); ctx.stroke();
+        ctx.globalAlpha = isLight ? 0.72 : 0.34;
+        ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(x + r, y + 1.5); ctx.lineTo(x + w - r, y + 1.5); ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawMetallicCrestEmblem(ctx, cx, cy, r, goldStyle, accent2) {
+        ctx.save();
+        ctx.strokeStyle = goldStyle; ctx.lineWidth = 3.2;
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = 0.45; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(cx, cy, r - 9, 0, Math.PI * 2); ctx.stroke();
+        // إكليل غار هندسي متناظر يمين ويسار الشعار
+        ctx.globalAlpha = 0.85; ctx.fillStyle = goldStyle;
+        for (let side = -1; side <= 1; side += 2) {
+          for (let k = 0; k < 5; k++) {
+            const ang = (Math.PI * 0.62) - k * 0.24;
+            const lx = cx + side * Math.cos(ang) * (r + 14);
+            const ly = cy + Math.sin(ang) * (r + 14);
+            ctx.save(); ctx.translate(lx, ly); ctx.rotate(side * (-ang + 0.6));
+            ctx.beginPath(); ctx.ellipse(0, 0, 5, 13, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          }
+        }
+        // نجمة معمارية ثمانية مضيئة في القلب
+        drawIslamicStarRosette(ctx, cx, cy, r * 0.44, r * 0.20, 8, goldStyle, accent2 || '#FFFFFF');
+        ctx.restore();
+      }
+
+      // ===== محرك توليد الصور الإبداعية الموحّد (Nano Banana Pro / 3 / 2.1 / 2 + Gemini 2.5 — مطابق لوثائق Google الرسمية 2026) =====
+      const UNIFIED_AI_IMAGE_CHAIN = [
+        'gemini-3-pro-image',
+        'gemini-nano-banana-3',
+        'gemini-nano-banana-2.1',
+        'gemini-3.1-flash-image',
+        'gemini-3.1-flash-lite-image',
+        'gemini-2.5-flash-image'
+      ];
+
+      async function callGeminiImageMaster(artPrompt, aspectRatio, sizeTier, preferredModel, onProgress) {
+        const apiKey = cleanApiKey(state.settings.geminiKey);
+        if (!apiKey) throw new Error('أدخل مفتاح Google Gemini API في الإعدادات أولاً.');
+        const pref = preferredModel && preferredModel !== 'auto' ? preferredModel : '';
+        const queue = pref ? [pref].concat(UNIFIED_AI_IMAGE_CHAIN.filter((m) => m !== pref)) : UNIFIED_AI_IMAGE_CHAIN.slice();
+        const ratio = aspectRatio || '4:5';
+        const tier = (sizeTier === '4K' || sizeTier === '1K') ? sizeTier : '2K';
+        let lastErr = null;
+
+        for (let i = 0; i < queue.length; i++) {
+          const mId = queue[i];
+          if (onProgress) onProgress('🎨 جارٍ الابتكار عبر (' + mId + ' • ' + tier + ')...');
+          const supportsSize = mId !== 'gemini-2.5-flash-image';
+          const buildReq = (withSize) => {
+            const imgCfg = { aspectRatio: ratio };
+            if (withSize && supportsSize) imgCfg.imageSize = tier;
+            return {
+              contents: [{ role: 'user', parts: [{ text: artPrompt }] }],
+              generationConfig: { responseModalities: ['TEXT', 'IMAGE'], imageConfig: imgCfg }
+            };
+          };
+          try {
+            let out = await transportGeminiGenerate(apiKey, mId, buildReq(true), 110000);
+            if (out.httpStatus === 400 && supportsSize && JSON.stringify(out.data || '').toLowerCase().includes('imagesize')) {
+              out = await transportGeminiGenerate(apiKey, mId, buildReq(false), 110000);
+            }
+            if (out.httpStatus >= 200 && out.httpStatus < 300) {
+              const found = extractInlineImageFromGemini(out.data);
+              if (found) return { dataUrl: found, usedModel: mId };
+            }
+            const eMsg = (out.data && out.data.error && out.data.error.message) || ('HTTP ' + out.httpStatus);
+            lastErr = new Error(formatGeminiErrorArabic(out.httpStatus, eMsg, mId));
+            const low = String(eMsg).toLowerCase();
+            if (out.httpStatus === 400 && (low.includes('api key') || low.includes('api_key'))) throw lastErr;
+          } catch (stepErr) {
+            lastErr = stepErr;
+            const low = String(stepErr.message || '').toLowerCase();
+            if (low.includes('مفتاح api') || low.includes('apps script') || low.includes('حجبت')) throw stepErr;
+          }
+        }
+        throw (lastErr || new Error('لم تُرجع نماذج الصور المتاحة صورة لهذا المفتاح. تأكد من تفعيل صلاحية نماذج الصور (Nano Banana) في Google AI Studio.'));
+      }
+
+      function renderAtelierStyleGallery() {
+        const box = $('atelier-style-gallery'); if (!box) return;
+        box.innerHTML = '';
+        ATELIER_STYLES.forEach((st) => {
+          const b = document.createElement('button'); b.type = 'button';
+          b.className = 'atelier-style-card' + (state.postAtelierStyle === st.id ? ' active' : '');
+          b.style.background = 'linear-gradient(135deg, ' + st.g1 + ' 0%, ' + st.g2 + ' 70%, ' + st.acc + ' 165%)';
+          b.innerHTML = '<span class="as-name">' + st.name + '</span><span class="as-desc">' + st.desc + '</span>';
+          b.onclick = () => {
+            haptic(); state.postAtelierStyle = st.id;
+            renderAtelierStyleGallery();
+            toast('🎨 أسلوب الإخراج: ' + st.name);
+          };
+          box.appendChild(b);
+        });
+      }
+
+      // ===== استوديو بطاقات التكريم بالذكاء الاصطناعي (AI 100% + خلفية AI محفوظة للصف كله) =====
+      function updateCardAiUiState() {
+        const badge = $('card-ai-mode-badge'), clr = $('btn-card-ai-clear');
+        const hasFull = !!state.cardAiMasterDataUrl;
+        const worldBg = state.cardAiBackdrops && state.cardAiBackdrops[state.cardWorldFilter];
+        if (badge) {
+          if (hasFull) { badge.className = 'badge badge-ok'; badge.textContent = '✨ بطاقة AI كاملة'; }
+          else if (worldBg) { badge.className = 'badge badge-ok'; badge.textContent = '🏛️ خلفية AI + زجاج'; }
+          else { badge.className = 'badge badge-gold'; badge.textContent = 'زجاج مصقول 3D'; }
+        }
+        if (clr) clr.classList.toggle('hidden', !(hasFull || worldBg));
+      }
+
+      function clearCardAiOverride() {
+        state.cardAiMasterDataUrl = '';
+        if (state.cardAiBackdrops && state.cardAiBackdrops[state.cardWorldFilter]) {
+          delete state.cardAiBackdrops[state.cardWorldFilter];
+        }
+        updateCardAiUiState();
+        renderCurrentCard();
+        toast('↩️ تمت العودة إلى القالب القياسي الفاخر');
+      }
+
+      async function generateAiAwardBackdropForWorld() {
+        const worldId = state.cardWorldFilter || 'L1';
+        const isSquare = state.cardMode === 'single' && $('copt-square') && $('copt-square').checked;
+        const ratio = isSquare ? '1:1' : '4:5';
+        const worldArt = {
+          L1: 'magical sunlit Pixar-style luminous crystal garden award backdrop, floating warm golden fireflies and soft emerald-pearl translucent glass petals framing the top and bottom edges, wide open serene sunlit cream-emerald center stage with generous clean negative space for typography, volumetric golden hour rays',
+          L2: 'futuristic Sony and Apple design-studio dark sapphire and emerald glass prism award backdrop, glowing geometric crystal crest floating at top center, volumetric cyan and warm gold light beams, wide dark clean focal center for crisp typography',
+          L3: 'ultra-luxury royal dark obsidian marble and velvet award ceremony backdrop, sculpted 3D brushed 24k liquid-gold geometric ribbon arch and illuminated emblem at top center, subtle dramatic chiaroscuro gallery spotlighting, wide clean obsidian center stage for typography',
+          SP: 'monumental luxury royal navy and brushed 24k liquid-gold honor-roll gala backdrop, subtle illuminated architectural geometric framing along outer edges, dramatic studio rim lighting, clean dark prestigious center'
+        };
+        const prompt =
+          'Create a museum-grade, world-class, breathtaking luxury award certificate background artwork.\n' +
+          'Visual direction: ' + (worldArt[worldId] || worldArt.L3) + '.\n' +
+          'CRITICAL STRICT CONSTRAINTS: ZERO text, ZERO letters, ZERO numbers, ZERO words, ZERO watermarks, ZERO logos, ZERO statues, ZERO human figures, ZERO uncovered women, ZERO alcohol. Leave the central 65% area clean, low-noise, and harmonious so crisp Arabic frosted-glass typography can sit cleanly over it.';
+
+        setBusy(true, '🏛️ جارٍ ابتكار خلفية تكريم عالمية بالذكاء الاصطناعي وحفظها للصف...');
+        try {
+          const modelPref = ($('post-ai-model') && $('post-ai-model').value) || 'auto';
+          const sizeTier = ($('post-ai-size') && $('post-ai-size').value) || '2K';
+          const res = await callGeminiImageMaster(prompt, ratio, sizeTier, modelPref, (m) => { $('busy-text').textContent = m; });
+          const im = await new Promise((resolve, reject) => {
+            const img = new Image(); img.onload = () => resolve(img); img.onerror = reject; img.src = res.dataUrl;
+          });
+          state.cardAiMasterDataUrl = '';
+          state.cardAiBackdrops[worldId] = im;
+          updateCardAiUiState();
+          await renderCurrentCard();
+          toast('🏛️ تم توليد وحفظ الخلفية الفاخرة لهذا المستوى! كل بطاقة الآن ستُصدر بها فوراً.'); haptic();
+        } catch (err) {
+          toast('❌ ' + (err.message || 'تعذّر توليد الخلفية'));
+        } finally { setBusy(false); }
+      }
+
+      async function generateAiMasterpieceAwardCard() {
+        if (state.cardMode !== 'single' || !state.cardTarget) {
+          await generateAiAwardBackdropForWorld();
+          return;
+        }
+        const r = state.cardTarget;
+        const pct = Math.max(0, Math.min(100, Number(r.percentage) || 0));
+        const showScore = $('copt-score') && $('copt-score').checked;
+        const isSquare = $('copt-square') && $('copt-square').checked;
+        const ratio = isSquare ? '1:1' : '4:5';
+        const worldId = state.cardWorldFilter || detectCardWorldForResult(r);
+        const praise = buildCalibratedPraise(r, pct, worldId);
+        const moodByWorld = {
+          L1: 'bright joyful Pixar/Disney 3D luxury storybook crystal-and-gold award poster, warm sunlit pastel emerald and golden-glow atmosphere, floating translucent glass stars and geometric lantern light',
+          L2: 'high-craft Apple/Sony 3D sapphire-emerald glassmorphism achievement poster, glowing sculpted geometric crystal shield emblem at top, volumetric studio light beams',
+          L3: 'ultra-luxury dark obsidian marble & brushed 24k liquid-gold editorial prestige award poster, sculpted 3D liquid-gold crest at top, warm museum gallery rim lighting, frosted glass typography card',
+          SP: 'royal navy velvet and 24k hammered gold luxury prestige certificate poster, illuminated geometric arabesque border light, sculpted metallic crest'
+        };
+
+        const exactArabicLines = [
+          'School header at top: "' + state.settings.schoolName + '"',
+          'Honor badge title: "شهادة تقدير وتميّز"',
+          'Student name in large sculpted metallic gold Arabic calligraphy: "' + (r.studentName || '') + '"',
+          'Exam title: "في اختبار: ' + (r.examTitle || '') + '"'
+        ];
+        if (showScore) {
+          exactArabicLines.push('Prominent glowing score badge: "' + pct + '%" and "' + r.score + ' / ' + r.totalPoints + '" and "' + (r.gradeLabel || '') + '"');
+        }
+        exactArabicLines.push('Short refined Arabic encouragement line: "' + praise.slice(0, 95) + '"');
+        if ($('copt-sign') && $('copt-sign').checked) {
+          exactArabicLines.push('Elegant handwritten gold signature in bottom corner: "' + state.settings.signature + '"');
+        }
+
+        const prompt =
+          'Design a breathtaking, world-class, Behance-featured luxury Arabic educational award certificate poster (RTL layout).\n' +
+          'Art Direction: ' + (moodByWorld[worldId] || moodByWorld.L3) + '.\n' +
+          'Exact Arabic Text to render with 100% razor-sharp, crystal-clear, grammatically perfect Arabic lettering (DO NOT alter, misspell, or add garbled characters; verify every single Arabic letter carefully):\n' +
+          exactArabicLines.map((l) => '- ' + l).join('\n') + '\n' +
+          'STRICT RULES: Right-to-left Arabic editorial composition, luxury frosted glass card with realistic depth and shadows, zero garbled text, zero extra random words, zero statues, zero human faces, zero uncovered women, zero alcohol, zero watermarks.';
+
+        setBusy(true, '✨ Nano Banana Pro يبتكر بطاقة تكريم فنية كاملة بدقة فائقة...');
+        try {
+          const modelPref = ($('post-ai-model') && $('post-ai-model').value) || 'auto';
+          const sizeTier = ($('post-ai-size') && $('post-ai-size').value) || '2K';
+          const res = await callGeminiImageMaster(prompt, ratio, sizeTier, modelPref, (m) => { $('busy-text').textContent = m; });
+          state.cardAiMasterDataUrl = res.dataUrl;
+          state.cardDataUrl = res.dataUrl;
+          $('modal-card-img').src = res.dataUrl;
+          state.cardFileName = 'بطاقة_AI_' + String(r.studentName || 'طالب').replace(/\s+/g, '_') + '.png';
+          state.cardCaption = '🏆 ' + state.settings.schoolName + ' — ' + r.studentName + (showScore ? (' (' + pct + '%)') : '');
+          updateCardAiUiState();
+          toast('🏆 تم ابتكار بطاقة التكريم الإبداعية عبر (' + res.usedModel + ')!'); haptic();
+        } catch (err) {
+          toast('❌ ' + (err.message || 'تعذّر توليد بطاقة AI'));
+        } finally { setBusy(false); }
+      }
+
+      async function shareCurrentCardAsPdf() {
+        if (!state.cardDataUrl) return;
+        haptic();
+        setBusy(true, 'جارٍ تجهيز البطاقة كملف PDF فائق الوضوح (0% ضغط واتساب)...');
+        try {
+          const im = await new Promise((resolve, reject) => {
+            const img = new Image(); img.onload = () => resolve(img); img.onerror = reject; img.src = state.cardDataUrl;
+          });
+          const c = $('render-canvas'); c.width = im.width; c.height = im.height;
+          const cx = c.getContext('2d'); cx.fillStyle = '#0B1F3A'; cx.fillRect(0, 0, c.width, c.height); cx.drawImage(im, 0, 0);
+          const jpgUrl = c.toDataURL('image/jpeg', 0.96);
+          const pdfBytes = buildPdfUint8FromJpegPages([{ bytes: dataUrlToUint8(jpgUrl), w: c.width, h: c.height }]);
+          const pdfName = state.cardFileName.replace(/\.png$/i, '') + '_4K.pdf';
+          const Cap = window.Capacitor && window.Capacitor.Plugins;
+          if (Cap && Cap.Filesystem && Cap.Share) {
+            const saved = await Cap.Filesystem.writeFile({ path: pdfName, data: uint8ToBase64Chunked(pdfBytes), directory: 'CACHE' });
+            setBusy(false);
+            await Cap.Share.share({ title: state.settings.schoolName, text: '📄 ' + state.cardCaption + ' (PDF بلا ضغط)', files: [saved.uri], dialogTitle: 'مشاركة البطاقة كـ PDF بلا ضغط' });
+            return;
+          }
+          setBusy(false);
+          const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([pdfBytes], { type: 'application/pdf' }));
+          a.download = pdfName; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          toast('✅ تم تصدير البطاقة كـ PDF بدقة 4K');
+        } catch (err) {
+          setBusy(false);
+          if (!String(err).toLowerCase().includes('cancel')) toast('⚠️ تعذّر تصدير PDF');
+        }
+      }
+
       function drawCreativeSingleCard(r, tpl) {
+        if (state.cardAiMasterDataUrl) {
+          state.cardDataUrl = state.cardAiMasterDataUrl;
+          updateCardAiUiState();
+          return;
+        }
+        updateCardAiUiState();
         const showScore = $('copt-score').checked, showLv = $('copt-level').checked;
         const showDate = $('copt-date').checked, showSign = $('copt-sign').checked;
         const isSquare = $('copt-square') && $('copt-square').checked;
         const canvas = $('render-canvas');
         const W = 1080, H = isSquare ? 1080 : 1350;
-        canvas.width = W; canvas.height = H;
+        const sc = 2; // 2160px Ultra-HD output for razor-sharp zoom!
+        canvas.width = W * sc; canvas.height = H * sc;
         const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = true;
+        if (ctx.imageSmoothingQuality !== undefined) ctx.imageSmoothingQuality = 'high';
+        ctx.save(); ctx.scale(sc, sc);
+        if (isSquare) ctx.scale(1, 1080 / 1350);
 
-        // خلفية ثلاثية التدرج عميقة
-        const bg = ctx.createLinearGradient(0, 0, W, H);
-        bg.addColorStop(0, tpl.bg1); bg.addColorStop(0.5, tpl.bg2); bg.addColorStop(1, tpl.bg3);
-        ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+        const isLightBg = (tpl.txt === '#064E3B' || tpl.txt === '#0C4A6E' || tpl.txt === '#14532D' || tpl.txt === '#78350F' || tpl.txt === '#164E63' || tpl.txt === '#831843' || tpl.txt === '#4C1D95' || tpl.txt === '#7C2D12' || tpl.txt === '#1E3A8A' || tpl.txt === '#0F172A' || tpl.txt === '#451A03');
+        const aiBg = state.cardAiBackdrops && state.cardAiBackdrops[state.cardWorldFilter];
+        if (aiBg) {
+          const kSc = Math.max(W / aiBg.width, 1350 / aiBg.height);
+          const dw = aiBg.width * kSc, dh = aiBg.height * kSc;
+          ctx.drawImage(aiBg, (W - dw) / 2, (1350 - dh) / 2, dw, dh);
+          ctx.save();
+          ctx.fillStyle = isLightBg ? 'rgba(255,255,255,0.22)' : 'rgba(6,12,24,0.40)';
+          ctx.fillRect(0, 0, W, 1350);
+          ctx.restore();
+        } else {
+          drawLuxuryMeshAurora(ctx, W, 1350, tpl.bg1, tpl.bg2, tpl.bg3, tpl.acc, tpl.acc2, isLightBg);
+          drawCreativePattern(ctx, W, 1350, tpl);
+        }
+        applyMicroFilmGrain(ctx, W, 1350, 0.032);
 
-        if (isSquare) { ctx.save(); ctx.scale(1, 1080 / 1350); }
-        drawCreativePattern(ctx, W, 1350, tpl);
-        drawCreativeFrame(ctx, W, 1350, tpl);
+        const goldGrad = makeLiquidGoldGradient(ctx, 180, 0, W - 180, 1350, isLightBg && !aiBg);
+        const effTxt = aiBg ? '#FFFFFF' : tpl.txt;
+        const effSub = aiBg ? '#E2E8F0' : tpl.sub;
+        const effGlass = aiBg ? 'rgba(9, 15, 30, 0.56)' : (isLightBg ? 'rgba(255, 255, 255, 0.68)' : 'rgba(10, 18, 36, 0.52)');
+        const blurSnap = createBlurredBackdropSnapshot(canvas);
+
+        // إطار معماري مزدوج رفيع بالذهب السائل (بلا حدود خشبية سميكة)
+        ctx.save();
+        ctx.strokeStyle = goldGrad; ctx.lineWidth = 3.6; roundRect(ctx, 36, 36, W - 72, 1350 - 72, 34); ctx.stroke();
+        ctx.globalAlpha = 0.36; ctx.lineWidth = 1.4; roundRect(ctx, 50, 50, W - 100, 1350 - 100, 26); ctx.stroke();
+        ctx.restore();
 
         const worldObj = CARD_WORLDS.find((w) => w.id === tpl.world) || CARD_WORLDS[0];
         const pct = Math.max(0, Math.min(100, Number(r.percentage) || 0));
         const praise = buildCalibratedPraise(r, pct, tpl.world);
 
-        // الترويسة العلوية الفاخرة
+        // الترويسة التحريرية العلوية
         ctx.direction = 'rtl'; ctx.textAlign = 'center';
-        ctx.fillStyle = tpl.txt; ctx.font = '900 46px Cairo, Tahoma, sans-serif';
-        ctx.fillText(state.settings.schoolName, W / 2, 132);
-        ctx.fillStyle = tpl.acc; ctx.font = '800 25px Cairo, Tahoma, sans-serif';
-        ctx.fillText(worldObj.name + '  •  ' + tpl.name, W / 2, 180);
+        ctx.fillStyle = effSub; ctx.font = '800 22px Cairo, Tahoma, sans-serif';
+        ctx.fillText(worldObj.short + '  ✦  ' + tpl.name, W / 2, 108);
+        ctx.save();
+        ctx.shadowColor = 'rgba(0,0,0,0.28)'; ctx.shadowBlur = 12;
+        ctx.fillStyle = goldGrad; ctx.font = '900 48px Amiri, Cairo, Tahoma, sans-serif';
+        ctx.fillText(state.settings.schoolName, W / 2, 166);
+        ctx.restore();
 
-        // حلقة التقدم الدائرية الفاخرة للنسبة المئوية (o03)
-        const cx = W / 2, cy = 330, rad = 102;
+        // الشعار المعدني الفاخر + حلقة الإتقان الدائرية (بلا إيموجي رخيص!)
+        const cx = W / 2, cy = 316, rad = 98;
         if (optOn('o03') && showScore) {
           ctx.save();
+          ctx.beginPath(); ctx.arc(cx, cy, rad + 12, 0, Math.PI * 2);
+          ctx.strokeStyle = goldGrad; ctx.globalAlpha = 0.28; ctx.lineWidth = 2; ctx.stroke();
+          ctx.restore();
+
+          ctx.save();
           ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2);
-          ctx.fillStyle = optOn('o05') ? tpl.glass : 'rgba(255,255,255,0.08)'; ctx.fill();
-          ctx.lineWidth = 15; ctx.strokeStyle = 'rgba(148,163,184,0.28)'; ctx.stroke();
+          ctx.fillStyle = effGlass; ctx.fill();
+          ctx.lineWidth = 11; ctx.strokeStyle = isLightBg && !aiBg ? 'rgba(15,23,42,0.12)' : 'rgba(255,255,255,0.14)'; ctx.stroke();
           ctx.beginPath();
           ctx.arc(cx, cy, rad, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * (pct / 100)));
-          ctx.lineCap = 'round'; ctx.lineWidth = 15; ctx.strokeStyle = tpl.acc; ctx.stroke();
+          ctx.lineCap = 'round'; ctx.lineWidth = 12; ctx.strokeStyle = goldGrad; ctx.stroke();
           ctx.restore();
-          ctx.fillStyle = tpl.txt; ctx.font = '900 58px Cairo, Tahoma, sans-serif'; ctx.fillText(pct + '%', cx, cy + 12);
-          ctx.fillStyle = tpl.acc; ctx.font = '800 22px Cairo, Tahoma, sans-serif'; ctx.fillText(tpl.emo + ' ' + (r.gradeLabel || ''), cx, cy + 54);
+
+          ctx.fillStyle = effTxt; ctx.font = '900 58px Cairo, Tahoma, sans-serif';
+          ctx.fillText(pct + '%', cx, cy + 12);
+          ctx.fillStyle = goldGrad; ctx.font = '800 21px Cairo, Tahoma, sans-serif';
+          ctx.fillText(r.gradeLabel || 'تقدير متميّز', cx, cy + 50);
         } else {
-          ctx.save();
-          ctx.beginPath(); ctx.arc(cx, cy, 88, 0, Math.PI * 2);
-          ctx.fillStyle = tpl.glass; ctx.fill();
-          ctx.lineWidth = 5; ctx.strokeStyle = tpl.acc; ctx.stroke();
-          ctx.restore();
-          ctx.font = '78px sans-serif'; ctx.fillStyle = tpl.txt; ctx.fillText(tpl.emo, cx, cy + 28);
+          drawMetallicCrestEmblem(ctx, cx, cy, 74, goldGrad, tpl.acc2);
         }
 
-        // اللوح الزجاجي المركزي المصقول (Frosted Glassmorphism — o05)
-        const panelY = 472, panelH = 440;
+        // اللوح الزجاجي المصقول الحقيقي (True Frosted Glassmorphism)
+        const panelY = 458, panelH = 446;
         if (optOn('o05')) {
-          ctx.save();
-          ctx.fillStyle = tpl.glass; ctx.strokeStyle = tpl.acc; ctx.lineWidth = 2.5;
-          roundRect(ctx, 90, panelY, W - 180, panelH, 32); ctx.fill(); ctx.stroke();
-          ctx.restore();
+          drawTrueFrostedGlass(ctx, blurSnap, W, 1350, 84, panelY, W - 168, panelH, 34, effGlass, goldGrad, isLightBg && !aiBg);
         }
 
-        ctx.fillStyle = tpl.sub; ctx.font = '700 25px Cairo, Tahoma, sans-serif';
-        ctx.fillText('تُمنح هذه البطاقة التقديرية للطالب:', W / 2, panelY + 56);
-        ctx.fillStyle = tpl.txt; fitFontText(ctx, r.studentName || '', W - 230, 54, 32, 900);
-        ctx.fillText(r.studentName || '', W / 2, panelY + 126);
+        ctx.fillStyle = effSub; ctx.font = '700 24px Cairo, Tahoma, sans-serif';
+        ctx.fillText('تُمنح هذه الشهادة التقديرية بكل فخر إلى:', W / 2, panelY + 60);
 
-        // تنقية شارة المستوى من أي تنبيه داخلي (إغلاق العيب #1: تأخير زمني + تخمين سريع)
+        ctx.save();
+        ctx.shadowColor = isLightBg && !aiBg ? 'rgba(0,0,0,0.08)' : 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 5;
+        ctx.fillStyle = goldGrad; fitFontText(ctx, r.studentName || '', W - 230, 58, 32, 900);
+        ctx.fillText(r.studentName || '', W / 2, panelY + 136);
+        ctx.restore();
+
+        // فاصل ذهبي رقيق
+        ctx.save(); ctx.strokeStyle = goldGrad; ctx.globalAlpha = 0.55; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(W / 2 - 140, panelY + 162); ctx.lineTo(W / 2 + 140, panelY + 162); ctx.stroke(); ctx.restore();
+
         const cleanCode = String(r.studentCode || '')
           .split('|').map((s) => s.trim())
           .filter((s) => s && s.indexOf('تأخير زمني') === -1 && s.indexOf('تخمين سريع') === -1)
           .join(' • ');
 
-        let curY = panelY + 178;
+        let curY = panelY + 214;
         if (showLv && cleanCode) {
-          ctx.fillStyle = tpl.acc; roundRect(ctx, W / 2 - 270, curY - 32, 540, 48, 24); ctx.fill();
-          ctx.fillStyle = tpl.pillTxt; fitFontText(ctx, cleanCode, 490, 22, 15, 800);
-          ctx.fillText(cleanCode, W / 2, curY);
+          ctx.save();
+          ctx.fillStyle = isLightBg && !aiBg ? 'rgba(15,23,42,0.08)' : 'rgba(255,255,255,0.11)';
+          ctx.strokeStyle = goldGrad; ctx.lineWidth = 1.6;
+          roundRect(ctx, W / 2 - 260, curY - 33, 520, 46, 23); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = effTxt; fitFontText(ctx, cleanCode, 470, 21, 15, 800);
+          ctx.fillText(cleanCode, W / 2, curY - 2);
+          ctx.restore();
           curY += 54;
         }
 
-        ctx.fillStyle = tpl.sub; ctx.font = '700 27px Cairo, Tahoma, sans-serif';
-        const afterTitleY = wrapCenteredText(ctx, 'في اختبار: ' + (r.examTitle || ''), W / 2, curY, W - 230, 38, 2);
+        ctx.fillStyle = effSub; ctx.font = '700 26px Cairo, Tahoma, sans-serif';
+        const afterTitleY = wrapCenteredText(ctx, 'عن تفوّقه وإنجازه في: ' + (r.examTitle || ''), W / 2, curY, W - 230, 38, 2);
 
-        // شريط الإحصاءات الزجاجية الداخلية (الدرجة + الزمن + التحسّن)
-        const statsY = Math.max(afterTitleY + 16, panelY + 318);
+        const statsY = Math.max(afterTitleY + 16, panelY + 342);
         const pills = [];
-        if (showScore) pills.push('🎯 الدرجة: ' + r.score + ' / ' + r.totalPoints);
+        if (showScore) pills.push('الدرجة: ' + r.score + ' / ' + r.totalPoints);
         if (optOn('o08') && Number(r.timeSpentSec) > 0) {
           const mm = Math.floor(r.timeSpentSec / 60), ss = r.timeSpentSec % 60;
-          pills.push('⏱ ' + mm + 'د ' + ss + 'ث');
+          pills.push('الزمن: ' + mm + 'د ' + ss + 'ث');
         }
         if (optOn('o07')) {
           const d = computeStudentDelta(r);
-          if (d !== null && d > 0) pills.push('▲ تحسّن +' + d + '%');
+          if (d !== null && d > 0) pills.push('تحسّن +' + d + '%');
         }
         if (pills.length) {
-          const pillW = Math.min(265, Math.floor((W - 240) / pills.length) - 10);
+          const pillW = Math.min(258, Math.floor((W - 240) / pills.length) - 10);
           const totalW = pills.length * pillW + (pills.length - 1) * 14;
           let sx = (W - totalW) / 2;
           pills.forEach((pTxt) => {
             ctx.save();
-            ctx.fillStyle = 'rgba(148,163,184,0.16)'; ctx.strokeStyle = tpl.acc; ctx.lineWidth = 2;
-            roundRect(ctx, sx, statsY, pillW, 56, 18); ctx.fill(); ctx.stroke();
-            ctx.fillStyle = tpl.txt; fitFontText(ctx, pTxt, pillW - 22, 23, 15, 800);
-            ctx.fillText(pTxt, sx + pillW / 2, statsY + 37);
+            ctx.fillStyle = isLightBg && !aiBg ? 'rgba(15,23,42,0.06)' : 'rgba(255,255,255,0.09)';
+            ctx.strokeStyle = goldGrad; ctx.lineWidth = 1.5;
+            roundRect(ctx, sx, statsY, pillW, 52, 16); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = effTxt; fitFontText(ctx, pTxt, pillW - 22, 22, 15, 800);
+            ctx.fillText(pTxt, sx + pillW / 2, statsY + 34);
             ctx.restore();
             sx += pillW + 14;
           });
         }
 
-        // النجوم التحفيزية (o04) + العبارة التربوية
+        // النجوم الهندسية المرسومة بدقة متجهة + العبارة التحريرية المتزنة
         let praiseY = panelY + panelH + 54;
         if (optOn('o04') && showScore) {
           const stars = pct >= 95 ? 5 : (pct >= 85 ? 4 : (pct >= 70 ? 3 : (pct >= 55 ? 2 : 1)));
-          ctx.fillStyle = tpl.acc; ctx.font = '38px sans-serif';
-          ctx.fillText('★'.repeat(stars) + '☆'.repeat(5 - stars), W / 2, praiseY);
-          praiseY += 56;
+          for (let s = 0; s < 5; s++) {
+            const stX = W / 2 + (s - 2) * 44;
+            drawIslamicStarRosette(ctx, stX, praiseY - 12, 15, 6.5, 5, s < stars ? goldGrad : 'rgba(148,163,184,0.28)', null);
+          }
+          praiseY += 46;
         }
-        ctx.fillStyle = tpl.txt; ctx.font = '700 28px Cairo, Tahoma, sans-serif';
+        ctx.fillStyle = effTxt; ctx.font = '700 27px Cairo, Tahoma, sans-serif';
         wrapCenteredText(ctx, praise, W / 2, praiseY, W - 190, 42, 3);
 
-        // التذييل + التوقيع الذهبي المعتمد + رمز التوثيق
-        const verifyTxt = (optOn('o09') && r.examId) ? ('  •  توثيق: ' + r.examId) : '';
-        drawCreativeFooter(ctx, W, 1350, tpl, showDate ? (r.submittedAt || '') : '', showSign, state.settings.schoolName + '|' + (r.studentName||'') + '|' + pct + '%|' + (r.examId||''));
-
-        if (isSquare) ctx.restore();
+        const footerTpl = aiBg ? Object.assign({}, tpl, { txt:'#FFFFFF', sub:'#CBD5E1', acc:'#F5C451' }) : tpl;
+        drawCreativeFooter(ctx, W, 1350, footerTpl, showDate ? (r.submittedAt || '') : '', showSign, state.settings.schoolName + '|' + (r.studentName||'') + '|' + pct + '%|' + (r.examId||''));
         if (optOn('o97')) drawCustomLogoOnCard(ctx, W);
+
+        ctx.restore();
         state.cardDataUrl = canvas.toDataURL('image/png');
         state.cardFileName = 'بطاقة_' + String(r.studentName || 'طالب').replace(/\s+/g, '_') + '.png';
-        state.cardCaption = tpl.emo + ' ' + state.settings.schoolName + ' — ' + r.studentName + (showScore ? (' (' + r.score + '/' + r.totalPoints + ' • ' + pct + '%)') : '');
+        state.cardCaption = '🏆 ' + state.settings.schoolName + ' — ' + r.studentName + (showScore ? (' (' + r.score + '/' + r.totalPoints + ' • ' + pct + '%)') : '');
       }
 
       function drawCreativeGroupCard(groupObj, tpl) {
+        updateCardAiUiState();
         const showScore = $('copt-score').checked, showDate = $('copt-date').checked, showSign = $('copt-sign').checked;
         const allRows = getEffectiveGroupRows();
         const pageSize = state.groupPageSize || 25;
@@ -4111,66 +4612,86 @@
           pagerBar.classList.add('hidden');
         }
 
-        const rowH = 74, W = 1080, H = Math.max(1120, 480 + pageRows.length * rowH + 195);
-        const canvas = $('render-canvas'); canvas.width = W; canvas.height = H;
+        const rowH = 74, W = 1080, H = Math.max(1140, 480 + pageRows.length * rowH + 195);
+        const sc = 2;
+        const canvas = $('render-canvas'); canvas.width = W * sc; canvas.height = H * sc;
         const ctx = canvas.getContext('2d');
-        const bg = ctx.createLinearGradient(0, 0, W, H);
-        bg.addColorStop(0, tpl.bg1); bg.addColorStop(0.5, tpl.bg2); bg.addColorStop(1, tpl.bg3);
-        ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-        drawCreativePattern(ctx, W, H, tpl);
-        drawCreativeFrame(ctx, W, H, tpl);
+        ctx.save(); ctx.scale(sc, sc);
+
+        const isLightBg = (tpl.txt === '#064E3B' || tpl.txt === '#0F172A' || tpl.txt === '#451A03');
+        const aiBg = state.cardAiBackdrops && state.cardAiBackdrops[state.cardWorldFilter];
+        if (aiBg) {
+          const kSc = Math.max(W / aiBg.width, H / aiBg.height);
+          const dw = aiBg.width * kSc, dh = aiBg.height * kSc;
+          ctx.drawImage(aiBg, (W - dw) / 2, (H - dh) / 2, dw, dh);
+          ctx.fillStyle = 'rgba(6,12,24,0.48)'; ctx.fillRect(0, 0, W, H);
+        } else {
+          drawLuxuryMeshAurora(ctx, W, H, tpl.bg1, tpl.bg2, tpl.bg3, tpl.acc, tpl.acc2, isLightBg);
+          drawCreativePattern(ctx, W, H, tpl);
+        }
+        applyMicroFilmGrain(ctx, W, H, 0.03);
+
+        const goldGrad = makeLiquidGoldGradient(ctx, 140, 0, W - 140, H, isLightBg && !aiBg);
+        const effTxt = aiBg ? '#FFFFFF' : tpl.txt;
+        const effSub = aiBg ? '#E2E8F0' : tpl.sub;
+        const effGlass = aiBg ? 'rgba(9,15,30,0.58)' : (isLightBg ? 'rgba(255,255,255,0.74)' : 'rgba(10,18,36,0.54)');
+        const blurSnap = createBlurredBackdropSnapshot(canvas);
+
+        ctx.strokeStyle = goldGrad; ctx.lineWidth = 3.6; roundRect(ctx, 36, 36, W - 72, H - 72, 34); ctx.stroke();
 
         ctx.direction = 'rtl'; ctx.textAlign = 'center';
-        ctx.fillStyle = tpl.txt; ctx.font = '900 44px Cairo, Tahoma, sans-serif';
-        ctx.fillText(tpl.emo + ' ' + state.settings.schoolName + ' ' + tpl.emo, W / 2, 124);
-        ctx.fillStyle = tpl.acc; ctx.font = '800 28px Cairo, Tahoma, sans-serif';
+        ctx.fillStyle = goldGrad; ctx.font = '900 46px Amiri, Cairo, Tahoma, sans-serif';
+        ctx.fillText(state.settings.schoolName, W / 2, 122);
+        ctx.fillStyle = effSub; ctx.font = '800 25px Cairo, Tahoma, sans-serif';
         const subHead = totalPages > 1
           ? ('لوحة الشرف المعتمدة — صفحة ' + (state.groupCardPage + 1) + ' من ' + totalPages)
           : 'لوحة الشرف والنتائج المعتمدة';
-        ctx.fillText(subHead, W / 2, 174);
-        ctx.fillStyle = tpl.txt; fitFontText(ctx, groupObj.title, W - 160, 34, 22, 800);
-        ctx.fillText(groupObj.title, W / 2, 234);
+        ctx.fillText(subHead, W / 2, 170);
+        ctx.fillStyle = effTxt; fitFontText(ctx, groupObj.title, W - 160, 34, 22, 900);
+        ctx.fillText(groupObj.title, W / 2, 230);
 
         const avg = allRows.length ? Math.round(allRows.reduce((s, r) => s + (Number(r.percentage) || 0), 0) / allRows.length) : 0;
         const rangeTxt = totalPages > 1 ? ('   •   الترتيب: ' + (startIdx + 1) + '–' + endNum) : '';
-        ctx.fillStyle = tpl.glass; ctx.strokeStyle = tpl.acc; ctx.lineWidth = 2;
-        roundRect(ctx, 84, 280, W - 168, 72, 20); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = tpl.txt; ctx.font = '800 24px Cairo, Tahoma, sans-serif';
-        ctx.fillText('إجمالي الطلاب: ' + allRows.length + '   •   المتوسط العام: ' + avg + '%' + rangeTxt, W / 2, 326);
+        drawTrueFrostedGlass(ctx, blurSnap, W, H, 84, 276, W - 168, 70, 20, effGlass, goldGrad, isLightBg && !aiBg);
+        ctx.fillStyle = effTxt; ctx.font = '800 24px Cairo, Tahoma, sans-serif';
+        ctx.fillText('إجمالي الطلاب: ' + allRows.length + '   •   المتوسط العام: ' + avg + '%' + rangeTxt, W / 2, 320);
 
-        const tblX = 84, tblW = W - 168; let y = 386;
-        ctx.fillStyle = tpl.acc; roundRect(ctx, tblX, y, tblW, 56, 15); ctx.fill();
-        ctx.fillStyle = tpl.pillTxt; ctx.font = '900 24px Cairo, Tahoma, sans-serif';
-        ctx.textAlign = 'right'; ctx.fillText('الترتيب واسم الطالب', tblX + tblW - 22, y + 37);
-        if (showScore) { ctx.textAlign = 'center'; ctx.fillText('العلامة والنسبة', tblX + 305, y + 37); }
-        ctx.textAlign = 'left'; ctx.fillText('التقدير', tblX + 22, y + 37);
+        const tblX = 84, tblW = W - 168; let y = 382;
+        ctx.fillStyle = goldGrad; roundRect(ctx, tblX, y, tblW, 56, 16); ctx.fill();
+        ctx.fillStyle = '#0B1220'; ctx.font = '900 23px Cairo, Tahoma, sans-serif';
+        ctx.textAlign = 'right'; ctx.fillText('الترتيب واسم الطالب', tblX + tblW - 22, y + 36);
+        if (showScore) { ctx.textAlign = 'center'; ctx.fillText('العلامة والنسبة', tblX + 305, y + 36); }
+        ctx.textAlign = 'left'; ctx.fillText('التقدير', tblX + 22, y + 36);
         y += 66;
 
         for (let i = 0; i < pageRows.length; i++) {
-          const r = pageRows[i];
-          const globalRank = startIdx + i;
-          ctx.fillStyle = i % 2 === 0 ? tpl.glass : 'rgba(148,163,184,0.10)';
+          const r = pageRows[i], globalRank = startIdx + i;
+          ctx.fillStyle = i % 2 === 0 ? effGlass : (isLightBg && !aiBg ? 'rgba(15,23,42,0.05)' : 'rgba(255,255,255,0.07)');
           roundRect(ctx, tblX, y, tblW, rowH - 10, 15); ctx.fill();
-          const rankIcon = globalRank === 0 ? '🥇 ' : (globalRank === 1 ? '🥈 ' : (globalRank === 2 ? '🥉 ' : (globalRank + 1) + '. '));
-          const lvShort = optOn('o58') ? (r.levelId === 'L1' ? ' 🌱' : (r.levelId === 'L2' ? ' 🌟' : (r.levelId === 'L3' ? ' 🦅' : ''))) : '';
-          const dispName = rankIcon + String(r.studentName || '').slice(0, 24) + lvShort;
-          ctx.fillStyle = tpl.txt; fitFontText(ctx, dispName, 430, 25, 18, globalRank < 3 ? 900 : 700);
+          const rankLabel = (globalRank + 1) + '. ';
+          const lvShort = optOn('o58') ? (r.levelId === 'L1' ? ' (براعم)' : (r.levelId === 'L2' ? ' (أشبال)' : (r.levelId === 'L3' ? ' (فرسان)' : ''))) : '';
+          const dispName = rankLabel + String(r.studentName || '').slice(0, 24) + lvShort;
+          ctx.fillStyle = globalRank < 3 ? goldGrad : effTxt;
+          fitFontText(ctx, dispName, 430, 25, 18, globalRank < 3 ? 900 : 700);
           ctx.textAlign = 'right'; ctx.fillText(dispName, tblX + tblW - 20, y + 42);
           if (showScore) {
             const scoreStr = r.totalPoints ? (r.score + '/' + r.totalPoints + ' (' + r.percentage + '%)') : (r.percentage + '%');
-            ctx.fillStyle = tpl.acc; ctx.font = '900 24px Cairo, Tahoma, sans-serif';
+            ctx.fillStyle = goldGrad; ctx.font = '900 23px Cairo, Tahoma, sans-serif';
             ctx.textAlign = 'center'; ctx.fillText(scoreStr, tblX + 305, y + 42);
           }
-          ctx.fillStyle = tpl.sub; ctx.font = '800 21px Cairo, Tahoma, sans-serif';
+          ctx.fillStyle = effSub; ctx.font = '800 20px Cairo, Tahoma, sans-serif';
           ctx.textAlign = 'left'; ctx.fillText(r.gradeLabel || '', tblX + 20, y + 42);
           y += rowH;
         }
-        drawCreativeFooter(ctx, W, H, tpl, showDate ? new Date().toLocaleDateString('ar-SY') : '', showSign);
+        const footerTpl = aiBg ? Object.assign({}, tpl, { txt:'#FFFFFF', sub:'#CBD5E1', acc:'#F5C451' }) : tpl;
+        drawCreativeFooter(ctx, W, H, footerTpl, showDate ? new Date().toLocaleDateString('ar-SY') : '', showSign);
         if (optOn('o97')) drawCustomLogoOnCard(ctx, W);
+
+        ctx.restore();
         state.cardDataUrl = canvas.toDataURL('image/png');
         const pageSuffix = totalPages > 1 ? ('_صفحة_' + (state.groupCardPage + 1)) : '';
         state.cardFileName = 'لوحة_الشرف_مدرسة_التوحيد' + pageSuffix + '.png';
-        state.cardCaption = tpl.emo + ' ' + state.settings.schoolName + ' — ' + groupObj.title + (totalPages > 1 && optOn('o69') ? (' (صفحة ' + (state.groupCardPage + 1) + ' من ' + totalPages + ')') : '');
+        state.cardCaption = '🏆 ' + state.settings.schoolName + ' — ' + groupObj.title + (totalPages > 1 && optOn('o69') ? (' (صفحة ' + (state.groupCardPage + 1) + ' من ' + totalPages + ')') : '');
       }
 
       async function shareAllGroupCardPages() {
@@ -6625,6 +7146,18 @@
         updatePostWcagBadge();
       }
 
+      function updateAiArtBadge() {
+        const b = $('post-ai-art-badge'); if (!b) return;
+        const artModeCur = ($('post-ai-art-mode') && $('post-ai-art-mode').value) || state.postAiArtMode || 'hero_split';
+        if (state.postBgPhotoImg && artModeCur === 'full_backdrop') {
+          b.className = 'badge badge-ok';
+          b.textContent = '✓ رسمة مدمجة';
+        } else {
+          b.className = 'badge badge-gold';
+          b.textContent = 'بدون رسمة';
+        }
+      }
+
       function handlePostBgPhotoSelected(file) {
         if (!file) return;
         const r = new FileReader();
@@ -6632,8 +7165,9 @@
           const img = new Image();
           img.onload = () => {
             state.postBgPhotoImg = img;
+            updateAiArtBadge();
             if (state.postSlides.length) renderActivePostPreview();
-            toast('🖼️ تم تفعيل الخلفية الفوتوغرافية السينمائية!');
+            toast('🖼️ تم دمج الصورة بنجاح داخل التصميم!');
           };
           img.src = ev.target.result;
         };
@@ -6643,8 +7177,185 @@
 
       function clearPostBgPhoto() {
         state.postBgPhotoImg = null;
+        updateAiArtBadge();
         if (state.postSlides.length) renderActivePostPreview();
-        toast('تمت إزالة صورة الخلفية المخصّصة');
+        toast('تمت إزالة الرسمة المدمجة');
+      }
+
+      // ===== محركا البوستات الإبداعية بالذكاء الاصطناعي (AI Full Masterpiece + AI Art Asset via Nano Banana Pro) =====
+      function extractInlineImageFromGemini(data) {
+        const cands = (data && data.candidates) || [];
+        for (let i = 0; i < cands.length; i++) {
+          const parts = (cands[i] && cands[i].content && cands[i].content.parts) || [];
+          for (let j = 0; j < parts.length; j++) {
+            const idata = parts[j].inlineData || parts[j].inline_data;
+            if (idata && idata.data) {
+              return 'data:' + (idata.mimeType || idata.mime_type || 'image/png') + ';base64,' + idata.data;
+            }
+          }
+        }
+        return '';
+      }
+
+      function setPostViewMode(mode) {
+        haptic();
+        state.postViewMode = (mode === 'ai_master' && state.postAiMasterDataUrl) ? 'ai_master' : 'hybrid';
+        const sw = $('post-ai-master-switch');
+        if (sw) sw.classList.toggle('hidden', !state.postAiMasterDataUrl);
+        if ($('btn-view-ai-master')) $('btn-view-ai-master').classList.toggle('active', state.postViewMode === 'ai_master');
+        if ($('btn-view-hybrid')) $('btn-view-hybrid').classList.toggle('active', state.postViewMode !== 'ai_master');
+        renderActivePostPreview();
+      }
+
+      async function generateAiPosterArtwork() {
+        showDiag('posts-status-box', '', '');
+        const apiKey = cleanApiKey(state.settings.geminiKey);
+        if (!apiKey) { showDiag('posts-status-box', 'warn', '⚠️ أدخل مفتاح Gemini API في الإعدادات أولاً.'); goTab('settings'); return; }
+        const title = ($('post-title') && $('post-title').value.trim()) || (state.postSlides[0] && state.postSlides[0].heading) || '';
+        const subject = ($('post-subject') && $('post-subject').value.trim()) || '';
+        const customScene = ($('post-ai-art-prompt') && $('post-ai-art-prompt').value.trim()) || '';
+        if (!title && !customScene) { toast('⚠️ اكتب عنوان الدرس أو وصف المشهد أولاً.'); return; }
+
+        const styleObj = ATELIER_STYLES.find((s) => s.id === state.postAtelierStyle) || ATELIER_STYLES[0];
+        const artMode = ($('post-ai-art-mode') && $('post-ai-art-mode').value) || 'hero_split';
+        const aspectRatio = artMode === 'hero_split' ? '16:9' : (($('post-ratio') && $('post-ratio').value) || '4:5');
+        const sceneDesc = customScene || ('Educational museum-grade visual centerpiece representing: "' + title + '"' + (subject ? (' (' + subject + ')') : ''));
+        const artPrompt =
+          'Create a breathtaking, ultra-crisp, studio-grade artwork for an educational infographic.\n' +
+          'Scene subject: ' + sceneDesc + '.\n' +
+          'Art direction: ' + styleObj.prompt + '.\n' +
+          'CRITICAL STRICT CONSTRAINTS: ZERO text, ZERO letters, ZERO words, ZERO numbers, ZERO watermarks, ZERO logos, ZERO statues, ZERO sculptures, ZERO uncovered women, ZERO alcohol. Pure stunning visual artwork only.';
+
+        setBusy(true, '🎨 جارٍ توليد اللوحة الفنية بالذكاء الاصطناعي...');
+        try {
+          const modelPref = ($('post-ai-model') && $('post-ai-model').value) || 'auto';
+          const sizeTier = ($('post-ai-size') && $('post-ai-size').value) || '2K';
+          const res = await callGeminiImageMaster(artPrompt, aspectRatio, sizeTier, modelPref, (m) => { $('busy-text').textContent = m; });
+          const im = await new Promise((resolve, reject) => {
+            const img = new Image(); img.onload = () => resolve(img); img.onerror = reject; img.src = res.dataUrl;
+          });
+          state.postBgPhotoImg = im;
+          state.postAiArtMode = artMode;
+          state.postViewMode = 'hybrid';
+          updateAiArtBadge();
+          if (!state.postSlides.length && ($('post-source-text').value.trim() || title)) await generatePostsAutoLocal();
+          else if (state.postSlides.length) await renderActivePostPreview();
+          showDiag('posts-status-box', 'ok', '🎨 تم دمج اللوحة الفنية المولّدة عبر (' + res.usedModel + ') مع زجاج مصقول حقيقي!');
+          toast('🎨 تم دمج الرسمة الفنية!'); haptic();
+        } catch (err) {
+          showDiag('posts-status-box', 'bad', '❌ ' + (err.message || 'فشل توليد الرسمة'));
+          toast('⚠️ راجع التنبيه');
+        } finally { setBusy(false); }
+      }
+
+      // ===== المحرك الإبداعي الكامل 100% بالذكاء الاصطناعي (Stage 1: المخرج الفني AI -> Stage 2: Nano Banana Pro 2K/4K) =====
+      async function generateFullAiMasterpiecePoster() {
+        showDiag('posts-status-box', '', '');
+        const apiKey = cleanApiKey(state.settings.geminiKey);
+        if (!apiKey) { showDiag('posts-status-box', 'warn', '⚠️ أدخل مفتاح Google Gemini API في الإعدادات أولاً.'); goTab('settings'); return; }
+        const raw = ($('post-source-text') && $('post-source-text').value.trim()) || '';
+        const userTitle = ($('post-title') && $('post-title').value.trim()) || '';
+        if (!state.postFiles.length && !raw && !userTitle) {
+          toast('⚠️ اكتب عنوان الدرس أو الصق نصه أو أرفق صورة من الكتاب أولاً.');
+          return;
+        }
+
+        const styleObj = ATELIER_STYLES.find((s) => s.id === state.postAtelierStyle) || ATELIER_STYLES[0];
+        const ratio = ($('post-ratio') && $('post-ratio').value) || '4:5';
+        const modelPref = ($('post-ai-model') && $('post-ai-model').value) || 'auto';
+        const sizeTier = ($('post-ai-size') && $('post-ai-size').value) || '2K';
+        const mediaParts = state.postFiles.map((f) => ({ inline_data:{ mime_type:f.mimeType, data:f.data } }));
+        const t0 = Date.now();
+
+        setBusy(true, '🧠 الخطوة 1/2: المخرج الفني AI يبتكر الفكرة البصرية ويصوغ النص العربي بدقة...');
+        try {
+          const directorPrompt =
+            'You are a world-class Creative Director at Apple / Pentagram / National Geographic designing an Arabic educational infographic poster.\n' +
+            'Read the provided educational topic/material and produce:\n' +
+            '1) A punchy, flawless Arabic headline (3–6 words, crystal clear spelling).\n' +
+            '2) 4 short, ultra-impactful Arabic educational cards (each: 2–3 word Arabic title + 6–11 word concise Arabic point).\n' +
+            '3) 1 short Arabic golden takeaway line (6–10 words).\n' +
+            '4) A breathtaking, concept-driven English visual art-direction description (3–4 sentences) specifically tailored to this exact topic in the aesthetic of: ' + styleObj.prompt + '. Describe a heroic 3D/editorial centerpiece illustration, studio volumetric lighting, translucent frosted glass bento panels, rich materials, and color palette — NEVER generic templates.\n' +
+            (userTitle ? ('Topic Title: ' + userTitle + '\n') : '') +
+            (raw ? ('Lesson Content:\n' + raw + '\n') : '') +
+            'Return valid JSON ONLY:\n' +
+            '{"title":"","subject":"","visualConceptEnglish":"","cards":[{"title":"","point":"","metric":""}],"takeaway":""}';
+
+          const dirOut = await callGeminiWithSmartFallback(
+            apiKey,
+            [{ text: directorPrompt }].concat(mediaParts),
+            { isJsonMode:true, timeoutMs:90000 },
+            (m) => { $('busy-text').textContent = '🧠 الخطوة 1/2 (المخرج الفني) — ' + m; }
+          );
+          const bp = safeParseAIJson(dirOut.text);
+          if (!bp || !bp.title) throw new Error('لم يُرجع المخرج الفني مخططاً صالحاً.');
+
+          const finalTitle = String(bp.title || userTitle);
+          if (finalTitle && $('post-title')) $('post-title').value = finalTitle;
+          if (bp.subject && $('post-subject') && !$('post-subject').value.trim()) $('post-subject').value = bp.subject;
+
+          const cards = (Array.isArray(bp.cards) ? bp.cards : []).slice(0, 4).map((c, i) => ({
+            icon: pickVectorIconKey((c.title || '') + ' ' + (c.point || ''), i),
+            title: String(c.title || ('محور ' + (i + 1))),
+            text: String(c.point || ''),
+            metric: String(c.metric || '')
+          }));
+          const takeaway = String(bp.takeaway || '');
+
+          // حفظ نسخة مهيكلة أيضاً في الوضع الهجين بحيث يستطيع المستخدم التعديل أو المقارنة فوراً
+          state.postSlides = [{
+            layout: ($('post-one-arch') && $('post-one-arch').value) || 'one_bento',
+            tag: String(bp.subject || $('post-subject').value.trim() || state.settings.schoolName),
+            heading: finalTitle,
+            subtitle: 'تصميم تعليمي إبداعي من إنتاج استوديو الذكاء الاصطناعي',
+            heroStat: cards.length + ' محاور مركّزة',
+            blocks: cards,
+            lines: cards.map((c) => c.icon + ' | ' + c.title + ' | ' + c.text),
+            takeaway: takeaway
+          }];
+          state.postActiveIdx = 0;
+
+          // المرحلة 2/2: إرسال المخطط الكامل إلى Nano Banana Pro / Gemini Image لرسم التحفة الكاملة!
+          const arabicSpec = [
+            '- Top subtle school header: "' + state.settings.schoolName + '"',
+            '- Main large bold sculptural Arabic headline: "' + finalTitle + '"'
+          ].concat(cards.map((c, idx) =>
+            '- Frosted glass card ' + (idx + 1) + ': bold title "' + c.title + '"' + (c.metric ? (' with glowing badge "' + c.metric + '"') : '') + ' and crisp body text "' + c.text + '"'
+          ));
+          if (takeaway) arabicSpec.push('- Bottom glowing summary ribbon: "' + takeaway + '"');
+          arabicSpec.push('- Refined handwritten metallic gold signature in bottom corner: "' + state.settings.signature + '"');
+
+          const masterPrompt =
+            'Design a museum-grade, Behance-featured, world-class Arabic educational infographic poster (strictly Right-to-Left RTL layout).\n' +
+            'Visual Concept & Art Direction: ' + String(bp.visualConceptEnglish || styleObj.prompt) + '.\n' +
+            'Style Anchor: ' + styleObj.prompt + '.\n' +
+            'Composition: Dramatic 3D/editorial centerpiece artwork harmoniously integrated with translucent frosted-glass cards arranged cleanly in an asymmetric modern magazine grid, soft realistic shadows, volumetric studio lighting, micro film grain, ultra-sharp editorial typography.\n' +
+            'EXACT ARABIC TEXT TO RENDER (Verify EVERY single Arabic character and connected letterform with 100% precision; zero typos, zero garbled glyphs, zero English words):\n' +
+            arabicSpec.join('\n') + '\n' +
+            'STRICT CONSTRAINTS: No statues, no sculptures, no uncovered women, no alcohol, no watermarks, no extra random text outside the quoted Arabic strings.';
+
+          $('busy-text').textContent = '🏆 الخطوة 2/2: جارٍ رسم البوستر الإبداعي الكامل بدقة ' + sizeTier + '...';
+          const imgRes = await callGeminiImageMaster(masterPrompt, ratio, sizeTier, modelPref, (m) => {
+            $('busy-text').textContent = '🏆 الخطوة 2/2 — ' + m;
+          });
+
+          const masterImg = await new Promise((resolve, reject) => {
+            const im = new Image(); im.onload = () => resolve(im); im.onerror = reject; im.src = imgRes.dataUrl;
+          });
+          state.postAiMasterDataUrl = imgRes.dataUrl;
+          state.postAiMasterImg = masterImg;
+          state.postViewMode = 'ai_master';
+
+          refreshPostsStudioUI();
+          savePostsDraft();
+          setStudioSubTab('design');
+          const sec = ((Date.now() - t0) / 1000).toFixed(1);
+          showDiag('posts-status-box', 'ok', '🏆 تم ابتكار البوستر الإبداعي العالمي خلال ' + sec + 'ث عبر (' + imgRes.usedModel + ' • ' + sizeTier + ')! اضغط «📄 مشاركة PDF» لإرساله على واتساب بصفر ضغط.');
+          toast('🏆 تحفة بوسترك الإبداعي جاهزة!'); haptic();
+        } catch (err) {
+          showDiag('posts-status-box', 'bad', '❌ ' + (err.message || 'فشل ابتكار البوستر الإبداعي'));
+          toast('⚠️ راجع الرسالة الحمراء');
+        } finally { setBusy(false); }
       }
 
       function togglePostIdentityLock() {
@@ -6812,7 +7523,7 @@
       }
 
       function clearPostsStudio() {
-        state.postFiles = []; state.postSlides = []; state.postActiveIdx = 0; state.postBgPhotoImg = null;
+        state.postFiles = []; state.postSlides = []; state.postActiveIdx = 0; state.postBgPhotoImg = null; state.postAiMasterDataUrl = ''; state.postAiMasterImg = null; state.postViewMode = 'hybrid';
         $('post-title').value = ''; $('post-subject').value = ''; $('post-grade').value = ''; $('post-source-text').value = '';
         renderPostAttachedFiles(); updatePostWordEstimate();
         $('post-preview-card').classList.add('hidden');
@@ -6854,7 +7565,7 @@
         toast('📷 تم إرفاق صفحات الدرس — اضغط «⚡ إنتاج بوستر 4K + اختبار» الآن!');
       }
 
-      async function runUnifiedLessonFactory() {
+      async function runUnifiedLessonFactory(withAiArt) {
         const topic = ($('factory-topic-input') && $('factory-topic-input').value.trim()) || '';
         if (!topic && !state.postFiles.length) {
           toast('⚠️ اكتب عنوان الدرس أو صوّر صفحة من الكتاب أولاً.');
@@ -6876,11 +7587,15 @@
         setPostOutputMode('single');
         const apiKey = cleanApiKey(state.settings.geminiKey);
         if (apiKey) {
-          await generatePostsWithAI();
-          toast('🎬 تم إنتاج البوستر 4K! اضغط «📝 لاختبار» بالأعلى لتوليد اختبار الـ 3 مستويات من نفس المادة.');
+          if (withAiArt) {
+            await generateFullAiMasterpiecePoster();
+          } else {
+            await generatePostsWithAI();
+          }
+          toast('🎬 جاهز! اضغط «📄 مشاركة PDF» للوضوح المطلق، أو «📝 لاختبار» لتوليد اختبار الـ 3 مستويات.');
         } else {
           await generatePostsAutoLocal();
-          toast('⚡ تم التصميم محلياً! أضف مفتاح Gemini في الإعدادات للتوليد الكامل من العنوان والصور.');
+          toast('⚡ تم التصميم محلياً! أضف مفتاح Gemini في الإعدادات لتوليد المحتوى والرسومات بالذكاء الاصطناعي.');
         }
       }
 
@@ -7219,6 +7934,7 @@
         await ensurePostFontReady();
 
         if (state.postOutputMode === 'single') {
+          state.postViewMode = 'hybrid';
           state.postSlides = [buildSingleOnePosterSlideFromText(raw, title, subject, grade)];
           state.postActiveIdx = 0;
           refreshPostsStudioUI(); savePostsDraft();
@@ -7456,6 +8172,7 @@
         state.postFontFamily = ($('post-font-family') && $('post-font-family').value) || 'Cairo';
         state.postHiStyle = ($('post-hi-style') && $('post-hi-style').value) || 'marker';
         state.postBgScrim = Number(($('post-bg-scrim') && $('post-bg-scrim').value) || 0.78);
+        state.postAiArtMode = ($('post-ai-art-mode') && $('post-ai-art-mode').value) || 'hero_split';
         if (state.postSlides.length && isOnePosterLayout(state.postSlides[state.postActiveIdx].layout)) {
           state.postSlides[state.postActiveIdx].layout = state.postOneArch;
           if ($('pe-layout')) $('pe-layout').value = state.postOneArch;
@@ -7624,9 +8341,9 @@
       }
 
       function drawStudioBackdrop(ctx, W, H, tpl, bgStyle) {
+        drawLuxuryMeshAurora(ctx, W, H, tpl.bg1, tpl.bg2, tpl.bg3, tpl.acc, tpl.acc2, tpl.isLight);
         const bg = ctx.createLinearGradient(0, 0, W, H);
         bg.addColorStop(0, tpl.bg1); bg.addColorStop(0.52, tpl.bg2); bg.addColorStop(1, tpl.bg3);
-        ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
 
         // طبقة الصورة الفوتوغرافية المخصّصة + التعتيم السينمائي المحسوب (Scrim)
         if (state.postBgPhotoImg) {
@@ -7678,19 +8395,27 @@
           });
         }
         ctx.restore();
+        applyMicroFilmGrain(ctx, W, H, 0.028);
       }
 
       function drawStudioCardSurface(ctx, x, y, w, h, radius, fillCol, borderCol, cardStyle, isLight, accentCol) {
         ctx.save();
         const r = radius || 24;
         if (cardStyle === 'elevated_3d') {
-          ctx.shadowColor = isLight ? 'rgba(15, 23, 42, 0.11)' : 'rgba(0, 0, 0, 0.44)';
-          ctx.shadowBlur = 24; ctx.shadowOffsetY = 10;
+          ctx.shadowColor = isLight ? 'rgba(15, 23, 42, 0.10)' : 'rgba(0, 0, 0, 0.50)';
+          ctx.shadowBlur = 30; ctx.shadowOffsetY = 12;
           ctx.fillStyle = fillCol; roundRect(ctx, x, y, w, h, r); ctx.fill();
           ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-          ctx.strokeStyle = borderCol; ctx.lineWidth = 2; roundRect(ctx, x, y, w, h, r); ctx.stroke();
-          ctx.globalAlpha = isLight ? 0.65 : 0.28; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.moveTo(x + r, y + 2); ctx.lineTo(x + w - r, y + 2); ctx.stroke();
+          ctx.save(); roundRect(ctx, x, y, w, h, r); ctx.clip();
+          const sh = ctx.createLinearGradient(x, y, x + w * 0.7, y + h * 0.5);
+          sh.addColorStop(0, isLight ? 'rgba(255,255,255,0.52)' : 'rgba(255,255,255,0.13)');
+          sh.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.fillStyle = sh; ctx.fillRect(x, y, w, h); ctx.restore();
+          ctx.strokeStyle = makeLiquidGoldGradient(ctx, x, y, x + w, y + h, isLight);
+          ctx.globalAlpha = isLight ? 0.35 : 0.55; ctx.lineWidth = 1.8;
+          roundRect(ctx, x, y, w, h, r); ctx.stroke();
+          ctx.globalAlpha = isLight ? 0.75 : 0.32; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.moveTo(x + r, y + 1.5); ctx.lineTo(x + w - r, y + 1.5); ctx.stroke();
         } else if (cardStyle === 'glass_rim') {
           ctx.fillStyle = fillCol; roundRect(ctx, x, y, w, h, r); ctx.fill();
           ctx.strokeStyle = accentCol || borderCol; ctx.lineWidth = 3; roundRect(ctx, x, y, w, h, r); ctx.stroke();
@@ -7826,7 +8551,33 @@
         const padX = 64, innerW = W - padX * 2, topStart = 124, footerTop = H - 120;
         const takeawayH = sl.takeaway ? 84 : 0, takeawayGap = sl.takeaway ? 14 : 0;
         const fam = getActivePostFontFamily();
-        const bodyTop = drawOnePosterHero(ctx, W, topStart, sl, tpl, headerStyle, cardStyle);
+        let bodyTop = drawOnePosterHero(ctx, W, topStart, sl, tpl, headerStyle, cardStyle);
+        const artModeCur = ($('post-ai-art-mode') && $('post-ai-art-mode').value) || state.postAiArtMode || 'hero_split';
+        if (state.postBgPhotoImg && artModeCur === 'hero_split') {
+          const artH = Math.min(260, Math.max(170, Math.round((H - 420) * 0.24)));
+          ctx.save();
+          ctx.shadowColor = tpl.isLight ? 'rgba(15,23,42,0.16)' : 'rgba(0,0,0,0.48)';
+          ctx.shadowBlur = 24; ctx.shadowOffsetY = 10;
+          roundRect(ctx, padX, bodyTop, innerW, artH, 26); ctx.fillStyle = tpl.card; ctx.fill();
+          ctx.restore();
+
+          ctx.save();
+          roundRect(ctx, padX, bodyTop, innerW, artH, 26); ctx.clip();
+          const im = state.postBgPhotoImg;
+          const kSc = Math.max(innerW / im.width, artH / im.height);
+          const dw = im.width * kSc, dh = im.height * kSc;
+          ctx.drawImage(im, padX + (innerW - dw) / 2, bodyTop + (artH - dh) / 2, dw, dh);
+          const vGrad = ctx.createLinearGradient(0, bodyTop + artH - 65, 0, bodyTop + artH);
+          vGrad.addColorStop(0, 'rgba(0,0,0,0)'); vGrad.addColorStop(1, 'rgba(0,0,0,0.34)');
+          ctx.fillStyle = vGrad; ctx.fillRect(padX, bodyTop + artH - 65, innerW, 65);
+          ctx.restore();
+
+          ctx.save();
+          ctx.strokeStyle = tpl.acc; ctx.lineWidth = 3;
+          roundRect(ctx, padX, bodyTop, innerW, artH, 26); ctx.stroke();
+          ctx.restore();
+          bodyTop += artH + 18;
+        }
         const bodyBot = footerTop - takeawayH - takeawayGap - 12;
         const bodyH = Math.max(240, bodyBot - bodyTop);
         const blocks = parseOnePosterBlocks(sl).slice(0, 6);
@@ -8122,6 +8873,17 @@
 
       // ===== محرك الرسم الفائق بدقة 4K (GPU-Safe) =====
       function renderPostSlideToDataUrl(slideIdx, scaleFactor, outputMime, jpegQuality) {
+        if (state.postViewMode === 'ai_master' && state.postAiMasterImg && slideIdx === 0) {
+          const im = state.postAiMasterImg;
+          const c = $('render-canvas');
+          const pxW = im.width, pxH = im.height;
+          c.width = pxW; c.height = pxH;
+          const cx = c.getContext('2d');
+          cx.drawImage(im, 0, 0, pxW, pxH);
+          const mime = outputMime || 'image/png';
+          const outUrl = mime === 'image/jpeg' ? c.toDataURL('image/jpeg', jpegQuality || 0.96) : (state.postAiMasterDataUrl || c.toDataURL('image/png'));
+          return { dataUrl: outUrl, fit: { fontSize: 32, overflows: false, isOnePoster: true }, pxW: pxW, pxH: pxH, isAiMaster: true };
+        }
         const sl = state.postSlides[slideIdx];
         if (!sl) return { dataUrl: '', fit: null, pxW: 0, pxH: 0 };
         const total = state.postSlides.length, tpl = getPostTheme(), fam = getActivePostFontFamily();
@@ -8322,9 +9084,19 @@
         if (!state.postSlides.length) return;
         if (optOn('o80')) await ensurePostFontReady();
         // المعاينة بدقة 1.25x واضحة جداً وسريعة على الجوال
+        const sw = $('post-ai-master-switch');
+        if (sw) sw.classList.toggle('hidden', !state.postAiMasterDataUrl);
+        if ($('btn-view-ai-master')) $('btn-view-ai-master').classList.toggle('active', state.postViewMode === 'ai_master');
+        if ($('btn-view-hybrid')) $('btn-view-hybrid').classList.toggle('active', state.postViewMode !== 'ai_master');
         const res = renderPostSlideToDataUrl(state.postActiveIdx, 1.25, 'image/png');
         state.postCurrentDataUrl = res.dataUrl;
         $('post-preview-img').src = res.dataUrl;
+        if (res.isAiMaster) {
+          const fb0 = $('post-fit-badge');
+          if (fb0) { fb0.className = 'badge badge-ok'; fb0.textContent = '🏆 تحفة AI أصلية (' + res.pxW + '×' + res.pxH + ')'; }
+          if ($('post-overflow-advisory')) $('post-overflow-advisory').classList.add('hidden');
+          return;
+        }
 
         const curRatio = ($('post-ratio') && $('post-ratio').value) || '4:5';
         const dims = getCanvasDimsForRatio(curRatio);
@@ -8803,7 +9575,7 @@
         openGroupCardModal, changeGroupCardPage, openDemoCardStudio, refreshCardNow, shareCurrentCardImage, downloadCurrentCardImage,
         shareGroupTextWhatsApp, copyPublishedLink, sharePublishedToWhatsApp, toggleAnalyticsDetails,
         saveSettings, applyLiveDisplayPrefs, testCloudConnection, testGeminiKey, discoverAvailableModels,
-        saveRoster, resetRosterForm, applyRosterToExam, quickSaveCurrentRoster, clearAllowedNames, submitClearSessions, unlockApp, clearSchoolLogo, resetSettingsOnly, toggleFavoriteCardTpl, applyPraisePreset, openSpecialAwardCard, runQualityAudit, openQBankModal, renderQBankModal, openBulkPasteModal, importBulkQuestions, saveCustomPreset, loadCustomPreset, openAbsentModal, computeAbsentReport, shareAbsentWhatsApp, exportMonthlyGradebookCSV, openDiagnosticsModal, runFullDiagnostics, cleanupCloudSessions, openOfflineImportModal, processOfflineRescueImport, openLiveRadarFromResults, openLiveRadarModal, closeLiveRadar, refreshLiveRadarNow, launchRemedialExamBuilder, loadDemoPostLesson, importLessonFromCreator, sendPostLessonToExamCreator, clearPostsStudio, updatePostWordEstimate, onPostStyleChange, togglePostIdentityLock, setPostOutputMode, applyStudioDirectorPreset, randomizeStudioDirection, setPostRatioQuick, setStudioSubTab, openPostZoomModal, setPostZoomLevel, sharePostAsPdf, downloadPostAsPdf, clearPostBgPhoto, addVisualPosterBlock, runUnifiedLessonFactory, generatePostsAutoLocal, generatePostsWithAI, stepPostSlide, onPostSlideEdit, addBlankPostSlide, splitCurrentPostSlide, deleteCurrentPostSlide, moveCurrentPostSlide, downloadCurrentPostImage, shareCurrentPostImage, shareAllPostImages, downloadAllPostsZip, createDemoSelfTest, shareAllGroupCardPages, setClassHubMode, openAutoClassesTab, openProOptionsPanel, applyProProfile, renderProOptionsUI, toggleJudgeDemoMode, openCompetitionModal, openDemoQRForJudges, copyCompetitionPitch, exportCompetitionDossier, openVisualJourneyCard, shareTopStudentsBatchCards, shareStudentJourneyWhatsApp, sharePublishedQRCard, shareModalQRCard, copyModalQRLink, exportResultsCSV, exportBackupJSON, closeModal
+        saveRoster, resetRosterForm, applyRosterToExam, quickSaveCurrentRoster, clearAllowedNames, submitClearSessions, unlockApp, clearSchoolLogo, resetSettingsOnly, toggleFavoriteCardTpl, applyPraisePreset, openSpecialAwardCard, runQualityAudit, openQBankModal, renderQBankModal, openBulkPasteModal, importBulkQuestions, saveCustomPreset, loadCustomPreset, openAbsentModal, computeAbsentReport, shareAbsentWhatsApp, exportMonthlyGradebookCSV, openDiagnosticsModal, runFullDiagnostics, cleanupCloudSessions, openOfflineImportModal, processOfflineRescueImport, openLiveRadarFromResults, openLiveRadarModal, closeLiveRadar, refreshLiveRadarNow, launchRemedialExamBuilder, loadDemoPostLesson, importLessonFromCreator, sendPostLessonToExamCreator, clearPostsStudio, updatePostWordEstimate, onPostStyleChange, togglePostIdentityLock, setPostOutputMode, applyStudioDirectorPreset, randomizeStudioDirection, setPostRatioQuick, setStudioSubTab, openPostZoomModal, setPostZoomLevel, sharePostAsPdf, downloadPostAsPdf, clearPostBgPhoto, addVisualPosterBlock, runUnifiedLessonFactory, generateAiPosterArtwork, generateFullAiMasterpiecePoster, setPostViewMode, generateAiMasterpieceAwardCard, generateAiAwardBackdropForWorld, clearCardAiOverride, shareCurrentCardAsPdf, generatePostsAutoLocal, generatePostsWithAI, stepPostSlide, onPostSlideEdit, addBlankPostSlide, splitCurrentPostSlide, deleteCurrentPostSlide, moveCurrentPostSlide, downloadCurrentPostImage, shareCurrentPostImage, shareAllPostImages, downloadAllPostsZip, createDemoSelfTest, shareAllGroupCardPages, setClassHubMode, openAutoClassesTab, openProOptionsPanel, applyProProfile, renderProOptionsUI, toggleJudgeDemoMode, openCompetitionModal, openDemoQRForJudges, copyCompetitionPitch, exportCompetitionDossier, openVisualJourneyCard, shareTopStudentsBatchCards, shareStudentJourneyWhatsApp, sharePublishedQRCard, shareModalQRCard, copyModalQRLink, exportResultsCSV, exportBackupJSON, closeModal
       };
     })();
   </script>
