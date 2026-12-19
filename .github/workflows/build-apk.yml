@@ -1,4 +1,4 @@
-name: Build Signed Tawhid APK (v5.0 Master — QA Verified)
+name: Build Signed Tawhid APK (v7.0 Champion — QA Verified)
 
 on:
   workflow_dispatch:
@@ -434,8 +434,8 @@ jobs:
               content = f.read()
 
           run_num = int(os.environ.get("RUN_NUM", "1"))
-          vcode = 600 + run_num
-          vname = f"5.0.{run_num}"
+          vcode = 800 + run_num
+          vname = f"7.0.{run_num}"
 
           content = re.sub(r"versionCode\s+\d+", f"versionCode {vcode}", content)
           content = re.sub(r'versionName\s+"[^"]+"', f'versionName "{vname}"', content)
@@ -522,13 +522,13 @@ jobs:
             --ks-key-alias tawhidkey \
             --ks-pass "pass:${SIGN_PASS}" \
             --key-pass "pass:${SIGN_PASS}" \
-            --out "Tawhid-Exams-v5.0.${RUN_NUM}.apk" \
+            --out "Tawhid-Exams-v7.0.${RUN_NUM}.apk" \
             app-aligned.apk
-          "$BUILD_TOOLS/apksigner" verify --verbose "Tawhid-Exams-v5.0.${RUN_NUM}.apk"
+          "$BUILD_TOOLS/apksigner" verify --verbose "Tawhid-Exams-v7.0.${RUN_NUM}.apk"
           rm -f app-aligned.apk
 
       - name: Upload Signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: Tawhid-Exams-APK-v5.0.${{ github.run_number }}
-          path: Tawhid-Exams-v5.0.${{ github.run_number }}.apk
+          name: Tawhid-Exams-APK-v7.0.${{ github.run_number }}
+          path: Tawhid-Exams-v7.0.${{ github.run_number }}.apk
