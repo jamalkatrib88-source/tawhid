@@ -1,4 +1,4 @@
-name: Build Signed Tawhid APK (v100 APEX — QA Verified)
+name: Build Signed Tawhid APK (v105 TITAN — Mirror & Cache Protected)
 
 on:
   workflow_dispatch:
@@ -127,6 +127,73 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '21'
+
+      - name: Cache Gradle Dependencies (Eliminates Maven Central 429 Rate Limits)
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-v105-${{ hashFiles('package.json', 'capacitor.config.json') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-v105-
+            ${{ runner.os }}-gradle-
+
+      - name: Configure Google Maven Central Mirror & Anti-429 Throttling
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat << 'EOF' > ~/.gradle/init.d/maven-mirror.gradle
+          def GOOGLE_MAVEN_MIRROR = "https://maven-central.storage-download.googleapis.com/maven2"
+          def REPO1_MIRROR = "https://repo1.maven.org/maven2"
+
+          def patchRepos = { RepositoryHandler repos ->
+              def hasCentral = false
+              repos.all { ArtifactRepository repo ->
+                  if (repo instanceof MavenArtifactRepository) {
+                      def u = repo.url.toString()
+                      if (u.contains("repo.maven.apache.org/maven2") || u.contains("repo1.maven.org/maven2")) {
+                          hasCentral = true
+                          repo.setUrl(GOOGLE_MAVEN_MIRROR)
+                      }
+                  }
+              }
+              if (hasCentral) {
+                  repos.maven { url = uri(REPO1_MIRROR) }
+              }
+          }
+
+          gradle.settingsEvaluated { settings ->
+              if (settings.pluginManagement?.repositories != null) {
+                  patchRepos(settings.pluginManagement.repositories)
+                  settings.pluginManagement.repositories.maven { url = uri(GOOGLE_MAVEN_MIRROR) }
+              }
+              if (settings.dependencyResolutionManagement?.repositories != null) {
+                  patchRepos(settings.dependencyResolutionManagement.repositories)
+                  settings.dependencyResolutionManagement.repositories.maven { url = uri(GOOGLE_MAVEN_MIRROR) }
+              }
+          }
+
+          allprojects {
+              buildscript {
+                  repositories {
+                      maven { url = uri(GOOGLE_MAVEN_MIRROR) }
+                  }
+                  patchRepos(repositories)
+              }
+              repositories {
+                  maven { url = uri(GOOGLE_MAVEN_MIRROR) }
+              }
+              patchRepos(repositories)
+          }
+          EOF
+
+          cat << 'EOF' >> ~/.gradle/gradle.properties
+          org.gradle.workers.max=2
+          org.gradle.internal.http.connectionTimeout=60000
+          org.gradle.internal.http.socketTimeout=60000
+          systemProp.org.gradle.internal.http.maxTotalConnections=4
+          EOF
+          echo "Configured Google Maven Central Mirror + Anti-429 Gradle Throttling."
 
       - name: Prepare Permanent Signing Key (Secrets Preferred, Repo Fallback)
         env:
@@ -489,8 +556,8 @@ jobs:
               content = f.read()
 
           run_num = int(os.environ.get("RUN_NUM", "1"))
-          vcode = 10100 + run_num
-          vname = f"100.1.{run_num}"
+          vcode = 10500 + run_num
+          vname = f"105.0.{run_num}"
 
           content = re.sub(r"versionCode\s+\d+", f"versionCode {vcode}", content)
           content = re.sub(r'versionName\s+"[^"]+"', f'versionName "{vname}"', content)
@@ -555,7 +622,17 @@ jobs:
           java -version
           cd android
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon
+          MAX_ATTEMPTS=3
+          ATTEMPT=1
+          until ./gradlew assembleRelease --no-daemon --max-workers=2; do
+            if [ "$ATTEMPT" -ge "$MAX_ATTEMPTS" ]; then
+              echo "ERROR: Gradle build failed after $MAX_ATTEMPTS attempts."
+              exit 1
+            fi
+            echo "WARN: Gradle attempt $ATTEMPT failed. Retrying in 20s..."
+            sleep 20
+            ATTEMPT=$((ATTEMPT + 1))
+          done
 
       - name: Align and Sign Release APK Permanently
         env:
@@ -577,13 +654,13 @@ jobs:
             --ks-key-alias tawhidkey \
             --ks-pass "pass:${SIGN_PASS}" \
             --key-pass "pass:${SIGN_PASS}" \
-            --out "Tawhid-Exams-v100-APEX.${RUN_NUM}.apk" \
+            --out "Tawhid-Exams-v105-TITAN.${RUN_NUM}.apk" \
             app-aligned.apk
-          "$BUILD_TOOLS/apksigner" verify --verbose "Tawhid-Exams-v100-APEX.${RUN_NUM}.apk"
+          "$BUILD_TOOLS/apksigner" verify --verbose "Tawhid-Exams-v105-TITAN.${RUN_NUM}.apk"
           rm -f app-aligned.apk
 
       - name: Upload Signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: Tawhid-Exams-APK-v100-APEX.${{ github.run_number }}
-          path: Tawhid-Exams-v100-APEX.${{ github.run_number }}.apk
+          name: Tawhid-Exams-APK-v105-TITAN.${{ github.run_number }}
+          path: Tawhid-Exams-v105-TITAN.${{ github.run_number }}.apk
