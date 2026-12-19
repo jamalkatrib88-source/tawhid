@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0B1F3A" />
-  <title>بوابة الاختبارات التفاعلية — مدرسة التوحيد v100 APEX</title>
+  <title>بوابة الاختبارات التفاعلية — مدرسة التوحيد v106 ATELIER</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Cairo:wght@500;600;700;800;900&family=Tajawal:wght@500;700;800;900&display=swap" rel="stylesheet" />
   <style>
     :root {
       --navy: #0B1F3A; --navy-mid: #143666; --navy-soft: #1E4E8C;
@@ -18,8 +18,8 @@
       --danger: #C92A2A; --danger-bg: #FDECEC;
       --warn: #B76E00; --warn-bg: #FFF5E0;
       --font-scale: 1;
-      --shadow-3d: 0 18px 38px rgba(11, 31, 58, 0.11), 0 4px 10px rgba(11, 31, 58, 0.05), inset 0 1px 0 rgba(255,255,255,0.9);
-      --btn-3d: 0 5px 0 rgba(0, 0, 0, 0.22), 0 10px 20px rgba(11, 31, 58, 0.16);
+      --shadow-3d: 0 14px 36px rgba(11, 31, 58, 0.08), 0 2px 8px rgba(11, 31, 58, 0.04), inset 0 1px 0 rgba(255,255,255,0.95);
+      --btn-3d: 0 8px 20px rgba(11, 31, 58, 0.16), inset 0 1px 0 rgba(255,255,255,0.24);
     }
 
     body.kids-mode { --font-scale: 1.15; }
@@ -335,6 +335,96 @@
     .nav-actions-row { display: flex; gap: 8px; align-items: stretch; }
     .nav-actions-row .btn { flex: 1; }
     .btn-prev-q { flex: 0 0 auto !important; width: auto !important; padding: 10px 16px; }
+
+    /* ===== هويات الأجواء التفاعلية حسب الفئة العمرية والوضع الليلي (v106 ATELIER) ===== */
+    body[data-level="L1"] {
+      --navy: #065F46; --navy-mid: #047857; --navy-soft: #0D9488;
+      --gold: #F59E0B; --gold-dark: #B45309; --bg: #F0FDF9;
+    }
+    body[data-level="L2"] {
+      --navy: #0C4A6E; --navy-mid: #0369A1; --navy-soft: #0284C7;
+      --gold: #EAB308; --gold-dark: #A16207; --bg: #EFF8FF;
+    }
+    body[data-level="L3"] {
+      --navy: #090D16; --navy-mid: #162238; --navy-soft: #1E3256;
+      --gold: #E5B94B; --gold-dark: #9E6E16; --bg: #EEF2F8;
+    }
+    body.night-mode {
+      --bg: #070B14; --surface: #111827; --surface-alt: #1A2438;
+      --text: #F8FAFC; --muted: #94A3B8; --border: #26344E;
+      --shadow-3d: 0 18px 42px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255,255,255,0.06);
+    }
+    body.night-mode .card { border-color: #26344E; }
+    body.night-mode .option-btn { background: #172133; border-color: #2B3B58; color: #F8FAFC; }
+    body.night-mode .option-btn.selected { background: rgba(229, 185, 75, 0.16); border-color: var(--gold); color: #FFFFFF; }
+    body.night-mode .meta-item, body.night-mode .integrity-box, body.night-mode .level-card { background: #172133; border-color: #2B3B58; color: #F1F5F9; }
+    body.night-mode .input { background: #172133; border-color: #2B3B58; color: #F8FAFC; }
+    body.night-mode .review-item { background: #172133; border-color: #2B3B58; }
+
+    /* حركات دخول سينمائية ناعمة */
+    @keyframes qSlideIn {
+      from { opacity: 0; transform: translateX(-14px) scale(0.99); }
+      to   { opacity: 1; transform: translateX(0) scale(1); }
+    }
+    @keyframes optPop {
+      from { opacity: 0; transform: translateY(10px) scale(0.98); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes pulseHalo {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(212, 155, 42, 0.34); }
+      50%      { box-shadow: 0 0 0 12px rgba(212, 155, 42, 0); }
+    }
+    .q-animate { animation: qSlideIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .option-btn {
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s, background 0.18s, box-shadow 0.18s;
+      animation: optPop 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .option-btn:nth-child(2) { animation-delay: 0.04s; }
+    .option-btn:nth-child(3) { animation-delay: 0.08s; }
+    .option-btn:nth-child(4) { animation-delay: 0.12s; }
+    .option-btn.selected {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(11, 31, 58, 0.12), 0 0 0 2px rgba(212, 155, 42, 0.25);
+    }
+
+    /* شريط التقدم المضيء */
+    .progress-fill {
+      background: linear-gradient(90deg, var(--gold-dark), var(--gold), #FDE047);
+      box-shadow: 0 0 12px rgba(212, 155, 42, 0.55);
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .timer-pill.danger { animation: pulseHalo 1.1s infinite; }
+
+    /* حلقة النتيجة الاحتفالية SVG */
+    .result-gauge-wrap {
+      position: relative; width: 176px; height: 176px; margin: 0 auto 14px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .result-gauge-svg { width: 176px; height: 176px; transform: rotate(-90deg); }
+    .gauge-track { fill: none; stroke: rgba(148, 163, 184, 0.22); stroke-width: 11; }
+    .gauge-prog {
+      fill: none; stroke: url(#goldRingGrad); stroke-width: 11; stroke-linecap: round;
+      transition: stroke-dashoffset 1.15s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .result-gauge-center {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; text-align: center;
+    }
+    .result-gauge-pct { font-size: 2.15rem; font-weight: 900; color: var(--navy); line-height: 1.05; }
+    body.night-mode .result-gauge-pct { color: #FDE68A; }
+    .result-gauge-sub { font-size: 0.74rem; font-weight: 800; color: var(--gold-dark); margin-top: 2px; }
+    body.night-mode .result-gauge-sub { color: #CBD5E1; }
+
+    .result-stats-row {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 16px;
+    }
+    .result-stat-tile {
+      background: var(--surface-alt); border: 1.5px solid var(--border); border-radius: 16px;
+      padding: 10px 6px; text-align: center;
+    }
+    .rst-val { display: block; font-size: 0.96rem; font-weight: 900; color: var(--navy); }
+    body.night-mode .rst-val { color: #FDE68A; }
+    .rst-lbl { display: block; font-size: 0.68rem; font-weight: 700; color: var(--muted); margin-top: 2px; }
   </style>
 </head>
 <body>
@@ -342,7 +432,8 @@
   <header class="top-banner">
     <div class="a11y-bar">
       <button id="btn-a11y-contrast" class="a11y-btn" type="button">👁 A+ خط كبير</button>
-      <button id="btn-sfx-toggle" class="a11y-btn" type="button">🔔 المؤثرات: تعمل</button>
+      <button id="btn-night-mode" class="a11y-btn" type="button">🌙 ليلي</button>
+      <button id="btn-sfx-toggle" class="a11y-btn" type="button">🔔 الصوت: يعمل</button>
     </div>
     <div class="brand-wrap">
       <div class="crest-badge" aria-hidden="true">
@@ -352,7 +443,7 @@
         </svg>
       </div>
       <h1 class="brand-title">مدرسة التوحيد</h1>
-      <p class="brand-sub">بوابة الاختبارات التفاعلية المعتمدة</p>
+      <p class="brand-sub">بوابة الاختبارات التفاعلية الذكية • ATELIER</p>
     </div>
   </header>
 
@@ -528,10 +619,32 @@
     <section id="view-result" class="card hidden">
       <div class="score-hero">
         <div class="medal-circle" id="res-medal">🏆</div>
+        <div id="res-gauge-wrap" class="result-gauge-wrap hidden">
+          <svg class="result-gauge-svg" viewBox="0 0 180 180" aria-hidden="true">
+            <defs>
+              <linearGradient id="goldRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#0E8A5F" />
+                <stop offset="50%" stop-color="#D49B2A" />
+                <stop offset="100%" stop-color="#F5C451" />
+              </linearGradient>
+            </defs>
+            <circle class="gauge-track" cx="90" cy="90" r="74" />
+            <circle id="res-gauge-prog" class="gauge-prog" cx="90" cy="90" r="74" stroke-dasharray="464.96" stroke-dashoffset="464.96" />
+          </svg>
+          <div class="result-gauge-center">
+            <span id="res-gauge-pct" class="result-gauge-pct">0%</span>
+            <span id="res-gauge-sub" class="result-gauge-sub">النتيجة</span>
+          </div>
+        </div>
         <h2 class="section-title" id="res-student-name">اسم الطالب</h2>
         <div class="level-result-chip hidden" id="res-level-chip"></div>
         <div class="score-big" id="res-score">0 / 0</div>
         <div class="grade-chip" id="res-grade-chip">ممتاز — 100%</div>
+        <div id="res-stats-row" class="result-stats-row hidden">
+          <div class="result-stat-tile"><span class="rst-val" id="rst-score-val">0/0</span><span class="rst-lbl">الدرجة</span></div>
+          <div class="result-stat-tile"><span class="rst-val" id="rst-time-val">0د</span><span class="rst-lbl">زمن الإنجاز</span></div>
+          <div class="result-stat-tile"><span class="rst-val" id="rst-rank-val">—</span><span class="rst-lbl">التقدير</span></div>
+        </div>
         <div class="encourage-msg" id="res-encourage"></div>
       </div>
 
@@ -543,10 +656,11 @@
         <img id="cert-img" alt="بطاقة نتيجة الطالب" />
       </div>
 
-      <div id="cert-actions-row" class="nav-actions-row hidden" style="margin-bottom:10px;">
-        <button id="btn-share-cert" class="btn btn-success" type="button">📤 مشاركة البطاقة</button>
+      <div id="cert-actions-row" class="nav-actions-row hidden" style="margin-bottom:8px;">
+        <button id="btn-share-cert" class="btn btn-success" type="button">📤 مشاركة 2K PNG</button>
         <button id="btn-download-cert" class="btn btn-gold" type="button">⬇️ حفظ الصورة</button>
       </div>
+      <button id="btn-pdf-cert" class="btn btn-primary hidden" type="button" style="margin-bottom:10px;">📄 حفظ/مشاركة الشهادة PDF (بلا ضغط واتساب)</button>
 
       <button id="btn-another-brother" class="btn btn-primary hidden" type="button" style="margin-bottom:10px;">
         👨‍👩‍👧‍👦 دخول أخ / طالب آخر من نفس الهاتف
@@ -614,27 +728,45 @@
 
       // ================= مؤثرات صوتية لطيفة عبر Web Audio API (بدون ملفات خارجية) =================
       let audioCtx = null;
-      function playTone(freq, durMs, type) {
+      function softVibrate(ms) {
+        try { if (navigator && typeof navigator.vibrate === 'function') navigator.vibrate(ms || 12); } catch (_) {}
+      }
+      function playTone(freq, durMs, type, vol) {
         if (!state.sfxEnabled) return;
         try {
           const AC = window.AudioContext || window.webkitAudioContext;
           if (!AC) return;
           if (!audioCtx) audioCtx = new AC();
           if (audioCtx.state === 'suspended') audioCtx.resume();
+          const now = audioCtx.currentTime;
           const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
           osc.type = type || 'sine';
-          osc.frequency.value = freq;
-          gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + durMs / 1000);
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(vol || 0.075, now + 0.014);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + durMs / 1000);
           osc.connect(gain); gain.connect(audioCtx.destination);
-          osc.start(); osc.stop(audioCtx.currentTime + durMs / 1000);
+          osc.start(now); osc.stop(now + durMs / 1000 + 0.02);
         } catch (_) {}
       }
-      function playTapSfx() { playTone(520, 75, 'sine'); }
+      function playTapSfx() {
+        softVibrate(10);
+        playTone(587.33, 72, 'sine', 0.065);
+        setTimeout(() => playTone(880, 55, 'triangle', 0.032), 28);
+      }
+      function playTransitionSfx() {
+        playTone(440, 80, 'sine', 0.045);
+        setTimeout(() => playTone(554.37, 95, 'triangle', 0.045), 55);
+      }
+      function playCompleteChime() {
+        softVibrate(22);
+        [523.25, 659.25, 783.99].forEach((f, i) => setTimeout(() => playTone(f, 210, 'triangle', 0.06), i * 95));
+      }
       function playSuccessChime() {
-        playTone(523, 140, 'triangle');
-        setTimeout(() => playTone(659, 140, 'triangle'), 110);
-        setTimeout(() => playTone(784, 240, 'triangle'), 220);
+        softVibrate([18, 40, 28]);
+        [523.25, 659.25, 783.99, 987.77, 1046.5].forEach((f, i) => {
+          setTimeout(() => playTone(f, i === 4 ? 380 : 160, 'triangle', 0.065), i * 88);
+        });
       }
 
       // ================= تنسيق الرياضيات والكسور والجذور بأمان (XSS-safe) =================
@@ -876,6 +1008,7 @@
         state.examId = examId.trim().toUpperCase();
         state.selectedLevelId = '';
         document.body.classList.remove('kids-mode');
+        document.body.removeAttribute('data-level');
         $('loading-text').textContent = 'جارٍ تحميل بيانات الاختبار...';
         showView('view-loading');
 
@@ -1050,6 +1183,7 @@
             btn.onclick = () => {
               playTapSfx();
               state.selectedLevelId = lv.id;
+              document.body.setAttribute('data-level', lv.id);
               $('meta-qcount').textContent = effectiveCnt;
               Array.from(lvBox.children).forEach((el) => el.classList.toggle('selected', el.getAttribute('data-lvid') === lv.id));
               $('start-alert').classList.add('hidden');
@@ -1389,7 +1523,12 @@
         if (q.imageUrl) { imgEl.src = q.imageUrl; imgWrap.classList.remove('hidden'); }
         else { imgEl.removeAttribute('src'); imgWrap.classList.add('hidden'); }
 
-        $('q-text').innerHTML = formatMathHtml(q.text);
+        const qtEl = $('q-text');
+        qtEl.innerHTML = formatMathHtml(q.text);
+        qtEl.classList.remove('q-animate');
+        if (typeof qtEl.offsetWidth === 'number') { void qtEl.offsetWidth; }
+        qtEl.classList.add('q-animate');
+        if (s.levelId) document.body.setAttribute('data-level', s.levelId);
 
         const optsWrap = $('options-container'), orderWrap = $('order-container'), matchWrap = $('match-container');
         const shortWrap = $('short-answer-wrap'), shortInput = $('short-answer-input'), nextBtn = $('btn-next');
@@ -1518,7 +1657,7 @@
         recordCurrentQuestionTime();
         const s = state.session; if (!s || state.isSubmitting) return;
         if (s.currentIndex < s.questions.length - 1) {
-          s.currentIndex += 1; persistSession(); renderCurrentQuestion(); window.scrollTo({ top: 0, behavior: 'smooth' });
+          playTransitionSfx(); s.currentIndex += 1; persistSession(); renderCurrentQuestion(); window.scrollTo({ top: 0, behavior: 'smooth' });
         } else {
           openModal({
             icon: '📨', title: 'تأكيد تسليم الاختبار',
@@ -1636,7 +1775,13 @@
         broBtn.classList.toggle('hidden', res.allowAnotherOnDevice !== true && state.examId !== 'DEMO');
         broBtn.textContent = state.examId === 'DEMO' ? '🔄 جرّب مستوى عمري آخر في العرض التفاعلي' : '👨‍👩‍👧‍👦 دخول أخ / طالب آخر من نفس الهاتف';
 
+        if ($('btn-pdf-cert')) $('btn-pdf-cert').classList.add('hidden');
+        if ($('res-gauge-wrap')) $('res-gauge-wrap').classList.add('hidden');
+        if ($('res-stats-row')) $('res-stats-row').classList.add('hidden');
+        if (res.levelId) document.body.setAttribute('data-level', res.levelId);
+
         if (res.scoreHidden === true) {
+          $('res-medal').classList.remove('hidden');
           $('res-medal').textContent = '🎉';
           scoreEl.classList.add('hidden');
           gradeEl.classList.remove('hidden');
@@ -1645,6 +1790,7 @@
           delivNote.textContent = '🔒 النتيجة مخفية مؤقتاً بقرار المعلم، وسيتم إرسال النتائج والبطاقات إليكم قريباً.';
           revSec.classList.add('hidden');
           showView('view-result');
+          playCompleteChime();
           return;
         }
 
@@ -1701,155 +1847,295 @@
           revSec.classList.remove('hidden');
         } else { revSec.classList.add('hidden'); }
 
+        // تفعيل الحلقة الاحتفالية المتحركة SVG وبطاقات المؤشرات السريعة
+        if ($('res-gauge-wrap')) {
+          $('res-medal').classList.add('hidden');
+          $('res-gauge-wrap').classList.remove('hidden');
+          $('res-gauge-sub').textContent = res.gradeLabel || 'النتيجة';
+          const progEl = $('res-gauge-prog');
+          const pctEl = $('res-gauge-pct');
+          const circ = 464.96;
+          if (progEl) progEl.setAttribute('stroke-dashoffset', String(circ));
+          if (pctEl) pctEl.textContent = '0%';
+          setTimeout(() => {
+            if (progEl) progEl.setAttribute('stroke-dashoffset', String((circ * (1 - pct / 100)).toFixed(2)));
+            let cur = 0;
+            const stepAmt = Math.max(1, Math.ceil(pct / 22));
+            const tickCnt = setInterval(() => {
+              cur = Math.min(pct, cur + stepAmt);
+              if (pctEl) pctEl.textContent = cur + '%';
+              if (cur >= pct) clearInterval(tickCnt);
+            }, 30);
+          }, 120);
+        }
+        if ($('res-stats-row')) {
+          const secsSpent = Number(res.timeSpentSec) || (state.session ? Math.max(1, Math.round((Date.now() - state.session.startTimeMs) / 1000)) : 0);
+          const mm = Math.floor(secsSpent / 60), ss = secsSpent % 60;
+          $('rst-score-val').textContent = res.score + ' / ' + res.totalPoints;
+          $('rst-time-val').textContent = secsSpent > 0 ? (mm + 'د ' + ss + 'ث') : '—';
+          $('rst-rank-val').textContent = res.gradeLabel || '—';
+          $('res-stats-row').classList.remove('hidden');
+          scoreEl.classList.add('hidden');
+        }
+
         showView('view-result');
-        if (pct >= 85) launchConfettiBurst();
+        if (pct >= 85) { playSuccessChime(); launchConfettiBurst(); }
+        else { playCompleteChime(); }
 
         if (res.showCard === true) {
           await drawCertificateCard(res, encourage, medal);
           certWrap.classList.remove('hidden');
           certBtn.classList.remove('hidden');
+          if ($('btn-pdf-cert')) $('btn-pdf-cert').classList.remove('hidden');
         }
       }
 
       function launchConfettiBurst() {
-        const cv = $('confetti-canvas'); if (!cv) return;
+        const cv = $('confetti-canvas');
+        if (!cv || typeof requestAnimationFrame !== 'function') return;
         cv.classList.remove('hidden');
-        const W = cv.width = window.innerWidth, H = cv.height = window.innerHeight;
+        const W = cv.width = window.innerWidth || 400, H = cv.height = window.innerHeight || 800;
         const ctx = cv.getContext('2d');
-        const cols = ['#F5C451','#10B981','#38BDF8','#F43F5E','#A855F7','#F97316'];
+        const cols = ['#F5C451', '#FFE89E', '#10B981', '#38BDF8', '#E5B94B', '#A855F7', '#FB923C'];
         const parts = [];
-        for (let i = 0; i < 65; i++) {
+        for (let i = 0; i < 95; i++) {
+          const fromLeft = i % 2 === 0;
           parts.push({
-            x: W * 0.5 + (Math.random() - 0.5) * W * 0.6, y: -20 - Math.random() * 140,
-            vx: (Math.random() - 0.5) * 4, vy: 2.8 + Math.random() * 4.5,
-            sz: 6 + Math.random() * 7, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.2,
+            x: fromLeft ? (W * 0.15 + Math.random() * W * 0.35) : (W * 0.5 + Math.random() * W * 0.35),
+            y: -15 - Math.random() * 180,
+            vx: (Math.random() - 0.5) * 5.2,
+            vy: 2.4 + Math.random() * 4.8,
+            w: 7 + Math.random() * 8,
+            h: 4 + Math.random() * 6,
+            rot: Math.random() * 6.28,
+            vr: (Math.random() - 0.5) * 0.24,
+            wobble: Math.random() * 6.28,
             col: cols[i % cols.length]
           });
         }
         let frames = 0;
         const step = () => {
           ctx.clearRect(0, 0, W, H);
+          const fade = frames > 120 ? Math.max(0, 1 - (frames - 120) / 40) : 1;
+          ctx.globalAlpha = fade;
           parts.forEach((p) => {
-            p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+            p.wobble += 0.09;
+            p.x += p.vx + Math.sin(p.wobble) * 0.7;
+            p.y += p.vy;
+            p.vy = Math.min(6.4, p.vy + 0.045);
+            p.vx *= 0.992;
+            p.rot += p.vr;
             ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
-            ctx.fillStyle = p.col; ctx.fillRect(-p.sz / 2, -p.sz / 2, p.sz, p.sz * 0.6);
+            ctx.fillStyle = p.col;
+            ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.wobble)));
             ctx.restore();
           });
+          ctx.globalAlpha = 1;
           frames++;
-          if (frames < 135) requestAnimationFrame(step);
+          if (frames < 160) requestAnimationFrame(step);
           else { ctx.clearRect(0, 0, W, H); cv.classList.add('hidden'); }
         };
         requestAnimationFrame(step);
       }
 
-      async function drawCertificateCard(res, encourage, medal) {
+      function drawStudentRosette(ctx, cx, cy, outerR, innerR, pts, fillCol, strokeCol) {
+        ctx.save(); ctx.beginPath();
+        for (let i = 0; i < pts * 2; i++) {
+          const ang = (i * Math.PI) / pts - Math.PI / 2;
+          const r = i % 2 === 0 ? outerR : innerR;
+          const x = cx + Math.cos(ang) * r, y = cy + Math.sin(ang) * r;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        if (fillCol) { ctx.fillStyle = fillCol; ctx.fill(); }
+        if (strokeCol) { ctx.strokeStyle = strokeCol; ctx.lineWidth = 1.8; ctx.stroke(); }
+        ctx.restore();
+      }
+
+      async function drawCertificateCard(res, encourage) {
         try {
           if (document.fonts) {
             await Promise.all([
               document.fonts.load('700 30px Cairo'),
-              document.fonts.load('800 34px Cairo'),
+              document.fonts.load('900 48px Amiri'),
               document.fonts.load('900 48px Cairo'),
               document.fonts.ready
             ]);
           }
         } catch (_) {}
 
-        const canvas = $('cert-canvas'), ctx = canvas.getContext('2d'), W = 1080, H = 1350;
+        const canvas = $('cert-canvas'), W = 1080, H = 1350, sc = 2;
+        canvas.width = W * sc; canvas.height = H * sc;
+        const ctx = canvas.getContext('2d');
+        ctx.save(); ctx.scale(sc, sc);
+
         const lvId = String(res.levelId || '').toUpperCase();
-        // باليت ألوان إبداعية مخصّصة حسب مستوى الطالب
-        const pal = lvId === 'L1'
-          ? { bg1:'#ECFDF5', bg2:'#FEF9C3', bg3:'#E0F2FE', acc:'#059669', acc2:'#F59E0B', txt:'#064E3B', sub:'#334155', glass:'rgba(255,255,255,0.82)', pillTxt:'#FFFFFF', badge:'🌱 عالم البراعم' }
+        const isLight = lvId === 'L1';
+        const pal = isLight
+          ? { bg1:'#ECFDF5', bg2:'#FEF9C3', bg3:'#E0F2FE', acc:'#059669', acc2:'#F59E0B', txt:'#064E3B', sub:'#334155', glass:'rgba(255,255,255,0.68)', badge:'عالم البراعم' }
           : (lvId === 'L2'
-            ? { bg1:'#0C4A6E', bg2:'#0F766E', bg3:'#134E4A', acc:'#FBBF24', acc2:'#38BDF8', txt:'#FFFFFF', sub:'#CCFBF1', glass:'rgba(255,255,255,0.14)', pillTxt:'#0F172A', badge:'🌟 عالم الأشبال' }
-            : { bg1:'#090E1A', bg2:'#14274E', bg3:'#1E1B4B', acc:'#E5B94B', acc2:'#FDE68A', txt:'#FFFFFF', sub:'#CBD5E1', glass:'rgba(255,255,255,0.11)', pillTxt:'#0B1F3A', badge:'🦅 عالم الفرسان' });
+            ? { bg1:'#082F49', bg2:'#0F4C5C', bg3:'#062030', acc:'#38BDF8', acc2:'#FBBF24', txt:'#FFFFFF', sub:'#CCFBF1', glass:'rgba(10,20,38,0.52)', badge:'عالم الأشبال' }
+            : { bg1:'#070C17', bg2:'#111E36', bg3:'#050912', acc:'#F5C451', acc2:'#60A5FA', txt:'#FFFFFF', sub:'#CBD5E1', glass:'rgba(10,16,30,0.56)', badge:'عالم الفرسان' });
 
+        // خلفية Mesh Aurora ثلاثية الأبعاد
         const bgGrad = ctx.createLinearGradient(0, 0, W, H);
-        bgGrad.addColorStop(0, pal.bg1); bgGrad.addColorStop(0.5, pal.bg2); bgGrad.addColorStop(1, pal.bg3);
+        bgGrad.addColorStop(0, pal.bg1); bgGrad.addColorStop(0.52, pal.bg2); bgGrad.addColorStop(1, pal.bg3);
         ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, W, H);
-
-        // زخرفة هندسية ناعمة متدرجة في الخلفية والزوايا (بدون أي تماثيل أو عناصر مخالفة)
-        ctx.save();
-        ctx.globalAlpha = lvId === 'L1' ? 0.14 : 0.12;
-        ctx.strokeStyle = pal.acc; ctx.lineWidth = 2;
-        for (let r = 120; r <= 420; r += 75) {
-          ctx.beginPath(); ctx.arc(W / 2, 345, r, 0, Math.PI * 2); ctx.stroke();
+        if (ctx.createRadialGradient) {
+          [[W * 0.85, H * 0.14, W * 0.6, pal.acc, isLight ? 0.14 : 0.22],
+           [W * 0.15, H * 0.85, W * 0.56, pal.acc2, isLight ? 0.12 : 0.18]].forEach(([ox, oy, rad, col, al]) => {
+            ctx.save();
+            const rg = ctx.createRadialGradient(ox, oy, 10, ox, oy, rad);
+            rg.addColorStop(0, col); rg.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.globalAlpha = al; ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+            ctx.restore();
+          });
         }
-        [[92, 92], [W - 92, 92], [92, H - 92], [W - 92, H - 92]].forEach(([ox, oy]) => {
-          ctx.beginPath();
-          for (let k = 0; k < 8; k++) {
-            const ang = (k * Math.PI) / 4;
-            const rad = k % 2 === 0 ? 34 : 16;
-            const px = ox + Math.cos(ang) * rad, py = oy + Math.sin(ang) * rad;
-            if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-          }
-          ctx.closePath(); ctx.fillStyle = pal.acc; ctx.fill();
-        });
+
+        // زخرفة هندسية راقية خافتة
+        ctx.save();
+        ctx.globalAlpha = isLight ? 0.09 : 0.08;
+        ctx.strokeStyle = pal.acc; ctx.lineWidth = 2;
+        for (let r = 120; r <= 420; r += 76) { ctx.beginPath(); ctx.arc(W / 2, 326, r, 0, Math.PI * 2); ctx.stroke(); }
         ctx.restore();
 
-        // إطار مزدوج فاخر
-        ctx.strokeStyle = pal.acc; ctx.lineWidth = 6; roundRect(ctx, 38, 38, W - 76, H - 76, 40); ctx.stroke();
-        ctx.save(); ctx.globalAlpha = 0.4; ctx.strokeStyle = pal.acc2; ctx.lineWidth = 2; roundRect(ctx, 58, 58, W - 116, H - 116, 30); ctx.stroke(); ctx.restore();
+        // تدرج الذهب السائل (5 درجات معدنية)
+        const gold = ctx.createLinearGradient(160, 0, W - 160, H);
+        if (isLight) {
+          gold.addColorStop(0, '#784F0B'); gold.addColorStop(0.35, '#B78321');
+          gold.addColorStop(0.58, '#DFB14B'); gold.addColorStop(1, '#5C3B06');
+        } else {
+          gold.addColorStop(0, '#FFF5CC'); gold.addColorStop(0.25, '#F5C451');
+          gold.addColorStop(0.52, '#C8942E'); gold.addColorStop(0.78, '#FFE89E'); gold.addColorStop(1, '#9E6E16');
+        }
 
-        // بطاقة زجاجية علوية للهوية
+        // لقطة التضبيب الحقيقي للزجاج المصقول (True Frosted Glass)
+        let blurSnap = null;
+        try {
+          const tmp = document.createElement('canvas'); tmp.width = 300; tmp.height = 375;
+          const tx = tmp.getContext('2d');
+          try { tx.filter = 'blur(9px) saturate(135%)'; } catch (_) {}
+          tx.drawImage(canvas, 0, 0, 300, 375);
+          blurSnap = tmp;
+        } catch (_) {}
+
+        // إطار معماري مزدوج رفيع بالذهب السائل
+        ctx.strokeStyle = gold; ctx.lineWidth = 3.6; roundRect(ctx, 36, 36, W - 72, H - 72, 34); ctx.stroke();
+        ctx.save(); ctx.globalAlpha = 0.36; ctx.lineWidth = 1.4; roundRect(ctx, 50, 50, W - 100, H - 100, 26); ctx.stroke(); ctx.restore();
+
+        // الترويسة العلوية
         ctx.direction = 'rtl'; ctx.textAlign = 'center';
-        ctx.fillStyle = pal.txt; ctx.font = '900 46px Cairo, Tahoma, sans-serif'; ctx.fillText(res.school || 'مدرسة التوحيد', W / 2, 140);
-        ctx.fillStyle = pal.acc; ctx.font = '800 26px Cairo, Tahoma, sans-serif'; ctx.fillText(pal.badge + '  •  شهادة تقدير إلكترونية', W / 2, 190);
+        ctx.fillStyle = pal.sub; ctx.font = '800 22px Cairo, Tahoma, sans-serif';
+        ctx.fillText(pal.badge + '  ✦  شهادة إنجاز وتقدير', W / 2, 110);
+        ctx.fillStyle = gold; ctx.font = '900 48px Amiri, Cairo, Tahoma, sans-serif';
+        ctx.fillText(res.school || 'مدرسة التوحيد', W / 2, 168);
 
-        // حلقة التقدم الدائرية للنسبة المئوية
+        // حلقة الإتقان المعدنية
         const pct = Math.max(0, Math.min(100, Number(res.percentage) || 0));
-        const cx = W / 2, cy = 345, rad = 96;
+        const cx = W / 2, cy = 320, rad = 96;
+        ctx.save();
+        ctx.beginPath(); ctx.arc(cx, cy, rad + 12, 0, Math.PI * 2);
+        ctx.strokeStyle = gold; ctx.globalAlpha = 0.28; ctx.lineWidth = 2; ctx.stroke();
+        ctx.restore();
         ctx.save();
         ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2);
         ctx.fillStyle = pal.glass; ctx.fill();
-        ctx.lineWidth = 14; ctx.strokeStyle = 'rgba(148,163,184,0.28)'; ctx.stroke();
+        ctx.lineWidth = 11; ctx.strokeStyle = isLight ? 'rgba(15,23,42,0.12)' : 'rgba(255,255,255,0.14)'; ctx.stroke();
         ctx.beginPath();
         ctx.arc(cx, cy, rad, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * (pct / 100)));
-        ctx.lineCap = 'round'; ctx.lineWidth = 14; ctx.strokeStyle = pal.acc; ctx.stroke();
+        ctx.lineCap = 'round'; ctx.lineWidth = 12; ctx.strokeStyle = gold; ctx.stroke();
         ctx.restore();
+        ctx.fillStyle = pal.txt; ctx.font = '900 56px Cairo, Tahoma, sans-serif'; ctx.fillText(pct + '%', cx, cy + 12);
+        ctx.fillStyle = gold; ctx.font = '800 21px Cairo, Tahoma, sans-serif'; ctx.fillText(res.gradeLabel || '', cx, cy + 50);
 
-        ctx.fillStyle = pal.txt; ctx.font = '900 54px Cairo, Tahoma, sans-serif'; ctx.fillText(pct + '%', cx, cy + 12);
-        ctx.fillStyle = pal.acc; ctx.font = '800 22px Cairo, Tahoma, sans-serif'; ctx.fillText(medal + ' ' + (res.gradeLabel || ''), cx, cy + 52);
+        // البطاقة الزجاجية المصقولة المركزية
+        const px = 86, py = 462, pw = W - 172, ph = 434;
+        ctx.save();
+        ctx.shadowColor = isLight ? 'rgba(15,23,42,0.11)' : 'rgba(0,0,0,0.48)';
+        ctx.shadowBlur = 30; ctx.shadowOffsetY = 12;
+        ctx.fillStyle = pal.glass; roundRect(ctx, px, py, pw, ph, 34); ctx.fill();
+        ctx.restore();
+        ctx.save();
+        roundRect(ctx, px, py, pw, ph, 34); ctx.clip();
+        if (blurSnap) ctx.drawImage(blurSnap, 0, 0, blurSnap.width, blurSnap.height, 0, 0, W, H);
+        ctx.fillStyle = pal.glass; ctx.fillRect(px, py, pw, ph);
+        const sheen = ctx.createLinearGradient(px, py, px + pw * 0.65, py + ph * 0.5);
+        sheen.addColorStop(0, isLight ? 'rgba(255,255,255,0.48)' : 'rgba(255,255,255,0.14)');
+        sheen.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = sheen; ctx.fillRect(px, py, pw, ph);
+        ctx.restore();
+        ctx.strokeStyle = gold; ctx.lineWidth = 2.2; roundRect(ctx, px, py, pw, ph, 34); ctx.stroke();
 
-        // اسم الطالب وعنوان الاختبار داخل لوح زجاجي مصقول
-        ctx.fillStyle = pal.glass; ctx.strokeStyle = pal.acc; ctx.lineWidth = 2.5;
-        roundRect(ctx, 96, 488, W - 192, 420, 32); ctx.fill(); ctx.stroke();
-
-        ctx.fillStyle = pal.sub; ctx.font = '700 26px Cairo, Tahoma, sans-serif'; ctx.fillText('تُمنح هذه البطاقة التقديرية للطالب:', W / 2, 548);
-        ctx.fillStyle = pal.txt; ctx.font = '900 50px Cairo, Tahoma, sans-serif'; ctx.fillText(res.studentName || '', W / 2, 620);
+        ctx.fillStyle = pal.sub; ctx.font = '700 24px Cairo, Tahoma, sans-serif';
+        ctx.fillText('تُمنح هذه الشهادة التقديرية بكل فخر إلى:', W / 2, py + 58);
+        ctx.fillStyle = gold; ctx.font = '900 52px Cairo, Tahoma, sans-serif';
+        ctx.fillText(res.studentName || '', W / 2, py + 132);
 
         if (res.levelLabel) {
-          ctx.fillStyle = pal.acc; roundRect(ctx, W / 2 - 250, 650, 500, 48, 24); ctx.fill();
-          ctx.fillStyle = pal.pillTxt; ctx.font = '800 23px Cairo, Tahoma, sans-serif'; ctx.fillText(String(res.levelLabel).slice(0, 38), W / 2, 682);
+          ctx.save();
+          ctx.fillStyle = isLight ? 'rgba(15,23,42,0.07)' : 'rgba(255,255,255,0.10)';
+          ctx.strokeStyle = gold; ctx.lineWidth = 1.6;
+          roundRect(ctx, W / 2 - 250, py + 162, 500, 46, 23); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = pal.txt; ctx.font = '800 21px Cairo, Tahoma, sans-serif';
+          ctx.fillText(String(res.levelLabel).slice(0, 38), W / 2, py + 193);
+          ctx.restore();
         }
 
-        ctx.fillStyle = pal.sub; ctx.font = '700 28px Cairo, Tahoma, sans-serif';
-        wrapCenteredText(ctx, 'في اختبار: ' + (res.examTitle || ''), W / 2, 748, W - 260, 40);
+        ctx.fillStyle = pal.sub; ctx.font = '700 26px Cairo, Tahoma, sans-serif';
+        wrapCenteredText(ctx, 'في اختبار: ' + (res.examTitle || ''), W / 2, py + 256, W - 260, 38);
 
-        ctx.fillStyle = pal.txt; ctx.font = '900 62px Cairo, Tahoma, sans-serif';
-        ctx.fillText(res.score + ' / ' + res.totalPoints, W / 2, 868);
+        ctx.fillStyle = pal.txt; ctx.font = '900 58px Cairo, Tahoma, sans-serif';
+        ctx.fillText(res.score + ' / ' + res.totalPoints, W / 2, py + 372);
 
-        // النجوم + عبارة التشجيع المتزنة
+        // نجوم هندسية متجهة + عبارة التشجيع
         const starsCount = pct >= 95 ? 5 : (pct >= 85 ? 4 : (pct >= 70 ? 3 : (pct >= 55 ? 2 : 1)));
-        ctx.fillStyle = pal.acc; ctx.font = '38px sans-serif';
-        ctx.fillText('★'.repeat(starsCount) + '☆'.repeat(5 - starsCount), W / 2, 974);
-
-        ctx.fillStyle = pal.txt; ctx.font = '700 28px Cairo, Tahoma, sans-serif';
-        wrapCenteredText(ctx, encourage, W / 2, 1036, W - 200, 44);
+        for (let s = 0; s < 5; s++) {
+          drawStudentRosette(ctx, W / 2 + (s - 2) * 44, 956, 15, 6.5, 5, s < starsCount ? gold : 'rgba(148,163,184,0.28)', null);
+        }
+        ctx.fillStyle = pal.txt; ctx.font = '700 27px Cairo, Tahoma, sans-serif';
+        wrapCenteredText(ctx, encourage, W / 2, 1020, W - 200, 42);
 
         // التذييل والتوقيع
-        ctx.save(); ctx.globalAlpha = 0.35; ctx.strokeStyle = pal.acc; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(100, 1175); ctx.lineTo(W - 100, 1175); ctx.stroke(); ctx.restore();
-
+        ctx.save(); ctx.globalAlpha = 0.35; ctx.strokeStyle = gold; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(96, 1175); ctx.lineTo(W - 96, 1175); ctx.stroke(); ctx.restore();
         ctx.textAlign = 'right'; ctx.fillStyle = pal.sub; ctx.font = '700 22px Cairo, Tahoma, sans-serif';
-        ctx.fillText('التاريخ: ' + (res.submittedAt || '') + '  •  رمز: ' + (res.examId || ''), W - 100, 1232);
-
-        ctx.textAlign = 'left'; ctx.fillStyle = pal.txt; ctx.font = '900 32px Cairo, Tahoma, sans-serif';
-        ctx.fillText(res.signature || 'جمال خالد قطريب', 100, 1232);
+        ctx.fillText('التاريخ: ' + (res.submittedAt || '') + '  •  رمز: ' + (res.examId || ''), W - 96, 1232);
+        ctx.textAlign = 'left'; ctx.fillStyle = gold; ctx.font = '900 32px Cairo, Tahoma, sans-serif';
+        ctx.fillText(res.signature || 'جمال خالد قطريب', 96, 1232);
         ctx.fillStyle = pal.sub; ctx.font = '700 20px Cairo, Tahoma, sans-serif';
-        ctx.fillText('المعلم المشرف — مدرسة التوحيد', 100, 1266);
+        ctx.fillText('إشراف وتوقيع — مدرسة التوحيد', 96, 1266);
 
+        ctx.restore();
         state.certDataUrl = canvas.toDataURL('image/png');
         $('cert-img').src = state.certDataUrl;
+      }
+
+      // ===== منشئ PDF 1.4 فوري للشهادة (0% ضغط واتساب) =====
+      function buildSinglePagePdfBytes(jpgBytes, w, h) {
+        const chunks = [], offsets = [];
+        let pos = 0;
+        const pushStr = (s) => {
+          const arr = new Uint8Array(s.length);
+          for (let i = 0; i < s.length; i++) arr[i] = s.charCodeAt(i) & 0xFF;
+          chunks.push(arr); pos += arr.length;
+        };
+        pushStr('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+        offsets.push(pos); pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+        offsets.push(pos); pushStr('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
+        const sc = 842.0 / Math.max(w, h), ptW = (w * sc).toFixed(2), ptH = (h * sc).toFixed(2);
+        offsets.push(pos); pushStr('3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + ptW + ' ' + ptH + '] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>\nendobj\n');
+        const st = 'q\n' + ptW + ' 0 0 ' + ptH + ' 0 0 cm\n/Im0 Do\nQ\n';
+        offsets.push(pos); pushStr('4 0 obj\n<< /Length ' + st.length + ' >>\nstream\n' + st + 'endstream\nendobj\n');
+        offsets.push(pos); pushStr('5 0 obj\n<< /Type /XObject /Subtype /Image /Width ' + w + ' /Height ' + h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + jpgBytes.length + ' >>\nstream\n');
+        chunks.push(jpgBytes); pos += jpgBytes.length;
+        pushStr('\nendstream\nendobj\n');
+        const xrefPos = pos;
+        pushStr('xref\n0 6\n0000000000 65535 f \n');
+        offsets.forEach((off) => { const s = String(off); pushStr('0'.repeat(Math.max(0, 10 - s.length)) + s + ' 00000 n \n'); });
+        pushStr('trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n' + xrefPos + '\n%%EOF\n');
+        const out = new Uint8Array(pos); let p = 0;
+        chunks.forEach((c) => { out.set(c, p); p += c.length; });
+        return out;
       }
 
       function roundRect(ctx, x, y, w, h, r) {
@@ -1872,9 +2158,15 @@
         const on = document.body.classList.toggle('high-contrast');
         $('btn-a11y-contrast').textContent = on ? '👁 عرض عادي' : '👁 A+ خط كبير';
       };
+      if ($('btn-night-mode')) {
+        $('btn-night-mode').onclick = () => {
+          const on = document.body.classList.toggle('night-mode');
+          $('btn-night-mode').textContent = on ? '☀️ نهاري' : '🌙 ليلي';
+        };
+      }
       $('btn-sfx-toggle').onclick = () => {
         state.sfxEnabled = !state.sfxEnabled;
-        $('btn-sfx-toggle').textContent = state.sfxEnabled ? '🔔 المؤثرات: تعمل' : '🔕 المؤثرات: صامتة';
+        $('btn-sfx-toggle').textContent = state.sfxEnabled ? '🔔 الصوت: يعمل' : '🔕 الصوت: صامت';
       };
       $('btn-audio-speed').onclick = () => {
         state.speedIdx = (state.speedIdx + 1) % SPEED_PRESETS.length;
@@ -1971,6 +2263,31 @@
         document.body.appendChild(a); a.click(); document.body.removeChild(a);
         showToast('✅ تم حفظ البطاقة على جهازك.');
       };
+      if ($('btn-pdf-cert')) {
+        $('btn-pdf-cert').onclick = async () => {
+          if (!state.certDataUrl || typeof Uint8Array === 'undefined') return;
+          try {
+            const cv = $('cert-canvas');
+            const jpgUrl = cv.toDataURL('image/jpeg', 0.96);
+            const bin = atob(jpgUrl.split(',')[1]);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            const pdfBytes = buildSinglePagePdfBytes(bytes, cv.width, cv.height);
+            const fname = 'شهادة_' + ((state.lastResult && state.lastResult.studentName) || 'طالب').replace(/\s+/g, '_') + '_2K.pdf';
+            const pdfBlob = new Blob([pdfBytes], { type: 'application/pdf' });
+            const pdfFile = new File([pdfBlob], fname, { type: 'application/pdf' });
+            if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+              await navigator.share({ title: 'شهادة مدرسة التوحيد', text: '📄 شهادة تقدير (نسخة PDF بلا ضغط)', files: [pdfFile] });
+              return;
+            }
+            const a = document.createElement('a'); a.href = URL.createObjectURL(pdfBlob); a.download = fname;
+            document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            showToast('✅ تم حفظ الشهادة بصيغة PDF بلا ضغط.');
+          } catch (err) {
+            if (String(err).toLowerCase().indexOf('cancel') === -1) showToast('⚠️ تعذّر تصدير PDF.');
+          }
+        };
+      }
 
       // اختصارات لوحة المفاتيح للحاسوب والتابلت (1–4 لاختيار الإجابة، Enter للانتقال)
       document.addEventListener('keydown', (e) => {
