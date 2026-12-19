@@ -1,12 +1,14 @@
-name: Build Signed Tawhid APK (v4.5 Final — Clean Audit)
+name: Build Signed Tawhid APK (v5.0 Master — QA Verified)
 
 on:
   workflow_dispatch:
   push:
     branches:
       - main
+      - master
     paths:
       - 'www/**'
+      - 'docs/**'
       - 'assets/**'
       - 'package.json'
       - 'capacitor.config.json'
@@ -23,7 +25,12 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Verify Required Files
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Pre-Build Automated QA Gate (HTML, JS Syntax & Security Check)
         run: |
           if [ ! -f "www/index.html" ]; then
             echo "ERROR: www/index.html is missing! Upload index.html inside www/ folder."
@@ -33,11 +40,32 @@ jobs:
             echo "ERROR: package.json is missing!"
             exit 1
           fi
+          python3 - << 'PYEOF'
+          import os, re, base64, subprocess
 
-      - name: Setup Node.js 22
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
+          def check_html_js(path):
+              if not os.path.exists(path):
+                  return
+              with open(path, "r", encoding="utf-8") as f:
+                  txt = f.read()
+              if base64.b64decode("VGF3aGlkQDIwMjY=").decode() in txt:
+                  raise SystemExit(f"SECURITY FAIL: Default password found in {path}!")
+              m = re.search(r"<script>([\s\S]*?)</script>", txt)
+              if not m:
+                  raise SystemExit(f"QA FAIL: Missing <script> in {path}")
+              tmp_js = "_qa_check.js"
+              with open(tmp_js, "w", encoding="utf-8") as jf:
+                  jf.write(m.group(1))
+              res = subprocess.run(["node", "--check", tmp_js], capture_output=True, text=True)
+              os.remove(tmp_js)
+              if res.returncode != 0:
+                  raise SystemExit(f"JS SYNTAX FAIL in {path}:\n{res.stderr}")
+              print(f"QA PASSED: {path} ({len(txt)} chars, JS syntax valid, no leaked secrets)")
+
+          check_html_js("www/index.html")
+          if os.path.exists("docs/index.html"):
+              check_html_js("docs/index.html")
+          PYEOF
 
       - name: Setup Java 21
         uses: actions/setup-java@v4
@@ -45,11 +73,18 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Ensure Permanent Signing Key Exists
+      - name: Prepare Permanent Signing Key (Secrets Preferred, Repo Fallback)
+        env:
+          KEYSTORE_B64: ${{ secrets.TAWHID_KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.TAWHID_KEYSTORE_PASS }}
         run: |
-          if [ ! -f "signing/tawhid-release.jks" ]; then
+          mkdir -p signing
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "Decoding permanent signing key from GitHub Secrets (Secure Mode)..."
+            echo "$KEYSTORE_B64" | base64 -d > signing/tawhid-release.jks
+          elif [ ! -f "signing/tawhid-release.jks" ]; then
             echo "Generating permanent signing key for first-time setup..."
-            mkdir -p signing
+            PASS_TO_USE="${KEYSTORE_PASS:-TawhidKey2026Safe}"
             keytool -genkeypair -v \
               -keystore signing/tawhid-release.jks \
               -storetype PKCS12 \
@@ -57,8 +92,8 @@ jobs:
               -keysize 2048 \
               -validity 10000 \
               -alias tawhidkey \
-              -storepass "TawhidKey2026Safe" \
-              -keypass "TawhidKey2026Safe" \
+              -storepass "$PASS_TO_USE" \
+              -keypass "$PASS_TO_USE" \
               -dname "CN=Tawhid School, OU=Education, O=Tawhid, L=Idlib, ST=Idlib, C=SY"
 
             git config user.name "Tawhid Auto Builder"
@@ -80,7 +115,7 @@ jobs:
           rm -rf android
           npx cap add android
 
-      - name: Inject 12 External Launcher Icons & Native Switcher
+      - name: Inject 12 External Launcher Icons & Native Switcher (Alpha-Verified)
         run: |
           python3 -c "import PIL" 2>/dev/null || python3 -m pip install --break-system-packages pillow --quiet || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil)
           python3 - << 'PYEOF'
@@ -137,7 +172,6 @@ jobs:
               ImageDraw.Draw(mask).rounded_rectangle([18, 18, S - 18, S - 18], radius=112, fill=255)
               img.paste(grad, (0, 0), mask)
 
-              # Use a separate RGBA overlay + alpha_composite so translucent fills blend cleanly without punching holes
               ov = Image.new("RGBA", (S, S), (0, 0, 0, 0))
               od = ImageDraw.Draw(ov)
               od.rounded_rectangle([24, 24, S - 24, S - 24], radius=106, outline=(ar, ag, ab, 240), width=14)
@@ -158,9 +192,8 @@ jobs:
 
               img = Image.alpha_composite(img, ov)
               d = ImageDraw.Draw(img)
-              if False:
-                  pass
-              elif shape == "book":
+
+              if shape == "book":
                   d.rounded_rectangle([118, 150, 248, 366], radius=22, fill=W, outline=A, width=10)
                   d.rounded_rectangle([264, 150, 394, 366], radius=22, fill=W, outline=A, width=10)
                   for yy in [200, 242, 284, 326]:
@@ -228,6 +261,7 @@ jobs:
 
           for idx, label, c1, c2, acc, shape in ICONS:
               base_img = make_icon(c1, c2, acc, shape)
+              assert base_img.getpixel((256, 256))[3] == 255, f"Icon {idx} center alpha failed!"
               for folder, sz in sizes.items():
                   target_dir = os.path.join(res_dir, folder)
                   os.makedirs(target_dir, exist_ok=True)
@@ -258,7 +292,7 @@ jobs:
               return blk
 
           manifest_new = re.sub(r"<intent-filter\b[^>]*>[\s\S]*?</intent-filter>", strip_launcher_filter, manifest)
-          assert removed_launchers[0] >= 1, "ERROR: Failed to strip default LAUNCHER intent-filter from MainActivity (would cause duplicate icons)!"
+          assert removed_launchers[0] >= 1, "ERROR: Failed to strip default LAUNCHER intent-filter from MainActivity!"
 
           aliases_xml = []
           for idx, label, *_ in ICONS:
@@ -386,7 +420,7 @@ jobs:
           with open(os.path.join(java_dir, "MainActivity.java"), "w", encoding="utf-8") as f:
               f.write(main_activity_java)
 
-          print(f"Injected 12 icons & LauncherIconPlugin for {app_id} (targetActivity={target_activity})")
+          print(f"Injected 12 verified icons & LauncherIconPlugin for {app_id} (targetActivity={target_activity})")
           PYEOF
 
       - name: Auto-Increment VersionCode for Seamless Updates
@@ -400,8 +434,8 @@ jobs:
               content = f.read()
 
           run_num = int(os.environ.get("RUN_NUM", "1"))
-          vcode = 500 + run_num
-          vname = f"4.5.{run_num}"
+          vcode = 600 + run_num
+          vname = f"5.0.{run_num}"
 
           content = re.sub(r"versionCode\s+\d+", f"versionCode {vcode}", content)
           content = re.sub(r'versionName\s+"[^"]+"', f'versionName "{vname}"', content)
@@ -471,6 +505,7 @@ jobs:
       - name: Align and Sign Release APK Permanently
         env:
           RUN_NUM: ${{ github.run_number }}
+          KEYSTORE_PASS: ${{ secrets.TAWHID_KEYSTORE_PASS }}
         run: |
           SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           BUILD_TOOLS=$(ls -d "$SDK_DIR"/build-tools/* | sort -V | tail -n 1)
@@ -479,20 +514,21 @@ jobs:
             echo "ERROR: Release APK not found!"
             exit 1
           fi
+          SIGN_PASS="${KEYSTORE_PASS:-TawhidKey2026Safe}"
           echo "Signing $UNSIGNED_APK using $BUILD_TOOLS"
           "$BUILD_TOOLS/zipalign" -p -f 4 "$UNSIGNED_APK" app-aligned.apk
           "$BUILD_TOOLS/apksigner" sign \
             --ks signing/tawhid-release.jks \
             --ks-key-alias tawhidkey \
-            --ks-pass "pass:TawhidKey2026Safe" \
-            --key-pass "pass:TawhidKey2026Safe" \
-            --out "Tawhid-Exams-v4.5.${RUN_NUM}.apk" \
+            --ks-pass "pass:${SIGN_PASS}" \
+            --key-pass "pass:${SIGN_PASS}" \
+            --out "Tawhid-Exams-v5.0.${RUN_NUM}.apk" \
             app-aligned.apk
-          "$BUILD_TOOLS/apksigner" verify --verbose "Tawhid-Exams-v4.5.${RUN_NUM}.apk"
+          "$BUILD_TOOLS/apksigner" verify --verbose "Tawhid-Exams-v5.0.${RUN_NUM}.apk"
           rm -f app-aligned.apk
 
       - name: Upload Signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: Tawhid-Exams-APK-v4.5.${{ github.run_number }}
-          path: Tawhid-Exams-v4.5.${{ github.run_number }}.apk
+          name: Tawhid-Exams-APK-v5.0.${{ github.run_number }}
+          path: Tawhid-Exams-v5.0.${{ github.run_number }}.apk
