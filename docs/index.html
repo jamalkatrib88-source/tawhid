@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0B1F3A" />
-  <title>بوابة الاختبارات التفاعلية — مدرسة التوحيد v5.0</title>
+  <title>بوابة الاختبارات التفاعلية — مدرسة التوحيد v7.0 Champion</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
@@ -552,6 +552,7 @@
   </div>
 
   <div id="toast" class="toast"></div>
+  <canvas id="confetti-canvas" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:998;" class="hidden"></canvas>
   <canvas id="cert-canvas" width="1080" height="1350" class="hidden"></canvas>
 
   <script>
@@ -814,6 +815,16 @@
         return c;
       }
 
+      function shuffleOrderDeranged(arr) {
+        if (!Array.isArray(arr) || arr.length < 2) return Array.isArray(arr) ? arr.slice() : [];
+        for (let attempt = 0; attempt < 12; attempt++) {
+          const sh = shuffleArray(arr);
+          const same = sh.every((v, idx) => v === arr[idx]);
+          if (!same) return sh;
+        }
+        return arr.slice(1).concat([arr[0]]);
+      }
+
       const sessionKey = (id) => 'tawhid_session_' + id;
       const resultKey = (id) => 'tawhid_result_' + id;
 
@@ -842,6 +853,44 @@
         document.body.classList.remove('kids-mode');
         $('loading-text').textContent = 'جارٍ تحميل بيانات الاختبار...';
         showView('view-loading');
+
+        // 🏆 وضع العرض التفاعلي للجنة التحكيم (يعمل حتى دون إنترنت عبر ?id=DEMO)
+        if (state.examId === 'DEMO') {
+          state.exam = {
+            examId: 'DEMO', school: 'مدرسة التوحيد', signature: 'جمال خالد قطريب',
+            title: 'مسابقة التوحيد التفاعلية (عرض لجنة التحكيم)', subject: 'العلوم والتربية والرياضيات',
+            grade: '3 مستويات عمرية متكيّفة', durationMin: 10,
+            isMultiLevel: true,
+            passage: 'تُعدّ الطاقة الشمسية من أنظف مصادر الطاقة المتجددة؛ فهي تمدّ النباتات بالضوء اللازم لصنع غذائها، وتساعد الإنسان على توليد الكهرباء دون تلوث.',
+            antiCheat: {
+              maxStudentsPerDevice: 10, allowSharedDevice: true, requireTripleName: false,
+              allowRetake: true, practiceMode: false, showWarmup: true, shuffleQuestions: false,
+              shuffleOptions: false, showTimer: true, showPoints: true, askSection: false,
+              enableAudioRead: true, requiresPin: false, drawCount: 0, maxWarnings: 3,
+              showScoreToStudent: true, showCardToStudent: true, showFeedbackAfterSubmit: true,
+              showExplanation: true, customEndMessage: '🏆 شكراً لتجربة عرض لجنة التحكيم — مدرسة التوحيد v7.0 Champion!'
+            },
+            levels: [
+              { id:'L1', label:'المستوى الأول (براعم)', ageRange:'5 – 8 سنوات', badge:'🌱', questions:[
+                { id:'D1', type:'mcq', text:'مَا الْمَصْدَرُ الرَّئِيسِيُّ لِلضَّوْءِ وَالدِّفْءِ فِي النَّهَارِ؟', options:['الشَّمْسُ','الْقَمَرُ','النُّجُومُ','السَّحَابُ'], points:2, bloom:'تذكر', skill:'الملاحظة', _ans:0, _exp:'الشمس هي المصدر الرئيسي للضوء والحرارة على الأرض.' },
+                { id:'D2', type:'tf', text:'تَسْتَفِيدُ النَّبَاتَاتُ مِنْ ضَوْءِ الشَّمْسِ لِصُنْعِ غِذَائِهَا.', options:['صح','خطأ'], points:2, bloom:'فهم', skill:'الاستيعاب', _ans:0, _exp:'يحتاج النبات لضوء الشمس في عملية البناء الضوئي.' },
+                { id:'D3', type:'mcq', text:'نَاتِجُ frac(1,2) + frac(1,2) يُسَاوِي:', options:['1 صَحِيح','2','0','frac(1,4)'], points:2, bloom:'تطبيق', skill:'الكسور', _ans:0, _exp:'نصف زائد نصف يساوي واحداً صحيحاً.' }
+              ]},
+              { id:'L2', label:'المستوى الثاني (أشبال)', ageRange:'9 – 11 سنة', badge:'🌟', questions:[
+                { id:'D4', type:'order', text:'رتّب مراحل نمو النبات من البداية إلى النهاية:', items:['البذرة','البرعم الصغير','الساق والأوراق','الثمرة'], points:3, bloom:'تطبيق', skill:'التسلسل العلمي', _items:['البذرة','البرعم الصغير','الساق والأوراق','الثمرة'], _exp:'يبدأ النمو بالبذرة ثم البرعم ثم الأوراق وأخيراً الثمرة.' },
+                { id:'D5', type:'mcq', text:'قيمة 3^2 + sqrt(16) تساوي:', options:['13','10','15','12'], points:3, bloom:'تطبيق', skill:'الحساب الذهني', _ans:0, _exp:'3 تربيع = 9، وجذر 16 = 4، والمجموع 13.' }
+              ]},
+              { id:'L3', label:'المستوى الثالث (فرسان)', ageRange:'12 سنة فما فوق', badge:'🦅', questions:[
+                { id:'D6', type:'match', text:'طابق كل تحوّل فيزيائي بوصفه الدقيق:', leftItems:['التبخر','التكثف','التجمد'], rightItems:['تحول السائل إلى غاز','تحول الغاز إلى سائل','تحول السائل إلى صلب'], points:4, bloom:'تحليل', skill:'التصنيف العلمي', _pairs:[{left:'التبخر',right:'تحول السائل إلى غاز'},{left:'التكثف',right:'تحول الغاز إلى سائل'},{left:'التجمد',right:'تحول السائل إلى صلب'}], _exp:'هذه هي التحولات الأساسية لحالات المادة الثلاث.' },
+                { id:'D7', type:'short', text:'ما اسم المصدر النظيف الذي ورد في النص ويولّد الكهرباء دون تلوث؟ (كلمة أو كلمتان)', points:3, bloom:'تحليل', skill:'الاستنتاج', _short:'الطاقة الشمسية', _exp:'الطاقة الشمسية مصدر نظيف ومتجدد.' }
+              ]}
+            ],
+            questions: []
+          };
+          populateStartScreen();
+          showView('view-start');
+          return;
+        }
 
         try {
           const data = await apiGet({ action: 'getExam', id: state.examId });
@@ -1054,10 +1103,12 @@
 
         btn.disabled = true; btn.textContent = 'جارٍ توثيق الجلسة والوقت على الخادم...';
         try {
-          let sessResp = await apiPost({
-            action: 'startSession', examId: state.examId, studentName: studentName,
-            deviceToken: getDeviceToken(), levelId: chosenLevel ? chosenLevel.id : '', pin: studentPin
-          });
+          let sessResp = (state.examId === 'DEMO')
+            ? { ok: true, resumed: false, sessionToken: 'DEMO_SES', levelId: chosenLevel ? chosenLevel.id : 'L1', remainingSec: 600 }
+            : await apiPost({
+                action: 'startSession', examId: state.examId, studentName: studentName,
+                deviceToken: getDeviceToken(), levelId: chosenLevel ? chosenLevel.id : '', pin: studentPin
+              });
 
           if (sessResp && !sessResp.ok && (sessResp.error === 'UNAUTHORIZED' || sessResp.error === 'UNKNOWN_ACTION')) {
             sessResp = await apiGet({ action: 'checkStudent', id: state.examId, name: studentName, device: getDeviceToken(), pin: studentPin });
@@ -1097,9 +1148,10 @@
               points: Number(q.points) || 1, bloom: q.bloom || '', skill: q.skill || '',
               imageUrl: q.imageUrl || '', audioUrl: q.audioUrl || '',
               options: shouldShuffleOpts ? shuffleArray(opts) : opts,
-              items: Array.isArray(q.items) ? shuffleArray(q.items) : [],
+              items: Array.isArray(q.items) ? shuffleOrderDeranged(q.items) : [],
               leftItems: Array.isArray(q.leftItems) ? q.leftItems.slice() : [],
-              rightItems: Array.isArray(q.rightItems) ? shuffleArray(q.rightItems) : []
+              rightItems: Array.isArray(q.rightItems) ? shuffleOrderDeranged(q.rightItems) : [],
+              practiceAnswer: q.practiceAnswer || null
             };
           });
           if (ac.shuffleQuestions !== false && prepared.length > 1) prepared = shuffleArray(prepared);
@@ -1352,6 +1404,19 @@
               s.answers[q.id] = opt.origIdx; persistSession();
               document.querySelectorAll('#options-container .option-btn').forEach((el) => el.classList.remove('selected'));
               btn.classList.add('selected'); nextBtn.disabled = false;
+              if (ac.practiceMode === true && q.practiceAnswer) {
+                const isOk = Number(opt.origIdx) === Number(q.practiceAnswer.correctIndex);
+                const fb = $('practice-feedback-box');
+                fb.style.background = isOk ? 'var(--success-bg)' : 'var(--warn-bg)';
+                fb.style.color = isOk ? 'var(--success)' : 'var(--warn)';
+                fb.style.border = '1.5px solid ' + (isOk ? '#86EFAC' : '#FCD34D');
+                const expTxt = q.practiceAnswer.explanation ? (' — ' + q.practiceAnswer.explanation) : '';
+                fb.textContent = isOk
+                  ? ('✅ إجابة صحيحة! أحسنت' + expTxt)
+                  : ('💡 حاول التركيز: راجع المفهوم وجرّب خياراً آخر' + expTxt);
+                fb.classList.remove('hidden');
+                if (isOk) playSuccessChime();
+              }
             };
             row.appendChild(btn);
 
@@ -1420,6 +1485,45 @@
           timeSpentSec: Math.max(1, Math.round((Date.now() - s.startTimeMs) / 1000))
         };
 
+        if (state.examId === 'DEMO') {
+          const lv = (state.exam.levels || []).find((x) => x.id === s.levelId) || state.exam.levels[0];
+          let sc = 0, tot = 0; const rev = [];
+          (lv.questions || []).forEach((origQ) => {
+            const pts = Number(origQ.points) || 1; tot += pts;
+            const given = s.answers[origQ.id]; let ok = false, sd = 'لم يُجب', cd = '';
+            if (origQ.type === 'short') {
+              sd = String(given || 'لم يُجب'); cd = origQ._short || '';
+              ok = sd.indexOf('الشمس') !== -1 || sd.indexOf('شمس') !== -1;
+            } else if (origQ.type === 'order') {
+              const g = Array.isArray(given) ? given : [];
+              sd = g.join(' ← '); cd = (origQ._items || []).join(' ← ');
+              ok = sd === cd;
+            } else if (origQ.type === 'match') {
+              const m = (given && typeof given === 'object') ? given : {};
+              ok = (origQ._pairs || []).every((p, k) => m[String(k)] === p.right);
+              sd = (origQ._pairs || []).map((p, k) => p.left + '=' + (m[String(k)] || '—')).join(' | ');
+              cd = (origQ._pairs || []).map((p) => p.left + '=' + p.right).join(' | ');
+            } else {
+              ok = Number(given) === Number(origQ._ans);
+              sd = (origQ.options && origQ.options[given]) || 'لم يُجب';
+              cd = (origQ.options && origQ.options[origQ._ans]) || '';
+            }
+            if (ok) sc += pts;
+            rev.push({ qId:origQ.id, text:origQ.text, isCorrect:ok, studentAnswer:sd, correctAnswer:cd, explanation:origQ._exp || '' });
+          });
+          const pct = tot > 0 ? Math.round((sc / tot) * 100) : 0;
+          const gl = pct >= 95 ? 'متفوق بامتياز' : (pct >= 85 ? 'ممتاز' : (pct >= 75 ? 'جيد جداً' : (pct >= 60 ? 'جيد' : 'يحتاج متابعة')));
+          s.submitted = true; state.isSubmitting = false; playSuccessChime();
+          renderResultScreen({
+            submissionId:'DEMO_SUB', examId:'DEMO', examTitle:state.exam.title, studentName:s.studentName,
+            levelId:lv.id, levelLabel:lv.label + ' (' + lv.ageRange + ')', submittedAt:new Date().toLocaleDateString('ar-SY'),
+            school:state.exam.school, signature:state.exam.signature, scoreHidden:false, showCard:true,
+            customEndMessage:state.exam.antiCheat.customEndMessage, allowAnotherOnDevice:true,
+            score:sc, totalPoints:tot, percentage:pct, gradeLabel:gl, review:rev
+          });
+          return;
+        }
+
         try {
           const data = await apiPost(payload);
           if (!data || !data.ok) {
@@ -1481,11 +1585,25 @@
         }
 
         const pct = Number(res.percentage) || 0;
-        let medal = '📘', encourage = 'شكراً لمشاركتك؛ راجع الدرس بهدوء وستتحسن نتيجتك في الاختبار القادم بإذن الله.';
-        if (pct >= 95) { medal = '🏆'; encourage = 'تفوق باهر وعلامة مشرّفة! نفخر بك في مدرسة التوحيد، واصل هذا المستوى المتميز.'; }
-        else if (pct >= 85) { medal = '🥇'; encourage = 'ممتاز جداً! أظهرت فهماً متقناً واجتهاداً واضحاً، بارك الله في همتك.'; }
-        else if (pct >= 75) { medal = '🥈'; encourage = 'أداء جيد جداً ومشجع، بمراجعة بسيطة للنقاط القليلة المتبقية تصل للعلامة الكاملة.'; }
-        else if (pct >= 60) { medal = '🥉'; encourage = 'نتيجة جيدة ومقبولة؛ خصّص وقتاً إضافياً لمراجعة الدرس لترفع مستواك في المرة القادمة.'; }
+        let medal = '📘', encourage = 'شكراً لمشاركتك؛ راجع نقاط الدرس بهدوء وستتحسن نتيجتك بإذن الله في الاختبار القادم.';
+        const lvIdRes = String(res.levelId || '').toUpperCase();
+        if (pct >= 95) {
+          medal = lvIdRes === 'L1' ? '🌟' : (lvIdRes === 'L2' ? '🥇' : '🏆');
+          encourage = lvIdRes === 'L1'
+            ? 'ما شاء الله يا برعمنا المتفوق! إتقان جميل ونتيجة مشرّفة تفرح القلب.'
+            : (lvIdRes === 'L2'
+              ? 'أداء متقن وهمّة عالية يا شبل التوحيد! واصل هذا الاجتهاد المتميّز.'
+              : 'تفوّق أكاديمي رفيع وعلامة مشرّفة! نفخر بهذا المستوى المتقدم في مدرسة التوحيد.');
+        } else if (pct >= 85) {
+          medal = '🥇';
+          encourage = 'ممتاز جداً! أظهرت فهماً واضحاً واجتهاداً مشكوراً، بارك الله في علمك.';
+        } else if (pct >= 75) {
+          medal = '🥈';
+          encourage = 'أداء جيد جداً ومبشّر، ومراجعة سريعة للنقاط القليلة المتبقية ترفعك إلى الامتياز.';
+        } else if (pct >= 60) {
+          medal = '🥉';
+          encourage = 'نتيجة مقبولة كبداية؛ خصّص وقتاً هادئاً لمراجعة فقرات الدرس لترفع مستواك في المرة القادمة.';
+        }
         if (res.customEndMessage) encourage = res.customEndMessage;
 
         $('res-medal').textContent = medal;
@@ -1520,6 +1638,7 @@
         } else { revSec.classList.add('hidden'); }
 
         showView('view-result');
+        if (pct >= 85) launchConfettiBurst();
 
         if (res.showCard === true) {
           await drawCertificateCard(res, encourage, medal);
@@ -1528,67 +1647,142 @@
         }
       }
 
+      function launchConfettiBurst() {
+        const cv = $('confetti-canvas'); if (!cv) return;
+        cv.classList.remove('hidden');
+        const W = cv.width = window.innerWidth, H = cv.height = window.innerHeight;
+        const ctx = cv.getContext('2d');
+        const cols = ['#F5C451','#10B981','#38BDF8','#F43F5E','#A855F7','#F97316'];
+        const parts = [];
+        for (let i = 0; i < 65; i++) {
+          parts.push({
+            x: W * 0.5 + (Math.random() - 0.5) * W * 0.6, y: -20 - Math.random() * 140,
+            vx: (Math.random() - 0.5) * 4, vy: 2.8 + Math.random() * 4.5,
+            sz: 6 + Math.random() * 7, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.2,
+            col: cols[i % cols.length]
+          });
+        }
+        let frames = 0;
+        const step = () => {
+          ctx.clearRect(0, 0, W, H);
+          parts.forEach((p) => {
+            p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+            ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+            ctx.fillStyle = p.col; ctx.fillRect(-p.sz / 2, -p.sz / 2, p.sz, p.sz * 0.6);
+            ctx.restore();
+          });
+          frames++;
+          if (frames < 135) requestAnimationFrame(step);
+          else { ctx.clearRect(0, 0, W, H); cv.classList.add('hidden'); }
+        };
+        requestAnimationFrame(step);
+      }
+
       async function drawCertificateCard(res, encourage, medal) {
-        // تحميل صريح لخط Cairo قبل الرسم (إغلاق العيب #8)
         try {
           if (document.fonts) {
             await Promise.all([
               document.fonts.load('700 30px Cairo'),
-              document.fonts.load('900 46px Cairo'),
+              document.fonts.load('800 34px Cairo'),
+              document.fonts.load('900 48px Cairo'),
               document.fonts.ready
             ]);
           }
         } catch (_) {}
+
         const canvas = $('cert-canvas'), ctx = canvas.getContext('2d'), W = 1080, H = 1350;
+        const lvId = String(res.levelId || '').toUpperCase();
+        // باليت ألوان إبداعية مخصّصة حسب مستوى الطالب
+        const pal = lvId === 'L1'
+          ? { bg1:'#ECFDF5', bg2:'#FEF9C3', bg3:'#E0F2FE', acc:'#059669', acc2:'#F59E0B', txt:'#064E3B', sub:'#334155', glass:'rgba(255,255,255,0.82)', pillTxt:'#FFFFFF', badge:'🌱 عالم البراعم' }
+          : (lvId === 'L2'
+            ? { bg1:'#0C4A6E', bg2:'#0F766E', bg3:'#134E4A', acc:'#FBBF24', acc2:'#38BDF8', txt:'#FFFFFF', sub:'#CCFBF1', glass:'rgba(255,255,255,0.14)', pillTxt:'#0F172A', badge:'🌟 عالم الأشبال' }
+            : { bg1:'#090E1A', bg2:'#14274E', bg3:'#1E1B4B', acc:'#E5B94B', acc2:'#FDE68A', txt:'#FFFFFF', sub:'#CBD5E1', glass:'rgba(255,255,255,0.11)', pillTxt:'#0B1F3A', badge:'🦅 عالم الفرسان' });
+
         const bgGrad = ctx.createLinearGradient(0, 0, W, H);
-        bgGrad.addColorStop(0, '#0B2447'); bgGrad.addColorStop(0.55, '#19376D'); bgGrad.addColorStop(1, '#0B2447');
+        bgGrad.addColorStop(0, pal.bg1); bgGrad.addColorStop(0.5, pal.bg2); bgGrad.addColorStop(1, pal.bg3);
         ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, W, H);
 
+        // زخرفة هندسية ناعمة متدرجة في الخلفية والزوايا (بدون أي تماثيل أو عناصر مخالفة)
         ctx.save();
-        for (let i = 0; i < 34; i++) {
-          ctx.fillStyle = i % 2 === 0 ? 'rgba(250, 204, 21, 0.22)' : 'rgba(56, 189, 248, 0.18)';
-          const x = ((i * 197 + 60) % (W - 120)) + 60, y = ((i * 263 + 80) % (H - 180)) + 80;
-          ctx.beginPath(); ctx.arc(x, y, i % 3 === 0 ? 7 : 4, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = lvId === 'L1' ? 0.14 : 0.12;
+        ctx.strokeStyle = pal.acc; ctx.lineWidth = 2;
+        for (let r = 120; r <= 420; r += 75) {
+          ctx.beginPath(); ctx.arc(W / 2, 345, r, 0, Math.PI * 2); ctx.stroke();
         }
+        [[92, 92], [W - 92, 92], [92, H - 92], [W - 92, H - 92]].forEach(([ox, oy]) => {
+          ctx.beginPath();
+          for (let k = 0; k < 8; k++) {
+            const ang = (k * Math.PI) / 4;
+            const rad = k % 2 === 0 ? 34 : 16;
+            const px = ox + Math.cos(ang) * rad, py = oy + Math.sin(ang) * rad;
+            if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.closePath(); ctx.fillStyle = pal.acc; ctx.fill();
+        });
         ctx.restore();
 
-        ctx.strokeStyle = '#F5C451'; ctx.lineWidth = 6; roundRect(ctx, 40, 40, W - 80, H - 80, 36); ctx.stroke();
-        ctx.strokeStyle = 'rgba(255, 243, 209, 0.35)'; ctx.lineWidth = 2; roundRect(ctx, 62, 62, W - 124, H - 124, 28); ctx.stroke();
+        // إطار مزدوج فاخر
+        ctx.strokeStyle = pal.acc; ctx.lineWidth = 6; roundRect(ctx, 38, 38, W - 76, H - 76, 40); ctx.stroke();
+        ctx.save(); ctx.globalAlpha = 0.4; ctx.strokeStyle = pal.acc2; ctx.lineWidth = 2; roundRect(ctx, 58, 58, W - 116, H - 116, 30); ctx.stroke(); ctx.restore();
 
+        // بطاقة زجاجية علوية للهوية
         ctx.direction = 'rtl'; ctx.textAlign = 'center';
-        ctx.fillStyle = '#FFF3D1'; ctx.font = '900 46px Cairo, Tahoma, sans-serif'; ctx.fillText(res.school || 'مدرسة التوحيد', W / 2, 146);
-        ctx.fillStyle = '#F5C451'; ctx.font = '800 27px Cairo, Tahoma, sans-serif'; ctx.fillText('بطاقة تقدير ونتيجة اختبار إلكتروني', W / 2, 198);
-        ctx.fillRect(W / 2 - 145, 224, 290, 4);
+        ctx.fillStyle = pal.txt; ctx.font = '900 46px Cairo, Tahoma, sans-serif'; ctx.fillText(res.school || 'مدرسة التوحيد', W / 2, 140);
+        ctx.fillStyle = pal.acc; ctx.font = '800 26px Cairo, Tahoma, sans-serif'; ctx.fillText(pal.badge + '  •  شهادة تقدير إلكترونية', W / 2, 190);
 
-        ctx.beginPath(); ctx.arc(W / 2, 326, 74, 0, Math.PI * 2); ctx.fillStyle = 'rgba(245, 196, 81, 0.18)'; ctx.fill();
-        ctx.lineWidth = 4; ctx.strokeStyle = '#F5C451'; ctx.stroke();
-        ctx.font = '74px sans-serif'; ctx.fillStyle = '#FFFFFF'; ctx.fillText(medal, W / 2, 352);
+        // حلقة التقدم الدائرية للنسبة المئوية
+        const pct = Math.max(0, Math.min(100, Number(res.percentage) || 0));
+        const cx = W / 2, cy = 345, rad = 96;
+        ctx.save();
+        ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+        ctx.fillStyle = pal.glass; ctx.fill();
+        ctx.lineWidth = 14; ctx.strokeStyle = 'rgba(148,163,184,0.28)'; ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(cx, cy, rad, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * (pct / 100)));
+        ctx.lineCap = 'round'; ctx.lineWidth = 14; ctx.strokeStyle = pal.acc; ctx.stroke();
+        ctx.restore();
 
-        ctx.fillStyle = '#CBD5E1'; ctx.font = '700 28px Cairo, Tahoma, sans-serif'; ctx.fillText('تُمنح هذه البطاقة للطالب:', W / 2, 460);
-        ctx.fillStyle = '#FFFFFF'; ctx.font = '900 50px Cairo, Tahoma, sans-serif'; ctx.fillText(res.studentName || '', W / 2, 534);
-        ctx.fillStyle = '#FFF3D1'; ctx.font = '700 29px Cairo, Tahoma, sans-serif';
-        const subTitle = res.levelLabel ? ('في اختبار: ' + (res.examTitle || '') + ' (' + res.levelLabel + ')') : ('في اختبار: ' + (res.examTitle || ''));
-        wrapCenteredText(ctx, subTitle, W / 2, 600, W - 180, 42);
+        ctx.fillStyle = pal.txt; ctx.font = '900 54px Cairo, Tahoma, sans-serif'; ctx.fillText(pct + '%', cx, cy + 12);
+        ctx.fillStyle = pal.acc; ctx.font = '800 22px Cairo, Tahoma, sans-serif'; ctx.fillText(medal + ' ' + (res.gradeLabel || ''), cx, cy + 52);
 
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.09)'; ctx.strokeStyle = 'rgba(245, 196, 81, 0.6)'; ctx.lineWidth = 2.5;
-        roundRect(ctx, 110, 704, W - 220, 226, 26); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#FFFFFF'; ctx.font = '900 76px Cairo, Tahoma, sans-serif'; ctx.fillText(res.score + ' / ' + res.totalPoints, W / 2, 796);
-        ctx.fillStyle = '#F5C451'; roundRect(ctx, W / 2 - 225, 836, 450, 64, 32); ctx.fill();
-        ctx.fillStyle = '#0B2447'; ctx.font = '900 32px Cairo, Tahoma, sans-serif'; ctx.fillText((res.gradeLabel || '') + '  •  ' + (res.percentage || 0) + '%', W / 2, 880);
+        // اسم الطالب وعنوان الاختبار داخل لوح زجاجي مصقول
+        ctx.fillStyle = pal.glass; ctx.strokeStyle = pal.acc; ctx.lineWidth = 2.5;
+        roundRect(ctx, 96, 488, W - 192, 420, 32); ctx.fill(); ctx.stroke();
 
-        ctx.fillStyle = '#E2E8F0'; ctx.font = '700 28px Cairo, Tahoma, sans-serif';
-        wrapCenteredText(ctx, encourage, W / 2, 1008, W - 200, 44);
+        ctx.fillStyle = pal.sub; ctx.font = '700 26px Cairo, Tahoma, sans-serif'; ctx.fillText('تُمنح هذه البطاقة التقديرية للطالب:', W / 2, 548);
+        ctx.fillStyle = pal.txt; ctx.font = '900 50px Cairo, Tahoma, sans-serif'; ctx.fillText(res.studentName || '', W / 2, 620);
 
-        ctx.strokeStyle = 'rgba(255, 243, 209, 0.30)'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(100, 1170); ctx.lineTo(W - 100, 1170); ctx.stroke();
+        if (res.levelLabel) {
+          ctx.fillStyle = pal.acc; roundRect(ctx, W / 2 - 250, 650, 500, 48, 24); ctx.fill();
+          ctx.fillStyle = pal.pillTxt; ctx.font = '800 23px Cairo, Tahoma, sans-serif'; ctx.fillText(String(res.levelLabel).slice(0, 38), W / 2, 682);
+        }
 
-        ctx.textAlign = 'right'; ctx.fillStyle = '#94A3B8'; ctx.font = '700 23px Cairo, Tahoma, sans-serif';
-        ctx.fillText('التاريخ: ' + (res.submittedAt || ''), W - 100, 1228);
+        ctx.fillStyle = pal.sub; ctx.font = '700 28px Cairo, Tahoma, sans-serif';
+        wrapCenteredText(ctx, 'في اختبار: ' + (res.examTitle || ''), W / 2, 748, W - 260, 40);
 
-        ctx.textAlign = 'left'; ctx.fillStyle = '#FFF3D1'; ctx.font = '900 31px Cairo, Tahoma, sans-serif';
-        ctx.fillText(res.signature || 'جمال خالد قطريب', 100, 1228);
-        ctx.fillStyle = '#94A3B8'; ctx.font = '700 20px Cairo, Tahoma, sans-serif';
-        ctx.fillText('المعلم المشرف — مدرسة التوحيد', 100, 1262);
+        ctx.fillStyle = pal.txt; ctx.font = '900 62px Cairo, Tahoma, sans-serif';
+        ctx.fillText(res.score + ' / ' + res.totalPoints, W / 2, 868);
+
+        // النجوم + عبارة التشجيع المتزنة
+        const starsCount = pct >= 95 ? 5 : (pct >= 85 ? 4 : (pct >= 70 ? 3 : (pct >= 55 ? 2 : 1)));
+        ctx.fillStyle = pal.acc; ctx.font = '38px sans-serif';
+        ctx.fillText('★'.repeat(starsCount) + '☆'.repeat(5 - starsCount), W / 2, 974);
+
+        ctx.fillStyle = pal.txt; ctx.font = '700 28px Cairo, Tahoma, sans-serif';
+        wrapCenteredText(ctx, encourage, W / 2, 1036, W - 200, 44);
+
+        // التذييل والتوقيع
+        ctx.save(); ctx.globalAlpha = 0.35; ctx.strokeStyle = pal.acc; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(100, 1175); ctx.lineTo(W - 100, 1175); ctx.stroke(); ctx.restore();
+
+        ctx.textAlign = 'right'; ctx.fillStyle = pal.sub; ctx.font = '700 22px Cairo, Tahoma, sans-serif';
+        ctx.fillText('التاريخ: ' + (res.submittedAt || '') + '  •  رمز: ' + (res.examId || ''), W - 100, 1232);
+
+        ctx.textAlign = 'left'; ctx.fillStyle = pal.txt; ctx.font = '900 32px Cairo, Tahoma, sans-serif';
+        ctx.fillText(res.signature || 'جمال خالد قطريب', 100, 1232);
+        ctx.fillStyle = pal.sub; ctx.font = '700 20px Cairo, Tahoma, sans-serif';
+        ctx.fillText('المعلم المشرف — مدرسة التوحيد', 100, 1266);
 
         state.certDataUrl = canvas.toDataURL('image/png');
         $('cert-img').src = state.certDataUrl;
