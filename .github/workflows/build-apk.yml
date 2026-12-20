@@ -55,17 +55,22 @@ jobs:
             test-results/
             playwright-report/
 
-      - name: Setup Java 17 for Android Gradle
-        if: hashFiles('android/gradlew') != ''
+      - name: Setup Java 17 for Capacitor Android Gradle
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Sync Capacitor & Build Release APK
-        if: hashFiles('android/gradlew') != ''
+      - name: Generate Android Project, Sync Capacitor & Build Release APK
         run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
           npx cap sync android
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          if ! grep -q "RECORD_AUDIO" "$MANIFEST"; then
+            sed -i 's|<uses-permission android:name="android.permission.INTERNET" />|<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />|' "$MANIFEST"
+          fi
           cd android
           chmod +x gradlew
           MAX_ATTEMPTS=3
@@ -81,7 +86,6 @@ jobs:
           done
 
       - name: Align & Permanently Sign Release APK
-        if: hashFiles('android/gradlew') != '' && hashFiles('signing/tawhid-release.jks') != ''
         env:
           RUN_NUM: ${{ github.run_number }}
           KEYSTORE_PASS: ${{ secrets.TAWHID_KEYSTORE_PASS }}
@@ -89,6 +93,10 @@ jobs:
           SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           BUILD_TOOLS=$(ls -d "$SDK_DIR"/build-tools/* | sort -V | tail -n 1)
           UNSIGNED_APK=$(find android/app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          if [ -z "$UNSIGNED_APK" ]; then
+            echo "ERROR: Release APK not found!"
+            exit 1
+          fi
           SIGN_PASS="${KEYSTORE_PASS:-TawhidKey2026Safe}"
           "$BUILD_TOOLS/zipalign" -p -f 4 "$UNSIGNED_APK" app-aligned.apk
           "$BUILD_TOOLS/apksigner" sign \
@@ -102,7 +110,6 @@ jobs:
           rm -f app-aligned.apk
 
       - name: Upload Signed APK Artifact
-        if: hashFiles('Tawhid-OS-2027-*.apk') != ''
         uses: actions/upload-artifact@v4
         with:
           name: Tawhid-OS-2027-APK-v3.${{ github.run_number }}
