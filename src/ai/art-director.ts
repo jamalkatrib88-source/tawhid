@@ -34,7 +34,7 @@ export async function suggestArtDirections(
   const prompt =
     'You are a Principal Creative Director at a world-class modern design agency (Apple Keynote, Pentagram, Behance Editorial style).\n' +
     'For the educational topic: "' + cleanTopic + '" (Subject: ' + cleanSubject + '), propose 3 distinct, ultra-modern, clean visual backdrop concepts.\n' +
-    'Avoid outdated clichés, cluttered scenes, or dark medieval aesthetics. Favor contemporary design languages: frosted glassmorphism, soft aurora mesh gradients, sleek minimalist 3D studio objects, architectural daylight shadows, and high-fashion editorial simplicity.\n' +
+    'Avoid outdated cliches, cluttered scenes, or dark medieval aesthetics. Favor contemporary design languages: frosted glassmorphism, soft aurora mesh gradients, sleek minimalist 3D studio objects, architectural daylight shadows, and high-fashion editorial simplicity.\n' +
     'CRITICAL RULES for every imagePrompt:\n' +
     '- ZERO text, ZERO letters, ZERO numbers, ZERO watermarks, ZERO logos.\n' +
     '- ZERO human faces, ZERO people, ZERO statues, ZERO sculptures.\n' +
@@ -86,4 +86,28 @@ export async function suggestArtDirections(
       imagePrompt:
         'Contemporary 2026 abstract aurora mesh gradient backdrop inspired by "' +
         cleanTopic +
-        '", smooth deep teal, electric cyan and soft gold light ribbons flowing across a sleek dark slate canvas, subtle fine film grain texture, minimalist futuristic depth, wide clean negative space for
+        '", smooth deep teal, electric cyan and soft gold light ribbons flowing across a sleek dark slate canvas, subtle fine film grain texture, minimalist futuristic depth, wide clean negative space for typography, ZERO text, ZERO letters, ZERO numbers, ZERO people, ZERO statues, 8k render, aspect ratio ' +
+        cleanRatio
+    }
+  ];
+}
+
+export function buildDefault3DPrompt(topic: string, ratio: string): string {
+  const cleanTopic = String(topic || 'modern knowledge and clarity').trim();
+  const cleanRatio = String(ratio || '4:5').trim();
+  return (
+    'Ultra-modern Apple Keynote style minimalist 3D studio backdrop inspired by "' +
+    cleanTopic +
+    '", sleek frosted glass and anodized matte geometric forms floating gently at the lower corner, soft diffused studio rim lighting, smooth midnight-indigo to slate gradient atmosphere, subtle optical bokeh, 60% clean unobstructed negative space for Arabic typography, ' +
+    'ZERO text, ZERO letters, ZERO numbers, ZERO watermarks, ZERO human faces, ZERO statues, 8k octane render, aspect ratio ' +
+    cleanRatio
+  );
+}
+
+export async function generateCinematicBackdrop(
+  promptText: string,
+  ratio = '4:5',
+  onProgress?: (m: string) => void
+): Promise<{ dataUrl: string; provider: string }> {
+  return await generateImageWithGemini(promptText, onProgress, ratio);
+}
