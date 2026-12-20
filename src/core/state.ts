@@ -45,10 +45,26 @@ export const DEFAULTS: Settings = {
   defaultAllowBackNav: false,
   defaultPassMark: 60,
   customLevels: {
-    L1: { label: 'المستوى الأول (براعم)', ageRange: '5 – 8 سنوات' },
-    L2: { label: 'المستوى الثاني (أشبال)', ageRange: '9 – 11 سنة' },
-    L3: { label: 'المستوى الثالث (فرسان)', ageRange: '12 سنة فما فوق' }
-  }
+    L1: { label: 'المستوى التأسيسي (البراعم)', ageRange: '5 – 8 سنوات' },
+    L2: { label: 'المستوى المتوسط (الأشبال)', ageRange: '9 – 11 سنة' },
+    L3: { label: 'المستوى المتقدم (الروّاد)', ageRange: '12 سنة فما فوق' }
+  },
+  uiMode: 'simple',
+  defaultQuestionLength: 'short',
+  defaultDifficulty: 'balanced',
+  defaultVocalizeL1: true,
+  defaultShowTimer: true,
+  defaultShowPoints: true,
+  defaultShowExplanation: true,
+  defaultShuffleQuestions: true,
+  defaultShuffleOptions: true,
+  defaultCertL1: 'sprout_garden',
+  defaultCertL2: 'crystal_slab',
+  defaultCertL3: 'royal_laurel',
+  defaultRatio: '4:5',
+  defaultFont: 'Cairo',
+  defaultScrim: '0.7',
+  perLevelCounts: { L1: 8, L2: 10, L3: 12 }
 };
 
 export const FALLBACK_MODELS = [
@@ -70,9 +86,124 @@ export const THEMES = [
 ];
 
 export const LEVEL_META: Array<{ id: LevelId; label: string; ageRange: string }> = [
-  { id: 'L1', label: 'المستوى الأول (براعم)', ageRange: '5 – 8 سنوات' },
-  { id: 'L2', label: 'المستوى الثاني (أشبال)', ageRange: '9 – 11 سنة' },
-  { id: 'L3', label: 'المستوى الثالث (فرسان)', ageRange: '12 سنة فما فوق' }
+  { id: 'L1', label: 'المستوى التأسيسي (البراعم)', ageRange: '5 – 8 سنوات' },
+  { id: 'L2', label: 'المستوى المتوسط (الأشبال)', ageRange: '9 – 11 سنة' },
+  { id: 'L3', label: 'المستوى المتقدم (الروّاد)', ageRange: '12 سنة فما فوق' }
+];
+
+export const LEVEL_NAMING_PRESETS: Array<{
+  id: string;
+  name: string;
+  levels: Record<LevelId, { label: string; ageRange: string }>;
+}> = [
+  {
+    id: 'pioneers',
+    name: 'البراعم / الأشبال / الروّاد (موصى به)',
+    levels: {
+      L1: { label: 'المستوى التأسيسي (البراعم)', ageRange: '5 – 8 سنوات' },
+      L2: { label: 'المستوى المتوسط (الأشبال)', ageRange: '9 – 11 سنة' },
+      L3: { label: 'المستوى المتقدم (الروّاد)', ageRange: '12 سنة فما فوق' }
+    }
+  },
+  {
+    id: 'academic',
+    name: 'التأسيسي / المتوسط / المتقدم (أكاديمي)',
+    levels: {
+      L1: { label: 'المستوى التأسيسي', ageRange: '5 – 8 سنوات' },
+      L2: { label: 'المستوى المتوسط', ageRange: '9 – 11 سنة' },
+      L3: { label: 'المستوى المتقدم', ageRange: '12 سنة فما فوق' }
+    }
+  },
+  {
+    id: 'youth',
+    name: 'الناشئة / اليافعون / الشباب',
+    levels: {
+      L1: { label: 'فئة الناشئة', ageRange: '5 – 8 سنوات' },
+      L2: { label: 'فئة اليافعين', ageRange: '9 – 11 سنة' },
+      L3: { label: 'فئة الشباب', ageRange: '12 سنة فما فوق' }
+    }
+  },
+  {
+    id: 'mastery',
+    name: 'المبتدئ / المتقن / الماهر',
+    levels: {
+      L1: { label: 'المستوى المبتدئ', ageRange: '5 – 8 سنوات' },
+      L2: { label: 'المستوى المتقن', ageRange: '9 – 11 سنة' },
+      L3: { label: 'المستوى الماهر', ageRange: '12 سنة فما فوق' }
+    }
+  },
+  {
+    id: 'light',
+    name: 'النور / الضياء / المشكاة (تربوي)',
+    levels: {
+      L1: { label: 'حلقة النور', ageRange: '5 – 8 سنوات' },
+      L2: { label: 'حلقة الضياء', ageRange: '9 – 11 سنة' },
+      L3: { label: 'حلقة المشكاة', ageRange: '12 سنة فما فوق' }
+    }
+  },
+  {
+    id: 'sky',
+    name: 'النجوم / الأقمار / الشموس',
+    levels: {
+      L1: { label: 'فئة النجوم', ageRange: '5 – 8 سنوات' },
+      L2: { label: 'فئة الأقمار', ageRange: '9 – 11 سنة' },
+      L3: { label: 'فئة الشموس', ageRange: '12 سنة فما فوق' }
+    }
+  },
+  {
+    id: 'growth',
+    name: 'البذرة / الغرسة / الثمرة',
+    levels: {
+      L1: { label: 'مرحلة البذرة', ageRange: '5 – 8 سنوات' },
+      L2: { label: 'مرحلة الغرسة', ageRange: '9 – 11 سنة' },
+      L3: { label: 'مرحلة الثمرة', ageRange: '12 سنة فما فوق' }
+    }
+  },
+  {
+    id: 'tracks',
+    name: 'المسار الأساسي / المعياري / الإثرائي',
+    levels: {
+      L1: { label: 'المسار الأساسي', ageRange: '5 – 8 سنوات' },
+      L2: { label: 'المسار المعياري', ageRange: '9 – 11 سنة' },
+      L3: { label: 'المسار الإثرائي', ageRange: '12 سنة فما فوق' }
+    }
+  },
+  {
+    id: 'circles',
+    name: 'الحلقة الأولى / الثانية / الثالثة',
+    levels: {
+      L1: { label: 'الحلقة الأولى', ageRange: '5 – 8 سنوات' },
+      L2: { label: 'الحلقة الثانية', ageRange: '9 – 11 سنة' },
+      L3: { label: 'الحلقة الثالثة', ageRange: '12 سنة فما فوق' }
+    }
+  },
+  {
+    id: 'grades',
+    name: 'الصفوف الدنيا / الوسطى / العليا',
+    levels: {
+      L1: { label: 'الصفوف الدنيا', ageRange: '5 – 8 سنوات' },
+      L2: { label: 'الصفوف الوسطى', ageRange: '9 – 11 سنة' },
+      L3: { label: 'الصفوف العليا', ageRange: '12 سنة فما فوق' }
+    }
+  },
+  {
+    id: 'sections',
+    name: 'الشعبة أ / الشعبة ب / الشعبة ج',
+    levels: {
+      L1: { label: 'الشعبة أ', ageRange: 'المجموعة الأولى' },
+      L2: { label: 'الشعبة ب', ageRange: 'المجموعة الثانية' },
+      L3: { label: 'الشعبة ج', ageRange: 'المجموعة الثالثة' }
+    }
+  },
+  {
+    id: 'tiers',
+    name: 'الفئة الصغرى / المتوسطة / الكبرى',
+    levels: {
+      L1: { label: 'الفئة الصغرى', ageRange: '5 – 8 سنوات' },
+      L2: { label: 'الفئة المتوسطة', ageRange: '9 – 11 سنة' },
+      L3: { label: 'الفئة الكبرى', ageRange: '12 سنة فما فوق' }
+    }
+  }
 ];
 
 export function getActiveLevelMeta(): Array<{ id: LevelId; label: string; ageRange: string }> {
@@ -172,7 +303,7 @@ export const appState = {
   examsView: 'create' as 'create' | 'bank' | 'qbank',
   resultsView: 'papers' as 'papers' | 'classes' | 'analytics' | 'lms',
   classMode: 'levels' as 'levels' | 'unified',
-  settingsView: 'ai' as 'ai' | 'rosters' | 'look',
+  settingsView: 'ai' as 'ai' | 'exams' | 'studio' | 'rosters' | 'look',
   isMultiLevel: true,
   activeLevel: 'L1' as LevelId,
   draftQuestions: [] as Question[],

@@ -226,7 +226,7 @@ function detectLevelIdFromLabel_(labelText) {
   const s = String(labelText || '');
   if (s.indexOf('المستوى الأول') !== -1 || s.indexOf('L1') !== -1 || s.indexOf('براعم') !== -1) return 'L1';
   if (s.indexOf('المستوى الثاني') !== -1 || s.indexOf('L2') !== -1 || s.indexOf('أشبال') !== -1) return 'L2';
-  if (s.indexOf('المستوى الثالث') !== -1 || s.indexOf('L3') !== -1 || s.indexOf('فرسان') !== -1) return 'L3';
+  if (s.indexOf('المستوى الثالث') !== -1 || s.indexOf('L3') !== -1 || s.indexOf('الروّاد') !== -1) return 'L3';
   return '';
 }
 

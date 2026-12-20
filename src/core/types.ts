@@ -241,4 +241,20 @@ export interface Settings {
   defaultAllowBackNav?: boolean;
   defaultPassMark?: number;
   customLevels?: Record<LevelId, { label: string; ageRange: string }>;
+  uiMode?: 'simple' | 'expert';
+  defaultQuestionLength?: 'short' | 'medium' | 'detailed';
+  defaultDifficulty?: 'easy' | 'balanced' | 'challenging';
+  defaultVocalizeL1?: boolean;
+  defaultShowTimer?: boolean;
+  defaultShowPoints?: boolean;
+  defaultShowExplanation?: boolean;
+  defaultShuffleQuestions?: boolean;
+  defaultShuffleOptions?: boolean;
+  defaultCertL1?: AwardArchId;
+  defaultCertL2?: AwardArchId;
+  defaultCertL3?: AwardArchId;
+  defaultRatio?: string;
+  defaultFont?: string;
+  defaultScrim?: string;
+  perLevelCounts?: Record<LevelId, number>;
 }

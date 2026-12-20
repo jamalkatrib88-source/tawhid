@@ -13,16 +13,21 @@ export interface GenerateExamParams {
   singleLevel?: LevelId;
   existingOtherQuestions?: string[];
   qCount: number;
+  perLevelCounts?: Partial<Record<LevelId, number>>;
   qTypes: string;
   optionCount?: number;
   questionStyle?: string;
+  questionLength?: 'short' | 'medium' | 'detailed';
+  difficulty?: 'easy' | 'balanced' | 'challenging';
+  vocalizeL1?: boolean;
   customLevels?: Record<LevelId, { label: string; ageRange: string }>;
   strictGrounding: boolean;
   onProgress?: (msg: string) => void;
 }
 
 const POSITIONAL_OPTION_RE = /(جميع ما سبق|كل ما سبق|كل ما ذكر|لا شيء مما سبق|أ\s*و\s*ب|الأول والثاني)/;
-const META_PHILOSOPHY_RE = /(التحليل البنيوي|السطر التعريفي|الموضوع بين قوسين|ترتيب القائمة|البنود\s*\(|لو قام باحث|موقف تقويمي|العلاقة الاستنتاجية بين العنوان|عناوين وحدات الدرس)/;
+const META_PHILOSOPHY_RE = /(التحليل البنيوي|السطر التعريفي|الموضوع بين قوسين|ترتيب القائمة|البنود\s*\(|لو قام باحث|موقف تقويمي|العلاقة الاستنتاجية بين العنوان|عناوين وحدات الدرس|دلالة الترتيب|المعيار الذي صيغت به)/;
+const DIACRITIC_RE = /[\u064B-\u0652]/;
 
 function normForDedup(text: string): string {
   return String(text || '')
@@ -181,7 +186,7 @@ export function auditQuestionsQuality(questions: Question[], levelId?: LevelId):
     if (key) seen.add(key);
 
     if (META_PHILOSOPHY_RE.test(q.text)) {
-      warnings.push('السؤال ' + n + ': يحتوي صياغة أكاديمية/فلسفية حول شكل النص — يُنصح باستبداله بسؤال مباشر في صلب الدرس.');
+      warnings.push('السؤال ' + n + ': يحتوي صياغة فلسفية حول شكل النص — اضغط «استبدال» للحصول على سؤال مباشر.');
     }
     if (q.type === 'mcq') {
       const uniq = new Set(q.options.map((x) => x.trim().toLowerCase()));
@@ -195,16 +200,14 @@ export function auditQuestionsQuality(questions: Question[], levelId?: LevelId):
     }
     if (levelId === 'L1') {
       if (/(ليس|ليست|ما عدا|باستثناء|غير صحيح)/.test(q.text)) {
-        warnings.push('السؤال ' + n + ' (المستوى الأول): يحتوي أسلوب نفي مركّب غير مناسب للصغار.');
+        warnings.push('السؤال ' + n + ' (5–8 سنوات): يحتوي نفي مركّب لا يناسب عمر 5–8 سنوات.');
       }
-      if (q.text.split(/\s+/).length > 16) {
-        warnings.push(
-          'السؤال ' +
-            n +
-            ' (المستوى الأول): طويل على الصغار (' +
-            q.text.split(/\s+/).length +
-            ' كلمة).'
-        );
+      const wc = q.text.split(/\s+/).filter(Boolean).length;
+      if (wc > 14) {
+        warnings.push('السؤال ' + n + ' (5–8 سنوات): طويل (' + wc + ' كلمة) — الأفضل أقل من 12 كلمة.');
+      }
+      if (!DIACRITIC_RE.test(q.text)) {
+        warnings.push('السؤال ' + n + ' (5–8 سنوات): يحتاج تشكيل بالحركات — اضغط «تشكيل كامل المستوى».');
       }
     }
   });
@@ -224,12 +227,25 @@ function buildTypeDirective(qTypes: string, optionCount: number): string {
   return 'متنوع متوازن (mcq بـ ' + optLbl + ' + tf)';
 }
 
-function buildStyleDirective(style: string): string {
-  if (style === 'life') return 'ركّز على مواقف حياتية واقعية يومية يطبّق فيها الطالب فكرة الدرس بوضوح.';
-  if (style === 'memorize') return 'ركّز على الحفظ الدقيق، النصوص، التعريفات، والأحكام المباشرة الواردة في الدرس.';
-  if (style === 'comprehension') return 'ركّز على الفهم والاستيعاب، معاني المفردات، والربط السهل بين الأسباب والنتائج.';
-  if (style === 'applied') return 'ركّز على المسائل والتطبيقات العملية وحل التمارين المباشرة.';
-  return 'أسلوب مدرسي مباشر وواضح جداً يفهمه الطالب من أول قراءة دون أي تعقيد.';
+function buildStyleDirective(style: string, length: string, difficulty: string): string {
+  const styleMap: Record<string, string> = {
+    life: 'ركّز على مواقف حياتية واقعية يومية يطبّق فيها الطالب فكرة الدرس بوضوح.',
+    memorize: 'ركّز على الحفظ الدقيق، النصوص، التعريفات، والأحكام المباشرة الواردة في الدرس.',
+    comprehension: 'ركّز على الفهم والاستيعاب، معاني المفردات، والربط السهل بين الأسباب والنتائج.',
+    applied: 'ركّز على المسائل والتطبيقات العملية وحل التمارين المباشرة.',
+    direct: 'أسلوب مدرسي مباشر وواضح جداً يفهمه الطالب من أول قراءة دون أي تعقيد.'
+  };
+  const lenMap: Record<string, string> = {
+    short: 'اجعل نص كل سؤال قصيراً ومباشراً جداً (لا يتجاوز سطراً واحداً) وخياراته مختصرة.',
+    medium: 'اجعل نص كل سؤال متوسط الطول وواضحاً تماماً دون إطالة.',
+    detailed: 'يمكنك استخدام موقف قصير من سطرين لتوضيح السياق قبل السؤال مع بقاء الصياغة سلسة.'
+  };
+  const diffMap: Record<string, string> = {
+    easy: 'درجة الصعوبة: ميسّرة ومشجّعة لتثبيت الأساسيات.',
+    balanced: 'درجة الصعوبة: متوازنة تناسب عموم طلاب الصف.',
+    challenging: 'درجة الصعوبة: فيها تحدٍ ذكي للمتفوقين مع بقاء الصياغة واضحة وسلسة بدون غموض.'
+  };
+  return (styleMap[style] || styleMap.direct) + ' ' + (lenMap[length] || lenMap.short) + ' ' + (diffMap[difficulty] || diffMap.balanced);
 }
 
 function extractQuestionsList(
@@ -249,11 +265,46 @@ function extractQuestionsList(
 
 const CLASSROOM_CHARTER =
   'ميثاق المعلم الحقيقي (قواعد صارمة لا يجوز مخالفتها أبداً):\n' +
-  '1) صياغة واضحة، طبيعية، ومباشرة يفهمها الطالب فوراً من أول قراءة — ممنوع تماماً التعقيد اللغوي أو الفلسفة أو التكلف الأكاديمي.\n' +
-  '2) يُمنع منعاً باتاً وضع أسئلة عن شكل النص أو تنسيقه أو أرقام البنود (ممنوع عبارات مثل: "التحليل البنيوي"، "العنوان الرئيسي والسطر التعريفي بين قوسين"، "البنود 4 و5 و6"، "ترتيب القائمة"، "لو قام باحث بتحليل التخريج"، "إذا أراد معلم تصميم موقف تقويمي").\n' +
-  '3) يجب أن يسأل كل سؤال عن المعنى الحقيقي والفكرة العلمية/التربوية في صلب الدرس نفسه، أو عن موقف حياتي واقعي بسيط يطبّق فكرة الدرس.\n' +
-  '4) المشتتات (الخيارات الخاطئة) يجب أن تكون قصيرة، متقاربة الطول مع الإجابة الصحيحة، ومن نفس مجال المادة الدراسية — ممنوع وضع خيارات ساذجة أو خارج عالم المادة.\n' +
+  '1) صياغة عربية طبيعية، واضحة، ومباشرة يفهمها الطالب فوراً من أول قراءة — ممنوع تماماً التفلسف أو التكلف الأكاديمي أو الألغاز اللغوية.\n' +
+  '2) يُمنع منعاً باتاً وضع أسئلة عن شكل النص أو تنسيقه أو أرقام البنود (ممنوع تماماً عبارات مثل: "التحليل البنيوي"، "العنوان الرئيسي والسطر التعريفي بين قوسين"، "البنود 4 و5 و6"، "ترتيب القائمة"، "لو قام باحث بتحليل التخريج"، "إذا أراد معلم تصميم موقف تقويمي").\n' +
+  '3) يجب أن يسأل كل سؤال عن المعنى الحقيقي والفكرة العلمية أو الشرعية أو التربوية في صلب الدرس نفسه، أو عن موقف حياتي واقعي بسيط يناسب عمر الطالب.\n' +
+  '4) المشتتات (الخيارات الخاطئة) يجب أن تكون قصيرة، متقاربة الطول مع الإجابة الصحيحة، ومن نفس مجال المادة الدراسية.\n' +
   '5) يجب الالتزام بالعدد المطلوب من الأسئلة بالضبط (لا أقل منه أبداً) وتوزيع correctIndex عشوائياً بين جميع الخيارات.';
+
+function buildAgePrecisionSpec(
+  lid: LevelId,
+  label: string,
+  ageRange: string,
+  vocalizeL1: boolean
+): string {
+  if (lid === 'L1') {
+    return (
+      label + ' (العمر الدقيق: 5 إلى 8 سنوات — ' + ageRange + '):\n' +
+      '- استهدف طفلاً صغيراً في الصف الأول أو الثاني الابتدائي.\n' +
+      '- طول السؤال: من 5 إلى 11 كلمة فقط كحد أقصى! جملة واحدة بسيطة ومحبّبة.\n' +
+      '- ' + (vocalizeL1 ? 'التشكيل الكامل إجباري 100% بالحركات (فتحة، ضمة، كسرة، سكون، شدة) على السؤال وعلى كل الخيارات.' : 'استخدم تشكيل الحركات الأساسية لتسهيل القراءة.') + '\n' +
+      '- الخيارات قصيرة جداً (كلمة واحدة إلى 3 كلمات فقط).\n' +
+      '- يُمنع منعاً باتاً استخدام النفي المركّب (ليس، ما عدا، باستثناء، غير صحيح) أو أي مصطلح صعب أو مجرّد.\n' +
+      '- قِس الفهم المباشر والبسيط لحقائق الدرس الأساسية فقط.'
+    );
+  }
+  if (lid === 'L2') {
+    return (
+      label + ' (العمر الدقيق: 9 إلى 11 سنة — ' + ageRange + '):\n' +
+      '- استهدف طالباً في الصف الرابع إلى السادس الابتدائي.\n' +
+      '- طول السؤال: من 8 إلى 16 كلمة، بلغة عربية فصيحة سلسة وواضحة ومحبّبة.\n' +
+      '- وزّع الأسئلة بين: فهم مباشر لمفاهيم الدرس (45%)، ومواقف يومية بسيطة من البيت والمدرسة يطبّق فيها الطالب الدرس (35%)، وتذكّر الحقائق المهمة (20%).\n' +
+      '- تجنّب المصطلحات الجامعية المعقدة واجعل الخيارات متقاربة ومنطقية.'
+    );
+  }
+  return (
+    label + ' (العمر الدقيق: 12 سنة فما فوق — ' + ageRange + '):\n' +
+    '- استهدف طالباً في المرحلة الإعدادية أو الثانوية.\n' +
+    '- لغة فصيحة ناضجة، واضحة ومباشرة تماماً (بلا أي تفلسف أو حشو إنشائي).\n' +
+    '- حقّق العمق الفكري عبر: مقارنة واضحة بين مفهومين أو حكمين من الدرس، استخراج السبب والنتيجة من محتوى الدرس، أو تطبيق حكم/قاعدة الدرس على موقف حياتي واقعي ناضج.\n' +
+    '- ممنوع منعاً باتاً السؤال عن شكل النص أو تنسيق الفقرات أو أرقام البنود.'
+  );
+}
 
 async function generateExactCountForTarget(opts: {
   targetCount: number;
@@ -289,7 +340,7 @@ async function generateExactCountForTarget(opts: {
       ...collected.map((q) => q.text.slice(0, 75)).slice(-20)
     ];
     const antiDup = avoidList.length
-      ? '\nممنوع تكرار أي من هذه الأسئلة السابقة (صُغ أسئلة جديدة ومختلفة تماماً في الزاوية والفكرة):\n- ' +
+      ? '\nممنوع تكرار أي من هذه الأسئلة السابقة (صُغ أسئلة جديدة ومختلفة في الزاوية والفكرة):\n- ' +
         avoidList.join('\n- ') +
         '\n'
       : '';
@@ -303,7 +354,7 @@ async function generateExactCountForTarget(opts: {
       opts.groundingClause +
       '\n' +
       'المطلوب بالضبط: صُغ ' + askCount + ' سؤالاً كاملاً بالضبط (' + opts.typeRule + ') — يجب أن تحتوي مصفوفة questions على ' + askCount + ' عنصراً دون نقصان.\n' +
-      (opts.levelDirective ? 'الفئة المستهدفة: ' + opts.levelDirective + '\n' : '') +
+      (opts.levelDirective ? 'مواصفات الفئة العمرية المستهدفة بدقة:\n' + opts.levelDirective + '\n' : '') +
       antiDup +
       '\n' +
       opts.contextHeader +
@@ -344,6 +395,8 @@ async function generateExactCountForTarget(opts: {
       if (collected.length >= target) break;
       const normQ = normalizeQuestion(rawQ, collected.length, opts.pref, opts.optionCount);
       if (!normQ.text) continue;
+      // Reject meta-philosophy questions automatically if we still have attempts left
+      if (META_PHILOSOPHY_RE.test(normQ.text) && attempt < maxAttempts - 1) continue;
       const dKey = normForDedup(normQ.text);
       if (dKey && seenKeys.has(dKey)) continue;
       if (dKey) seenKeys.add(dKey);
@@ -372,7 +425,12 @@ export async function generateGroundedExam(params: GenerateExamParams): Promise<
 
   const safeQCount = Math.max(1, Math.min(100, Number(params.qCount) || 8));
   const optionCount = Math.max(3, Math.min(5, Number(params.optionCount) || 4));
-  const styleRule = buildStyleDirective(params.questionStyle || 'direct');
+  const styleRule = buildStyleDirective(
+    params.questionStyle || 'direct',
+    params.questionLength || 'short',
+    params.difficulty || 'balanced'
+  );
+  const vocalizeL1 = params.vocalizeL1 !== false;
 
   let extractedSource = '';
   if (mediaParts.length > 0 && ((params.isMultiLevel && !params.singleLevel) || safeQCount > 10)) {
@@ -433,12 +491,6 @@ export async function generateGroundedExam(params: GenerateExamParams): Promise<
       };
     };
 
-    const lvSpecs: Record<LevelId, string> = {
-      L1: metaFor('L1').label + ' (' + metaFor('L1').ageRange + '): أسئلة قصيرة جداً (أقل من 14 كلمة) مشكّلة بالحركات بالكامل، لغة بسيطة دافئة ومباشرة، خيارات قصيرة من كلمة إلى 3 كلمات، يُمنع النفي المركّب.',
-      L2: metaFor('L2').label + ' (' + metaFor('L2').ageRange + '): أسئلة عربية فصيحة سلسة وواضحة تقيس الفهم السليم وتطبيق أفكار الدرس على أمثلة يومية قريبة من عالم الطالب.',
-      L3: metaFor('L3').label + ' (' + metaFor('L3').ageRange + '): أسئلة ناضجة ومباشرة تقيس الفهم العميق، المقارنة بين مفاهيم الدرس، وتطبيق الأحكام أو القواعد على مواقف واقعية — بدون أي تفلسف لغوي.'
-    };
-
     const targets: LevelId[] = params.singleLevel ? [params.singleLevel] : ['L1', 'L2', 'L3'];
     const resultLevels: Record<LevelId, Question[]> = { L1: [], L2: [], L3: [] };
     const previousQuestionsSummary: string[] = Array.isArray(params.existingOtherQuestions)
@@ -450,12 +502,14 @@ export async function generateGroundedExam(params: GenerateExamParams): Promise<
 
     for (let i = 0; i < targets.length; i++) {
       const lid = targets[i];
-      const lbl = metaFor(lid).label;
+      const m = metaFor(lid);
+      const lvCount = Math.max(1, Math.min(100, Number(params.perLevelCounts?.[lid]) || safeQCount));
+      const lvSpec = buildAgePrecisionSpec(lid, m.label, m.ageRange, vocalizeL1);
       const out = await generateExactCountForTarget({
-        targetCount: safeQCount,
+        targetCount: lvCount,
         pref: lid,
-        labelForProgress: lbl + ' (' + (i + 1) + '/' + targets.length + ')',
-        levelDirective: lvSpecs[lid],
+        labelForProgress: m.label + ' (' + (i + 1) + '/' + targets.length + ')',
+        levelDirective: lvSpec,
         groundingClause,
         typeRule,
         styleRule,
@@ -508,7 +562,7 @@ export async function transformSingleQuestion(
   const instructions: Record<typeof mode, string> = {
     diacritize: 'أضف التشكيل العربي الصحيح الكامل للسؤال وخياراته بدقة دون تغيير المعنى.',
     deeper: 'أعد صياغة هذا السؤال بموقف عملي واقعي أو مقارنة ذكية في صلب الدرس، بلغة واضحة وسلسة بدون فلسفة أو تعقيد.',
-    simpler: 'بسّط هذا السؤال ليناسب الطلاب الأصغر سناً مع تشكيل كامل واضح وجمل قصيرة جداً.',
+    simpler: 'بسّط هذا السؤال ليناسب عمر 5–8 سنوات مع تشكيل كامل واضح وجملة قصيرة جداً (أقل من 11 كلمة).',
     replace: 'استبدل هذا السؤال بسؤال جديد واضح ومباشر تماماً في صلب نفس الدرس وبمشتتات ذكية من نفس المجال.'
   };
   const pr =

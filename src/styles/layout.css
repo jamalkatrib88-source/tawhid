@@ -88,3 +88,45 @@ body { padding-bottom: 176px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* Anti-Lost Context Location Bar & Mode Switch */
+.ctx-crumb {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+  padding: 7px 11px; margin-bottom: 12px; font-size: 0.78rem; font-weight: 800;
+}
+.ctx-crumb-path { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ctx-crumb-path strong { color: var(--text); }
+.ctx-crumb-acts { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.mode-pill {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--primary);
+  border-radius: 999px; padding: 4px 10px; font-size: 0.72rem; font-weight: 900; cursor: pointer;
+}
+body.expert-mode .mode-pill { background: var(--primary); color: var(--primary-txt); border-color: var(--primary); }
+body.simple-mode .expert-only { display: none !important; }
+
+/* Scrollable 5-Tab Settings Strip */
+.set-tabs-strip {
+  display: flex; gap: 6px; overflow-x: auto; padding: 4px 2px 8px; margin-bottom: 8px;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.set-tabs-strip::-webkit-scrollbar { display: none; }
+.set-tab-pill {
+  flex: 0 0 auto; border: 1px solid var(--border); background: var(--surface);
+  color: var(--muted); border-radius: 12px; padding: 8px 13px;
+  font-size: 0.78rem; font-weight: 800; cursor: pointer; white-space: nowrap;
+}
+.set-tab-pill.active {
+  background: var(--primary); color: var(--primary-txt); border-color: var(--primary);
+}
+.set-search-wrap {
+  position: relative; margin-bottom: 10px;
+}
+.more-actions-drawer {
+  margin-top: 8px; border-top: 1px dashed var(--border); padding-top: 8px;
+}
+.more-actions-drawer summary {
+  font-size: 0.76rem; font-weight: 800; color: var(--muted); cursor: pointer; list-style: none;
+  display: flex; align-items: center; justify-content: space-between; padding: 4px 2px;
+}
+.more-actions-drawer .btn-row { margin-top: 8px; }

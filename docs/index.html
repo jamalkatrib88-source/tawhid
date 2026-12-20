@@ -1095,7 +1095,7 @@
                 { id:'D4', type:'order', text:'رتّب مراحل نمو النبات من البداية إلى النهاية:', items:['البذرة','البرعم الصغير','الساق والأوراق','الثمرة'], points:3, bloom:'تطبيق', skill:'التسلسل العلمي', _items:['البذرة','البرعم الصغير','الساق والأوراق','الثمرة'], _exp:'يبدأ النمو بالبذرة ثم البرعم ثم الأوراق وأخيراً الثمرة.' },
                 { id:'D5', type:'mcq', text:'قيمة 3^2 + sqrt(16) تساوي:', options:['13','10','15','12'], points:3, bloom:'تطبيق', skill:'الحساب الذهني', _ans:0, _exp:'3 تربيع = 9، وجذر 16 = 4، والمجموع 13.' }
               ]},
-              { id:'L3', label:'المستوى الثالث (فرسان)', ageRange:'12 سنة فما فوق', badge:'🦅', questions:[
+              { id:'L3', label:'المستوى المتقدم (الروّاد)', ageRange:'12 سنة فما فوق', badge:'🦅', questions:[
                 { id:'D6', type:'match', text:'طابق كل تحوّل فيزيائي بوصفه الدقيق:', leftItems:['التبخر','التكثف','التجمد'], rightItems:['تحول السائل إلى غاز','تحول الغاز إلى سائل','تحول السائل إلى صلب'], points:4, bloom:'تحليل', skill:'التصنيف العلمي', _pairs:[{left:'التبخر',right:'تحول السائل إلى غاز'},{left:'التكثف',right:'تحول الغاز إلى سائل'},{left:'التجمد',right:'تحول السائل إلى صلب'}], _exp:'هذه هي التحولات الأساسية لحالات المادة الثلاث.' },
                 { id:'D7', type:'short', text:'ما اسم المصدر النظيف الذي ورد في النص ويولّد الكهرباء دون تلوث؟ (كلمة أو كلمتان)', points:3, bloom:'تحليل', skill:'الاستنتاج', _short:'الطاقة الشمسية', _exp:'الطاقة الشمسية مصدر نظيف ومتجدد.' }
               ]}
@@ -2106,10 +2106,10 @@
         const lvId = String(res.levelId || '').toUpperCase();
         const isLight = lvId === 'L1';
         const pal = isLight
-          ? { bg1:'#ECFDF5', bg2:'#FEF9C3', bg3:'#E0F2FE', acc:'#059669', acc2:'#F59E0B', txt:'#064E3B', sub:'#334155', glass:'rgba(255,255,255,0.68)', badge:'عالم البراعم' }
+          ? { bg1:'#ECFDF5', bg2:'#FEF9C3', bg3:'#E0F2FE', acc:'#059669', acc2:'#F59E0B', txt:'#064E3B', sub:'#334155', glass:'rgba(255,255,255,0.68)', badge:(res.levelLabel || 'المستوى التأسيسي') }
           : (lvId === 'L2'
-            ? { bg1:'#082F49', bg2:'#0F4C5C', bg3:'#062030', acc:'#38BDF8', acc2:'#FBBF24', txt:'#FFFFFF', sub:'#CCFBF1', glass:'rgba(10,20,38,0.52)', badge:'عالم الأشبال' }
-            : { bg1:'#070C17', bg2:'#111E36', bg3:'#050912', acc:'#F5C451', acc2:'#60A5FA', txt:'#FFFFFF', sub:'#CBD5E1', glass:'rgba(10,16,30,0.56)', badge:'عالم الفرسان' });
+            ? { bg1:'#082F49', bg2:'#0F4C5C', bg3:'#062030', acc:'#38BDF8', acc2:'#FBBF24', txt:'#FFFFFF', sub:'#CCFBF1', glass:'rgba(10,20,38,0.52)', badge:(res.levelLabel || 'المستوى المتوسط') }
+            : { bg1:'#070C17', bg2:'#111E36', bg3:'#050912', acc:'#F5C451', acc2:'#60A5FA', txt:'#FFFFFF', sub:'#CBD5E1', glass:'rgba(10,16,30,0.56)', badge:(res.levelLabel || 'المستوى المتقدم') });
 
         // خلفية Mesh Aurora ثلاثية الأبعاد
         const bgGrad = ctx.createLinearGradient(0, 0, W, H);

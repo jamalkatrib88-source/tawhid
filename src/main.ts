@@ -10,7 +10,7 @@ import './styles/components.css';
 import './styles/artboard.css';
 
 import {
-  appState, AWARD_ARCHS, DEFAULTS, LEVEL_META, getActiveLevelMeta, THEMES, $, esc, normAr, debounce,
+  appState, AWARD_ARCHS, DEFAULTS, LEVEL_META, LEVEL_NAMING_PRESETS, getActiveLevelMeta, THEMES, $, esc, normAr, debounce,
   loadAllLocal, saveExamsCache, saveModelsOnly, saveQBankOnly, saveResultsCache, saveRostersOnly, saveSettingsOnly
 } from './core/state';
 import {
@@ -70,7 +70,7 @@ function buildExamLink(id: string): string {
 function buildInviteMsg(ex: ExamRecord): string {
   const url = buildExamLink(ex.examId);
   return '*' + appState.settings.schoolName + '*\nاختبار تفاعلي: *' + ex.title + '*\nالمدة: ' + (ex.durationMin || 15) + ' دقيقة' +
-    (ex.isMultiLevel ? '\nالمستويات: براعم | أشبال | فرسان' : '') +
+    (ex.isMultiLevel ? '\nالمستويات: ' + getActiveLevelMeta().map((m) => m.label).join(' | ') : '') +
     '\n\nرابط الدخول المباشر:\n' + url + '\n\nإشراف: ' + appState.settings.signature;
 }
 
@@ -132,7 +132,32 @@ function applyThemeAndHeader(): void {
 
   $('warn-api')?.classList.toggle('hidden', !!String(appState.settings.geminiKey || '').trim() || appState.settings.useServerGeminiKey);
   $('warn-admin')?.classList.toggle('hidden', !!String(appState.settings.adminKey || '').trim());
+  const isExp = appState.settings.uiMode === 'expert';
+  document.body.classList.toggle('expert-mode', isExp);
+  document.body.classList.toggle('simple-mode', !isExp);
+  const mb = $('btn-ui-mode');
+  if (mb) mb.textContent = isExp ? 'الوضع الاحترافي ✓' : 'الوضع البسيط';
+  const sm = $<HTMLSelectElement>('set-ui-mode');
+  if (sm) sm.value = isExp ? 'expert' : 'simple';
   renderThemeGrid();
+}
+
+function updateContextCrumb(tabId?: string): void {
+  const activeTab = tabId || (document.querySelector('.page.active')?.id || 'page-home').replace('page-', '');
+  const names: Record<string, string> = {
+    home: 'الرئيسية',
+    studio: 'استوديو البوستات (خطوة ' + appState.studioStep + ' من 3)',
+    exams: 'الاختبارات (' + (appState.examsView === 'create' ? ('صانع الاختبار — خطوة ' + appState.examStep) : (appState.examsView === 'bank' ? 'المنشورة' : 'بنك الأسئلة')) + ')',
+    results: 'النتائج والتحليلات',
+    settings: 'مركز الإعدادات الشامل'
+  };
+  const el = $('ctx-crumb-txt');
+  if (el) {
+    el.innerHTML = activeTab === 'home'
+      ? 'أنت هنا: <strong>الرئيسية</strong>'
+      : 'أنت هنا: الرئيسية ‹ <strong>' + esc(names[activeTab] || activeTab) + '</strong>';
+  }
+  $('btn-crumb-home')?.classList.toggle('hidden', activeTab === 'home');
 }
 
 function renderThemeGrid(): void {
@@ -186,6 +211,8 @@ function syncLevelTabsUI(): void {
   metas.forEach((m, i) => {
     const tabSpan = $('lbl-' + m.id);
     if (tabSpan) tabSpan.textContent = shortLbl(m.label, m.ageRange);
+    const fltOpt = $('flt-lv-' + m.id);
+    if (fltOpt) fltOpt.textContent = m.label + (m.ageRange ? ' (' + m.ageRange + ')' : '');
     const n = i + 1;
     const exN = $<HTMLInputElement>('ex-lv' + n + '-name');
     const exA = $<HTMLInputElement>('ex-lv' + n + '-age');
@@ -323,6 +350,37 @@ function populateSettingsForm(): void {
   setV('ex-qstyle', appState.settings.defaultQuestionStyle || 'direct');
   setC('ac-allow-back', Boolean(appState.settings.defaultAllowBackNav));
   setV('ac-pass-mark', String(appState.settings.defaultPassMark || 60));
+  setV('set-def-pass', String(appState.settings.defaultPassMark || 60));
+  setV('set-def-qlen', appState.settings.defaultQuestionLength || 'short');
+  setV('set-def-qdiff', appState.settings.defaultDifficulty || 'balanced');
+  setV('ex-qlen', appState.settings.defaultQuestionLength || 'short');
+  setV('ex-qdiff', appState.settings.defaultDifficulty || 'balanced');
+  setC('set-def-vocl1', appState.settings.defaultVocalizeL1 !== false);
+  setC('ex-voc-l1', appState.settings.defaultVocalizeL1 !== false);
+  setC('set-def-shufq', appState.settings.defaultShuffleQuestions !== false);
+  setC('set-def-shufo', appState.settings.defaultShuffleOptions !== false);
+  setC('set-def-timer', appState.settings.defaultShowTimer !== false);
+  setC('set-def-pts', appState.settings.defaultShowPoints !== false);
+  setC('ac-shuffle', appState.settings.defaultShuffleQuestions !== false);
+  setC('ac-shuffle-opts', appState.settings.defaultShuffleOptions !== false);
+  setC('ac-show-timer', appState.settings.defaultShowTimer !== false);
+  setC('ac-show-points', appState.settings.defaultShowPoints !== false);
+  setC('ac-show-exp', appState.settings.defaultShowExplanation !== false);
+  setV('set-def-ratio', appState.settings.defaultRatio || '4:5');
+  setV('set-def-font', appState.settings.defaultFont || 'Cairo');
+  setV('set-def-arch', appState.settings.defaultPosterArch || 'swiss_editorial');
+  setV('st-ratio', appState.settings.defaultRatio || '4:5');
+  setV('st-font', appState.settings.defaultFont || 'Cairo');
+  setV('st-arch-sel', appState.settings.defaultPosterArch || 'swiss_editorial');
+  setV('set-cert-l1', appState.settings.defaultCertL1 || 'sprout_garden');
+  setV('set-cert-l2', appState.settings.defaultCertL2 || 'crystal_slab');
+  setV('set-cert-l3', appState.settings.defaultCertL3 || 'royal_laurel');
+  setV('set-ui-mode', appState.settings.uiMode === 'expert' ? 'expert' : 'simple');
+  if (appState.settings.perLevelCounts) {
+    setV('ex-qcnt-l1', String(appState.settings.perLevelCounts.L1 || 8));
+    setV('ex-qcnt-l2', String(appState.settings.perLevelCounts.L2 || 10));
+    setV('ex-qcnt-l3', String(appState.settings.perLevelCounts.L3 || 12));
+  }
   syncLevelTabsUI();
 }
 
@@ -332,6 +390,7 @@ function goTab(tabId: string): void {
   $('page-' + tabId)?.classList.add('active');
   document.querySelectorAll('.dock-btn').forEach((b) => b.classList.toggle('active', b.getAttribute('data-tab') === tabId));
   if (tabId === 'results' && appState.resultsView === 'analytics') requestAnimationFrame(() => renderAnalyticsView());
+  updateContextCrumb(tabId);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -497,7 +556,7 @@ function renderAutoClasses(): void {
     });
     body.appendChild(g);
   } else {
-    [['L1', 'صف البراعم (5–8)'], ['L2', 'صف الأشبال (9–11)'], ['L3', 'صف الفرسان (12+)']].forEach(([lid, tit]) => {
+    getActiveLevelMeta().map((m) => [m.id, m.label + ' (' + m.ageRange + ')'] as [LevelId, string]).forEach(([lid, tit]) => {
       const sub = all.filter((s) => s.lv === lid);
       const g = document.createElement('div'); g.className = 'class-group';
       g.innerHTML = '<div style="font-weight:900;margin-bottom:8px;">' + tit + ' (' + sub.length + ')</div>';
@@ -506,7 +565,7 @@ function renderAutoClasses(): void {
         const r = document.createElement('div'); r.className = 'st-row';
         const left = document.createElement('span'); left.textContent = s.name + ' (' + s.avg + '%)';
         const sel = document.createElement('select'); sel.className = 'select'; sel.style.cssText = 'width:auto;padding:3px 7px;font-size:0.72rem;';
-        sel.innerHTML = '<option value="L1">براعم</option><option value="L2">أشبال</option><option value="L3">فرسان</option>';
+        sel.innerHTML = getActiveLevelMeta().map((m) => '<option value="' + m.id + '">' + esc(m.label) + '</option>').join('');
         sel.value = s.lv;
         sel.onchange = () => {
           appState.levelOverrides[s.norm] = sel.value as LevelId;
@@ -611,24 +670,30 @@ function renderBank(): void {
     const row = document.createElement('div'); row.className = 'btn-row';
     row.append(
       makeBtn('دعوة واتساب', 'btn-success btn-xs', () => void sharePlainText(ex.title, buildInviteMsg(ex))),
+      makeBtn('تجربة كطالب', 'btn-primary btn-xs', () => window.open(url + '&preview=teacher', '_blank', 'noopener')),
+      makeBtn('النتائج', 'btn-gold btn-xs', () => { const s = $<HTMLSelectElement>('res-exam-sel'); if (s) s.value = ex.examId; goTab('results'); renderResults(); }),
+      makeBtn('تعديل', 'btn-outline btn-xs', () => loadExamForEdit(ex, false))
+    );
+    const det = document.createElement('details'); det.className = 'more-actions-drawer';
+    det.innerHTML = '<summary><span>المزيد من أدوات الإدارة (معاينة، QR، رادار، نسخ، حذف)</span><span>▾</span></summary>';
+    const rowMore = document.createElement('div'); rowMore.className = 'btn-row';
+    rowMore.append(
       makeBtn('معاينة الأسئلة', 'btn-outline btn-xs', () => {
         const secs = ex.isMultiLevel && Array.isArray(ex.levels) && ex.levels.length
           ? ex.levels.map((lv) => ({ heading: lv.label + (lv.ageRange ? ' (' + lv.ageRange + ')' : ''), list: lv.questions || [] }))
           : [{ heading: ex.title, list: ex.questions || [] }];
         renderExamOverviewSheet('مراجعة: ' + ex.title, secs, url + '&preview=teacher');
       }),
-      makeBtn('تجربة كطالب', 'btn-primary btn-xs', () => window.open(url + '&preview=teacher', '_blank', 'noopener')),
       makeBtn('QR', 'btn-outline btn-xs', () => openQrModal(ex.title, url, ex)),
-      makeBtn('النتائج', 'btn-gold btn-xs', () => { const s = $<HTMLSelectElement>('res-exam-sel'); if (s) s.value = ex.examId; goTab('results'); renderResults(); }),
       makeBtn('رادار حي', 'btn-primary btn-xs', () => openLiveRadar(ex.examId, ex.title)),
       makeBtn(isAct ? 'إغلاق' : 'فتح', 'btn-outline btn-xs', () => void toggleExam(ex)),
-      makeBtn('تعديل', 'btn-outline btn-xs', () => loadExamForEdit(ex, false)),
       makeBtn('نسخ', 'btn-outline btn-xs', () => loadExamForEdit(ex, true)),
       makeBtn(ex.status === 'archived' ? 'إلغاء أرشفة' : 'أرشفة', 'btn-outline btn-xs', () => void archiveExam(ex)),
       makeBtn('فك جلسة', 'btn-outline btn-xs', () => clearExamSessionsPrompt(ex)),
       makeBtn('حذف', 'btn-danger btn-xs', () => deleteExam(ex))
     );
-    card.appendChild(row); wrap.appendChild(card);
+    det.appendChild(rowMore);
+    card.append(row, det); wrap.appendChild(card);
   });
 }
 const renderBankDebounced = debounce(renderBank, 140);
@@ -982,7 +1047,12 @@ function renderAwardArchStrip(): void {
 
 function openAwardModal(r: StudentResult): void {
   appState.awardMode = 'single'; appState.awardTarget = r; appState.awardPage = 0;
-  appState.awardArch = r.levelId === 'L1' ? 'sprout_garden' : 'crystal_slab';
+  appState.awardArch =
+    r.levelId === 'L1'
+      ? (appState.settings.defaultCertL1 || 'sprout_garden')
+      : r.levelId === 'L2'
+        ? (appState.settings.defaultCertL2 || 'crystal_slab')
+        : (appState.settings.defaultCertL3 || 'royal_laurel');
   const tit = $('aw-title'); if (tit) tit.textContent = 'بطاقة تكريم: ' + r.studentName;
   $('aw-note-wrap')?.classList.remove('hidden'); $('aw-pager')?.classList.add('hidden');
   renderAwardArchStrip(); renderAwardNow();
@@ -1316,10 +1386,12 @@ const AppFacade = {
     (['create', 'bank', 'qbank'] as const).forEach((k) => { $('ex-tab-' + k)?.classList.toggle('active', k === v); $('ex-view-' + k)?.classList.toggle('hidden', k !== v); });
     if (v === 'bank') renderBank();
     if (v === 'qbank') renderQBank();
+    updateContextCrumb('exams');
   },
   setExamStep: (n: number) => {
     appState.examStep = Math.max(1, Math.min(3, n));
     [1, 2, 3].forEach((k) => { $('ex-step-' + k)?.classList.toggle('hidden', k !== appState.examStep); $('ex-s' + k + '-btn')?.classList.toggle('active', k === appState.examStep); });
+    updateContextCrumb('exams');
   },
   applyExamPreset: (key: string) => {
     haptic();
@@ -1362,29 +1434,43 @@ const AppFacade = {
     if (el) el.value = String(Math.max(1, Math.min(100, n)));
     toast('تم ضبط العدد إلى ' + n + ' سؤالاً.');
   },
-  applyLevelPreset: (preset: 'tawhid' | 'academic' | 'sections') => {
+  toggleUiMode: () => {
     haptic();
-    const map: Record<string, Record<LevelId, { label: string; ageRange: string }>> = {
-      tawhid: {
-        L1: { label: 'المستوى الأول (براعم)', ageRange: '5 – 8 سنوات' },
-        L2: { label: 'المستوى الثاني (أشبال)', ageRange: '9 – 11 سنة' },
-        L3: { label: 'المستوى الثالث (فرسان)', ageRange: '12 سنة فما فوق' }
-      },
-      academic: {
-        L1: { label: 'المستوى التمهيدي', ageRange: 'مبتدئ' },
-        L2: { label: 'المستوى المتوسط', ageRange: 'متوسط' },
-        L3: { label: 'المستوى المتقدم', ageRange: 'متقدم' }
-      },
-      sections: {
-        L1: { label: 'الشعبة أ', ageRange: 'المجموعة الأولى' },
-        L2: { label: 'الشعبة ب', ageRange: 'المجموعة الثانية' },
-        L3: { label: 'الشعبة ج', ageRange: 'المجموعة الثالثة' }
-      }
-    };
-    appState.settings.customLevels = map[preset] || map.tawhid;
+    appState.settings.uiMode = appState.settings.uiMode === 'expert' ? 'simple' : 'expert';
+    saveSettingsOnly();
+    applyThemeAndHeader();
+    toast(appState.settings.uiMode === 'expert' ? 'تم تفعيل الوضع الاحترافي الشامل.' : 'تم تفعيل الوضع البسيط الواضح.');
+  },
+  setUiMode: (m: string) => {
+    appState.settings.uiMode = m === 'expert' ? 'expert' : 'simple';
+    saveSettingsOnly();
+    applyThemeAndHeader();
+    toast(appState.settings.uiMode === 'expert' ? 'الوضع الاحترافي الشامل' : 'الوضع البسيط الواضح');
+  },
+  filterSettingsCards: (rawQ: string) => {
+    const q = normAr(rawQ);
+    const panes = document.querySelectorAll<HTMLElement>('#page-settings .set-pane');
+    const cards = document.querySelectorAll<HTMLElement>('#page-settings .set-card');
+    if (!q) {
+      cards.forEach((c) => c.classList.remove('hidden'));
+      AppFacade.setSettingsView(appState.settingsView);
+      return;
+    }
+    panes.forEach((p) => p.classList.remove('hidden'));
+    cards.forEach((c) => {
+      const hit = normAr(c.textContent || '').includes(q);
+      c.classList.toggle('hidden', !hit);
+    });
+  },
+  applyLevelPreset: (presetId: string) => {
+    haptic();
+    const found = LEVEL_NAMING_PRESETS.find((p) => p.id === presetId) || LEVEL_NAMING_PRESETS[0];
+    appState.settings.customLevels = JSON.parse(JSON.stringify(found.levels));
+    const s1 = $<HTMLSelectElement>('ex-lv-preset'); if (s1) s1.value = found.id;
+    const s2 = $<HTMLSelectElement>('set-lv-preset'); if (s2) s2.value = found.id;
     saveSettingsOnly();
     syncLevelTabsUI();
-    toast('تم تحديث أسماء المستويات.');
+    toast('تم تطبيق حزمة المستويات: ' + found.name);
   },
   syncLevelLabelsFromExam: () => {
     appState.settings.customLevels = readCustomLevelsFromExamInputs();
@@ -1434,6 +1520,14 @@ const AppFacade = {
         qTypes: $<HTMLSelectElement>('ex-qtypes')?.value || 'mixed',
         optionCount: Number($<HTMLSelectElement>('ex-opt-count')?.value || 4),
         questionStyle: $<HTMLSelectElement>('ex-qstyle')?.value || 'direct',
+        questionLength: ($<HTMLSelectElement>('ex-qlen')?.value as 'short' | 'medium' | 'detailed') || 'short',
+        difficulty: ($<HTMLSelectElement>('ex-qdiff')?.value as 'easy' | 'balanced' | 'challenging') || 'balanced',
+        vocalizeL1: Boolean($<HTMLInputElement>('ex-voc-l1')?.checked ?? true),
+        perLevelCounts: Boolean($<HTMLInputElement>('ex-per-lv-en')?.checked) ? {
+          L1: Math.max(1, Math.min(100, Number($<HTMLInputElement>('ex-qcnt-l1')?.value || 8))),
+          L2: Math.max(1, Math.min(100, Number($<HTMLInputElement>('ex-qcnt-l2')?.value || 10))),
+          L3: Math.max(1, Math.min(100, Number($<HTMLInputElement>('ex-qcnt-l3')?.value || 12)))
+        } : undefined,
         customLevels: readCustomLevelsFromExamInputs(),
         strictGrounding: Boolean($<HTMLInputElement>('ex-strict')?.checked),
         onProgress: (m) => setBusy(true, m)
@@ -1488,6 +1582,14 @@ const AppFacade = {
         qTypes: $<HTMLSelectElement>('ex-qtypes')?.value || 'mixed',
         optionCount: Number($<HTMLSelectElement>('ex-opt-count')?.value || 4),
         questionStyle: $<HTMLSelectElement>('ex-qstyle')?.value || 'direct',
+        questionLength: ($<HTMLSelectElement>('ex-qlen')?.value as 'short' | 'medium' | 'detailed') || 'short',
+        difficulty: ($<HTMLSelectElement>('ex-qdiff')?.value as 'easy' | 'balanced' | 'challenging') || 'balanced',
+        vocalizeL1: Boolean($<HTMLInputElement>('ex-voc-l1')?.checked ?? true),
+        perLevelCounts: Boolean($<HTMLInputElement>('ex-per-lv-en')?.checked) ? {
+          L1: Math.max(1, Math.min(100, Number($<HTMLInputElement>('ex-qcnt-l1')?.value || 8))),
+          L2: Math.max(1, Math.min(100, Number($<HTMLInputElement>('ex-qcnt-l2')?.value || 10))),
+          L3: Math.max(1, Math.min(100, Number($<HTMLInputElement>('ex-qcnt-l3')?.value || 12)))
+        } : undefined,
         customLevels: readCustomLevelsFromExamInputs(),
         strictGrounding: Boolean($<HTMLInputElement>('ex-strict')?.checked),
         onProgress: (m) => setBusy(true, m)
@@ -1522,11 +1624,14 @@ const AppFacade = {
       slowSpeechForKids: Boolean($<HTMLInputElement>('ac-kids-audio')?.checked),
       enableAudioRead: Boolean($<HTMLInputElement>('ac-kids-audio')?.checked),
       autoKidsFont: true, colorKidsBadges: true, sanitizeMathSpeech: true, warnInAppBrowser: true, enableSfx: true,
-      lockSessionLevel: true, countActiveSessions: true, showTimer: true, showPoints: true, showExplanation: true,
+      lockSessionLevel: true, countActiveSessions: true,
+      showTimer: Boolean($<HTMLInputElement>('ac-show-timer')?.checked ?? true),
+      showPoints: Boolean($<HTMLInputElement>('ac-show-points')?.checked ?? true),
+      showExplanation: Boolean($<HTMLInputElement>('ac-show-exp')?.checked ?? true),
       requireTripleName: Boolean($<HTMLInputElement>('ac-triple')?.checked),
       allowRetake: !Boolean($<HTMLInputElement>('ac-noretry')?.checked),
       shuffleQuestions: Boolean($<HTMLInputElement>('ac-shuffle')?.checked),
-      shuffleOptions: Boolean($<HTMLInputElement>('ac-shuffle')?.checked),
+      shuffleOptions: Boolean($<HTMLInputElement>('ac-shuffle-opts')?.checked ?? true),
       showScoreToStudent: Boolean($<HTMLInputElement>('ac-show-score')?.checked),
       showCardToStudent: Boolean($<HTMLInputElement>('ac-show-card')?.checked),
       showFeedbackAfterSubmit: Boolean($<HTMLInputElement>('ac-feedback')?.checked),
@@ -1720,9 +1825,17 @@ const AppFacade = {
     await exportAnimatedStoryReel([o.dataUrl], 'Tawhid_Honor_Reel');
   },
   // Settings, Rosters, Signature, Backups & Audit Log
-  setSettingsView: (v: 'ai' | 'rosters' | 'look') => {
+  setSettingsView: (v: 'ai' | 'exams' | 'studio' | 'rosters' | 'look') => {
     appState.settingsView = v;
-    (['ai', 'rosters', 'look'] as const).forEach((k) => { $('set-t-' + k)?.classList.toggle('active', k === v); $('set-v-' + k)?.classList.toggle('hidden', k !== v); });
+    const sIn = $<HTMLInputElement>('set-search-in');
+    if (sIn && sIn.value) {
+      sIn.value = '';
+      document.querySelectorAll<HTMLElement>('#page-settings .set-card').forEach((c) => c.classList.remove('hidden'));
+    }
+    (['ai', 'exams', 'studio', 'rosters', 'look'] as const).forEach((k) => {
+      $('set-t-' + k)?.classList.toggle('active', k === v);
+      $('set-v-' + k)?.classList.toggle('hidden', k !== v);
+    });
   },
   saveSettings: async () => {
     appState.settings.geminiKey = cleanApiKey($<HTMLInputElement>('set-gemini-key')?.value || '');
@@ -1756,6 +1869,23 @@ const AppFacade = {
       L2: { label: rdS('set-lv2-name', curL[1].label), ageRange: rdS('set-lv2-age', curL[1].ageRange) },
       L3: { label: rdS('set-lv3-name', curL[2].label), ageRange: rdS('set-lv3-age', curL[2].ageRange) }
     };
+    appState.settings.defaultPassMark = Number($<HTMLSelectElement>('set-def-pass')?.value || 60);
+    appState.settings.defaultQuestionLength = ($<HTMLSelectElement>('set-def-qlen')?.value as 'short' | 'medium' | 'detailed') || 'short';
+    appState.settings.defaultDifficulty = ($<HTMLSelectElement>('set-def-qdiff')?.value as 'easy' | 'balanced' | 'challenging') || 'balanced';
+    appState.settings.defaultVocalizeL1 = Boolean($<HTMLInputElement>('set-def-vocl1')?.checked ?? true);
+    appState.settings.defaultShuffleQuestions = Boolean($<HTMLInputElement>('set-def-shufq')?.checked ?? true);
+    appState.settings.defaultShuffleOptions = Boolean($<HTMLInputElement>('set-def-shufo')?.checked ?? true);
+    appState.settings.defaultShowTimer = Boolean($<HTMLInputElement>('set-def-timer')?.checked ?? true);
+    appState.settings.defaultShowPoints = Boolean($<HTMLInputElement>('set-def-pts')?.checked ?? true);
+    appState.settings.defaultShowExplanation = Boolean($<HTMLInputElement>('set-def-pts')?.checked ?? true);
+    appState.settings.defaultRatio = $<HTMLSelectElement>('set-def-ratio')?.value || '4:5';
+    appState.settings.defaultFont = $<HTMLSelectElement>('set-def-font')?.value || 'Cairo';
+    appState.settings.defaultPosterArch = ($<HTMLSelectElement>('set-def-arch')?.value as PosterArchId) || 'swiss_editorial';
+    appState.settings.defaultCertL1 = ($<HTMLSelectElement>('set-cert-l1')?.value as AwardArchId) || 'sprout_garden';
+    appState.settings.defaultCertL2 = ($<HTMLSelectElement>('set-cert-l2')?.value as AwardArchId) || 'crystal_slab';
+    appState.settings.defaultCertL3 = ($<HTMLSelectElement>('set-cert-l3')?.value as AwardArchId) || 'royal_laurel';
+    appState.settings.uiMode = ($<HTMLSelectElement>('set-ui-mode')?.value === 'expert' ? 'expert' : 'simple');
+    appState.studioArch = appState.settings.defaultPosterArch;
     syncLevelTabsUI();
     const p = ($<HTMLInputElement>('set-pin')?.value || '').trim();
     if (p) appState.settings.appPinHash = await hashPin(p);
