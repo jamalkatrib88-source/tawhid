@@ -1,0 +1,225 @@
+export type LevelId = 'L1' | 'L2' | 'L3';
+export type QuestionType = 'mcq' | 'tf' | 'short' | 'order' | 'match';
+export type PosterArchId =
+  | 'cobalt_2027'
+  | 'editorial_bento'
+  | 'mindmap_radial'
+  | 'comparison_pro'
+  | 'pyramid_hierarchy'
+  | 'prism_pillars'
+  | 'harvard_folio'
+  | 'timeline_arc'
+  | 'carousel_smart';
+
+export type AwardArchId =
+  | 'crystal_slab'
+  | 'harvard_diploma'
+  | 'harvard_a4_landscape'
+  | 'titanium_medallion'
+  | 'sprout_garden'
+  | 'podium_honor';
+
+export interface QuestionPair {
+  left: string;
+  right: string;
+}
+
+export interface Question {
+  id: string;
+  type: QuestionType;
+  text: string;
+  options: string[];
+  correctIndex: number;
+  correctAnswer: string;
+  acceptedAnswers: string[];
+  items: string[];
+  pairs: QuestionPair[];
+  points: number;
+  bloom: string;
+  skill: string;
+  explanation: string;
+  sourceQuote: string;
+  imageUrl?: string;
+  audioUrl?: string;
+  subject?: string;
+}
+
+export interface ExamLevel {
+  id: LevelId;
+  label: string;
+  ageRange: string;
+  questions: Question[];
+}
+
+export interface AntiCheatConfig {
+  maxStudentsPerDevice: number;
+  allowSharedDevice: boolean;
+  requireTripleName: boolean;
+  allowRetake: boolean;
+  shuffleQuestions: boolean;
+  shuffleOptions: boolean;
+  showTimer: boolean;
+  showPoints: boolean;
+  enableAudioRead: boolean;
+  showScoreToStudent: boolean;
+  showCardToStudent: boolean;
+  showFeedbackAfterSubmit: boolean;
+  showExplanation: boolean;
+  practiceMode: boolean;
+  maxWarnings: number;
+  examPin: string;
+  openAt: string;
+  closeAt: string;
+  customEndMessage: string;
+  allowedNames: string[];
+  // All 16 restored advanced backend/portal flags
+  drawCount: number;
+  rejectOvertimeMin: number;
+  showWarmup: boolean;
+  askSection: boolean;
+  detectFastGuess: boolean;
+  lockSessionLevel: boolean;
+  countActiveSessions: boolean;
+  sanitizeMathSpeech: boolean;
+  perOptionAudio: boolean;
+  highlightSpoken: boolean;
+  slowSpeechForKids: boolean;
+  autoKidsFont: boolean;
+  colorKidsBadges: boolean;
+  warnInAppBrowser: boolean;
+  enableSfx: boolean;
+}
+
+export interface ExamRecord {
+  examId: string;
+  title: string;
+  subject: string;
+  grade: string;
+  durationMin: number;
+  status: 'active' | 'closed' | 'archived';
+  isMultiLevel: boolean;
+  passage?: string;
+  levels?: ExamLevel[];
+  questions?: Question[];
+  questionCount: number;
+  submissionsCount: number;
+  activeSessions?: number;
+  averagePercentage?: number;
+  createdAt?: string;
+  antiCheat: Partial<AntiCheatConfig>;
+}
+
+export interface ReviewItem {
+  qId?: string;
+  text: string;
+  skill?: string;
+  isCorrect: boolean;
+  pointsEarned?: number;
+  pointsPossible?: number;
+  timeSec?: number;
+  studentAnswer: string;
+  correctAnswer?: string;
+  explanation?: string;
+}
+
+export interface StudentResult {
+  submissionId: string;
+  examId: string;
+  examTitle: string;
+  studentName: string;
+  studentCode?: string;
+  levelId?: string;
+  score: number;
+  totalPoints: number;
+  percentage: number;
+  gradeLabel: string;
+  violations: number;
+  timeSpentSec: number;
+  submittedAt: string;
+  review: ReviewItem[];
+}
+
+export interface Roster {
+  id: string;
+  name: string;
+  names: string[];
+}
+
+export interface UploadedFile {
+  name: string;
+  mimeType: string;
+  data: string;
+  sizeKB: number;
+}
+
+export interface PosterBlock {
+  title: string;
+  text: string;
+  metric?: string;
+  icon?: string;
+  col?: 'right' | 'left';
+}
+
+export interface PosterSlide {
+  layout: 'single' | 'cover' | 'slide';
+  tag: string;
+  heading: string;
+  subtitle: string;
+  heroStat: string;
+  blocks: PosterBlock[];
+  takeaway: string;
+  offsetX?: number;
+  offsetY?: number;
+  fontScale?: number;
+}
+
+export interface BrandKit {
+  primaryColor: string;
+  accentColor: string;
+  fontFamily: string;
+  signatureDataUrl: string;
+  schoolLogoDataUrl: string;
+}
+
+export interface StudioProject {
+  id: string;
+  title: string;
+  subject: string;
+  arch: PosterArchId;
+  ratio: string;
+  outMode: 'single' | 'carousel';
+  slides: PosterSlide[];
+  bgDataUrl: string;
+  thumb: string;
+  savedAt: string;
+}
+
+export interface AttendanceRecord {
+  date: string;
+  rosterId: string;
+  present: string[];
+  merits: Record<string, number>;
+}
+
+export interface Settings {
+  schoolName: string;
+  signature: string;
+  scriptUrl: string;
+  portalUrl: string;
+  adminKey: string;
+  geminiKey: string;
+  useServerGeminiKey: boolean;
+  connectionMode: 'relay' | 'direct';
+  geminiModel: string;
+  imageModel: string;
+  lastWorkingModel: string;
+  theme: string;
+  fontSize: 'sm' | 'md' | 'lg';
+  appPinHash: string;
+  schoolLogoDataUrl: string;
+  signatureDataUrl: string;
+  teacherStyleNotes: string;
+  strictGroundingDefault: boolean;
+  dualHijriDate: boolean;
+  showQrVerifyOnCert: boolean;
+}

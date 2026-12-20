@@ -1,0 +1,432 @@
+import { appState, POSTER_ARCHS, $, esc, debounce } from '../core/state';
+import { idbDelete, idbGetAll, idbPut } from '../core/idb';
+import { buildPdfUint8FromJpegPages, buildZipUint8, dataUrlToUint8, uint8ToBase64Chunked } from '../core/crypto-qr';
+import { copyText, haptic, setBusy, shareBase64File, showAlert, toast, triggerBlobDownload } from '../core/native-bridge';
+import { callGeminiSmart, safeParseAIJson } from '../ai/gemini-engine';
+import { buildDefault3DPrompt, generateCinematicBackdrop, suggestArtDirections } from '../ai/art-director';
+import { parseTextToSinglePoster, parseTextToSmartCarousel } from './layout-engine';
+import { extractPaletteFromImage } from './palette-extractor';
+import { ensureFontsLoaded, renderPosterCanvas } from './renderer';
+import type { PosterArchId, PosterSlide, StudioProject } from '../core/types';
+
+export function bindStudioTouchGestures(): void {
+  const stage = $('st-stage-wrap');
+  if (!stage) return;
+  let dragging = false, startX = 0, startY = 0, baseOX = 0, baseOY = 0;
+  stage.addEventListener('pointerdown', (e) => {
+    const sl = appState.studioSlides[appState.studioSlideIdx];
+    if (!sl) return;
+    dragging = true; startX = e.clientX; startY = e.clientY;
+    baseOX = sl.offsetX || 0; baseOY = sl.offsetY || 0;
+  });
+  stage.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const sl = appState.studioSlides[appState.studioSlideIdx];
+    if (!sl) return;
+    sl.offsetX = Math.max(-140, Math.min(140, Math.round(baseOX + (e.clientX - startX) * 1.4)));
+    sl.offsetY = Math.max(-140, Math.min(140, Math.round(baseOY + (e.clientY - startY) * 1.4)));
+    scheduleStudioRender();
+  });
+  const stop = () => { dragging = false; };
+  stage.addEventListener('pointerup', stop);
+  stage.addEventListener('pointercancel', stop);
+}
+
+export function setStudioArea(area: 'create' | 'gallery'): void {
+  appState.studioArea = area;
+  $('st-mode-create')?.classList.toggle('active', area === 'create');
+  $('st-mode-gallery')?.classList.toggle('active', area === 'gallery');
+  $('studio-area-create')?.classList.toggle('hidden', area !== 'create');
+  $('studio-area-gallery')?.classList.toggle('hidden', area !== 'gallery');
+  if (area === 'gallery') renderProjectsGallery();
+}
+
+export function setStudioStep(step: number): void {
+  const s = Math.max(1, Math.min(3, Number(step) || 1));
+  if (s === 3 && !appState.studioSlides.length) { toast('أنشئ التصور أولاً من الخطوة 2.'); return; }
+  appState.studioStep = s;
+  [1, 2, 3].forEach((k) => {
+    $('studio-step-' + k)?.classList.toggle('hidden', k !== s);
+    const b = $('st-s' + k + '-btn');
+    b?.classList.toggle('active', k === s);
+    b?.classList.toggle('done', k < s);
+  });
+  if (s === 2) renderPosterArchCards();
+  if (s === 3) void refreshStudioStage();
+}
+
+export function setStudioOutMode(m: 'single' | 'carousel'): void {
+  appState.studioOutMode = m;
+  $('st-out-single')?.classList.toggle('active', m === 'single');
+  $('st-out-carousel')?.classList.toggle('active', m === 'carousel');
+  renderPosterArchCards();
+}
+
+export function renderPosterArchCards(): void {
+  const g = $('st-arch-grid'); if (!g) return; g.innerHTML = '';
+  POSTER_ARCHS.forEach((a) => {
+    const b = document.createElement('button'); b.type = 'button';
+    b.className = 'arch-card' + (a.light ? ' light' : '') + (appState.studioArch === a.id ? ' active' : '');
+    b.style.background = a.g;
+    b.innerHTML = '<span class="arch-tag">' + a.tag + '</span><div><div class="arch-name">' + a.name + '</div><div class="arch-desc">' + a.desc + '</div></div>';
+    b.onclick = () => {
+      haptic();
+      appState.studioArch = a.id;
+      const dd = $<HTMLSelectElement>('st-arch-sel');
+      if (dd) dd.value = a.id;
+      renderPosterArchCards();
+      toast('تم اختيار الهوية: ' + a.name);
+    };
+    g.appendChild(b);
+  });
+}
+
+export function pushStudioHistory(): void {
+  appState.studioUndoStack.push(JSON.stringify(appState.studioSlides));
+  if (appState.studioUndoStack.length > 25) appState.studioUndoStack.shift();
+  appState.studioRedoStack = [];
+  updateUndoRedoBtns();
+}
+
+export function updateUndoRedoBtns(): void {
+  const u = $<HTMLButtonElement>('btn-undo'), r = $<HTMLButtonElement>('btn-redo');
+  if (u) u.disabled = appState.studioUndoStack.length === 0;
+  if (r) r.disabled = appState.studioRedoStack.length === 0;
+}
+
+export function studioUndo(): void {
+  if (!appState.studioUndoStack.length) return;
+  appState.studioRedoStack.push(JSON.stringify(appState.studioSlides));
+  appState.studioSlides = JSON.parse(appState.studioUndoStack.pop()!);
+  appState.studioSlideIdx = Math.min(appState.studioSlideIdx, Math.max(0, appState.studioSlides.length - 1));
+  updateUndoRedoBtns(); void refreshStudioStage(); toast('تم التراجع.');
+}
+
+export function studioRedo(): void {
+  if (!appState.studioRedoStack.length) return;
+  appState.studioUndoStack.push(JSON.stringify(appState.studioSlides));
+  appState.studioSlides = JSON.parse(appState.studioRedoStack.pop()!);
+  updateUndoRedoBtns(); void refreshStudioStage(); toast('تمت الإعادة.');
+}
+
+export function loadDemoPosterSample(): void {
+  const tit = $<HTMLInputElement>('st-title'), sub = $<HTMLInputElement>('st-subject'), txt = $<HTMLTextAreaElement>('st-text');
+  if (tit) tit.value = 'اجتنبوا السبع الموبقات';
+  if (sub) sub.value = 'التربية الإسلامية • الحديث الشريف';
+  if (txt) {
+    txt.value =
+      '1. الشرك بالله: أعظم الذنوب وأخطرها، وهو صرف شيء من العبادة لغير الله.
+' +
+      '2. السحر: الاستعانة بالشياطين لإيذاء الناس وهو كفر مخرج من الملة.
+' +
+      '3. قتل النفس التي حرم الله: الاعتداء على الأرواح المعصومة بغير حق شرعي.
+' +
+      '4. أكل الربا: التعامل بالزيادة المحرّمة في القروض والبيوع.
+' +
+      '5. أكل مال اليتيم: التعدّي على أموال اليتامى وأكلها ظلماً وعدواناً.
+' +
+      '6. التولي يوم الزحف: الفرار من ساحة القتال عند التقاء الصفوف.
+' +
+      '7. قذف المحصنات: رمي العفيفات المؤمنات الغافلات بالبهتان والزور.';
+  }
+  generatePosterInstant();
+}
+
+export function generatePosterInstant(): void {
+  const title = ($<HTMLInputElement>('st-title')?.value || '').trim() || 'ملخّص بصري تعليمي';
+  const raw = ($<HTMLTextAreaElement>('st-text')?.value || '').trim();
+  const subj = ($<HTMLInputElement>('st-subject')?.value || '').trim() || 'مادة تعليمية';
+  if (!raw && !title) { toast('اكتب عنوان الدرس أو نصه أولاً.'); return; }
+  pushStudioHistory();
+  appState.studioSlides = appState.studioOutMode === 'carousel'
+    ? parseTextToSmartCarousel(raw || title, title, subj)
+    : [parseTextToSinglePoster(raw || title, title, subj)];
+  const rSel = $<HTMLSelectElement>('st-ratio');
+  if (appState.studioOutMode === 'single' && appState.studioSlides[0].blocks.length >= 6 && rSel && rSel.value === '1:1') {
+    rSel.value = '4:5';
+  }
+  appState.studioSlideIdx = 0;
+  setStudioStep(3);
+  toast('تم التصميم بكامل العناصر (' + (appState.studioSlides[0].blocks || []).length + ' بطاقات).');
+}
+
+export async function generatePosterWithAI(): Promise<void> {
+  showAlert('studio-alert', '', '');
+  const raw = ($<HTMLTextAreaElement>('st-text')?.value || '').trim();
+  const title = ($<HTMLInputElement>('st-title')?.value || '').trim();
+  if (!appState.studioFiles.length && raw.length < 4 && !title) { toast('أدخل موضوع الدرس أو أرفق صورة أولاً.'); return; }
+  const media = appState.studioFiles.map((f) => ({ inline_data: { mime_type: f.mimeType, data: f.data } }));
+  setBusy(true, 'جارٍ صياغة الإخراج التحريري الدقيق بـ Gemini...');
+  try {
+    const isCar = appState.studioOutMode === 'carousel';
+    const countRule =
+      'قاعدة صارمة: حافظ على العدد الدقيق لكل العناصر دون دمج أو اختصار (مثال: السبع الموبقات = 7 بطاقات منفصلة تماماً؛ أركان الإيمان = 6؛ أركان الإسلام = 5؛ حتى 10 بطاقات).';
+    const ctxStr = (title ? ('عنوان الدرس: ' + title + '
+') : '') + (raw ? ('النص:
+' + raw) : '');
+    const pr = isCar
+      ? ('أنت مدير فني لمجلة تعليمية عربية. ' + countRule + ' أرجع JSON فقط:
+{"title":"","subject":"","slides":[{"layout":"cover","tag":"","heading":"","subtitle":"","heroStat":"","blocks":[{"title":"","text":""}],"takeaway":""}]}
+' + ctxStr)
+      : ('أنت مدير فني لمجلة تعليمية عربية. ' + countRule + ' أرجع JSON فقط:
+{"title":"","subject":"","tag":"","heading":"","subtitle":"","heroStat":"","blocks":[{"title":"","text":""}],"takeaway":""}
+' + ctxStr);
+
+    const res = await callGeminiSmart([{ text: pr }, ...media], { isJson: true, maxTokens: 16384, onProgress: (m) => setBusy(true, m) });
+    const p = safeParseAIJson<Record<string, unknown>>(res.text);
+    if (!p) throw new Error('لم يُرجع الذكاء الاصطناعي بنية صالحة.');
+    pushStudioHistory();
+    if (isCar && Array.isArray(p.slides) && p.slides.length) {
+      appState.studioSlides = (p.slides as Partial<PosterSlide>[]).map((sl) => ({
+        layout: sl.layout || 'slide', tag: sl.tag || String(p.subject || ''), heading: sl.heading || '',
+        subtitle: sl.subtitle || '', heroStat: sl.heroStat || '',
+        blocks: Array.isArray(sl.blocks) ? sl.blocks.slice(0, 10) : [], takeaway: sl.takeaway || ''
+      }));
+    } else {
+      const bks = Array.isArray(p.blocks) ? (p.blocks as PosterSlide['blocks']).slice(0, 10) : [];
+      appState.studioSlides = [{
+        layout: 'single', tag: String(p.tag || p.subject || 'مرجع بصري'), heading: String(p.heading || p.title || title),
+        subtitle: String(p.subtitle || ''), heroStat: String(p.heroStat || (bks.length + ' محاور')),
+        blocks: bks, takeaway: String(p.takeaway || '')
+      }];
+      const rSel = $<HTMLSelectElement>('st-ratio');
+      if (bks.length >= 6 && rSel && rSel.value === '1:1') rSel.value = '4:5';
+    }
+    appState.studioSlideIdx = 0;
+    setStudioStep(3);
+    toast('اكتمل الإخراج (' + (appState.studioSlides[0].blocks || []).length + ' بطاقة) عبر ' + res.model);
+  } catch (err) {
+    showAlert('studio-alert', 'bad', (err as Error).message || 'تعذّر التوليد بـ AI.');
+  } finally { setBusy(false); }
+}
+
+/**
+ * AI Art Director + Direct In-App 3D Cinematic Backdrop Generation!
+ */
+export async function runAIArtDirector(): Promise<void> {
+  const topic = ($<HTMLInputElement>('st-title')?.value || '').trim() || 'درس تعليمي';
+  const subj = ($<HTMLInputElement>('st-subject')?.value || '').trim();
+  const ratio = ($<HTMLSelectElement>('st-ratio')?.value) || '4:5';
+  const box = $('st-director-box');
+  setBusy(true, 'وكيل المخرج الفني يقترح 3 تصورات سينمائية 3D...');
+  try {
+    const concepts = await suggestArtDirections(topic, subj, ratio);
+    if (box) {
+      box.innerHTML = '';
+      concepts.forEach((c) => {
+        const card = document.createElement('div'); card.className = 'q-card';
+        card.innerHTML = '<div style="font-weight:900;color:var(--accent);margin-bottom:3px;">' + esc(c.title) + '</div>' +
+          '<div class="muted" style="margin-bottom:8px;">' + esc(c.metaphor) + '</div>';
+        const row = document.createElement('div'); row.className = 'btn-row';
+        const bGen = document.createElement('button'); bGen.type = 'button'; bGen.className = 'btn btn-gold btn-xs';
+        bGen.textContent = 'توليد 3D مباشر داخل التطبيق';
+        bGen.onclick = () => void applyDirectAI3DBackdrop(c.imagePrompt, c.recommendedLayout as PosterArchId);
+        const bCopy = document.createElement('button'); bCopy.type = 'button'; bCopy.className = 'btn btn-outline btn-xs';
+        bCopy.textContent = 'نسخ الوصف لـ Gemini Neon';
+        bCopy.onclick = () => void copyText(c.imagePrompt, 'تم نسخ وصف المشهد — الصقه في تطبيق Gemini المدفوع!');
+        row.append(bGen, bCopy); card.appendChild(row); box.appendChild(card);
+      });
+    }
+    toggleStudioDrawer('director');
+  } catch (err) {
+    toast((err as Error).message);
+  } finally { setBusy(false); }
+}
+
+export async function applyDirectAI3DBackdrop(customPrompt?: string, layoutHint?: PosterArchId): Promise<void> {
+  const topic = ($<HTMLInputElement>('st-title')?.value || '').trim() || 'درس تعليمي';
+  const ratio = ($<HTMLSelectElement>('st-ratio')?.value) || '4:5';
+  const prompt = customPrompt || buildDefault3DPrompt(topic, ratio);
+  setBusy(true, 'جارٍ توليد المشهد السينمائي 3D بالذكاء الاصطناعي...');
+  try {
+    const dataUrl = await generateCinematicBackdrop(prompt, (m) => setBusy(true, m));
+    await setStudioBackdropDataUrl(dataUrl);
+    if (layoutHint && POSTER_ARCHS.some((a) => a.id === layoutHint)) appState.studioArch = layoutHint;
+    if (appState.studioSlides.length) await refreshStudioStage();
+    toast('تم توليد المشهد السينمائي 3D واستخراج ألوانه تلقائياً!');
+  } catch (err) {
+    toast((err as Error).message);
+  } finally { setBusy(false); }
+}
+
+export async function setStudioBackdropDataUrl(dataUrl: string): Promise<void> {
+  appState.studioBgDataUrl = dataUrl;
+  const img = await new Promise<HTMLImageElement>((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = dataUrl; });
+  appState.studioBgImg = img;
+  appState.extractedPalette = extractPaletteFromImage(img);
+  await idbPut('kv', { key: 'studio_bg', dataUrl });
+}
+
+export async function clearStudioBgImage(): Promise<void> {
+  appState.studioBgImg = null; appState.studioBgDataUrl = ''; appState.extractedPalette = null;
+  await idbDelete('kv', 'studio_bg');
+  toast('تمت إزالة المشهد الخلفي.');
+  if (appState.studioSlides.length) await refreshStudioStage();
+}
+
+export function copyNeonScenePrompt(): void {
+  const topic = ($<HTMLInputElement>('st-title')?.value || '').trim() || 'درس تعليمي';
+  const ratio = ($<HTMLSelectElement>('st-ratio')?.value) || '4:5';
+  void copyText(buildDefault3DPrompt(topic, ratio), 'تم نسخ وصف المشهد 3D — الصقه في تطبيق Gemini المدفوع ثم أدرج الصورة هنا.');
+}
+
+export async function refreshStudioStage(): Promise<void> {
+  if (!appState.studioSlides.length) return;
+  await ensureFontsLoaded();
+  if (appState.studioSlideIdx >= appState.studioSlides.length) appState.studioSlideIdx = appState.studioSlides.length - 1;
+  const tot = appState.studioSlides.length, idx = appState.studioSlideIdx;
+  const cnt = $('st-counter'); if (cnt) cnt.textContent = (idx + 1) + ' من ' + tot;
+  $('st-pager')?.classList.toggle('hidden', tot <= 1);
+  $('st-dots')?.classList.toggle('hidden', tot <= 1);
+  $('st-multi-row')?.classList.toggle('hidden', tot <= 1);
+  const pl = $('st-pager-lbl'); if (pl) pl.textContent = 'شريحة ' + (idx + 1) + ' من ' + tot;
+
+  const dots = $('st-dots');
+  if (dots) {
+    dots.innerHTML = '';
+    for (let i = 0; i < tot; i++) {
+      const b = document.createElement('button'); b.type = 'button';
+      b.className = 'dot-btn' + (i === idx ? ' active' : ''); b.textContent = String(i + 1);
+      b.onclick = () => { appState.studioSlideIdx = i; void refreshStudioStage(); };
+      dots.appendChild(b);
+    }
+  }
+
+  const out = renderPosterCanvas(idx, 1.35, 'image/png');
+  appState.studioPreviewUrl = out.dataUrl;
+  const img = $<HTMLImageElement>('st-preview-img'); if (img) img.src = out.dataUrl;
+  syncSlideEditorInputs();
+  updateUndoRedoBtns();
+}
+export const scheduleStudioRender = debounce(() => { void refreshStudioStage(); }, 120);
+
+export function toggleStudioDrawer(name: '' | 'edit' | 'style' | 'director'): void {
+  haptic();
+  appState.studioDrawer = appState.studioDrawer === name ? '' : name;
+  $('st-drawer-edit')?.classList.toggle('hidden', appState.studioDrawer !== 'edit');
+  $('st-drawer-style')?.classList.toggle('hidden', appState.studioDrawer !== 'style');
+  $('st-drawer-director')?.classList.toggle('hidden', appState.studioDrawer !== 'director');
+  $('dock-edit')?.classList.toggle('active', appState.studioDrawer === 'edit');
+  $('dock-style')?.classList.toggle('active', appState.studioDrawer === 'style');
+}
+
+export function syncSlideEditorInputs(): void {
+  const sl = appState.studioSlides[appState.studioSlideIdx]; if (!sl) return;
+  const setV = (id: string, v: string) => { const el = $<HTMLInputElement>(id); if (el) el.value = v; };
+  setV('pe-tag', sl.tag || ''); setV('pe-stat', sl.heroStat || '');
+  setV('pe-heading', sl.heading || ''); setV('pe-subtitle', sl.subtitle || ''); setV('pe-takeaway', sl.takeaway || '');
+  const wrap = $('pe-blocks-wrap'); if (!wrap) return; wrap.innerHTML = '';
+  (sl.blocks || []).forEach((bk, bi) => {
+    const d = document.createElement('div'); d.className = 'q-card';
+    const hd = document.createElement('div'); hd.className = 'card-hd'; hd.style.marginBottom = '6px';
+    hd.innerHTML = '<span class="badge b-accent">بطاقة ' + (bi + 1) + '</span>';
+    const del = document.createElement('button'); del.type = 'button'; del.className = 'btn btn-danger btn-xs'; del.textContent = 'حذف';
+    del.onclick = () => { pushStudioHistory(); sl.blocks.splice(bi, 1); void refreshStudioStage(); };
+    hd.appendChild(del);
+    const tIn = document.createElement('input'); tIn.className = 'input'; tIn.style.marginBottom = '6px'; tIn.value = bk.title || '';
+    tIn.oninput = () => { bk.title = tIn.value; scheduleStudioRender(); };
+    const bIn = document.createElement('textarea'); bIn.className = 'textarea'; bIn.style.minHeight = '52px'; bIn.value = bk.text || '';
+    bIn.oninput = () => { bk.text = bIn.value; scheduleStudioRender(); };
+    d.append(hd, tIn, bIn); wrap.appendChild(d);
+  });
+}
+
+export function resetSlideOffsets(): void {
+  const sl = appState.studioSlides[appState.studioSlideIdx];
+  if (!sl) return;
+  sl.offsetX = 0; sl.offsetY = 0; sl.fontScale = 1;
+  void refreshStudioStage(); toast('تمت إعادة توسيط التكوين.');
+}
+
+export async function saveProjectToGallery(): Promise<void> {
+  if (!appState.studioSlides.length) return;
+  const proj: StudioProject = {
+    id: 'P_' + Date.now().toString(36),
+    title: ($<HTMLInputElement>('st-title')?.value || '').trim() || appState.studioSlides[0].heading || 'مشروع بدون عنوان',
+    subject: ($<HTMLInputElement>('st-subject')?.value || '').trim(),
+    arch: appState.studioArch,
+    ratio: ($<HTMLSelectElement>('st-ratio')?.value) || '4:5',
+    outMode: appState.studioOutMode,
+    slides: JSON.parse(JSON.stringify(appState.studioSlides)),
+    bgDataUrl: appState.studioBgDataUrl || '',
+    thumb: appState.studioPreviewUrl || '',
+    savedAt: new Date().toLocaleDateString('ar-SY')
+  };
+  await idbPut('projects', proj);
+  await loadSavedProjects();
+  toast('تم حفظ المشروع في معرضك الدائم (IndexedDB).');
+}
+
+export async function loadSavedProjects(): Promise<void> {
+  const all = await idbGetAll<StudioProject>('projects');
+  appState.savedProjects = all.sort((a, b) => String(b.id).localeCompare(String(a.id)));
+  const gc = $('gal-count'); if (gc) gc.textContent = String(appState.savedProjects.length);
+}
+
+export function renderProjectsGallery(): void {
+  const w = $('gallery-list'); if (!w) return; w.innerHTML = '';
+  if (!appState.savedProjects.length) {
+    w.innerHTML = '<div class="empty" style="grid-column:1/-1;">معرضك فارغ — اضغط «حفظ بالمعرض» بعد أي تصميم.</div>';
+    return;
+  }
+  appState.savedProjects.forEach((p) => {
+    const item = document.createElement('div'); item.className = 'gal-item';
+    const im = document.createElement('img'); im.className = 'gal-thumb'; im.src = p.thumb || '';
+    im.onclick = () => void openSavedProject(p);
+    const meta = document.createElement('div'); meta.className = 'gal-meta';
+    meta.innerHTML = '<div class="gal-t">' + esc(p.title) + '</div>';
+    const row = document.createElement('div'); row.className = 'btn-row';
+    const bOpen = document.createElement('button'); bOpen.type = 'button'; bOpen.className = 'btn btn-primary btn-xs'; bOpen.textContent = 'فتح';
+    bOpen.onclick = () => void openSavedProject(p);
+    const bDel = document.createElement('button'); bDel.type = 'button'; bDel.className = 'btn btn-danger btn-xs'; bDel.textContent = 'حذف';
+    bDel.onclick = async () => { await idbDelete('projects', p.id); await loadSavedProjects(); renderProjectsGallery(); };
+    row.append(bOpen, bDel); meta.appendChild(row); item.append(im, meta); w.appendChild(item);
+  });
+}
+
+async function openSavedProject(p: StudioProject): Promise<void> {
+  const tit = $<HTMLInputElement>('st-title'), sub = $<HTMLInputElement>('st-subject'), rat = $<HTMLSelectElement>('st-ratio');
+  if (tit) tit.value = p.title; if (sub) sub.value = p.subject; if (rat) rat.value = p.ratio || '4:5';
+  appState.studioArch = p.arch || 'cobalt_2027'; appState.studioOutMode = p.outMode || 'single';
+  appState.studioSlides = JSON.parse(JSON.stringify(p.slides || [])); appState.studioSlideIdx = 0;
+  if (p.bgDataUrl) await setStudioBackdropDataUrl(p.bgDataUrl);
+  else { appState.studioBgImg = null; appState.studioBgDataUrl = ''; }
+  setStudioArea('create'); setStudioStep(3); toast('تم فتح المشروع.');
+}
+
+export async function sharePosterPng(): Promise<void> {
+  await ensureFontsLoaded();
+  const out = renderPosterCanvas(appState.studioSlideIdx, 2.0, 'image/png');
+  await shareBase64File('Tawhid_Poster_' + Date.now() + '.png', out.dataUrl.split(',')[1], 'image/png', appState.settings.schoolName, ($<HTMLInputElement>('st-title')?.value) || appState.settings.schoolName);
+}
+
+export async function downloadPosterPng(): Promise<void> {
+  await ensureFontsLoaded();
+  const out = renderPosterCanvas(appState.studioSlideIdx, 2.0, 'image/png');
+  triggerBlobDownload(new Blob([dataUrlToUint8(out.dataUrl)], { type: 'image/png' }), 'Tawhid_Poster_4K.png');
+  toast('تم حفظ الصورة بدقة 4K.');
+}
+
+export async function sharePosterPdf(allSlides: boolean): Promise<void> {
+  setBusy(true, 'جارٍ بناء ملف PDF فائق الوضوح (0% ضغط)...');
+  try {
+    await ensureFontsLoaded();
+    const idxs = allSlides ? appState.studioSlides.map((_, i) => i) : [appState.studioSlideIdx];
+    const pages = idxs.map((i) => { const o = renderPosterCanvas(i, 2.0, 'image/jpeg', 0.96); return { bytes: dataUrlToUint8(o.dataUrl), w: o.W, h: o.H }; });
+    const pdf = buildPdfUint8FromJpegPages(pages);
+    setBusy(false);
+    await shareBase64File('Tawhid_Poster_2027.pdf', uint8ToBase64Chunked(pdf), 'application/pdf', appState.settings.schoolName, 'ملف PDF فائق الوضوح');
+  } catch (_) { setBusy(false); toast('تعذّر تصدير PDF.'); }
+}
+
+export async function downloadPosterZip(): Promise<void> {
+  setBusy(true, 'جارٍ ضغط الشرائح في ملف ZIP...');
+  try {
+    await ensureFontsLoaded();
+    const files = appState.studioSlides.map((_, i) => ({ name: 'slide_' + (i + 1) + '.png', bytes: dataUrlToUint8(renderPosterCanvas(i, 2.0, 'image/png').dataUrl) }));
+    const zip = buildZipUint8(files);
+    setBusy(false);
+    triggerBlobDownload(new Blob([zip], { type: 'application/zip' }), 'Tawhid_Slides_2027.zip');
+    toast('تم تصدير ملف ZIP.');
+  } catch (_) { setBusy(false); toast('تعذّر إنشاء ZIP.'); }
+}

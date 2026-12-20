@@ -1,0 +1,1806 @@
+/**
+ * ============================================================================
+ * الخادم السحابي المعتمد لمنصة اختبارات: مدرسة التوحيد
+ * إشراف وتوقيع: جمال خالد قطريب
+ * الإصدار: 200.0 — Tawhid OS 2027 (الإنقاذ الميداني دون إنترنت + رادار المراقبة الحي + زمن كل سؤال + حماية سقف الخلية) (تنظيف الجلسات المنتهية + حماية سقف الخلية 50K + إحصاءات السحابة الحية + التوقيت الخادمي + الذاكرة المؤقتة)
+ * ============================================================================
+ */
+
+const CONFIG = {
+  SCHOOL_NAME: 'مدرسة التوحيد',
+  TEACHER_SIGNATURE: 'جمال خالد قطريب',
+  ADMIN_KEY: 'ضع_كلمة_المرور_السرية_هنا', // ⚠️ استبدل هذا النص بكلمة المرور السرية الخاصة بك قبل الحفظ والنشر
+  EXAMS_SHEET: 'الاختبارات',
+  RESULTS_SHEET: 'النتائج',
+  SESSIONS_SHEET: 'الجلسات',
+  AUDIT_SHEET: 'سجل_التدقيق',
+  MEDIA_FOLDER_NAME: 'Tawhid_Exams_Media',
+  VERSION: '100.1.0'
+};
+
+/**
+ * دالة تفعيل كافة الأذونات (جسر Gemini + مجلد الصوت والصور في Google Drive)
+ * تُشغّل مرة واحدة من زر «▶ تشغيل» في Apps Script عند الحاجة
+ */
+function authorizeAll() {
+  const res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models', {
+    muteHttpExceptions: true
+  });
+  let driveOk = false;
+  try {
+    getMediaFolder_();
+    driveOk = true;
+  } catch (e) {
+    Logger.log('ملاحظة Drive: ' + e);
+  }
+  Logger.log('تم تفعيل أذونات مدرسة التوحيد v100 APEX. Gemini HTTP=' + res.getResponseCode() + ' | Drive=' + driveOk);
+}
+
+function authorizeRelay() {
+  authorizeAll();
+}
+
+function getSheets_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+  let examsSheet = ss.getSheetByName(CONFIG.EXAMS_SHEET);
+  if (!examsSheet) {
+    examsSheet = ss.insertSheet(CONFIG.EXAMS_SHEET);
+    examsSheet.setRightToLeft(true);
+    const headers = [
+      'معرّف الاختبار', 'عنوان الاختبار', 'المادة', 'الصف',
+      'المدة (دقيقة)', 'الحالة', 'إعدادات النزاهة', 'بيانات الأسئلة', 'تاريخ الإنشاء'
+    ];
+    examsSheet.appendRow(headers);
+    styleHeader_(examsSheet, headers.length);
+  }
+
+  let resultsSheet = ss.getSheetByName(CONFIG.RESULTS_SHEET);
+  if (!resultsSheet) {
+    resultsSheet = ss.insertSheet(CONFIG.RESULTS_SHEET);
+    resultsSheet.setRightToLeft(true);
+    const headers = [
+      'معرّف التسليم', 'معرّف الاختبار', 'عنوان الاختبار', 'اسم الطالب',
+      'الاسم الموحّد', 'الشعبة/المستوى', 'بصمة الجهاز', 'العلامة',
+      'العلامة الكاملة', 'النسبة %', 'التقدير', 'تنبيهات الخروج',
+      'الزمن (ثانية)', 'تفاصيل الإجابات', 'وقت التسليم'
+    ];
+    resultsSheet.appendRow(headers);
+    styleHeader_(resultsSheet, headers.length);
+  }
+
+  let sessionsSheet = ss.getSheetByName(CONFIG.SESSIONS_SHEET);
+  if (!sessionsSheet) {
+    sessionsSheet = ss.insertSheet(CONFIG.SESSIONS_SHEET);
+    sessionsSheet.setRightToLeft(true);
+    const headers = [
+      'رمز الجلسة', 'معرّف الاختبار', 'الاسم الموحّد', 'بصمة الجهاز',
+      'بدء الخادم (ms)', 'انتهاء الخادم (ms)', 'المستوى', 'الحالة', 'وقت البدء', 'بيانات إضافية'
+    ];
+    sessionsSheet.appendRow(headers);
+    styleHeader_(sessionsSheet, headers.length);
+  }
+
+  let auditSheet = ss.getSheetByName(CONFIG.AUDIT_SHEET);
+  if (!auditSheet) {
+    auditSheet = ss.insertSheet(CONFIG.AUDIT_SHEET);
+    auditSheet.setRightToLeft(true);
+    const headers = ['الوقت', 'العملية', 'الهدف', 'التفاصيل'];
+    auditSheet.appendRow(headers);
+    styleHeader_(auditSheet, headers.length);
+  }
+
+  return { examsSheet, resultsSheet, sessionsSheet, auditSheet };
+}
+
+function styleHeader_(sheet, colCount) {
+  const range = sheet.getRange(1, 1, 1, colCount);
+  range.setBackground('#0F2942')
+       .setFontColor('#FFFFFF')
+       .setFontWeight('bold')
+       .setHorizontalAlignment('center');
+  sheet.setFrozenRows(1);
+}
+
+/**
+ * حماية ضد حقن معادلات إكسل (Formula Injection) والنصوص الخطرة
+ */
+function sanitizeCell_(val) {
+  const s = String(val === undefined || val === null ? '' : val).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim();
+  if (/^[=+\-@\t\r]/.test(s)) return "'" + s;
+  return s;
+}
+
+var __AUDIT_ON__ = true;
+function logAudit_(action, target, details) {
+  if (!__AUDIT_ON__) return;
+  try {
+    const { auditSheet } = getSheets_();
+    const ts = Utilities.formatDate(new Date(), 'Asia/Damascus', 'yyyy-MM-dd HH:mm:ss');
+    auditSheet.appendRow([ts, sanitizeCell_(action), sanitizeCell_(target), sanitizeCell_(details)]);
+  } catch (_) {}
+}
+
+function capReviewJson_(reviewArr) {
+  const raw = JSON.stringify(reviewArr || []);
+  if (raw.length <= 45000) return raw;
+  const slim = (reviewArr || []).map(function (it) {
+    return {
+      text: String(it.text || '').slice(0, 140),
+      isCorrect: !!it.isCorrect,
+      studentAnswer: String(it.studentAnswer || '').slice(0, 100),
+      correctAnswer: String(it.correctAnswer || '').slice(0, 100),
+      pointsEarned: Number(it.pointsEarned) || 0,
+      pointsPossible: Number(it.pointsPossible) || 1,
+      skill: String(it.skill || '').slice(0, 40)
+    };
+  });
+  return JSON.stringify(slim).slice(0, 48000);
+}
+
+function normalizeArabic_(text) {
+  return String(text || '')
+    .trim()
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/\s+/g, ' ')
+    .toLowerCase();
+}
+
+function safeJsonParse_(raw, fallback) {
+  try {
+    if (raw === undefined || raw === null || raw === '') return fallback;
+    const parsed = JSON.parse(String(raw));
+    return (parsed !== undefined && parsed !== null) ? parsed : fallback;
+  } catch (_) {
+    return fallback;
+  }
+}
+
+function resolveMaxStudentsPerDevice_(antiCheat) {
+  const ac = antiCheat || {};
+  if (ac.maxStudentsPerDevice !== undefined && ac.maxStudentsPerDevice !== null && ac.maxStudentsPerDevice !== '') {
+    const n = Number(ac.maxStudentsPerDevice);
+    if (!isNaN(n) && n >= 0) return n;
+  }
+  if (ac.allowSharedDevice === false) return 1;
+  return 10;
+}
+
+function parseExamContent_(rawJson) {
+  const parsed = safeJsonParse_(rawJson, []);
+  if (parsed && !Array.isArray(parsed) && parsed.multiLevel === true && Array.isArray(parsed.levels)) {
+    return { isMultiLevel: true, levels: parsed.levels, questions: [], passage: parsed.passage || '' };
+  }
+  if (parsed && !Array.isArray(parsed) && Array.isArray(parsed.questions)) {
+    return { isMultiLevel: false, levels: [], questions: parsed.questions, passage: parsed.passage || '' };
+  }
+  return { isMultiLevel: false, levels: [], questions: Array.isArray(parsed) ? parsed : [], passage: '' };
+}
+
+function stripQuestionSecrets_(questions, isPracticeMode) {
+  return (questions || []).map(function (q, idx) {
+    const type = q.type || 'mcq';
+    const out = {
+      id: String(q.id || (idx + 1)),
+      type: type,
+      text: q.text || '',
+      options: q.options || [],
+      points: Number(q.points) || 1,
+      bloom: q.bloom || '',
+      skill: q.skill || '',
+      imageUrl: q.imageUrl || '',
+      audioUrl: q.audioUrl || ''
+    };
+    if (type === 'order') {
+      out.items = Array.isArray(q.items) ? q.items.slice() : (Array.isArray(q.options) ? q.options.slice() : []);
+    } else if (type === 'match') {
+      const pairs = Array.isArray(q.pairs) ? q.pairs : [];
+      out.leftItems = pairs.map(function (p) { return p.left || ''; });
+      out.rightItems = pairs.map(function (p) { return p.right || ''; });
+    }
+    // في وضع التدريب الحر فقط (بدون درجات رسمية)، نرسل مفتاح التغذية الراجعة الفورية للطالب
+    if (isPracticeMode === true) {
+      out.practiceAnswer = {
+        correctIndex: Number(q.correctIndex) || 0,
+        correctAnswer: String(q.correctAnswer || ''),
+        items: Array.isArray(q.items) ? q.items.slice() : [],
+        pairs: Array.isArray(q.pairs) ? q.pairs : [],
+        explanation: String(q.explanation || '')
+      };
+    }
+    return out;
+  });
+}
+
+function detectLevelIdFromLabel_(labelText) {
+  const s = String(labelText || '');
+  if (s.indexOf('المستوى الأول') !== -1 || s.indexOf('L1') !== -1 || s.indexOf('براعم') !== -1) return 'L1';
+  if (s.indexOf('المستوى الثاني') !== -1 || s.indexOf('L2') !== -1 || s.indexOf('أشبال') !== -1) return 'L2';
+  if (s.indexOf('المستوى الثالث') !== -1 || s.indexOf('L3') !== -1 || s.indexOf('فرسان') !== -1) return 'L3';
+  return '';
+}
+
+function generateShortId_(existingIds) {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let id = '';
+  for (let attempt = 0; attempt < 100; attempt++) {
+    id = 'T';
+    for (let i = 0; i < 4; i++) id += chars.charAt(Math.floor(Math.random() * chars.length));
+    if (existingIds.indexOf(id) === -1) return id;
+  }
+  return 'T' + String(Date.now()).slice(-5);
+}
+
+function getGradeLabel_(percentage) {
+  if (percentage >= 95) return 'متفوق بامتياز';
+  if (percentage >= 85) return 'ممتاز';
+  if (percentage >= 75) return 'جيد جداً';
+  if (percentage >= 60) return 'جيد';
+  if (percentage >= 50) return 'مقبول';
+  return 'يحتاج متابعة';
+}
+
+function jsonOut_(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function invalidateExamCache_(examId) {
+  try {
+    const cache = CacheService.getScriptCache();
+    if (examId) cache.remove('EXAM_PUB_' + String(examId).trim().toUpperCase());
+  } catch (_) {}
+}
+
+/**
+ * التحقق من كلمة مرور المعلم مع حماية ضد التخمين (Rate Limiting: قفل 10 دقائق بعد 5 محاولات خاطئة)
+ */
+function verifyAdminWithRateLimit_(key) {
+  const propKey = (function () { try { return String(PropertiesService.getScriptProperties().getProperty('TAWHID_ADMIN_KEY') || '').trim(); } catch (_) { return ''; } })();
+  const configured = propKey || String(CONFIG.ADMIN_KEY || '').trim();
+  if (!configured || configured === 'ضع_كلمة_المرور_السرية_هنا') {
+    return { ok: false, message: 'لم يتم تعيين كلمة مرور سرية في Code.gs بعد (السطر 13).' };
+  }
+  const cache = CacheService.getScriptCache();
+  const lockKey = 'ADMIN_LOCKOUT_V2';
+  const failKey = 'ADMIN_FAILS_V2';
+
+  if (cache.get(lockKey)) {
+    return { ok: false, message: 'تم تعليق محاولات الدخول مؤقتاً لمدة 10 دقائق بسبب تكرار كلمة المرور الخاطئة.' };
+  }
+
+  if (String(key || '').trim() === configured) {
+    try { cache.remove(failKey); } catch (_) {}
+    return { ok: true };
+  }
+
+  const fails = (Number(cache.get(failKey)) || 0) + 1;
+  cache.put(failKey, String(fails), 600);
+  if (fails >= 5) {
+    cache.put(lockKey, '1', 600);
+    logAudit_('SECURITY_LOCKOUT', 'ADMIN', '5 محاولات دخول خاطئة متتالية');
+    return { ok: false, message: 'تم قفل الدخول الإداري لمدة 10 دقائق لحماية حسابك بعد 5 محاولات خاطئة.' };
+  }
+  return { ok: false, message: 'كلمة مرور المعلم غير صحيحة (محاولة ' + fails + ' من 5).' };
+}
+
+/**
+ * فحص النافذة الزمنية المجدولة للاختبار (فتح وإغلاق تلقائي)
+ */
+function checkExamSchedule_(antiCheat) {
+  const ac = antiCheat || {};
+  const now = Date.now();
+  if (ac.openAt) {
+    const openMs = Date.parse(ac.openAt);
+    if (!isNaN(openMs) && now < openMs) {
+      return { ok: false, error: 'NOT_OPEN_YET', message: 'لم يبدأ وقت هذا الاختبار بعد. سيفتح تلقائياً في الموعد المحدد (' + ac.openAt.replace('T', ' ') + ').' };
+    }
+  }
+  if (ac.closeAt) {
+    const closeMs = Date.parse(ac.closeAt);
+    if (!isNaN(closeMs) && now > closeMs) {
+      return { ok: false, error: 'EXAM_CLOSED', message: 'انتهى الموعد المحدد لهذا الاختبار وأُغلق تلقائياً.' };
+    }
+  }
+  return { ok: true };
+}
+
+function getMediaFolder_() {
+  const it = DriveApp.getFoldersByName(CONFIG.MEDIA_FOLDER_NAME);
+  let folder = it.hasNext() ? it.next() : DriveApp.createFolder(CONFIG.MEDIA_FOLDER_NAME);
+  try {
+    folder.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  } catch (_) {}
+  return folder;
+}
+
+function doGet(e) {
+  try {
+    const params = (e && e.parameter) ? e.parameter : {};
+    const action = params.action || 'ping';
+
+    if (action === 'ping') {
+      getSheets_();
+      return jsonOut_({
+        ok: true, school: CONFIG.SCHOOL_NAME, signature: CONFIG.TEACHER_SIGNATURE,
+        version: CONFIG.VERSION, relayReady: true, multiLevelReady: true,
+        serverTimerReady: true, cacheReady: true, auditReady: true,
+        status: 'خادم مدرسة التوحيد Tawhid OS 2027 (v300 Enterprise) يعمل بكفاءة 100%'
+      });
+    }
+    if (action === 'getExam') return handleGetExam_(params.id);
+    if (action === 'checkStudent') return handleCheckStudent_(params.id, params.name, params.device, params.pin);
+    return jsonOut_({ ok: false, error: 'UNKNOWN_ACTION', message: 'طلب غير معروف.' });
+  } catch (err) {
+    return jsonOut_({ ok: false, error: 'SERVER_ERROR', message: 'حدث خطأ مؤقت في الخادم، حاول مجدداً.' });
+  }
+}
+
+function doPost(e) {
+  try {
+    if (!e || !e.postData || !e.postData.contents) {
+      return jsonOut_({ ok: false, error: 'EMPTY_BODY', message: 'لا توجد بيانات مرسلة.' });
+    }
+    const payload = JSON.parse(e.postData.contents);
+    const action = payload.action;
+    __AUDIT_ON__ = (payload.auditEnabled !== false);
+
+    if (action === 'startSession') return handleStartSession_(payload);
+    if (action === 'submitExam') return handleSubmitExam_(payload);
+
+    const auth = verifyAdminWithRateLimit_(payload.adminKey);
+    if (!auth.ok) {
+      return jsonOut_({ ok: false, error: 'UNAUTHORIZED', message: auth.message });
+    }
+
+    switch (action) {
+      case 'verifyAdmin': {
+        const sh = getSheets_();
+        return jsonOut_({
+          ok: true, school: CONFIG.SCHOOL_NAME, signature: CONFIG.TEACHER_SIGNATURE,
+          version: CONFIG.VERSION, relayReady: true, multiLevelReady: true,
+          serverTimerReady: true, cacheReady: true, auditReady: true,
+          stats: {
+            exams: Math.max(0, sh.examsSheet.getLastRow() - 1),
+            results: Math.max(0, sh.resultsSheet.getLastRow() - 1),
+            sessions: Math.max(0, sh.sessionsSheet.getLastRow() - 1)
+          }
+        });
+      }
+      case 'cleanupExpiredSessions': return handleCleanupExpiredSessions_();
+      case 'liveMonitor': return handleLiveMonitor_(payload.examId);
+      case 'importOfflineSubmission': return handleImportOfflineSubmission_(payload);
+      case 'syncDashboard': return handleSyncDashboard_();
+      case 'aiListModels': return handleAiListModels_(payload);
+      case 'aiGenerate': return handleAiGenerate_(payload);
+      case 'uploadMedia': return handleUploadMedia_(payload);
+      case 'createExam': return handleCreateExam_(payload);
+      case 'updateExam': return handleUpdateExam_(payload);
+      case 'listExams': return handleListExams_();
+      case 'toggleExam': return handleToggleExam_(payload);
+      case 'deleteExam': return handleDeleteExam_(payload);
+      case 'getResults': return handleGetResults_(payload.examId);
+      case 'deleteResult': return handleDeleteResult_(payload.submissionId);
+      case 'regradeResult': return handleRegradeResult_(payload);
+      case 'listActiveSessions': return handleListActiveSessions_(payload.examId);
+      case 'clearSessions': return handleClearSessions_(payload);
+      case 'getAuditLog': return handleGetAuditLog_(payload.limit);
+      case 'syncTeacherMeta': return handleSyncTeacherMeta_(payload);
+      case 'bulkRegradeExam': return handleBulkRegradeExam_(payload);
+      default: return jsonOut_({ ok: false, error: 'UNKNOWN_ACTION', message: 'أمر غير مدعوم.' });
+    }
+  } catch (err) {
+    return jsonOut_({ ok: false, error: 'SERVER_ERROR', message: String(err) });
+  }
+}
+
+/**
+ * مزامنة سريعة في طلب واحد (الاختبارات + النتائج + عدد الجلسات النشطة)
+ */
+function handleSyncDashboard_() {
+  const { examsSheet, resultsSheet, sessionsSheet } = getSheets_();
+  const examsData = examsSheet.getDataRange().getValues();
+  const resultsData = resultsSheet.getDataRange().getValues();
+  const sessData = sessionsSheet.getDataRange().getValues();
+
+  const statsMap = {};
+  const results = [];
+  for (let j = resultsData.length - 1; j >= 1; j--) {
+    const eId = String(resultsData[j][1]).trim().toUpperCase();
+    if (!statsMap[eId]) statsMap[eId] = { count: 0, sumPct: 0 };
+    statsMap[eId].count += 1;
+    statsMap[eId].sumPct += Number(resultsData[j][9]) || 0;
+
+    const codeCol = String(resultsData[j][5] || '');
+    results.push({
+      submissionId: resultsData[j][0], examId: eId, examTitle: resultsData[j][2], studentName: resultsData[j][3],
+      studentCode: codeCol, levelId: detectLevelIdFromLabel_(codeCol),
+      score: Number(resultsData[j][7]) || 0, totalPoints: Number(resultsData[j][8]) || 0,
+      percentage: Number(resultsData[j][9]) || 0, gradeLabel: resultsData[j][10],
+      violations: Number(resultsData[j][11]) || 0, timeSpentSec: Number(resultsData[j][12]) || 0,
+      review: safeJsonParse_(resultsData[j][13], []), submittedAt: resultsData[j][14]
+    });
+  }
+
+  let activeSessionsCount = 0;
+  const activeByExam = {};
+  for (let s = 1; s < sessData.length; s++) {
+    if (String(sessData[s][7]) === 'started') {
+      activeSessionsCount += 1;
+      const seId = String(sessData[s][1]).trim().toUpperCase();
+      activeByExam[seId] = (activeByExam[seId] || 0) + 1;
+    }
+  }
+
+  const exams = [];
+  for (let i = examsData.length - 1; i >= 1; i--) {
+    const id = String(examsData[i][0]);
+    const content = parseExamContent_(examsData[i][7]);
+    const totalQs = content.isMultiLevel
+      ? content.levels.reduce(function (acc, lv) { return acc + ((lv.questions && lv.questions.length) || 0); }, 0)
+      : content.questions.length;
+    const st = statsMap[id] || { count: 0, sumPct: 0 };
+    exams.push({
+      examId: id, title: examsData[i][1], subject: examsData[i][2], grade: examsData[i][3],
+      durationMin: Number(examsData[i][4]) || 15, status: examsData[i][5],
+      antiCheat: safeJsonParse_(examsData[i][6], {}),
+      isMultiLevel: content.isMultiLevel,
+      passage: content.passage || '',
+      levels: content.levels,
+      questions: content.questions,
+      questionCount: totalQs,
+      createdAt: examsData[i][8],
+      submissionsCount: st.count,
+      activeSessions: activeByExam[id] || 0,
+      averagePercentage: st.count > 0 ? Math.round(st.sumPct / st.count) : 0
+    });
+  }
+
+  return jsonOut_({
+    ok: true,
+    version: CONFIG.VERSION,
+    relayReady: true,
+    serverTimerReady: true,
+    activeSessionsCount: activeSessionsCount,
+    exams: exams,
+    results: results
+  });
+}
+
+function handleAiListModels_(payload) {
+  const apiKey = String(payload.geminiKey || PropertiesService.getScriptProperties().getProperty('TAWHID_GEMINI_KEY') || '').trim();
+  if (!apiKey) return jsonOut_({ ok: false, message: 'مفتاح Gemini مفقود.' });
+  const url = 'https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(apiKey);
+  const res = UrlFetchApp.fetch(url, { method: 'get', muteHttpExceptions: true });
+  return jsonOut_({ ok: true, httpStatus: res.getResponseCode(), rawText: res.getContentText() });
+}
+
+function handleAiGenerate_(payload) {
+  const apiKey = String(payload.geminiKey || PropertiesService.getScriptProperties().getProperty('TAWHID_GEMINI_KEY') || '').trim();
+  const model = String(payload.model || 'gemini-4-neon').trim();
+  if (!apiKey) return jsonOut_({ ok: false, message: 'مفتاح Gemini مفقود.' });
+  const url = 'https://generativelanguage.googleapis.com/v1beta/models/' +
+    encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(apiKey);
+  const res = UrlFetchApp.fetch(url, {
+    method: 'post', contentType: 'application/json',
+    payload: JSON.stringify(payload.requestBody || {}), muteHttpExceptions: true
+  });
+  return jsonOut_({ ok: true, httpStatus: res.getResponseCode(), rawText: res.getContentText() });
+}
+
+/**
+ * رفع صورة سؤال أو تسجيل صوتي بصوت المعلم إلى Google Drive (توفير خلايا Google Sheets)
+ */
+function handleUploadMedia_(payload) {
+  try {
+    const b64 = String(payload.base64Data || '').trim();
+    const mime = String(payload.mimeType || 'image/jpeg').trim();
+    const ext = mime.indexOf('audio') !== -1 ? (mime.indexOf('mp4') !== -1 ? '.m4a' : '.webm') : (mime.indexOf('png') !== -1 ? '.png' : '.jpg');
+    const fname = 'tawhid_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6) + ext;
+    if (!b64) return jsonOut_({ ok: false, message: 'لا توجد بيانات ملف للرفع.' });
+
+    const bytes = Utilities.base64Decode(b64);
+    const blob = Utilities.newBlob(bytes, mime, fname);
+    const folder = getMediaFolder_();
+    const file = folder.createFile(blob);
+    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    const fileId = file.getId();
+
+    const directUrl = mime.indexOf('image') !== -1
+      ? ('https://lh3.googleusercontent.com/d/' + fileId)
+      : ('https://drive.google.com/uc?export=download&id=' + fileId);
+
+    logAudit_('UPLOAD_MEDIA', fileId, mime);
+    return jsonOut_({ ok: true, fileId: fileId, url: directUrl, mimeType: mime });
+  } catch (err) {
+    return jsonOut_({
+      ok: false,
+      message: 'تعذّر الرفع إلى Google Drive. شغّل دالة authorizeAll من Apps Script لمنح إذن Drive ثم أعد النشر: ' + String(err)
+    });
+  }
+}
+
+/**
+ * جلب الاختبار للطالب مع التخزين المؤقت الذكي (CacheService 180 ثانية)
+ */
+function handleGetExam_(examId) {
+  const id = String(examId || '').trim().toUpperCase();
+  if (!id) return jsonOut_({ ok: false, error: 'MISSING_ID', message: 'رمز الاختبار مفقود.' });
+
+  const cache = CacheService.getScriptCache();
+  const cacheKey = 'EXAM_PUB_' + id;
+  const cachedRaw = cache.get(cacheKey);
+  if (cachedRaw) {
+    const cachedObj = safeJsonParse_(cachedRaw, null);
+    if (cachedObj && cachedObj.ok && cachedObj.exam) {
+      const sched = checkExamSchedule_(cachedObj.exam.antiCheat);
+      if (!sched.ok) return jsonOut_(sched);
+      return jsonOut_(cachedObj);
+    }
+  }
+
+  const { examsSheet } = getSheets_();
+  const data = examsSheet.getDataRange().getValues();
+
+  for (let i = 1; i < data.length; i++) {
+    if (String(data[i][0]).trim().toUpperCase() === id) {
+      const status = String(data[i][5]);
+      if (status !== 'active') {
+        return jsonOut_({ ok: false, error: 'EXAM_CLOSED', message: 'هذا الاختبار مغلق حالياً من قِبل المعلم.' });
+      }
+      const rawAnti = safeJsonParse_(data[i][6], {});
+      const sched = checkExamSchedule_(rawAnti);
+      if (!sched.ok) return jsonOut_(sched);
+
+      const maxPerDev = resolveMaxStudentsPerDevice_(rawAnti);
+      const publicAntiCheat = {
+        maxStudentsPerDevice: maxPerDev,
+        allowSharedDevice: maxPerDev !== 1,
+        requireTripleName: rawAnti.requireTripleName !== false,
+        allowRetake: rawAnti.allowRetake === true,
+        practiceMode: rawAnti.practiceMode === true,
+        showWarmup: rawAnti.showWarmup === true,
+        shuffleQuestions: rawAnti.shuffleQuestions !== false,
+        shuffleOptions: rawAnti.shuffleOptions !== false,
+        showTimer: rawAnti.showTimer !== false,
+        showPoints: rawAnti.showPoints !== false,
+        askSection: rawAnti.askSection === true,
+        enableAudioRead: rawAnti.enableAudioRead !== false,
+        requiresPin: !!(rawAnti.examPin && String(rawAnti.examPin).trim()),
+        drawCount: Number(rawAnti.drawCount) || 0,
+        openAt: rawAnti.openAt || '',
+        closeAt: rawAnti.closeAt || '',
+        maxWarnings: rawAnti.maxWarnings !== undefined ? Number(rawAnti.maxWarnings) : 2,
+        hasAllowedList: Array.isArray(rawAnti.allowedNames) && rawAnti.allowedNames.length > 0,
+        showScoreToStudent: rawAnti.showScoreToStudent !== false,
+        showCardToStudent: rawAnti.showCardToStudent === true,
+        showFeedbackAfterSubmit: rawAnti.showFeedbackAfterSubmit === true,
+        showExplanation: rawAnti.showExplanation !== false,
+        customEndMessage: rawAnti.customEndMessage || '',
+        sanitizeMathSpeech: rawAnti.sanitizeMathSpeech !== false,
+        perOptionAudio: rawAnti.perOptionAudio !== false,
+        highlightSpoken: rawAnti.highlightSpoken !== false,
+        slowSpeechForKids: rawAnti.slowSpeechForKids !== false,
+        autoKidsFont: rawAnti.autoKidsFont !== false,
+        colorKidsBadges: rawAnti.colorKidsBadges !== false,
+        warnInAppBrowser: rawAnti.warnInAppBrowser !== false,
+        enableSfx: rawAnti.enableSfx !== false
+      };
+
+      const content = parseExamContent_(data[i][7]);
+      let outObj = null;
+      if (content.isMultiLevel) {
+        const safeLevels = content.levels.map(function (lv) {
+          return {
+            id: lv.id, label: lv.label, ageRange: lv.ageRange || '', badge: lv.badge || '',
+            questions: stripQuestionSecrets_(lv.questions, rawAnti.practiceMode === true)
+          };
+        });
+        outObj = {
+          ok: true,
+          exam: {
+            examId: id, school: CONFIG.SCHOOL_NAME, signature: CONFIG.TEACHER_SIGNATURE,
+            title: data[i][1], subject: data[i][2], grade: data[i][3],
+            durationMin: Number(data[i][4]) || 15, antiCheat: publicAntiCheat,
+            isMultiLevel: true, passage: content.passage || '', levels: safeLevels, questions: []
+          }
+        };
+      } else {
+        const safeQuestions = stripQuestionSecrets_(content.questions, rawAnti.practiceMode === true);
+        outObj = {
+          ok: true,
+          exam: {
+            examId: id, school: CONFIG.SCHOOL_NAME, signature: CONFIG.TEACHER_SIGNATURE,
+            title: data[i][1], subject: data[i][2], grade: data[i][3],
+            durationMin: Number(data[i][4]) || 15, antiCheat: publicAntiCheat,
+            isMultiLevel: false, passage: content.passage || '', levels: [],
+            questions: safeQuestions, totalQuestions: safeQuestions.length
+          }
+        };
+      }
+
+      try {
+        const serialized = JSON.stringify(outObj);
+        if (serialized.length < 95000) cache.put(cacheKey, serialized, 180);
+      } catch (_) {}
+
+      return jsonOut_(outObj);
+    }
+  }
+  return jsonOut_({ ok: false, error: 'NOT_FOUND', message: 'الاختبار غير موجود، تأكد من الرابط أو الرمز.' });
+}
+
+/**
+ * التحقق الشامل من الأهلية + PIN + الجلسات النشطة على الهاتف المشترك (إغلاق العيب #4)
+ */
+function evaluateEligibility_(examId, studentName, deviceToken, antiCheat, resultsRows, sessionsRows, pinGiven) {
+  const ac = antiCheat || {};
+  const sched = checkExamSchedule_(ac);
+  if (!sched.ok) return sched;
+
+  const normName = normalizeArabic_(studentName);
+  const dev = String(deviceToken || '').trim();
+  const maxPerDev = resolveMaxStudentsPerDevice_(ac);
+  const allowRetake = ac.allowRetake === true || ac.practiceMode === true;
+
+  if (studentName) {
+    if (ac.examPin && String(ac.examPin).trim()) {
+      if (String(pinGiven || '').trim() !== String(ac.examPin).trim()) {
+        return { ok: false, error: 'INVALID_PIN', message: 'رمز الحصة (PIN) غير صحيح. اطلبه من المعلم.' };
+      }
+    }
+    if (ac.requireTripleName !== false) {
+      const parts = String(studentName).trim().split(/\s+/).filter(Boolean);
+      if (parts.length < 3) {
+        return { ok: false, error: 'TRIPLE_NAME_REQUIRED', message: 'يرجى كتابة الاسم الثلاثي الكامل (الاسم الأول + اسم الأب + الكنية).' };
+      }
+    }
+    if (Array.isArray(ac.allowedNames) && ac.allowedNames.length > 0) {
+      const allowedSet = ac.allowedNames.map(normalizeArabic_).filter(Boolean);
+      if (allowedSet.length > 0 && allowedSet.indexOf(normName) === -1) {
+        return { ok: false, error: 'NOT_IN_WHITELIST', message: 'عذراً، هذا الاسم غير مدرج في قائمة طلاب الصف المعتمدة. تأكد من كتابة اسمك الثلاثي الصحيح.' };
+      }
+    }
+  }
+
+  let deviceUsedCount = 0;
+  const countedNamesForDev = {};
+
+  for (let j = 1; j < resultsRows.length; j++) {
+    if (String(resultsRows[j][1]).trim().toUpperCase() === examId) {
+      const rowNormName = String(resultsRows[j][4] || '');
+      const rowDevice = String(resultsRows[j][6] || '');
+      if (!allowRetake && normName && rowNormName === normName) {
+        return { ok: false, error: 'ALREADY_SUBMITTED', message: 'عذراً، تم تقديم هذا الاختبار بهذا الاسم الثلاثي مسبقاً ولا يُسمح بالإعادة.' };
+      }
+      if (dev && rowDevice === dev) {
+        deviceUsedCount += 1;
+        if (rowNormName) countedNamesForDev[rowNormName] = true;
+      }
+    }
+  }
+
+  // احتساب الجلسات النشطة غير المنتهية من نفس الهاتف لمنع تجاوز الحد بتزامن الدخول
+  if (ac.countActiveSessions !== false && Array.isArray(sessionsRows) && dev) {
+    const nowMs = Date.now();
+    for (let s = 1; s < sessionsRows.length; s++) {
+      if (String(sessionsRows[s][1]).trim().toUpperCase() === examId &&
+          String(sessionsRows[s][3]) === dev &&
+          String(sessionsRows[s][7]) === 'started') {
+        const sNorm = String(sessionsRows[s][2] || '');
+        const sEnd = Number(sessionsRows[s][5]) || 0;
+        if (sEnd > nowMs && sNorm && sNorm !== normName && !countedNamesForDev[sNorm]) {
+          deviceUsedCount += 1;
+          countedNamesForDev[sNorm] = true;
+        }
+      }
+    }
+  }
+
+  if (!allowRetake && maxPerDev > 0 && deviceUsedCount >= maxPerDev) {
+    return {
+      ok: false,
+      error: maxPerDev === 1 ? 'ALREADY_SUBMITTED' : 'DEVICE_LIMIT_REACHED',
+      message: maxPerDev === 1
+        ? 'عذراً، تم تقديم هذا الاختبار من هذا الهاتف مسبقاً ولا يُسمح بالإعادة.'
+        : ('عذراً، وصل هذا الهاتف إلى الحد الأقصى المسموح به (' + maxPerDev + ' طلاب) في هذا الاختبار.')
+    };
+  }
+  return { ok: true, allowed: true, deviceUsedCount: deviceUsedCount, maxPerDevice: maxPerDev };
+}
+
+function handleCheckStudent_(examId, studentName, deviceToken, pinGiven) {
+  const id = String(examId || '').trim().toUpperCase();
+  const { examsSheet, resultsSheet, sessionsSheet } = getSheets_();
+  const exams = examsSheet.getDataRange().getValues();
+  let antiCheat = null;
+  for (let i = 1; i < exams.length; i++) {
+    if (String(exams[i][0]).trim().toUpperCase() === id) {
+      if (exams[i][5] !== 'active') return jsonOut_({ ok: false, error: 'EXAM_CLOSED', message: 'هذا الاختبار مغلق حالياً.' });
+      antiCheat = safeJsonParse_(exams[i][6], {});
+      break;
+    }
+  }
+  if (!antiCheat) return jsonOut_({ ok: false, error: 'NOT_FOUND', message: 'الاختبار غير موجود.' });
+  return jsonOut_(evaluateEligibility_(
+    id, String(studentName || '').trim(), deviceToken, antiCheat,
+    resultsSheet.getDataRange().getValues(), sessionsSheet.getDataRange().getValues(), pinGiven
+  ));
+}
+
+/**
+ * بدء جلسة اختبار موثّقة بالتوقيت الخادمي والمستوى المقفول (إغلاق العيب #1 و#6)
+ */
+function handleStartSession_(payload) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(15000);
+    const examId = String(payload.examId || '').trim().toUpperCase();
+    const studentName = String(payload.studentName || '').trim().replace(/\s+/g, ' ');
+    const deviceToken = String(payload.deviceToken || '').trim();
+    const levelId = String(payload.levelId || '').trim().toUpperCase();
+    const pinGiven = String(payload.pin || '').trim();
+
+    if (!examId || !studentName) {
+      return jsonOut_({ ok: false, error: 'INVALID_DATA', message: 'يرجى كتابة اسم الطالب قبل البدء.' });
+    }
+
+    const { examsSheet, resultsSheet, sessionsSheet } = getSheets_();
+    const exams = examsSheet.getDataRange().getValues();
+    let examRow = null;
+    for (let i = 1; i < exams.length; i++) {
+      if (String(exams[i][0]).trim().toUpperCase() === examId) { examRow = exams[i]; break; }
+    }
+    if (!examRow) return jsonOut_({ ok: false, error: 'NOT_FOUND', message: 'الاختبار غير موجود.' });
+    if (examRow[5] !== 'active') return jsonOut_({ ok: false, error: 'EXAM_CLOSED', message: 'هذا الاختبار مغلق حالياً.' });
+
+    const durationMin = Number(examRow[4]) || 15;
+    const antiCheat = safeJsonParse_(examRow[6], {});
+    const resultsRows = resultsSheet.getDataRange().getValues();
+    const sessRows = sessionsSheet.getDataRange().getValues();
+    const check = evaluateEligibility_(examId, studentName, deviceToken, antiCheat, resultsRows, sessRows, pinGiven);
+    if (!check.ok) return jsonOut_(check);
+
+    const normName = normalizeArabic_(studentName);
+    const nowMs = Date.now();
+    const isPractice = antiCheat.practiceMode === true;
+
+    // استئناف الجلسة المفتوحة لنفس الطالب (توقيت خادمي + قفل المستوى الأصلي)
+    if (!antiCheat.allowRetake && !isPractice) {
+      for (let s = sessRows.length - 1; s >= 1; s--) {
+        if (String(sessRows[s][1]).trim().toUpperCase() === examId &&
+            String(sessRows[s][2]) === normName &&
+            String(sessRows[s][7]) === 'started') {
+          const origStart = Number(sessRows[s][4]) || nowMs;
+          const origEnd = Number(sessRows[s][5]) || (origStart + durationMin * 60000);
+          const remSec = Math.max(0, Math.floor((origEnd - nowMs) / 1000));
+          if (remSec <= 0) {
+            return jsonOut_({
+              ok: false,
+              error: 'SESSION_EXPIRED',
+              message: 'عذراً، انتهى الوقت الأصلي المخصص لجلستك على الخادم. اطلب من المعلم «فك الجلسة» إن انقطع الإنترنت لديك.'
+            });
+          }
+          return jsonOut_({
+            ok: true,
+            resumed: true,
+            sessionToken: String(sessRows[s][0]),
+            levelId: String(sessRows[s][6] || '').trim().toUpperCase(),
+            serverStartMs: origStart,
+            serverEndMs: origEnd,
+            serverNowMs: nowMs,
+            remainingSec: remSec
+          });
+        }
+      }
+    }
+
+    const sessionToken = 'SES_' + Date.now().toString(36).toUpperCase() + '_' + Math.random().toString(36).slice(2, 6).toUpperCase();
+    const serverEndMs = nowMs + durationMin * 60 * 1000;
+    const startedAtStr = Utilities.formatDate(new Date(nowMs), 'Asia/Damascus', 'yyyy-MM-dd HH:mm:ss');
+
+    if (!isPractice) {
+      sessionsSheet.appendRow([
+        sessionToken, examId, sanitizeCell_(normName), sanitizeCell_(deviceToken),
+        nowMs, serverEndMs, levelId, 'started', startedAtStr, ''
+      ]);
+    }
+
+    return jsonOut_({
+      ok: true,
+      resumed: false,
+      sessionToken: sessionToken,
+      levelId: levelId,
+      serverStartMs: nowMs,
+      serverEndMs: serverEndMs,
+      serverNowMs: nowMs,
+      remainingSec: durationMin * 60
+    });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * استلام الإجابات والتصحيح الخادمي (يشمل mcq, tf, short, order, match + قفل المستوى + سياسة التأخير)
+ */
+function handleSubmitExam_(payload) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(15000);
+    const examId = String(payload.examId || '').trim().toUpperCase();
+    const studentName = String(payload.studentName || '').trim().replace(/\s+/g, ' ');
+    const studentCodeRaw = String(payload.studentCode || '').trim();
+    let levelId = String(payload.levelId || '').trim().toUpperCase();
+    const deviceToken = String(payload.deviceToken || '').trim();
+    const sessionToken = String(payload.sessionToken || '').trim();
+    const pinGiven = String(payload.pin || '').trim();
+    const answers = payload.answers || {};
+    const drawnIds = Array.isArray(payload.drawnIds) ? payload.drawnIds.map(String) : [];
+    const questionTimings = (payload.questionTimings && typeof payload.questionTimings === 'object') ? payload.questionTimings : {};
+    const violations = Number(payload.violations) || 0;
+    const clientTimeSpentSec = Number(payload.timeSpentSec) || 0;
+
+    if (!examId || !studentName) return jsonOut_({ ok: false, error: 'INVALID_DATA', message: 'يرجى كتابة اسم الطالب.' });
+
+    const { examsSheet, resultsSheet, sessionsSheet } = getSheets_();
+    const exams = examsSheet.getDataRange().getValues();
+    let examRow = null;
+    for (let i = 1; i < exams.length; i++) {
+      if (String(exams[i][0]).trim().toUpperCase() === examId) { examRow = exams[i]; break; }
+    }
+    if (!examRow) return jsonOut_({ ok: false, error: 'NOT_FOUND', message: 'الاختبار غير موجود.' });
+    if (examRow[5] !== 'active') return jsonOut_({ ok: false, error: 'EXAM_CLOSED', message: 'تم إغلاق الاختبار.' });
+
+    const examTitle = String(examRow[1]);
+    const antiCheat = safeJsonParse_(examRow[6], {});
+    const content = parseExamContent_(examRow[7]);
+    const resultsRows = resultsSheet.getDataRange().getValues();
+    const sessRows = sessionsSheet.getDataRange().getValues();
+
+    const check = evaluateEligibility_(examId, studentName, deviceToken, antiCheat, resultsRows, sessRows, pinGiven);
+    if (!check.ok) return jsonOut_(check);
+
+    // مطابقة الجلسة وقفل المستوى الأصلي وفحص التأخير الزمني (إغلاق العيب #1 و#2)
+    const nowMs = Date.now();
+    const normName = normalizeArabic_(studentName);
+    let authoritativeTimeSec = clientTimeSpentSec;
+    let overtimeSec = 0;
+
+    let matchedSessRow = -1;
+    if (sessionToken) {
+      for (let s = sessRows.length - 1; s >= 1; s--) {
+        if (String(sessRows[s][0]) === sessionToken) { matchedSessRow = s; break; }
+      }
+    }
+    if (matchedSessRow === -1) {
+      for (let s = sessRows.length - 1; s >= 1; s--) {
+        if (String(sessRows[s][1]).trim().toUpperCase() === examId &&
+            String(sessRows[s][2]) === normName &&
+            String(sessRows[s][7]) === 'started') {
+          matchedSessRow = s;
+          break;
+        }
+      }
+    }
+
+    if (matchedSessRow !== -1) {
+      const stMs = Number(sessRows[matchedSessRow][4]) || nowMs;
+      const endMs = Number(sessRows[matchedSessRow][5]) || nowMs;
+      const lockedLevel = String(sessRows[matchedSessRow][6] || '').trim().toUpperCase();
+      if (lockedLevel && antiCheat.lockSessionLevel !== false) levelId = lockedLevel; // فرض المستوى الأصلي للجلسة على الخادم
+
+      authoritativeTimeSec = Math.max(1, Math.round((nowMs - stMs) / 1000));
+      if (nowMs > endMs + 45000) {
+        overtimeSec = Math.round((nowMs - endMs) / 1000);
+      }
+      const rejectMin = Number(antiCheat.rejectOvertimeMin) || 0;
+      if (rejectMin > 0 && overtimeSec > rejectMin * 60) {
+        sessionsSheet.getRange(matchedSessRow + 1, 8).setValue('rejected_overtime_' + overtimeSec + 's');
+        return jsonOut_({
+          ok: false,
+          error: 'OVERTIME_REJECTED',
+          message: 'عذراً، تم رفض التسليم لتجاوز الوقت المحدد بأكثر من ' + rejectMin + ' دقيقة.'
+        });
+      }
+      sessionsSheet.getRange(matchedSessRow + 1, 8).setValue(overtimeSec > 0 ? ('overtime_' + overtimeSec + 's') : 'submitted');
+    }
+
+    let questions = content.questions;
+    let resolvedLevelId = '';
+    let resolvedLevelLabel = '';
+
+    if (content.isMultiLevel && content.levels.length > 0) {
+      let chosen = null;
+      for (let k = 0; k < content.levels.length; k++) {
+        if (String(content.levels[k].id).toUpperCase() === levelId) { chosen = content.levels[k]; break; }
+      }
+      if (!chosen) chosen = content.levels[0];
+      questions = chosen.questions || [];
+      resolvedLevelId = chosen.id || '';
+      resolvedLevelLabel = chosen.label + (chosen.ageRange ? (' (' + chosen.ageRange + ')') : '');
+    }
+
+    // تطبيق السحب العشوائي إن كان مفعّلاً (drawCount > 0)
+    const drawCount = Number(antiCheat.drawCount) || 0;
+    if (drawCount > 0 && drawCount < questions.length && drawnIds.length === drawCount) {
+      const drawnSet = {};
+      drawnIds.forEach(function (d) { drawnSet[String(d)] = true; });
+      const filteredQs = questions.filter(function (q, idx) { return drawnSet[String(q.id || (idx + 1))] === true; });
+      if (filteredQs.length === drawCount) questions = filteredQs;
+    }
+
+    let score = 0;
+    let totalPoints = 0;
+    const fullReview = [];
+
+    questions.forEach(function (q, idx) {
+      const qId = String(q.id || (idx + 1));
+      const pts = Number(q.points) || 1;
+      totalPoints += pts;
+
+      const studentAns = answers[qId];
+      let isCorrect = false, studentDisplay = 'لم يُجب', correctDisplay = '';
+
+      if (q.type === 'short') {
+        const expected = normalizeArabic_(q.correctAnswer);
+        const given = normalizeArabic_(studentAns);
+        const accepted = Array.isArray(q.acceptedAnswers) ? q.acceptedAnswers.map(normalizeArabic_) : [];
+        isCorrect = given !== '' && (isArabicShortAnswerMatch_(given, expected) || accepted.some(function (a) { return isArabicShortAnswerMatch_(given, a); }));
+        studentDisplay = studentAns ? String(studentAns) : 'لم يُجب';
+        correctDisplay = String(q.correctAnswer || '');
+      } else if (q.type === 'order') {
+        const expectedArr = Array.isArray(q.items) ? q.items : (Array.isArray(q.options) ? q.options : []);
+        const givenArr = Array.isArray(studentAns) ? studentAns : [];
+        isCorrect = expectedArr.length > 0 && givenArr.length === expectedArr.length && expectedArr.every(function (v, k) {
+          return normalizeArabic_(v) === normalizeArabic_(givenArr[k]);
+        });
+        studentDisplay = givenArr.length ? givenArr.join(' ← ') : 'لم يُجب';
+        correctDisplay = expectedArr.join(' ← ');
+      } else if (q.type === 'match') {
+        const pairs = Array.isArray(q.pairs) ? q.pairs : [];
+        const givenMap = (studentAns && typeof studentAns === 'object') ? studentAns : {};
+        isCorrect = pairs.length > 0 && pairs.every(function (p, k) {
+          return normalizeArabic_(givenMap[String(k)]) === normalizeArabic_(p.right);
+        });
+        studentDisplay = pairs.map(function (p, k) { return (p.left || '') + ' = ' + (givenMap[String(k)] || '—'); }).join(' | ');
+        correctDisplay = pairs.map(function (p) { return (p.left || '') + ' = ' + (p.right || ''); }).join(' | ');
+      } else {
+        const expectedIdx = Number(q.correctIndex);
+        const givenIdx = (studentAns !== undefined && studentAns !== null && studentAns !== '') ? Number(studentAns) : -1;
+        isCorrect = (givenIdx === expectedIdx);
+        studentDisplay = (givenIdx >= 0 && q.options && q.options[givenIdx] !== undefined) ? String(q.options[givenIdx]) : 'لم يُجب';
+        correctDisplay = (q.options && q.options[expectedIdx] !== undefined) ? String(q.options[expectedIdx]) : '';
+      }
+
+      if (isCorrect) score += pts;
+      fullReview.push({
+        qId: qId, text: q.text, skill: q.skill || '', isCorrect: isCorrect,
+        pointsEarned: isCorrect ? pts : 0, pointsPossible: pts,
+        timeSec: Number(questionTimings[qId]) || 0,
+        studentAnswer: studentDisplay, correctAnswer: correctDisplay, explanation: q.explanation || ''
+      });
+    });
+
+    const percentage = totalPoints > 0 ? Math.round((score / totalPoints) * 100) : 0;
+    const gradeLabel = getGradeLabel_(percentage);
+    const submissionId = 'S' + Date.now().toString(36).toUpperCase();
+    const submittedAt = Utilities.formatDate(new Date(nowMs), 'Asia/Damascus', 'yyyy-MM-dd HH:mm:ss');
+
+    let storedCodeCol = resolvedLevelLabel
+      ? (studentCodeRaw ? (resolvedLevelLabel + ' | ' + studentCodeRaw) : resolvedLevelLabel)
+      : studentCodeRaw;
+    if (overtimeSec > 0) {
+      storedCodeCol = (storedCodeCol ? (storedCodeCol + ' | ') : '') + 'تأخير زمني +' + overtimeSec + 'ث';
+    }
+    if (antiCheat.detectFastGuess !== false && questions.length >= 4 && authoritativeTimeSec > 0 && (authoritativeTimeSec / questions.length) < 3) {
+      storedCodeCol = (storedCodeCol ? (storedCodeCol + ' | ') : '') + 'تخمين سريع';
+    }
+
+    if (antiCheat.practiceMode !== true) {
+      resultsSheet.appendRow([
+        submissionId, examId, sanitizeCell_(examTitle), sanitizeCell_(studentName), sanitizeCell_(normName),
+        sanitizeCell_(storedCodeCol), sanitizeCell_(deviceToken),
+        score, totalPoints, percentage, gradeLabel, violations, authoritativeTimeSec, capReviewJson_(fullReview), submittedAt
+      ]);
+    }
+
+    const showScore = (antiCheat.practiceMode === true) || (antiCheat.showScoreToStudent !== false);
+    const showCard = showScore && (antiCheat.showCardToStudent === true);
+    const showFeedback = (antiCheat.practiceMode === true) || (showScore && (antiCheat.showFeedbackAfterSubmit === true));
+    const showExp = antiCheat.showExplanation !== false;
+
+    const studentReview = showFeedback
+      ? fullReview.map(function (it) {
+          return {
+            qId: it.qId, text: it.text, isCorrect: it.isCorrect,
+            studentAnswer: it.studentAnswer, correctAnswer: it.correctAnswer,
+            explanation: showExp ? it.explanation : ''
+          };
+        })
+      : [];
+
+    const maxPerDev = check.maxPerDevice;
+    const usedAfter = check.deviceUsedCount + 1;
+    const allowAnotherOnDevice = (antiCheat.allowRetake === true) || (antiCheat.practiceMode === true) || (maxPerDev === 0) || (usedAfter < maxPerDev);
+
+    const studentResult = {
+      submissionId: submissionId, examId: examId, examTitle: examTitle, studentName: studentName,
+      levelId: resolvedLevelId, levelLabel: resolvedLevelLabel,
+      submittedAt: submittedAt, school: CONFIG.SCHOOL_NAME, signature: CONFIG.TEACHER_SIGNATURE,
+      scoreHidden: !showScore, showCard: showCard, customEndMessage: antiCheat.customEndMessage || '',
+      allowAnotherOnDevice: allowAnotherOnDevice, deviceUsedAfter: usedAfter, maxPerDevice: maxPerDev,
+      overtimeSec: overtimeSec, practiceMode: antiCheat.practiceMode === true, review: studentReview
+    };
+
+    if (showScore) {
+      studentResult.score = score;
+      studentResult.totalPoints = totalPoints;
+      studentResult.percentage = percentage;
+      studentResult.gradeLabel = gradeLabel;
+    }
+
+    return jsonOut_({ ok: true, result: studentResult });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function serializeExamContent_(payload) {
+  if (payload.isMultiLevel === true && Array.isArray(payload.levels)) {
+    return JSON.stringify({ multiLevel: true, passage: payload.passage || '', levels: payload.levels });
+  }
+  if (payload.passage) {
+    return JSON.stringify({ multiLevel: false, passage: payload.passage, questions: payload.questions || [] });
+  }
+  return JSON.stringify(payload.questions || []);
+}
+
+function handleCreateExam_(payload) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(15000);
+    const { examsSheet } = getSheets_();
+    const data = examsSheet.getDataRange().getValues();
+    const existingIds = data.slice(1).map(function (r) { return String(r[0]); });
+    const examId = generateShortId_(existingIds);
+    const createdAt = Utilities.formatDate(new Date(), 'Asia/Damascus', 'yyyy-MM-dd HH:mm');
+
+    const serializedExamContent = serializeExamContent_(payload);
+    if (serializedExamContent.length > 49500) {
+      return jsonOut_({ ok: false, error: 'CELL_LIMIT', message: 'حجم أسئلة الاختبار يتجاوز سقف خلية Google Sheets (50,000 حرف). قلّل عدد الأسئلة أو طول الشرح.' });
+    }
+    examsSheet.appendRow([
+      examId, sanitizeCell_(payload.title || 'اختبار جديد'), sanitizeCell_(payload.subject || 'عام'),
+      sanitizeCell_(payload.grade || ''), Number(payload.durationMin) || 15, 'active',
+      JSON.stringify(payload.antiCheat || {
+        maxStudentsPerDevice: 10, allowSharedDevice: true, requireTripleName: true,
+        allowRetake: false, maxWarnings: 2, shuffleQuestions: true, shuffleOptions: true,
+        enableAudioRead: true, showScoreToStudent: true, showCardToStudent: false, showFeedbackAfterSubmit: false
+      }),
+      serializedExamContent, createdAt
+    ]);
+    logAudit_('CREATE_EXAM', examId, payload.title || '');
+    return jsonOut_({ ok: true, examId: examId, createdAt: createdAt });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function handleUpdateExam_(payload) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(15000);
+    const examId = String(payload.examId || '').trim().toUpperCase();
+    const { examsSheet } = getSheets_();
+    const data = examsSheet.getDataRange().getValues();
+    for (let i = 1; i < data.length; i++) {
+      if (String(data[i][0]).trim().toUpperCase() === examId) {
+        if (payload.title !== undefined) examsSheet.getRange(i + 1, 2).setValue(sanitizeCell_(payload.title));
+        if (payload.subject !== undefined) examsSheet.getRange(i + 1, 3).setValue(sanitizeCell_(payload.subject));
+        if (payload.grade !== undefined) examsSheet.getRange(i + 1, 4).setValue(sanitizeCell_(payload.grade));
+        if (payload.durationMin !== undefined) examsSheet.getRange(i + 1, 5).setValue(Number(payload.durationMin));
+        if (payload.antiCheat !== undefined) examsSheet.getRange(i + 1, 7).setValue(JSON.stringify(payload.antiCheat));
+        if (payload.questions !== undefined || payload.levels !== undefined) {
+          const updContent = serializeExamContent_(payload);
+          if (updContent.length > 49500) {
+            return jsonOut_({ ok: false, error: 'CELL_LIMIT', message: 'حجم أسئلة الاختبار يتجاوز سقف خلية Google Sheets (50,000 حرف).' });
+          }
+          examsSheet.getRange(i + 1, 8).setValue(updContent);
+        }
+        invalidateExamCache_(examId);
+        logAudit_('UPDATE_EXAM', examId, payload.title || '');
+        return jsonOut_({ ok: true, examId: examId });
+      }
+    }
+    return jsonOut_({ ok: false, error: 'NOT_FOUND', message: 'الاختبار غير موجود.' });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function handleListExams_() {
+  const dash = JSON.parse(handleSyncDashboard_().getContent());
+  return jsonOut_({ ok: true, exams: dash.exams || [] });
+}
+
+function handleToggleExam_(payload) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(15000);
+    const examId = String(payload.examId || '').trim().toUpperCase();
+    const { examsSheet } = getSheets_();
+    const data = examsSheet.getDataRange().getValues();
+    for (let i = 1; i < data.length; i++) {
+      if (String(data[i][0]).trim().toUpperCase() === examId) {
+        const nextStatus = payload.status || (data[i][5] === 'active' ? 'closed' : 'active');
+        examsSheet.getRange(i + 1, 6).setValue(nextStatus);
+        invalidateExamCache_(examId);
+        logAudit_('TOGGLE_EXAM', examId, nextStatus);
+        return jsonOut_({ ok: true, examId: examId, status: nextStatus });
+      }
+    }
+    return jsonOut_({ ok: false, error: 'NOT_FOUND', message: 'الاختبار غير موجود.' });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * حذف الاختبار مع خيار تنظيف نتائجه المرتبطة وجلساته (إغلاق العيب #3)
+ */
+function handleDeleteExam_(payload) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(15000);
+    const examId = String(payload.examId || '').trim().toUpperCase();
+    const deleteResults = payload.deleteResults !== false;
+    const { examsSheet, resultsSheet, sessionsSheet } = getSheets_();
+    const data = examsSheet.getDataRange().getValues();
+    for (let i = 1; i < data.length; i++) {
+      if (String(data[i][0]).trim().toUpperCase() === examId) {
+        const rawExamJsonToClean = data[i][7];
+        examsSheet.deleteRow(i + 1);
+        invalidateExamCache_(examId);
+        cleanupDriveMediaForExamJson_(rawExamJsonToClean);
+
+        const sData = sessionsSheet.getDataRange().getValues();
+        for (let s = sData.length - 1; s >= 1; s--) {
+          if (String(sData[s][1]).trim().toUpperCase() === examId) sessionsSheet.deleteRow(s + 1);
+        }
+
+        let deletedResCount = 0;
+        if (deleteResults) {
+          const rData = resultsSheet.getDataRange().getValues();
+          for (let r = rData.length - 1; r >= 1; r--) {
+            if (String(rData[r][1]).trim().toUpperCase() === examId) {
+              resultsSheet.deleteRow(r + 1);
+              deletedResCount += 1;
+            }
+          }
+        }
+        logAudit_('DELETE_EXAM', examId, 'deletedResults=' + deletedResCount);
+        return jsonOut_({ ok: true, deleted: examId, deletedResults: deletedResCount });
+      }
+    }
+    return jsonOut_({ ok: false, error: 'NOT_FOUND', message: 'الاختبار غير موجود.' });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function handleGetResults_(filterExamId) {
+  const { resultsSheet } = getSheets_();
+  const data = resultsSheet.getDataRange().getValues();
+  const target = filterExamId ? String(filterExamId).trim().toUpperCase() : '';
+  const results = [];
+  for (let i = data.length - 1; i >= 1; i--) {
+    const eId = String(data[i][1]).trim().toUpperCase();
+    if (target && eId !== target) continue;
+    const codeCol = String(data[i][5] || '');
+    results.push({
+      submissionId: data[i][0], examId: eId, examTitle: data[i][2], studentName: data[i][3],
+      studentCode: codeCol, levelId: detectLevelIdFromLabel_(codeCol),
+      score: Number(data[i][7]) || 0, totalPoints: Number(data[i][8]) || 0,
+      percentage: Number(data[i][9]) || 0, gradeLabel: data[i][10],
+      violations: Number(data[i][11]) || 0, timeSpentSec: Number(data[i][12]) || 0,
+      review: safeJsonParse_(data[i][13], []), submittedAt: data[i][14]
+    });
+  }
+  return jsonOut_({ ok: true, results: results });
+}
+
+function handleDeleteResult_(submissionId) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(15000);
+    const target = String(submissionId || '').trim();
+    const { resultsSheet, sessionsSheet } = getSheets_();
+    const data = resultsSheet.getDataRange().getValues();
+    for (let i = 1; i < data.length; i++) {
+      if (String(data[i][0]).trim() === target) {
+        const examId = String(data[i][1]).trim().toUpperCase();
+        const normName = String(data[i][4] || '');
+        const stName = String(data[i][3] || '');
+        resultsSheet.deleteRow(i + 1);
+        const sData = sessionsSheet.getDataRange().getValues();
+        for (let s = sData.length - 1; s >= 1; s--) {
+          if (String(sData[s][1]).trim().toUpperCase() === examId && String(sData[s][2]) === normName) {
+            sessionsSheet.deleteRow(s + 1);
+          }
+        }
+        logAudit_('DELETE_RESULT', target, examId + ' - ' + stName);
+        return jsonOut_({ ok: true, deleted: target });
+      }
+    }
+    return jsonOut_({ ok: false, error: 'NOT_FOUND', message: 'السجل غير موجود.' });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * إعادة تصحيح سؤال يدوياً من تطبيق المعلم (خاصة للإجابات القصيرة) وتحديث العلامة والنسبة والتقدير تلقائياً
+ */
+function handleRegradeResult_(payload) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(15000);
+    const subId = String(payload.submissionId || '').trim();
+    const qIndex = Number(payload.questionIndex);
+    const markCorrect = payload.isCorrect === true;
+
+    const { resultsSheet } = getSheets_();
+    const data = resultsSheet.getDataRange().getValues();
+    for (let i = 1; i < data.length; i++) {
+      if (String(data[i][0]).trim() === subId) {
+        const review = safeJsonParse_(data[i][13], []);
+        if (!Array.isArray(review) || isNaN(qIndex) || qIndex < 0 || qIndex >= review.length) {
+          return jsonOut_({ ok: false, message: 'السؤال غير موجود في هذه الورقة.' });
+        }
+        const item = review[qIndex];
+        const ptsPossible = Number(item.pointsPossible) || 1;
+        item.isCorrect = markCorrect;
+        item.pointsEarned = markCorrect ? ptsPossible : 0;
+
+        let newScore = 0, newTotal = 0;
+        review.forEach(function (it) {
+          const pp = Number(it.pointsPossible) || 1;
+          newTotal += pp;
+          if (it.isCorrect) newScore += (Number(it.pointsEarned) || pp);
+        });
+        const newPct = newTotal > 0 ? Math.round((newScore / newTotal) * 100) : 0;
+        const newLabel = getGradeLabel_(newPct);
+
+        resultsSheet.getRange(i + 1, 8).setValue(newScore);
+        resultsSheet.getRange(i + 1, 9).setValue(newTotal);
+        resultsSheet.getRange(i + 1, 10).setValue(newPct);
+        resultsSheet.getRange(i + 1, 11).setValue(newLabel);
+        resultsSheet.getRange(i + 1, 14).setValue(capReviewJson_(review));
+
+        logAudit_('REGRADE', subId, 'Q#' + (qIndex + 1) + ' -> ' + markCorrect + ' (' + newScore + '/' + newTotal + ')');
+        return jsonOut_({
+          ok: true, submissionId: subId, score: newScore, totalPoints: newTotal,
+          percentage: newPct, gradeLabel: newLabel, review: review
+        });
+      }
+    }
+    return jsonOut_({ ok: false, error: 'NOT_FOUND', message: 'الورقة غير موجودة.' });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * استعراض الجلسات النشطة أو العالقة حالياً في اختبار معيّن
+ */
+function handleListActiveSessions_(examId) {
+  const target = String(examId || '').trim().toUpperCase();
+  const { sessionsSheet } = getSheets_();
+  const sData = sessionsSheet.getDataRange().getValues();
+  const nowMs = Date.now();
+  const sessions = [];
+  for (let s = sData.length - 1; s >= 1; s--) {
+    const rowExamId = String(sData[s][1]).trim().toUpperCase();
+    if (target && rowExamId !== target) continue;
+    if (String(sData[s][7]) !== 'started') continue;
+    const endMs = Number(sData[s][5]) || 0;
+    sessions.push({
+      sessionToken: String(sData[s][0]),
+      examId: rowExamId,
+      normName: String(sData[s][2] || ''),
+      levelId: String(sData[s][6] || ''),
+      startedAt: String(sData[s][8] || ''),
+      remainingSec: Math.max(0, Math.floor((endMs - nowMs) / 1000)),
+      expired: nowMs > endMs
+    });
+  }
+  return jsonOut_({ ok: true, sessions: sessions });
+}
+
+function handleClearSessions_(payload) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(15000);
+    const examId = String(payload.examId || '').trim().toUpperCase();
+    const targetName = normalizeArabic_(payload.studentName || '');
+    if (!examId) return jsonOut_({ ok: false, error: 'MISSING_ID', message: 'معرّف الاختبار مفقود.' });
+
+    const { sessionsSheet } = getSheets_();
+    const sData = sessionsSheet.getDataRange().getValues();
+    let clearedCount = 0;
+
+    for (let s = sData.length - 1; s >= 1; s--) {
+      const rowExamId = String(sData[s][1]).trim().toUpperCase();
+      const rowNormName = String(sData[s][2] || '');
+      const rowStatus = String(sData[s][7] || '');
+
+      if (rowExamId !== examId) continue;
+      if (targetName) {
+        if (rowNormName === targetName) {
+          sessionsSheet.deleteRow(s + 1);
+          clearedCount += 1;
+        }
+      } else if (rowStatus === 'started') {
+        sessionsSheet.deleteRow(s + 1);
+        clearedCount += 1;
+      }
+    }
+    logAudit_('CLEAR_SESSIONS', examId, 'count=' + clearedCount + (targetName ? (' user=' + targetName) : ''));
+    return jsonOut_({ ok: true, examId: examId, clearedCount: clearedCount });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+
+/**
+ * تنظيف الجلسات المنتهية أو الأقدم من 24 ساعة للحفاظ على خفة وسرعة ورقة الجلسات طوال العام الدراسي
+ * أعمدة ورقة الجلسات: [0]رمز، [1]معرف، [2]اسم، [3]جهاز، [4]بدء(ms)، [5]انتهاء(ms)، [6]مستوى، [7]حالة
+ */
+function handleCleanupExpiredSessions_() {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(15000);
+    const { sessionsSheet } = getSheets_();
+    const data = sessionsSheet.getDataRange().getValues();
+    const nowMs = Date.now();
+    let removed = 0;
+    for (let i = data.length - 1; i >= 1; i--) {
+      const startedAtMs = Number(data[i][4]) || 0;
+      const expiresAtMs = Number(data[i][5]) || 0;
+      const status = String(data[i][7] || '').trim();
+      const stale = (status === 'submitted')
+        || (expiresAtMs > 0 && nowMs > expiresAtMs + 3600000)
+        || (startedAtMs > 0 && nowMs - startedAtMs > 86400000);
+      if (stale) {
+        sessionsSheet.deleteRow(i + 1);
+        removed++;
+      }
+    }
+    logAudit_('CLEANUP_SESSIONS', 'ALL', 'تنظيف الجلسات المنتهية: ' + removed);
+    return jsonOut_({
+      ok: true,
+      removedCount: removed,
+      remainingSessions: Math.max(0, sessionsSheet.getLastRow() - 1)
+    });
+  } finally {
+    try { lock.releaseLock(); } catch (_) {}
+  }
+}
+
+
+/**
+ * 🛰️ رادار المراقبة الحيّة لغرفة الاختبار (جلسات نشطة + إحصاءات فورية + تنبيهات نزاهة + أحدث التسليمات)
+ */
+function handleLiveMonitor_(examId) {
+  const target = String(examId || '').trim().toUpperCase();
+  if (!target) return jsonOut_({ ok: false, message: 'معرّف الاختبار مفقود.' });
+  const { examsSheet, resultsSheet, sessionsSheet } = getSheets_();
+  const examsData = examsSheet.getDataRange().getValues();
+  let examTitle = target, examStatus = 'active';
+  for (let i = 1; i < examsData.length; i++) {
+    if (String(examsData[i][0]).trim().toUpperCase() === target) {
+      examTitle = String(examsData[i][1] || target);
+      examStatus = String(examsData[i][5] || 'active');
+      break;
+    }
+  }
+
+  const nowMs = Date.now();
+  const sData = sessionsSheet.getDataRange().getValues();
+  const activeSessions = [];
+  for (let s = sData.length - 1; s >= 1; s--) {
+    if (String(sData[s][1]).trim().toUpperCase() !== target) continue;
+    if (String(sData[s][7]) !== 'started') continue;
+    const endMs = Number(sData[s][5]) || 0;
+    activeSessions.push({
+      normName: String(sData[s][2] || ''),
+      levelId: String(sData[s][6] || ''),
+      startedAt: String(sData[s][8] || ''),
+      remainingSec: Math.max(0, Math.floor((endMs - nowMs) / 1000)),
+      expired: nowMs > endMs
+    });
+  }
+
+  const rData = resultsSheet.getDataRange().getValues();
+  let submittedCount = 0, sumPct = 0, violationsCount = 0, fastGuessCount = 0;
+  const latestSubmissions = [];
+  for (let r = rData.length - 1; r >= 1; r--) {
+    if (String(rData[r][1]).trim().toUpperCase() !== target) continue;
+    submittedCount++;
+    const pct = Number(rData[r][9]) || 0;
+    const viol = Number(rData[r][11]) || 0;
+    const codeCol = String(rData[r][5] || '');
+    sumPct += pct;
+    if (viol > 0) violationsCount++;
+    if (codeCol.indexOf('تخمين سريع') !== -1) fastGuessCount++;
+    if (latestSubmissions.length < 10) {
+      latestSubmissions.push({
+        studentName: String(rData[r][3] || ''),
+        levelId: detectLevelIdFromLabel_(codeCol),
+        score: Number(rData[r][7]) || 0,
+        totalPoints: Number(rData[r][8]) || 0,
+        percentage: pct,
+        violations: viol,
+        timeSpentSec: Number(rData[r][12]) || 0,
+        submittedAt: String(rData[r][14] || '')
+      });
+    }
+  }
+
+  return jsonOut_({
+    ok: true,
+    examId: target,
+    examTitle: examTitle,
+    examStatus: examStatus,
+    serverTime: Utilities.formatDate(new Date(nowMs), 'Asia/Damascus', 'HH:mm:ss'),
+    activeCount: activeSessions.length,
+    submittedCount: submittedCount,
+    avgPct: submittedCount > 0 ? Math.round(sumPct / submittedCount) : 0,
+    violationsCount: violationsCount,
+    fastGuessCount: fastGuessCount,
+    activeSessions: activeSessions.slice(0, 40),
+    latestSubmissions: latestSubmissions
+  });
+}
+
+/**
+ * 📦 استيراد وتصحيح كود الإنقاذ الميداني للطالب (بلا إنترنت) بصلاحية المعلم مع تصحيح خادمي رسمي 100%
+ */
+function handleImportOfflineSubmission_(payload) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(15000);
+    const sub = payload.submission || {};
+    const examId = String(sub.examId || '').trim().toUpperCase();
+    const studentName = String(sub.studentName || '').trim().replace(/\s+/g, ' ');
+    const studentCodeRaw = String(sub.studentCode || '').trim();
+    const levelId = String(sub.levelId || '').trim().toUpperCase();
+    const deviceToken = String(sub.deviceToken || 'OFFLINE_IMPORT').trim();
+    const answers = sub.answers || {};
+    const drawnIds = Array.isArray(sub.drawnIds) ? sub.drawnIds.map(String) : [];
+    const questionTimings = (sub.questionTimings && typeof sub.questionTimings === 'object') ? sub.questionTimings : {};
+    const violations = Number(sub.violations) || 0;
+    const timeSpentSec = Math.max(1, Number(sub.timeSpentSec) || 60);
+
+    if (!examId || !studentName) {
+      return jsonOut_({ ok: false, message: 'بيانات كود الإنقاذ غير مكتملة (الاختبار أو الاسم مفقود).' });
+    }
+
+    const { examsSheet, resultsSheet, sessionsSheet } = getSheets_();
+    const exams = examsSheet.getDataRange().getValues();
+    let examRow = null;
+    for (let i = 1; i < exams.length; i++) {
+      if (String(exams[i][0]).trim().toUpperCase() === examId) { examRow = exams[i]; break; }
+    }
+    if (!examRow) return jsonOut_({ ok: false, message: 'الاختبار (' + examId + ') غير موجود في Google Sheets.' });
+
+    const normName = normalizeArabic_(studentName);
+    const rData = resultsSheet.getDataRange().getValues();
+    for (let r = 1; r < rData.length; r++) {
+      if (String(rData[r][1]).trim().toUpperCase() === examId && String(rData[r][4] || '') === normName) {
+        return jsonOut_({ ok: false, message: 'الطالب «' + studentName + '» مسجّل بالفعل في نتائج هذا الاختبار.' });
+      }
+    }
+
+    const examTitle = String(examRow[1]);
+    const antiCheat = safeJsonParse_(examRow[6], {});
+    const content = parseExamContent_(examRow[7]);
+    let questions = content.questions;
+    let resolvedLevelId = '', resolvedLevelLabel = '';
+    if (content.isMultiLevel && content.levels.length > 0) {
+      let chosen = content.levels.find(function (lv) { return String(lv.id).toUpperCase() === levelId; }) || content.levels[0];
+      questions = chosen.questions || [];
+      resolvedLevelId = chosen.id || '';
+      resolvedLevelLabel = chosen.label + (chosen.ageRange ? (' (' + chosen.ageRange + ')') : '');
+    }
+
+    const drawCount = Number(antiCheat.drawCount) || 0;
+    if (drawCount > 0 && drawCount < questions.length && drawnIds.length === drawCount) {
+      const drawnSet = {};
+      drawnIds.forEach(function (d) { drawnSet[String(d)] = true; });
+      const filteredQs = questions.filter(function (q, idx) { return drawnSet[String(q.id || (idx + 1))] === true; });
+      if (filteredQs.length === drawCount) questions = filteredQs;
+    }
+
+    let score = 0, totalPoints = 0;
+    const fullReview = [];
+    questions.forEach(function (q, idx) {
+      const qId = String(q.id || (idx + 1));
+      const pts = Number(q.points) || 1;
+      totalPoints += pts;
+      const studentAns = answers[qId];
+      let isCorrect = false, studentDisplay = 'لم يُجب', correctDisplay = '';
+      if (q.type === 'short') {
+        const expected = normalizeArabic_(q.correctAnswer), given = normalizeArabic_(studentAns);
+        const accepted = Array.isArray(q.acceptedAnswers) ? q.acceptedAnswers.map(normalizeArabic_) : [];
+        isCorrect = given !== '' && (given === expected || accepted.indexOf(given) !== -1);
+        studentDisplay = studentAns ? String(studentAns) : 'لم يُجب';
+        correctDisplay = String(q.correctAnswer || '');
+      } else if (q.type === 'order') {
+        const expectedArr = Array.isArray(q.items) ? q.items : (Array.isArray(q.options) ? q.options : []);
+        const givenArr = Array.isArray(studentAns) ? studentAns : [];
+        isCorrect = expectedArr.length > 0 && givenArr.length === expectedArr.length && expectedArr.every(function (v, k) {
+          return normalizeArabic_(v) === normalizeArabic_(givenArr[k]);
+        });
+        studentDisplay = givenArr.length ? givenArr.join(' ← ') : 'لم يُجب';
+        correctDisplay = expectedArr.join(' ← ');
+      } else if (q.type === 'match') {
+        const pairs = Array.isArray(q.pairs) ? q.pairs : [];
+        const givenMap = (studentAns && typeof studentAns === 'object') ? studentAns : {};
+        isCorrect = pairs.length > 0 && pairs.every(function (p, k) {
+          return normalizeArabic_(givenMap[String(k)]) === normalizeArabic_(p.right);
+        });
+        studentDisplay = pairs.map(function (p, k) { return (p.left || '') + ' = ' + (givenMap[String(k)] || '—'); }).join(' | ');
+        correctDisplay = pairs.map(function (p) { return (p.left || '') + ' = ' + (p.right || ''); }).join(' | ');
+      } else {
+        const expectedIdx = Number(q.correctIndex);
+        const givenIdx = (studentAns !== undefined && studentAns !== null && studentAns !== '') ? Number(studentAns) : -1;
+        isCorrect = (givenIdx === expectedIdx);
+        studentDisplay = (givenIdx >= 0 && q.options && q.options[givenIdx] !== undefined) ? String(q.options[givenIdx]) : 'لم يُجب';
+        correctDisplay = (q.options && q.options[expectedIdx] !== undefined) ? String(q.options[expectedIdx]) : '';
+      }
+      if (isCorrect) score += pts;
+      fullReview.push({
+        qId: qId, text: q.text, skill: q.skill || '', isCorrect: isCorrect,
+        pointsEarned: isCorrect ? pts : 0, pointsPossible: pts,
+        timeSec: Number(questionTimings[qId]) || 0,
+        studentAnswer: studentDisplay, correctAnswer: correctDisplay, explanation: q.explanation || ''
+      });
+    });
+
+    const percentage = totalPoints > 0 ? Math.round((score / totalPoints) * 100) : 0;
+    const gradeLabel = getGradeLabel_(percentage);
+    const submissionId = 'SOFF_' + Date.now().toString(36).toUpperCase();
+    const submittedAt = Utilities.formatDate(new Date(), 'Asia/Damascus', 'yyyy-MM-dd HH:mm:ss');
+    let storedCodeCol = resolvedLevelLabel
+      ? (studentCodeRaw ? (resolvedLevelLabel + ' | ' + studentCodeRaw) : resolvedLevelLabel)
+      : studentCodeRaw;
+    storedCodeCol = (storedCodeCol ? (storedCodeCol + ' | ') : '') + 'إنقاذ ميداني';
+
+    resultsSheet.appendRow([
+      submissionId, examId, sanitizeCell_(examTitle), sanitizeCell_(studentName), sanitizeCell_(normName),
+      sanitizeCell_(storedCodeCol), sanitizeCell_(deviceToken),
+      score, totalPoints, percentage, gradeLabel, violations, timeSpentSec, capReviewJson_(fullReview), submittedAt
+    ]);
+
+    // إغلاق أي جلسة عالقة لهذا الطالب إن وُجدت
+    const sData = sessionsSheet.getDataRange().getValues();
+    for (let s = sData.length - 1; s >= 1; s--) {
+      if (String(sData[s][1]).trim().toUpperCase() === examId && String(sData[s][2] || '') === normName && String(sData[s][7]) === 'started') {
+        sessionsSheet.getRange(s + 1, 8).setValue('submitted_offline');
+      }
+    }
+
+    logAudit_('OFFLINE_IMPORT', examId, studentName + ' (' + score + '/' + totalPoints + ' • ' + percentage + '%)');
+    return jsonOut_({
+      ok: true,
+      imported: {
+        submissionId: submissionId, examId: examId, examTitle: examTitle, studentName: studentName,
+        levelId: resolvedLevelId, score: score, totalPoints: totalPoints, percentage: percentage, gradeLabel: gradeLabel
+      }
+    });
+  } finally {
+    try { lock.releaseLock(); } catch (_) {}
+  }
+}
+
+
+/**
+ * [2027 Security] احفظ كلمة مرور المعلم في ScriptProperties المشفّرة بدلاً من تركها في نص الكود
+ * شغّل هذه الدالة مرة واحدة بعد تعديل القيمة، أو استمر بالاعتماد على CONFIG.ADMIN_KEY
+ */
+function setSecureAdminKey(newSecretKey) {
+  const k = String(newSecretKey || '').trim();
+  if (!k || k.length < 6) throw new Error('يجب أن تكون كلمة المرور 6 أحرف على الأقل.');
+  PropertiesService.getScriptProperties().setProperty('TAWHID_ADMIN_KEY', k);
+  Logger.log('✅ تم حفظ كلمة المرور في ScriptProperties بأمان تام.');
+}
+
+/**
+ * [2027 Smart Arabic Grading] مسافة ليفنشتاين للتسامح مع خطأ إملائي طفيف (حرف واحد) في الإجابات القصيرة
+ */
+function levenshteinDistance_(a, b) {
+  const s = String(a || ''), t = String(b || '');
+  if (s === t) return 0;
+  if (!s.length) return t.length;
+  if (!t.length) return s.length;
+  if (Math.abs(s.length - t.length) > 2) return 3;
+  const prev = [], curr = [];
+  for (let j = 0; j <= t.length; j++) prev[j] = j;
+  for (let i = 1; i <= s.length; i++) {
+    curr[0] = i;
+    for (let j = 1; j <= t.length; j++) {
+      const cost = s.charAt(i - 1) === t.charAt(j - 1) ? 0 : 1;
+      curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
+    }
+    for (let j = 0; j <= t.length; j++) prev[j] = curr[j];
+  }
+  return prev[t.length];
+}
+
+function isArabicShortAnswerMatch_(givenNorm, expectedNorm) {
+  if (!givenNorm || !expectedNorm) return false;
+  if (givenNorm === expectedNorm) return true;
+  if (expectedNorm.length >= 4 && givenNorm.length >= 4) {
+    return levenshteinDistance_(givenNorm, expectedNorm) <= 1;
+  }
+  return false;
+}
+
+/**
+ * [2027 Drive Hygiene] تنظيف تلقائي لصور وتسجيلات الاختبار المحذوف من Google Drive
+ */
+function cleanupDriveMediaForExamJson_(rawJsonStr) {
+  try {
+    const str = String(rawJsonStr || '');
+    const ids = str.match(/[?&]id=([a-zA-Z0-9_-]{20,})/g) || [];
+    const seen = {};
+    ids.forEach(function (m) {
+      const fid = m.replace(/^[?&]id=/, '');
+      if (fid && !seen[fid]) {
+        seen[fid] = true;
+        try { DriveApp.getFileById(fid).setTrashed(true); } catch (_) {}
+      }
+    });
+  } catch (_) {}
+}
+
+
+/**
+ * [v300 Security] حفظ مفتاح Gemini API مشفّراً في خادم Google حتى لا يغادر الهاتف
+ */
+function setSecureGeminiKey(geminiApiKey) {
+  const k = String(geminiApiKey || '').trim();
+  if (!k) throw new Error('مفتاح Gemini فارغ.');
+  PropertiesService.getScriptProperties().setProperty('TAWHID_GEMINI_KEY', k);
+  Logger.log('✅ تم حفظ مفتاح Gemini في ScriptProperties بأمان.');
+}
+
+/**
+ * [v300 Security] توقيع HMAC-SHA256 خادمي حقيقي لتوثيق أكواد الإنقاذ الميداني
+ */
+function getHmacSecret_() {
+  const props = PropertiesService.getScriptProperties();
+  let sec = props.getProperty('TAWHID_HMAC_SECRET');
+  if (!sec) {
+    sec = Utilities.getUuid() + '_' + Date.now().toString(36);
+    props.setProperty('TAWHID_HMAC_SECRET', sec);
+  }
+  return sec;
+}
+
+function computeHmacHex_(message) {
+  const raw = Utilities.computeHmacSha256Signature(String(message || ''), getHmacSecret_());
+  return raw.map(function (b) { return ('0' + ((b + 256) % 256).toString(16)).slice(-2); }).join('').toUpperCase();
+}
+
+/**
+ * [v300 Automation] تثبيت منظّف يومي تلقائي للجلسات المنتهية كل فجر (3 صباحاً)
+ */
+function installDailyCleanupTrigger() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'handleCleanupExpiredSessions_') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('handleCleanupExpiredSessions_').timeBased().everyDays(1).atHour(3).create();
+  Logger.log('✅ تم تفعيل التنظيف التلقائي اليومي للجلسات.');
+}
+
+/**
+ * [v300 Audit Viewer] استعراض أحدث سجلات التدقيق الإداري داخل تطبيق المعلم
+ */
+function handleGetAuditLog_(limit) {
+  const { auditSheet } = getSheets_();
+  const data = auditSheet.getDataRange().getValues();
+  const cap = Math.min(100, Number(limit) || 40);
+  const logs = [];
+  for (let i = data.length - 1; i >= 1 && logs.length < cap; i--) {
+    logs.push({ time: String(data[i][0]), action: String(data[i][1]), target: String(data[i][2]), details: String(data[i][3]) });
+  }
+  return jsonOut_({ ok: true, logs: logs });
+}
+
+/**
+ * [v300 Cloud Rosters & QBank Sync] مزامنة الصفوف المحفوظة وبنك الأسئلة سحابياً حتى لا تضيع عند تغيير الهاتف
+ */
+function handleSyncTeacherMeta_(payload) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName('بيانات_المعلم');
+  if (!sh) {
+    sh = ss.insertSheet('بيانات_المعلم');
+    sh.setRightToLeft(true);
+    sh.appendRow(['المفتاح', 'القيمة_JSON', 'آخر_تحديث']);
+  }
+  const mode = String(payload.mode || 'get');
+  const data = sh.getDataRange().getValues();
+  if (mode === 'set') {
+    const key = String(payload.key || 'rosters');
+    const valStr = JSON.stringify(payload.value || []);
+    const nowStr = Utilities.formatDate(new Date(), 'Asia/Damascus', 'yyyy-MM-dd HH:mm');
+    let updated = false;
+    for (let i = 1; i < data.length; i++) {
+      if (String(data[i][0]) === key) {
+        sh.getRange(i + 1, 2).setValue(valStr);
+        sh.getRange(i + 1, 3).setValue(nowStr);
+        updated = true; break;
+      }
+    }
+    if (!updated) sh.appendRow([key, valStr, nowStr]);
+    return jsonOut_({ ok: true, saved: key });
+  }
+  const out = {};
+  for (let i = 1; i < data.length; i++) out[String(data[i][0])] = safeJsonParse_(data[i][1], []);
+  return jsonOut_({ ok: true, meta: out });
+}
+
+/**
+ * [v300 Bulk Regrade] إعادة تصحيح جميع أوراق اختبار معيّن دفعة واحدة عند تعديل مفتاح إجابة سؤال
+ */
+function handleBulkRegradeExam_(payload) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(15000);
+    const examId = String(payload.examId || '').trim().toUpperCase();
+    const targetQText = normalizeArabic_(payload.questionText || '');
+    const acceptedNew = normalizeArabic_(payload.newCorrectAnswer || '');
+    if (!examId || !targetQText) return jsonOut_({ ok: false, message: 'بيانات إعادة التصحيح غير مكتملة.' });
+    const { resultsSheet } = getSheets_();
+    const data = resultsSheet.getDataRange().getValues();
+    let affected = 0;
+    for (let i = 1; i < data.length; i++) {
+      if (String(data[i][1]).trim().toUpperCase() !== examId) continue;
+      const review = safeJsonParse_(data[i][13], []);
+      let changed = false;
+      review.forEach(function (it) {
+        if (normalizeArabic_(it.text) === targetQText) {
+          const ok = acceptedNew ? isArabicShortAnswerMatch_(normalizeArabic_(it.studentAnswer), acceptedNew) : true;
+          if (it.isCorrect !== ok) {
+            it.isCorrect = ok;
+            it.pointsEarned = ok ? (Number(it.pointsPossible) || 1) : 0;
+            changed = true;
+          }
+        }
+      });
+      if (changed) {
+        let sc = 0, tot = 0;
+        review.forEach(function (it) { const pp = Number(it.pointsPossible) || 1; tot += pp; if (it.isCorrect) sc += (Number(it.pointsEarned) || pp); });
+        const pct = tot > 0 ? Math.round((sc / tot) * 100) : 0;
+        resultsSheet.getRange(i + 1, 8).setValue(sc);
+        resultsSheet.getRange(i + 1, 9).setValue(tot);
+        resultsSheet.getRange(i + 1, 10).setValue(pct);
+        resultsSheet.getRange(i + 1, 11).setValue(getGradeLabel_(pct));
+        resultsSheet.getRange(i + 1, 14).setValue(capReviewJson_(review));
+        affected++;
+      }
+    }
+    logAudit_('BULK_REGRADE', examId, 'affected=' + affected);
+    return jsonOut_({ ok: true, affectedCount: affected });
+  } finally {
+    try { lock.releaseLock(); } catch (_) {}
+  }
+}

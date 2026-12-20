@@ -1,0 +1,111 @@
+import { $ } from './state';
+
+interface CapPlugins {
+  Haptics?: { impact: (opts: { style: string }) => void };
+  StatusBar?: { setBackgroundColor: (opts: { color: string }) => void; setStyle: (opts: { style: string }) => void };
+  Clipboard?: { write: (opts: { string: string }) => Promise<void> };
+  Share?: { share: (opts: { title?: string; text?: string; files?: string[]; dialogTitle?: string }) => Promise<void> };
+  Filesystem?: { writeFile: (opts: { path: string; data: string; directory: string }) => Promise<{ uri: string }> };
+  App?: { addListener: (ev: string, fn: () => void) => void; exitApp: () => void };
+}
+
+function getCap(): CapPlugins | undefined {
+  return (window as unknown as { Capacitor?: { Plugins?: CapPlugins } }).Capacitor?.Plugins;
+}
+
+export function haptic(): void {
+  try { getCap()?.Haptics?.impact({ style: 'LIGHT' }); } catch (_) {}
+}
+
+export function syncStatusBar(hexColor: string, isLight: boolean): void {
+  try {
+    const sb = getCap()?.StatusBar;
+    if (sb) {
+      sb.setBackgroundColor({ color: hexColor });
+      sb.setStyle({ style: isLight ? 'LIGHT' : 'DARK' });
+    }
+  } catch (_) {}
+}
+
+let toastTimer: ReturnType<typeof setTimeout> | null = null;
+export function toast(msg: string): void {
+  const el = $('toast'); if (!el) return;
+  el.textContent = msg; el.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+export function setBusy(on: boolean, msg?: string): void {
+  const m = $('busy-msg'); if (m) m.textContent = msg || 'جارٍ التنفيذ...';
+  const b = $('busy'); if (b) b.classList.toggle('hidden', !on);
+}
+
+export function showAlert(id: string, kind: '' | 'ok' | 'warn' | 'bad', txt: string): void {
+  const el = $(id); if (!el) return;
+  if (!txt) { el.classList.add('hidden'); return; }
+  el.className = 'alert ' + (kind === 'ok' ? 'alert-ok' : (kind === 'warn' ? 'alert-warn' : 'alert-bad'));
+  el.textContent = txt;
+  el.classList.remove('hidden');
+}
+
+export function triggerBlobDownload(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => { try { URL.revokeObjectURL(url); } catch (_) {} }, 15000);
+}
+
+export async function copyText(str: string, okMsg?: string): Promise<void> {
+  try {
+    const cap = getCap();
+    if (cap?.Clipboard) { await cap.Clipboard.write({ string: str }); toast(okMsg || 'تم النسخ.'); return; }
+    await navigator.clipboard.writeText(str); toast(okMsg || 'تم النسخ.');
+  } catch (_) {
+    const ta = document.createElement('textarea'); ta.value = str; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); document.body.removeChild(ta);
+    toast(okMsg || 'تم النسخ.');
+  }
+}
+
+export async function sharePlainText(title: string, text: string): Promise<void> {
+  try {
+    const cap = getCap();
+    if (cap?.Share) { await cap.Share.share({ title, text, dialogTitle: 'مشاركة' }); return; }
+    if (navigator.share) { await navigator.share({ title, text }); return; }
+  } catch (err) {
+    if (String(err).toLowerCase().includes('cancel')) return;
+  }
+  window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+}
+
+export async function shareBase64File(filename: string, b64Data: string, mime: string, title: string, caption: string): Promise<boolean> {
+  try {
+    const cap = getCap();
+    if (cap?.Filesystem && cap?.Share) {
+      const sv = await cap.Filesystem.writeFile({ path: filename, data: b64Data, directory: 'CACHE' });
+      await cap.Share.share({ title, text: caption, files: [sv.uri], dialogTitle: 'مشاركة' });
+      return true;
+    }
+    const u8 = Uint8Array.from(atob(b64Data), (c) => c.charCodeAt(0));
+    const blob = new Blob([u8], { type: mime });
+    if (navigator.canShare) {
+      const f = new File([blob], filename, { type: mime });
+      if (navigator.canShare({ files: [f] })) { await navigator.share({ title, text: caption, files: [f] }); return true; }
+    }
+    triggerBlobDownload(blob, filename);
+    toast('تم حفظ الملف: ' + filename);
+    return true;
+  } catch (err) {
+    if (!String(err).toLowerCase().includes('cancel')) toast('تعذّرت المشاركة.');
+    return false;
+  }
+}
+
+export function bindAndroidBackButton(onBack: () => void): void {
+  try { getCap()?.App?.addListener('backButton', onBack); } catch (_) {}
+}
+
+export function exitAndroidApp(): void {
+  try { getCap()?.App?.exitApp(); } catch (_) {}
+}
