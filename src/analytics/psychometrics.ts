@@ -60,7 +60,7 @@ export function computePsychometrics(results: StudentResult[]): ItemPsychometric
     const pBot = m.botTot ? m.botOk / m.botTot : p;
     const d = Number((pTop - pBot).toFixed(2));
     const topWrong = Object.entries(m.wrongCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || '—';
-    const verdict = d < 0.05 && p < 0.85 ? 'مضلل / يحتاج مراجعة' : (d >= 0.25 ? 'ممتاز' : 'مقبول');
+    const verdict: ItemPsychometric['verdict'] = d < 0.05 && p < 0.85 ? 'مضلل / يحتاج مراجعة' : (d >= 0.25 ? 'ممتاز' : 'مقبول');
     return {
       text: m.text, attempts: m.tot, difficultyP: p, discriminationD: d,
       avgTimeSec: m.timeCnt ? Math.round(m.timeSum / m.timeCnt) : 0,
