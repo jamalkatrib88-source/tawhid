@@ -418,3 +418,59 @@ export async function downloadPosterZip(): Promise<void> {
     toast('تم تصدير ملف ZIP.');
   } catch (_) { setBusy(false); toast('تعذّر إنشاء ZIP.'); }
 }
+
+
+export function startNewPosterProject(): void {
+  appState.studioSlides = [];
+  appState.studioSlideIdx = 0;
+  appState.studioFiles = [];
+  appState.studioUndoStack = [];
+  appState.studioRedoStack = [];
+  ['st-title', 'st-text', 'st-subject', 'st-grade'].forEach((id) => {
+    const el = $<HTMLInputElement>(id); if (el) el.value = '';
+  });
+  renderStudioFileChips();
+  setStudioArea('create');
+  setStudioStep(1);
+  toast('بدء مشروع جديد.');
+}
+
+export function renderStudioFileChips(): void {
+  const w = $('st-files-chips'); if (!w) return; w.innerHTML = '';
+  appState.studioFiles.forEach((f, i) => {
+    const d = document.createElement('div'); d.className = 'file-chip';
+    d.innerHTML = '<span>' + esc(f.name) + ' (' + f.sizeKB + ' KB)</span>';
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-danger btn-xs'; b.textContent = 'حذف';
+    b.onclick = () => { appState.studioFiles.splice(i, 1); renderStudioFileChips(); };
+    d.appendChild(b); w.appendChild(d);
+  });
+}
+
+export function addPosterBlock(): void {
+  const sl = appState.studioSlides[appState.studioSlideIdx]; if (!sl) return;
+  pushStudioHistory();
+  if (!Array.isArray(sl.blocks)) sl.blocks = [];
+  sl.blocks.push({ title: 'محور جديد', text: 'اكتب الفكرة المركّزة هنا...' });
+  void refreshStudioStage();
+}
+
+export function addPosterSlide(): void {
+  pushStudioHistory();
+  appState.studioSlides.push({
+    layout: 'slide',
+    tag: ($<HTMLInputElement>('st-subject')?.value) || 'شرح',
+    heading: 'شريحة جديدة', subtitle: '', heroStat: '',
+    blocks: [{ title: 'نقطة رئيسية', text: 'اكتب الشرح هنا...' }],
+    takeaway: ''
+  });
+  appState.studioSlideIdx = appState.studioSlides.length - 1;
+  void refreshStudioStage();
+}
+
+export function deletePosterSlide(): void {
+  if (appState.studioSlides.length <= 1) { toast('يجب بقاء شريحة واحدة على الأقل.'); return; }
+  pushStudioHistory();
+  appState.studioSlides.splice(appState.studioSlideIdx, 1);
+  appState.studioSlideIdx = Math.max(0, appState.studioSlideIdx - 1);
+  void refreshStudioStage();
+}

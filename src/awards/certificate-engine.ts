@@ -43,6 +43,127 @@ function drawMiniQrSeal(ctx: CanvasRenderingContext2D, text: string, x: number, 
   } catch (_) {}
 }
 
+export function drawPodiumCanvas(
+  title: string,
+  rows: StudentResult[],
+  pageIdx: number,
+  ratioStr: string,
+  scale = 1.5,
+  mime: 'image/png' | 'image/jpeg' = 'image/png'
+): { dataUrl: string; W: number; H: number; totalPages: number } {
+  const is45 = ratioStr === '4:5';
+  const W = 1080, H = is45 ? 1350 : 1080;
+  const cv = document.createElement('canvas');
+  cv.width = Math.round(W * scale); cv.height = Math.round(H * scale);
+  const ctx = cv.getContext('2d')!;
+  ctx.imageSmoothingEnabled = true;
+  ctx.save(); ctx.scale(scale, scale);
+  const fam = 'Cairo, Tahoma, sans-serif';
+
+  const pageSz = 8;
+  const totalPages = Math.max(1, Math.ceil(rows.length / pageSz));
+  const g = ctx.createRadialGradient(W / 2, 180, 20, W / 2, H / 2, H * 0.85);
+  g.addColorStop(0, '#1B3464'); g.addColorStop(0.5, '#091326'); g.addColorStop(1, '#040812');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  if (appState.awardBgImg) drawBgPhotoCover(ctx, appState.awardBgImg, W, H, 0.68);
+  drawSpotlightAndHorizon(ctx, W, H, '#F5C451');
+  ctx.strokeStyle = 'rgba(245,196,81,0.45)'; ctx.lineWidth = 2.5;
+  roundRect(ctx, 26, 26, W - 52, H - 52, 30); ctx.stroke();
+
+  ctx.direction = 'rtl'; ctx.textAlign = 'center';
+  ctx.fillStyle = '#FDE68A'; ctx.font = '800 20px ' + fam;
+  ctx.fillText(appState.settings.schoolName + ' • لوحة الشرف المعتمدة', W / 2, 86);
+  const tFs = fitFontSize(ctx, title, W - 140, 38, 22, 900, fam);
+  ctx.fillStyle = '#FFFFFF'; ctx.font = '900 ' + tFs + 'px ' + fam;
+  ctx.fillText(title, W / 2, 138);
+
+  const startIdx = pageIdx * pageSz;
+  let listY = 190;
+  if (pageIdx === 0 && rows.length >= 3) {
+    const pedBase = is45 ? 580 : 510;
+    const cols = [
+      { r: rows[1], rank: '2', x: W - 56 - 308, h: 145, c1: '#CBD5E1', bg: 'rgba(203,213,225,0.20)' },
+      { r: rows[0], rank: '1', x: 386,          h: 192, c1: '#F5C451', bg: 'rgba(245,196,81,0.30)' },
+      { r: rows[2], rank: '3', x: 56,           h: 120, c1: '#FB923C', bg: 'rgba(251,146,60,0.22)' }
+    ];
+    cols.forEach((c) => {
+      const cx = c.x + 154, py = pedBase - c.h;
+      ctx.fillStyle = c.c1; ctx.beginPath(); ctx.arc(cx, py - 88, c.rank === '1' ? 40 : 34, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#060B16'; ctx.font = '900 30px ' + fam; ctx.fillText(c.rank, cx, py - 77);
+      const nFs = fitFontSize(ctx, c.r.studentName, 290, 21, 15, 900, fam);
+      ctx.fillStyle = c.rank === '1' ? '#FDE68A' : '#FFFFFF'; ctx.font = '900 ' + nFs + 'px ' + fam; ctx.fillText(c.r.studentName, cx, py - 24);
+      ctx.fillStyle = c.bg; ctx.strokeStyle = c.c1; ctx.lineWidth = 2;
+      roundRect(ctx, c.x, py, 308, c.h, 20); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#FFFFFF'; ctx.font = '900 38px ' + fam; ctx.fillText(c.r.percentage + '%', cx, py + Math.round(c.h * 0.56));
+      ctx.fillStyle = '#CBD5E1'; ctx.font = '700 16px ' + fam; ctx.fillText(c.r.score + '/' + c.r.totalPoints, cx, py + Math.round(c.h * 0.78));
+    });
+    listY = pedBase + 28;
+  }
+
+  const remRows = (pageIdx === 0 && rows.length >= 3) ? rows.slice(3, 8) : rows.slice(startIdx, startIdx + pageSz);
+  const rowGap = 12;
+  const rowH = Math.min(72, Math.floor((H - 120 - listY) / Math.max(1, remRows.length)) - rowGap);
+  remRows.forEach((r, idx) => {
+    const rankNum = (pageIdx === 0 && rows.length >= 3) ? (idx + 4) : (startIdx + idx + 1);
+    const ry = listY + idx * (rowH + rowGap);
+    ctx.fillStyle = 'rgba(255,255,255,0.06)'; ctx.strokeStyle = 'rgba(255,255,255,0.14)'; ctx.lineWidth = 1.4;
+    roundRect(ctx, 56, ry, W - 112, rowH, 16); ctx.fill(); ctx.stroke();
+    ctx.textAlign = 'right'; ctx.fillStyle = '#FFFFFF'; ctx.font = '800 22px ' + fam;
+    ctx.fillText(rankNum + '.  ' + String(r.studentName || '').slice(0, 28), W - 82, ry + Math.round(rowH * 0.62));
+    ctx.textAlign = 'left'; ctx.fillStyle = '#FDE68A'; ctx.font = '900 24px ' + fam;
+    ctx.fillText(r.percentage + '%', 82, ry + Math.round(rowH * 0.62));
+  });
+
+  ctx.textAlign = 'left'; ctx.fillStyle = '#F5C451'; ctx.font = '900 26px ' + fam; ctx.fillText(appState.settings.signature, 56, H - 36);
+  ctx.textAlign = 'right'; ctx.fillStyle = '#94A3B8'; ctx.font = '700 18px ' + fam; ctx.fillText(appState.settings.schoolName, W - 56, H - 38);
+  ctx.restore();
+  return {
+    dataUrl: mime === 'image/jpeg' ? cv.toDataURL('image/jpeg', 0.96) : cv.toDataURL('image/png'),
+    W: cv.width, H: cv.height, totalPages
+  };
+}
+
+export function drawJourneyCanvas(
+  studentName: string,
+  history: StudentResult[],
+  scale = 1.5,
+  mime: 'image/png' | 'image/jpeg' = 'image/png'
+): { dataUrl: string; W: number; H: number } {
+  const W = 1080, H = 1080;
+  const cv = document.createElement('canvas');
+  cv.width = Math.round(W * scale); cv.height = Math.round(H * scale);
+  const ctx = cv.getContext('2d')!;
+  ctx.save(); ctx.scale(scale, scale);
+  const fam = 'Cairo, Tahoma, sans-serif';
+  const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#09152E'); g.addColorStop(1, '#050A16');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  drawSpotlightAndHorizon(ctx, W, H, '#38BDF8');
+  ctx.strokeStyle = '#F5C451'; ctx.lineWidth = 3; roundRect(ctx, 28, 28, W - 56, H - 56, 30); ctx.stroke();
+
+  ctx.direction = 'rtl'; ctx.textAlign = 'center';
+  ctx.fillStyle = '#F5C451'; ctx.font = '900 30px ' + fam; ctx.fillText(appState.settings.schoolName + ' • مسار تطور الطالب', W / 2, 102);
+  ctx.fillStyle = '#FFFFFF'; ctx.font = '900 44px ' + fam; ctx.fillText(studentName, W / 2, 168);
+
+  const bx = 90, by = 230, bw = W - 180, bh = H - 410;
+  ctx.fillStyle = 'rgba(255,255,255,0.05)'; roundRect(ctx, bx, by, bw, bh, 24); ctx.fill();
+  ctx.strokeStyle = '#38BDF8'; ctx.lineWidth = 5; ctx.beginPath();
+  history.forEach((h, i) => {
+    const px = bx + 70 + (history.length > 1 ? (i * (bw - 140) / (history.length - 1)) : (bw - 140) / 2);
+    const py = by + bh - 70 - ((Number(h.percentage) || 0) / 100) * (bh - 140);
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  });
+  ctx.stroke();
+  history.forEach((h, i) => {
+    const px = bx + 70 + (history.length > 1 ? (i * (bw - 140) / (history.length - 1)) : (bw - 140) / 2);
+    const py = by + bh - 70 - ((Number(h.percentage) || 0) / 100) * (bh - 140);
+    ctx.fillStyle = '#F5C451'; ctx.beginPath(); ctx.arc(px, py, 12, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#FFFFFF'; ctx.font = '900 22px ' + fam; ctx.fillText(h.percentage + '%', px, py - 20);
+  });
+  ctx.fillStyle = '#F5C451'; ctx.font = '900 26px ' + fam; ctx.fillText(appState.settings.signature, W / 2, H - 48);
+  ctx.restore();
+  return { dataUrl: mime === 'image/jpeg' ? cv.toDataURL('image/jpeg', 0.96) : cv.toDataURL('image/png'), W: cv.width, H: cv.height };
+}
+
 export function drawCertificateCanvas(
   target: StudentResult,
   arch: AwardArchId,
@@ -139,7 +260,6 @@ export function drawCertificateCanvas(
 
   drawWrappedRtl(ctx, praise, W / 2, infoY + 86, W - boxX * 2 - 110, 23, 36, subCol, 'center', 700, 3, fam);
 
-  // Verification QR Seal (bottom center) + Dual Date (bottom right) + Handwritten Signature (bottom left)
   if (appState.settings.showQrVerifyOnCert) {
     const verifyPayload = 'TW27|' + (target.submissionId || 'CERT') + '|' + pct + '%|' + (target.examId || 'EX');
     drawMiniQrSeal(ctx, verifyPayload, W / 2 - 44, H - 144, 88);
@@ -161,7 +281,6 @@ export function drawCertificateCanvas(
   ctx.restore();
   return {
     dataUrl: mime === 'image/jpeg' ? cv.toDataURL('image/jpeg', 0.96) : cv.toDataURL('image/png'),
-    W: cv.width,
-    H: cv.height
+    W: cv.width, H: cv.height
   };
 }

@@ -30,28 +30,30 @@ export function buildShellMarkup(): string {
   </header>
 
   <main class="shell">
-    <!-- 1. الرئيسية -->
+    <!-- ==================== 1. الرئيسية ==================== -->
     <section id="page-home" class="page active">
       <div id="judge-banner" class="alert alert-warn hidden">
         <div style="font-weight:900;margin-bottom:4px;">وضع العرض التحكيمي مُفعّل — بياناتك الحقيقية محفوظة بأمان.</div>
         <button class="btn btn-outline btn-xs" type="button" onclick="App.toggleJudgeDemoMode()">إيقاف العرض واستعادة بياناتي</button>
       </div>
       <div id="warn-api" class="alert alert-warn hidden">لم تُدخل مفتاح <strong>Google Gemini API</strong> بعد — افتح <strong>الإعدادات</strong> لإضافته.</div>
-      <div id="warn-admin" class="alert alert-bad hidden">أدخل <strong>كلمة مرور المعلم السرية</strong> في <strong>الإعدادات</strong> لتفعيل السحابة.</div>
+      <div id="warn-admin" class="alert alert-bad hidden">أدخل <strong>كلمة مرور المعلم السرية</strong> و<strong>رابط خادم Apps Script</strong> في <strong>الإعدادات</strong> لجلب اختباراتك ونتائج طلابك.</div>
+      <div id="warn-sync-err" class="alert alert-bad hidden"></div>
 
       <div class="hero-panel">
         <div class="hero-top">
           <h2 class="hero-h">ماذا نُنتج لطلابنا اليوم؟</h2>
           <span class="badge b-primary" id="home-model-badge">gemini-3.5-flash-lite</span>
         </div>
-        <p class="muted">اكتب موضوع الدرس أو أرفق صفحة الكتاب للانطلاق الفوري:</p>
+        <p class="muted">اكتب عنوان الدرس أو صوّر صفحة الكتاب وابدأ الإنتاج بضغطة واحدة:</p>
         <input id="home-topic" class="hero-input" type="text" placeholder="مثال: اجتنبوا السبع الموبقات، الطاقة الشمسية..." />
+        <input id="home-file" type="file" accept="image/*,application/pdf" multiple class="hidden" />
         <div class="btn-row" style="margin-bottom:8px;">
           <button class="btn btn-gold btn-sm" type="button" onclick="App.quickLaunchStudio()">${ICONS.spark} الاستوديو 3D</button>
           <button class="btn btn-primary btn-sm" type="button" onclick="App.quickLaunchExam()">${ICONS.exam} اختبار 3 مستويات</button>
         </div>
         <div class="btn-row">
-          <button class="btn btn-outline btn-xs" type="button" onclick="App.loadDemoPosterSample()">تجربة السبع الموبقات (7 بطاقات)</button>
+          <button class="btn btn-outline btn-xs" type="button" onclick="document.getElementById('home-file').click()">إرفاق صورة درس / PDF</button>
           <button class="btn btn-outline btn-xs" type="button" onclick="App.openDemoAwardStudio()">شهادات هارفارد 2027</button>
         </div>
       </div>
@@ -74,17 +76,21 @@ export function buildShellMarkup(): string {
       </div>
 
       <details class="drawer">
-        <summary><span>أدوات التحكيم والتشخيص السحابي</span><span class="badge b-accent">v3.0 Modular</span></summary>
+        <summary><span>أدوات المسابقة والإنقاذ والتشخيص</span><span class="badge b-accent">v3.1 Complete</span></summary>
         <div class="drawer-body">
-          <div class="btn-row">
-            <button class="btn btn-outline btn-xs" type="button" onclick="App.toggleJudgeDemoMode()">وضع التحكيم التجريبي</button>
+          <div class="btn-row" style="margin-bottom:8px;">
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.toggleJudgeDemoMode()">تفعيل / إيقاف وضع التحكيم</button>
             <button class="btn btn-outline btn-xs" type="button" onclick="App.openDiagnosticsModal()">فحص الصحة والـ Latency</button>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.openOfflineImportModal()">استيراد كود إنقاذ ميداني</button>
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.loadDemoPosterSample()">تجربة السبع الموبقات (7 بطاقات)</button>
           </div>
         </div>
       </details>
     </section>
 
-    <!-- 2. الاستوديو البصري 3.0 -->
+    <!-- ==================== 2. الاستوديو البصري 3.1 ==================== -->
     <section id="page-studio" class="page">
       <div class="seg c2">
         <button id="st-mode-create" class="seg-btn active" type="button" onclick="App.setStudioArea('create')">${ICONS.studio} مساحة الإبداع</button>
@@ -92,15 +98,21 @@ export function buildShellMarkup(): string {
       </div>
 
       <div id="studio-area-gallery" class="hidden">
-        <div class="card"><div class="card-hd"><h3 class="card-ttl">معرض أعمالك (IndexedDB)</h3></div><div id="gallery-list" class="gallery-grid"></div></div>
+        <div class="card">
+          <div class="card-hd">
+            <h3 class="card-ttl">معرض أعمالك المحفوظة (IndexedDB)</h3>
+            <button class="btn btn-gold btn-xs" type="button" onclick="App.startNewPosterProject()">مشروع جديد</button>
+          </div>
+          <div id="gallery-list" class="gallery-grid"></div>
+        </div>
       </div>
 
       <div id="studio-area-create">
         <div id="studio-alert" class="alert hidden"></div>
         <div class="stepper">
-          <button id="st-s1-btn" class="step-btn active" type="button" onclick="App.setStudioStep(1)"><span class="step-n">1</span><span class="step-l">الفكرة</span></button>
+          <button id="st-s1-btn" class="step-btn active" type="button" onclick="App.setStudioStep(1)"><span class="step-n">1</span><span class="step-l">الفكرة والمصدر</span></button>
           <button id="st-s2-btn" class="step-btn" type="button" onclick="App.setStudioStep(2)"><span class="step-n">2</span><span class="step-l">الإخراج 3D</span></button>
-          <button id="st-s3-btn" class="step-btn" type="button" onclick="App.setStudioStep(3)"><span class="step-n">3</span><span class="step-l">المسرح</span></button>
+          <button id="st-s3-btn" class="step-btn" type="button" onclick="App.setStudioStep(3)"><span class="step-n">3</span><span class="step-l">المسرح والتصدير</span></button>
         </div>
 
         <div id="studio-step-1" class="card">
@@ -108,14 +120,24 @@ export function buildShellMarkup(): string {
             <h3 class="card-ttl">${ICONS.edit} موضوع البوستر والإنفوغرافيك</h3>
             <button class="btn btn-outline btn-xs" type="button" onclick="App.loadDemoPosterSample()">مثال السبع الموبقات</button>
           </div>
-          <div class="field"><label for="st-title">عنوان الدرس *</label><input id="st-title" class="input" type="text" placeholder="مثال: اجتنبوا السبع الموبقات" /></div>
-          <div class="field"><label for="st-subject">المادة</label><input id="st-subject" class="input" type="text" placeholder="التربية الإسلامية" /></div>
+          <div class="field"><label for="st-title">عنوان الدرس أو الفكرة *</label><input id="st-title" class="input" type="text" placeholder="مثال: اجتنبوا السبع الموبقات" /></div>
+          <div class="grid-2">
+            <div class="field"><label for="st-subject">المادة</label><input id="st-subject" class="input" type="text" placeholder="التربية الإسلامية" /></div>
+            <div class="field"><label for="st-grade">الصف / الفئة</label><input id="st-grade" class="input" type="text" placeholder="جميع المستويات" /></div>
+          </div>
           <div class="field"><label for="st-text">النص / النقاط (يدعم حتى 10 عناصر دون حذف)</label><textarea id="st-text" class="textarea" style="min-height:118px;"></textarea></div>
+          <input id="st-file" type="file" accept="image/*,application/pdf" multiple class="hidden" />
+          <div class="btn-row" style="margin-bottom:10px;">
+            <button class="btn btn-outline btn-sm" type="button" onclick="document.getElementById('st-file').click()">إرفاق صورة كتاب / PDF</button>
+            <button class="btn btn-outline btn-sm" type="button" onclick="App.importFromExamToStudio()">استيراد من الصانع</button>
+          </div>
+          <div id="st-files-chips" class="file-chips"></div>
           <div class="seg c2" style="margin-bottom:10px;">
             <button id="st-out-single" class="seg-btn active" type="button" onclick="App.setStudioOutMode('single')">بوستر شامل 4K</button>
             <button id="st-out-carousel" class="seg-btn" type="button" onclick="App.setStudioOutMode('carousel')">سلسلة شرائح ذكية</button>
           </div>
-          <button class="btn btn-primary btn-block" type="button" onclick="App.setStudioStep(2)">التالي: اختيار البنية الإبداعية والمخرج الفني</button>
+          <button class="btn btn-primary btn-block" style="margin-bottom:8px;" type="button" onclick="App.setStudioStep(2)">التالي: اختيار البنية الإبداعية والمخرج الفني</button>
+          <button class="btn btn-danger btn-block btn-xs" type="button" onclick="App.startNewPosterProject()">تفريغ المشروع والبدء من جديد</button>
         </div>
 
         <div id="studio-step-2" class="hidden">
@@ -132,15 +154,17 @@ export function buildShellMarkup(): string {
               <button class="btn btn-outline btn-xs" type="button" onclick="App.copyNeonScenePrompt()">نسخ لـ Gemini Neon</button>
             </div>
           </div>
+          <button class="btn btn-outline btn-block btn-sm" type="button" onclick="App.setStudioStep(1)">رجوع لتعديل الموضوع</button>
         </div>
 
         <div id="studio-step-3" class="hidden split-pane">
           <div class="card">
             <div class="card-hd" style="margin-bottom:8px;">
-              <h3 class="card-ttl">${ICONS.studio} المعاينة التفاعلية (<span id="st-counter">1 من 1</span>)</h3>
+              <h3 class="card-ttl">${ICONS.studio} المعاينة (<span id="st-counter">1 من 1</span>)</h3>
               <div style="display:flex;gap:5px;">
                 <button id="btn-undo" class="icon-btn" style="width:32px;height:32px;" type="button" onclick="App.studioUndo()" title="تراجع">${ICONS.undo}</button>
                 <button id="btn-redo" class="icon-btn" style="width:32px;height:32px;" type="button" onclick="App.studioRedo()" title="إعادة">${ICONS.redo}</button>
+                <button class="btn btn-outline btn-xs" type="button" onclick="App.openZoomModal()">300%</button>
                 <button class="btn btn-outline btn-xs" type="button" onclick="App.resetSlideOffsets()">توسيط</button>
               </div>
             </div>
@@ -158,13 +182,25 @@ export function buildShellMarkup(): string {
             <div class="stage-dock">
               <button id="dock-edit" class="dock-tool" type="button" onclick="App.toggleStudioDrawer('edit')">${ICONS.edit}<span>النصوص</span></button>
               <button id="dock-style" class="dock-tool" type="button" onclick="App.toggleStudioDrawer('style')">${ICONS.palette}<span>المقاس و3D</span></button>
-              <button class="dock-tool" type="button" onclick="App.saveProjectToGallery()">${ICONS.spark}<span>حفظ</span></button>
+              <button class="dock-tool" type="button" onclick="App.saveProjectToGallery()">${ICONS.spark}<span>حفظ بالمعرض</span></button>
             </div>
-            <div class="btn-row">
-              <button class="btn btn-outline btn-xs" type="button" onclick="App.exportStudioFlashcards()">تصدير بطاقات استذكار</button>
-              <button class="btn btn-outline btn-xs" type="button" onclick="App.downloadPosterPng()">حفظ PNG</button>
-              <button id="st-multi-row" class="btn btn-outline btn-xs hidden" type="button" onclick="App.downloadPosterZip()">ZIP كل الشرائح</button>
-            </div>
+            <details class="drawer">
+              <summary><span>خيارات تصدير وتحويل إضافية</span><span class="badge b-primary">PDF / ZIP / Flashcards</span></summary>
+              <div class="drawer-body">
+                <div class="btn-row" style="margin-bottom:8px;">
+                  <button class="btn btn-gold btn-xs" type="button" onclick="App.downloadPosterPng()">حفظ PNG 4K</button>
+                  <button class="btn btn-outline btn-xs" type="button" onclick="App.exportStudioFlashcards()">بطاقات استذكار تفاعلية</button>
+                </div>
+                <div id="st-multi-row" class="btn-row hidden" style="margin-bottom:8px;">
+                  <button class="btn btn-primary btn-xs" type="button" onclick="App.sharePosterPdf(true)">كتيّب PDF لكل الشرائح</button>
+                  <button class="btn btn-outline btn-xs" type="button" onclick="App.downloadPosterZip()">ملف ZIP لكل الشرائح</button>
+                </div>
+                <div class="btn-row">
+                  <button class="btn btn-outline btn-xs" type="button" onclick="App.sendStudioToExam()">تحويل الدرس لاختبار 3 مستويات</button>
+                  <button class="btn btn-outline btn-xs" type="button" onclick="App.setStudioStep(2)">تغيير الأسلوب</button>
+                </div>
+              </div>
+            </details>
           </div>
 
           <div>
@@ -173,13 +209,23 @@ export function buildShellMarkup(): string {
               <div id="st-director-box"></div>
             </div>
             <div id="st-drawer-edit" class="card hidden">
-              <div class="card-hd"><h3 class="card-ttl">تحرير النصوص والبطاقات</h3></div>
+              <div class="card-hd">
+                <h3 class="card-ttl">تحرير الشريحة والبطاقات</h3>
+                <div style="display:flex;gap:5px;">
+                  <button class="btn btn-outline btn-xs" type="button" onclick="App.addPosterSlide()">+ شريحة</button>
+                  <button class="btn btn-danger btn-xs" type="button" onclick="App.deletePosterSlide()">حذف</button>
+                </div>
+              </div>
               <div class="grid-2">
                 <div class="field"><label for="pe-tag">الوسم</label><input id="pe-tag" class="input" type="text" oninput="App.onSlideFieldInput()" /></div>
                 <div class="field"><label for="pe-stat">العدد</label><input id="pe-stat" class="input" type="text" oninput="App.onSlideFieldInput()" /></div>
               </div>
               <div class="field"><label for="pe-heading">العنوان</label><input id="pe-heading" class="input" type="text" oninput="App.onSlideFieldInput()" /></div>
               <div class="field"><label for="pe-subtitle">التمهيد</label><input id="pe-subtitle" class="input" type="text" oninput="App.onSlideFieldInput()" /></div>
+              <div class="card-hd" style="margin:6px 0 8px;">
+                <strong style="font-size:0.82rem;">البطاقات والنقاط:</strong>
+                <button class="btn btn-primary btn-xs" type="button" onclick="App.addPosterBlock()">+ بطاقة</button>
+              </div>
               <div id="pe-blocks-wrap"></div>
               <div class="field"><label for="pe-takeaway">الخلاصة</label><input id="pe-takeaway" class="input" type="text" oninput="App.onSlideFieldInput()" /></div>
             </div>
@@ -205,16 +251,21 @@ export function buildShellMarkup(): string {
       </div>
     </section>
 
-    <!-- 3. الاختبارات (Strict Grounding + All 16 Restored Settings + Media/Voice + Printable A4!) -->
+    <!-- ==================== 3. الاختبارات (صانع كامل + المنشورة + البنك) ==================== -->
     <section id="page-exams" class="page">
       <div class="seg c3">
         <button id="ex-tab-create" class="seg-btn active" type="button" onclick="App.setExamsView('create')">صانع جديد</button>
         <button id="ex-tab-bank" class="seg-btn" type="button" onclick="App.setExamsView('bank')">المنشورة (<span id="bank-cnt">0</span>)</button>
-        <button id="ex-tab-qbank" class="seg-btn" type="button" onclick="App.setExamsView('qbank')">البنك (<span id="qb-cnt">0</span>)</button>
+        <button id="ex-tab-qbank" class="seg-btn" type="button" onclick="App.setExamsView('qbank')">بنك الأسئلة (<span id="qb-cnt">0</span>)</button>
       </div>
 
       <div id="ex-view-create">
+        <div id="ex-edit-banner" class="alert alert-ok hidden">
+          أنت تعدّل الاختبار <strong id="ex-edit-id"></strong> على نفس الرابط القصير.
+          <button class="btn btn-outline btn-xs" style="margin-top:6px;" type="button" onclick="App.cancelEditExam()">إلغاء التعديل</button>
+        </div>
         <div id="ex-alert" class="alert hidden"></div>
+
         <div class="stepper">
           <button id="ex-s1-btn" class="step-btn active" type="button" onclick="App.setExamStep(1)"><span class="step-n">1</span><span class="step-l">المصدر</span></button>
           <button id="ex-s2-btn" class="step-btn" type="button" onclick="App.setExamStep(2)"><span class="step-n">2</span><span class="step-l">الأسئلة (<span id="draft-cnt">0</span>)</span></button>
@@ -222,10 +273,18 @@ export function buildShellMarkup(): string {
         </div>
 
         <div id="ex-step-1" class="card">
+          <div class="h-strip">
+            <button class="chip-btn" type="button" onclick="App.applyExamPreset('multi3')">3 مستويات عمرية</button>
+            <button class="chip-btn" type="button" onclick="App.applyExamPreset('islamic')">التربية الإسلامية</button>
+            <button class="chip-btn" type="button" onclick="App.applyExamPreset('arabic')">اللغة العربية</button>
+            <button class="chip-btn" type="button" onclick="App.applyExamPreset('math')">الرياضيات</button>
+            <button class="chip-btn" type="button" onclick="App.applyExamPreset('science')">العلوم</button>
+            <button class="chip-btn" type="button" onclick="App.applyExamPreset('strict')">اختبار رسمي صارم</button>
+          </div>
           <input id="ex-file" type="file" accept="image/*,application/pdf" multiple class="hidden" />
           <div class="upload-box" onclick="document.getElementById('ex-file').click()">
             <div style="font-weight:900;font-size:0.9rem;">أرفق صور صفحات الدرس أو ملف PDF</div>
-            <div class="muted">استخراج كامل بدقة 8192 توكن (إصلاح بتر السطرين) + التزام صارم بصلب الدرس</div>
+            <div class="muted">استخراج كامل بدقة 8192 توكن + التزام صارم بصلب الدرس</div>
           </div>
           <div id="ex-files-chips" class="file-chips"></div>
           <div class="field"><label for="ex-title">عنوان الاختبار *</label><input id="ex-title" class="input" type="text" placeholder="مثال: مسابقة معالم العقيدة" /></div>
@@ -246,16 +305,24 @@ export function buildShellMarkup(): string {
           </div>
 
           <div class="grid-2">
-            <div class="field"><label for="ex-qcount">أسئلة لكل مستوى</label><select id="ex-qcount" class="select"><option value="5">5</option><option value="6">6</option><option value="8" selected>8</option><option value="10">10</option></select></div>
+            <div class="field"><label for="ex-qcount">أسئلة لكل مستوى</label><select id="ex-qcount" class="select"><option value="5">5</option><option value="6">6</option><option value="8" selected>8</option><option value="10">10</option><option value="12">12</option></select></div>
             <div class="field"><label for="ex-qtypes">أنماط الأسئلة</label><select id="ex-qtypes" class="select"><option value="mixed" selected>متنوع (mcq + tf)</option><option value="mcq">اختيار من متعدد</option><option value="tf">صح أو خطأ</option><option value="full">شامل (+ إجابة قصيرة)</option><option value="interactive">تفاعلي (+ ترتيب ومطابقة)</option></select></div>
           </div>
-          <button class="btn btn-gold btn-block" type="button" onclick="App.generateExamQuestions()">${ICONS.spark} توليد أسئلة في صلب الدرس بـ Gemini</button>
+          <button class="btn btn-gold btn-block" style="margin-bottom:8px;" type="button" onclick="App.generateExamQuestions()">${ICONS.spark} توليد أسئلة في صلب الدرس بـ Gemini</button>
+          <div class="btn-row">
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.setExamStep(2)">التحرير اليدوي</button>
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.openBulkPasteModal()">لصق أسئلة جاهزة</button>
+            <button class="btn btn-danger btn-xs" type="button" onclick="App.confirmClearExamDraft()">مسح المسودة</button>
+          </div>
         </div>
 
         <div id="ex-step-2" class="card hidden">
           <div class="card-hd">
             <h3 class="card-ttl">مراجعة الأسئلة (<span id="draft-pts">0</span> درجة)</h3>
-            <button class="btn btn-outline btn-xs" type="button" onclick="App.exportPaperExam()">طباعة A4 (أ + ب + الحل)</button>
+            <div style="display:flex;gap:5px;">
+              <button class="btn btn-outline btn-xs" type="button" onclick="App.openStudentPreviewModal()">معاينة الطالب</button>
+              <button class="btn btn-outline btn-xs" type="button" onclick="App.exportPaperExam()">طباعة A4</button>
+            </div>
           </div>
           <div id="ex-lv-tabs" class="lv-tabs">
             <button type="button" class="lv-btn active" data-lv="L1" onclick="App.switchExamLevel('L1')">براعم 5–8<br><span id="cnt-L1">0</span></button>
@@ -264,7 +331,8 @@ export function buildShellMarkup(): string {
           </div>
           <div class="btn-row" style="margin-bottom:10px;">
             <button class="btn btn-outline btn-xs" type="button" onclick="App.addManualQuestion()">+ سؤال يدوي</button>
-            <button class="btn btn-outline btn-xs" type="button" onclick="App.runQualityAudit()">فحص التشكيل والصعوبة</button>
+            <button id="btn-regen-lv" class="btn btn-gold btn-xs" type="button" onclick="App.regenerateActiveLevel()">إعادة توليد المستوى</button>
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.runQualityAudit()">فحص التشكيل</button>
           </div>
           <div id="ex-q-list"></div>
           <div class="btn-row" style="margin-top:12px;">
@@ -274,90 +342,260 @@ export function buildShellMarkup(): string {
         </div>
 
         <div id="ex-step-3" class="card hidden">
-          <div class="card-hd"><h3 class="card-ttl">النزاهة والضبط الكامل (تشمل الـ 16 ميزة المستعادة)</h3></div>
+          <div class="card-hd"><h3 class="card-ttl">النزاهة والضبط الكامل والنشر</h3></div>
           <div class="grid-2">
             <div class="field"><label for="ex-duration">المدة (دقيقة)</label><input id="ex-duration" class="input" type="number" value="15" min="1" max="180" /></div>
-            <div class="field"><label for="ac-max-dev">طلاب لكل هاتف</label><select id="ac-max-dev" class="select"><option value="1">1</option><option value="3">3</option><option value="10" selected>10</option><option value="0">غير محدود</option></select></div>
+            <div class="field"><label for="ac-max-dev">طلاب لكل هاتف</label><select id="ac-max-dev" class="select"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="5">5</option><option value="10" selected>10</option><option value="0">غير محدود</option></select></div>
           </div>
+          <div class="field"><label for="ac-roster-sel">تقييد بصف محفوظ من الدفتر (اختياري)</label><select id="ac-roster-sel" class="select" onchange="App.applyRosterToExam()"><option value="">— مفتوح للجميع بالاسم الثلاثي —</option></select></div>
           <div class="grid-2">
             <div class="field"><label for="ac-draw-count">سحب عشوائي (0 = الكل)</label><input id="ac-draw-count" class="input" type="number" value="0" min="0" /></div>
             <div class="field"><label for="ac-reject-over">رفض التأخير (دقيقة، 0=لا)</label><input id="ac-reject-over" class="input" type="number" value="0" min="0" /></div>
           </div>
+          <div class="toggle-row"><div><span class="t-lbl">إظهار النتيجة للطالب فور التسليم</span></div><label class="switch"><input id="ac-show-score" type="checkbox" checked /><span class="slider"></span></label></div>
+          <div class="toggle-row"><div><span class="t-lbl">إظهار البطاقة داخل صفحة الطالب</span></div><label class="switch"><input id="ac-show-card" type="checkbox" /><span class="slider"></span></label></div>
           <div class="toggle-row"><div><span class="t-lbl">سؤال تهيئة تجريبي غير محسوب للأطفال</span></div><label class="switch"><input id="ac-warmup" type="checkbox" /><span class="slider"></span></label></div>
           <div class="toggle-row"><div><span class="t-lbl">طلب الشعبة/الصف من الطالب</span></div><label class="switch"><input id="ac-ask-sec" type="checkbox" /><span class="slider"></span></label></div>
           <div class="toggle-row"><div><span class="t-lbl">رصد التخمين السريع (أقل من 3 ثوانٍ/سؤال)</span></div><label class="switch"><input id="ac-fast-guess" type="checkbox" checked /><span class="slider"></span></label></div>
-          <div class="toggle-row"><div><span class="t-lbl">زر استماع منفرد لكل خيار + تظليل المقروء + تبطيء للبراعم</span></div><label class="switch"><input id="ac-kids-audio" type="checkbox" checked /><span class="slider"></span></label></div>
-          <div class="toggle-row"><div><span class="t-lbl">إظهار النتيجة للطالب فور التسليم</span></div><label class="switch"><input id="ac-show-score" type="checkbox" checked /><span class="slider"></span></label></div>
-          <div class="toggle-row"><div><span class="t-lbl">إظهار مراجعة الإجابات والشرح بعد التسليم</span></div><label class="switch"><input id="ac-feedback" type="checkbox" /><span class="slider"></span></label></div>
-          <div class="grid-2" style="margin-top:8px;">
-            <div class="field"><label for="ac-pin">رمز الحصة PIN</label><input id="ac-pin" class="input ltr" type="text" maxlength="6" /></div>
-            <div class="field"><label for="ac-maxwarn">الحد الأقصى للخروج</label><select id="ac-maxwarn" class="select"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="0">رصد فقط</option></select></div>
-          </div>
-          <button class="btn btn-success btn-block" type="button" onclick="App.publishExam()">اعتماد ونشر الاختبار وتوليد الرابط والـ QR</button>
+          <div class="toggle-row"><div><span class="t-lbl">زر استماع منفرد لكل خيار + تظليل + تبطيء للبراعم</span></div><label class="switch"><input id="ac-kids-audio" type="checkbox" checked /><span class="slider"></span></label></div>
+
+          <details class="drawer" style="margin-bottom:14px;">
+            <summary><span>إعدادات النزاهة والجدولة المتقدمة</span><span class="badge b-ok">مضبوطة</span></summary>
+            <div class="drawer-body">
+              <div class="toggle-row"><div><span class="t-lbl">إلزام الاسم الثلاثي الكامل</span></div><label class="switch"><input id="ac-triple" type="checkbox" checked /><span class="slider"></span></label></div>
+              <div class="toggle-row"><div><span class="t-lbl">منع إعادة الاختبار لنفس الاسم</span></div><label class="switch"><input id="ac-noretry" type="checkbox" checked /><span class="slider"></span></label></div>
+              <div class="toggle-row"><div><span class="t-lbl">خلط الأسئلة والخيارات</span></div><label class="switch"><input id="ac-shuffle" type="checkbox" checked /><span class="slider"></span></label></div>
+              <div class="toggle-row"><div><span class="t-lbl">إظهار مراجعة الإجابات بعد التسليم</span></div><label class="switch"><input id="ac-feedback" type="checkbox" /><span class="slider"></span></label></div>
+              <div class="toggle-row"><div><span class="t-lbl">وضع التدريب الحر (بلا قفل أو وقت)</span></div><label class="switch"><input id="ac-practice" type="checkbox" /><span class="slider"></span></label></div>
+              <div class="grid-2" style="margin-top:8px;">
+                <div class="field"><label for="ac-maxwarn">الحد الأقصى للخروج</label><select id="ac-maxwarn" class="select"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="0">رصد فقط</option></select></div>
+                <div class="field"><label for="ac-pin">رمز الحصة PIN</label><input id="ac-pin" class="input ltr" type="text" maxlength="6" placeholder="اختياري" /></div>
+              </div>
+              <div class="grid-2">
+                <div class="field"><label for="ac-open">فتح تلقائي</label><input id="ac-open" class="input ltr" type="datetime-local" /></div>
+                <div class="field"><label for="ac-close">إغلاق تلقائي</label><input id="ac-close" class="input ltr" type="datetime-local" /></div>
+              </div>
+              <div class="field"><label for="ac-end-msg">رسالة ختامية للطالب</label><input id="ac-end-msg" class="input" type="text" placeholder="أحسنت! وصلت ورقتك للأستاذ جمال..." /></div>
+              <div class="field"><label for="ac-allowed">أسماء معتمدة فقط (سطر لكل طالب)</label><textarea id="ac-allowed" class="textarea" style="min-height:58px;"></textarea></div>
+            </div>
+          </details>
+
+          <button class="btn btn-success btn-block" style="margin-bottom:8px;" type="button" onclick="App.publishExam()"><span id="btn-pub-txt">اعتماد ونشر الاختبار وتوليد الرابط والـ QR</span></button>
+          <button class="btn btn-outline btn-block btn-sm" type="button" onclick="App.setExamStep(2)">رجوع لمراجعة الأسئلة</button>
         </div>
       </div>
 
-      <div id="ex-view-bank" class="hidden"><div id="bank-list"></div></div>
-      <div id="ex-view-qbank" class="hidden"><div id="qb-list"></div></div>
+      <div id="ex-view-bank" class="hidden">
+        <div class="card">
+          <div class="grid-2" style="margin-bottom:0;">
+            <input id="bank-search" class="input" type="text" placeholder="بحث بعنوان الاختبار..." oninput="App.renderBankDebounced()" />
+            <select id="bank-filter" class="select" onchange="App.renderBank()">
+              <option value="all">الحالية (بدون المؤرشف)</option>
+              <option value="active">النشطة فقط</option>
+              <option value="closed">المغلقة فقط</option>
+              <option value="archived">المؤرشفة فقط</option>
+            </select>
+          </div>
+        </div>
+        <div id="bank-list"></div>
+      </div>
+
+      <div id="ex-view-qbank" class="hidden">
+        <div class="card"><input id="qb-search" class="input" type="text" placeholder="بحث في بنك الأسئلة..." oninput="App.renderQBank()" /></div>
+        <div id="qb-list"></div>
+      </div>
     </section>
 
-    <!-- 4. النتائج والقياس السيكومتري -->
+    <!-- ==================== 4. النتائج والصف الموحّد والقياس السيكومتري ==================== -->
     <section id="page-results" class="page">
       <div class="seg c3">
         <button id="res-t-papers" class="seg-btn active" type="button" onclick="App.setResultsView('papers')">الأوراق</button>
-        <button id="res-t-analytics" class="seg-btn" type="button" onclick="App.setResultsView('analytics')">السيكومتري</button>
-        <button id="res-t-classes" class="seg-btn" type="button" onclick="App.setResultsView('classes')">الصفوف</button>
+        <button id="res-t-classes" class="seg-btn" type="button" onclick="App.setResultsView('classes')">الصف الموحّد</button>
+        <button id="res-t-analytics" class="seg-btn" type="button" onclick="App.setResultsView('analytics')">التحليل</button>
       </div>
+
+      <div id="res-filter-card" class="card">
+        <div class="field" style="margin-bottom:8px;"><select id="res-exam-sel" class="select" onchange="App.renderResults()"><option value="">جميع الاختبارات</option></select></div>
+        <div class="grid-2" style="margin-bottom:8px;">
+          <select id="res-lv-sel" class="select" onchange="App.renderResults()">
+            <option value="">جميع المستويات</option>
+            <option value="L1">براعم (5–8)</option><option value="L2">أشبال (9–11)</option><option value="L3">فرسان (12+)</option>
+          </select>
+          <select id="res-sort-sel" class="select" onchange="App.renderResults()">
+            <option value="latest">الأحدث تسليماً</option><option value="highest">الأعلى علامة</option><option value="name">الأبجدي</option>
+          </select>
+        </div>
+        <div class="field" style="margin-bottom:9px;"><input id="res-search" class="input" type="text" placeholder="بحث باسم الطالب..." oninput="App.renderResultsDebounced()" /></div>
+        <div class="btn-row">
+          <button class="btn btn-gold btn-sm" type="button" onclick="App.openPodiumHonorRoll()">منصة الشرف 3D</button>
+          <button class="btn btn-success btn-sm" type="button" onclick="App.shareResultsWhatsApp()">تقرير واتساب</button>
+        </div>
+        <details class="drawer">
+          <summary><span>أدوات المعلم (الغائبين، رادار حي، المتفوقون، إكسل)</span><span class="badge b-primary">5 أدوات</span></summary>
+          <div class="drawer-body">
+            <div class="btn-row" style="margin-bottom:8px;">
+              <button class="btn btn-outline btn-xs" type="button" onclick="App.openAbsentModal()">كشف الغائبين</button>
+              <button class="btn btn-outline btn-xs" type="button" onclick="App.openLiveRadarFromResults()">رادار القاعة الحي</button>
+              <button class="btn btn-outline btn-xs" type="button" onclick="App.exportResultsCSV()">تصدير إكسل CSV</button>
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-primary btn-xs" type="button" onclick="App.shareTopStudentsBatchCards()">بطاقات المتفوقين 85%+</button>
+              <button class="btn btn-outline btn-xs" type="button" onclick="App.openOfflineImportModal()">استيراد إنقاذ ميداني</button>
+            </div>
+          </div>
+        </details>
+      </div>
+
       <div id="res-view-papers"><div id="res-list"></div></div>
+
+      <div id="res-view-classes" class="hidden">
+        <div class="card">
+          <div class="card-hd">
+            <h3 class="card-ttl">تنظيم الصفوف التلقائي والصف الموحّد</h3>
+            <span id="uni-badge" class="badge b-accent">0 طالب</span>
+          </div>
+          <div class="seg c2" style="margin-bottom:10px;">
+            <button id="cls-m-lv" class="seg-btn active" type="button" onclick="App.setClassMode('levels')">3 مستويات عمرية</button>
+            <button id="cls-m-uni" class="seg-btn" type="button" onclick="App.setClassMode('unified')">الصف الواحد الموحّد</button>
+          </div>
+          <div id="cls-body"></div>
+        </div>
+      </div>
+
       <div id="res-view-analytics" class="hidden">
         <div class="card">
-          <div class="card-hd"><h3 class="card-ttl">التحليل السيكومتري المتقدم (Difficulty p + Discrimination D)</h3></div>
-          <div id="psycho-alerts"></div>
-          <div id="psycho-table"></div>
+          <div class="card-hd"><h3 class="card-ttl">التحليل الأكاديمي والسيكومتري المتقدم</h3></div>
+          <div class="kpi-grid" style="margin-bottom:8px;">
+            <div class="kpi-box"><div class="kpi-v" id="an-cnt">0</div><div class="kpi-l">المشاركون</div></div>
+            <div class="kpi-box"><div class="kpi-v" id="an-avg">0%</div><div class="kpi-l">المتوسط</div></div>
+            <div class="kpi-box"><div class="kpi-v" id="an-pass">0%</div><div class="kpi-l">النجاح 60%+</div></div>
+            <div class="kpi-box"><div class="kpi-v" id="an-clean">0%</div><div class="kpi-l">النزاهة</div></div>
+          </div>
+          <div class="chart-box"><canvas id="an-canvas" width="900" height="380"></canvas></div>
+          <div id="an-remedial" class="alert alert-warn hidden" style="margin-top:10px;"></div>
+          <div id="psycho-alerts" style="margin-top:10px;"></div>
+          <div id="psycho-table" style="margin-top:10px;"></div>
         </div>
       </div>
-      <div id="res-view-classes" class="hidden"><div id="cls-body" class="card"></div></div>
     </section>
 
-    <!-- 5. الإعدادات والتوقيع الخطي والهوية -->
+    <!-- ==================== 5. الإعدادات الكاملة (3 تبويبات كاملة!) ==================== -->
     <section id="page-settings" class="page">
-      <div class="card">
-        <div class="card-hd"><h3 class="card-ttl">الذكاء الاصطناعي والسحابة المشفّرة</h3></div>
-        <div id="ai-diag" class="alert hidden"></div>
-        <div class="field"><label for="set-gemini-key">مفتاح Google Gemini API</label><input id="set-gemini-key" class="input ltr" type="password" placeholder="AIzaSy..." /></div>
-        <div class="toggle-row" style="margin-bottom:8px;">
-          <div><span class="t-lbl">استخدام مفتاح Gemini المحفوظ في الخادم (PropertiesService)</span><span class="t-sub">لا يرسل المفتاح من الهاتف أصلاً — أعلى معيار أمان</span></div>
-          <label class="switch"><input id="set-use-srv-key" type="checkbox" /><span class="slider"></span></label>
+      <div class="seg c3">
+        <button id="set-t-ai" class="seg-btn active" type="button" onclick="App.setSettingsView('ai')">الذكاء والسحابة</button>
+        <button id="set-t-rosters" class="seg-btn" type="button" onclick="App.setSettingsView('rosters')">الصفوف والأمان</button>
+        <button id="set-t-look" class="seg-btn" type="button" onclick="App.setSettingsView('look')">المظهر والنسخ</button>
+      </div>
+
+      <div id="set-v-ai">
+        <div class="card">
+          <div class="card-hd"><h3 class="card-ttl">محرك الذكاء الاصطناعي (Gemini)</h3></div>
+          <div id="ai-diag" class="alert hidden"></div>
+          <div class="field"><label for="set-gemini-key">مفتاح Google Gemini API *</label><input id="set-gemini-key" class="input ltr" type="password" placeholder="AIzaSy..." autocomplete="off" /></div>
+          <div class="toggle-row" style="margin-bottom:8px;">
+            <div><span class="t-lbl">استخدام مفتاح Gemini المحفوظ في الخادم (PropertiesService)</span><span class="t-sub">اختياري — اتركه مطفأً إذا كتبت المفتاح أعلاه</span></div>
+            <label class="switch"><input id="set-use-srv-key" type="checkbox" /><span class="slider"></span></label>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="set-conn">مسار الاتصال</label>
+              <select id="set-conn" class="select">
+                <option value="relay" selected>جسر Google السحابي (بدون VPN)</option>
+                <option value="direct">اتصال مباشر</option>
+              </select>
+            </div>
+            <div class="field"><label for="set-model">النموذج المفضّل</label><select id="set-model" class="select"></select></div>
+          </div>
+          <div class="field"><label for="set-style-notes">ذاكرة أسلوب المعلم في صياغة الأسئلة</label><textarea id="set-style-notes" class="textarea" style="min-height:54px;" placeholder="مثال: ركّز على الاستدلال وتجنّب الحشو..."></textarea></div>
+          <div class="btn-row" style="margin-bottom:8px;">
+            <button class="btn btn-primary btn-sm" type="button" onclick="App.saveSettings()">حفظ</button>
+            <button class="btn btn-gold btn-sm" type="button" onclick="App.testGeminiKey()">فحص المفتاح</button>
+          </div>
+          <button class="btn btn-outline btn-block btn-xs" type="button" onclick="App.discoverModels()">جلب كل النماذج المتاحة لمفتاحي (نص + صور)</button>
         </div>
-        <div class="grid-2">
-          <div class="field"><label for="set-school">اسم المدرسة</label><input id="set-school" class="input" type="text" /></div>
-          <div class="field"><label for="set-sign">توقيع المعلم</label><input id="set-sign" class="input" type="text" /></div>
-        </div>
-        <div class="field"><label for="set-admin-key">كلمة مرور المعلم السرية</label><input id="set-admin-key" class="input ltr" type="password" /></div>
-        <div class="field"><label for="set-style-notes">ذاكرة أسلوب المعلم في صياغة الأسئلة</label><textarea id="set-style-notes" class="textarea" style="min-height:56px;" placeholder="مثال: ركّز على الاستدلال بالآيات وتجنب الحشو..."></textarea></div>
-        <div class="btn-row">
-          <button class="btn btn-primary btn-sm" type="button" onclick="App.saveSettings()">حفظ الإعدادات</button>
-          <button class="btn btn-gold btn-sm" type="button" onclick="App.testGeminiKey()">فحص Gemini</button>
+
+        <div class="card">
+          <div class="card-hd"><h3 class="card-ttl">الهوية والربط السحابي (الروابط وكلمة المرور)</h3></div>
+          <div class="grid-2">
+            <div class="field"><label for="set-school">اسم المدرسة</label><input id="set-school" class="input" type="text" /></div>
+            <div class="field"><label for="set-sign">توقيع المعلم</label><input id="set-sign" class="input" type="text" /></div>
+          </div>
+          <div class="field"><label for="set-admin-key">كلمة مرور المعلم السرية *</label><input id="set-admin-key" class="input ltr" type="password" autocomplete="off" /></div>
+          <div class="field"><label for="set-script-url">رابط خادم Google Apps Script *</label><input id="set-script-url" class="input ltr" type="url" /></div>
+          <div class="field"><label for="set-portal-url">رابط بوابة الطلاب (GitHub Pages) *</label><input id="set-portal-url" class="input ltr" type="url" /></div>
+          <div class="btn-row">
+            <button class="btn btn-primary btn-sm" type="button" onclick="App.saveSettings()">حفظ ومزامنة</button>
+            <button class="btn btn-success btn-sm" type="button" onclick="App.testCloudConnection()">فحص السحابة وجلب النتائج</button>
+          </div>
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-hd"><h3 class="card-ttl">لوحة توقيع المعلم الخطّي الحقيقي (تُطبع على الشهادات والبوستات)</h3></div>
-        <div class="sig-pad-wrap"><canvas id="sig-canvas" width="520" height="140"></canvas></div>
-        <div class="btn-row">
-          <button class="btn btn-success btn-xs" type="button" onclick="App.saveSignaturePad()">اعتماد التوقيع</button>
-          <button class="btn btn-outline btn-xs" type="button" onclick="App.clearSignaturePad()">مسح اللوح</button>
-          <button class="btn btn-danger btn-xs" type="button" onclick="App.clearSavedSignature()">حذف التوقيع المحفوظ</button>
+      <div id="set-v-rosters" class="hidden">
+        <div class="card">
+          <div class="card-hd">
+            <h3 class="card-ttl">دفتر الصفوف المحفوظة (<span id="ros-cnt">0</span>)</h3>
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.syncRostersCloud()">مزامنة سحابية</button>
+          </div>
+          <div class="field"><label for="ros-name">اسم الصف أو الحلقة *</label><input id="ros-name" class="input" type="text" placeholder="الصف الرابع أ" /></div>
+          <div class="field"><label for="ros-names">أسماء الطلاب (سطر لكل طالب) *</label><textarea id="ros-names" class="textarea" style="min-height:86px;"></textarea></div>
+          <div class="btn-row" style="margin-bottom:12px;">
+            <button id="btn-save-ros" class="btn btn-primary btn-sm" type="button" onclick="App.saveRoster()">حفظ الصف</button>
+            <button class="btn btn-outline btn-sm" type="button" onclick="App.resetRosterForm()">صف جديد</button>
+          </div>
+          <div id="ros-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-hd"><h3 class="card-ttl">لوحة توقيع المعلم الخطّي الحقيقي (للشهادات والبوستات)</h3></div>
+          <div class="sig-pad-wrap"><canvas id="sig-canvas" width="520" height="130"></canvas></div>
+          <div class="btn-row">
+            <button class="btn btn-success btn-xs" type="button" onclick="App.saveSignaturePad()">اعتماد التوقيع</button>
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.clearSignaturePad()">مسح اللوح</button>
+            <button class="btn btn-danger btn-xs" type="button" onclick="App.clearSavedSignature()">حذف المحفوظ</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hd"><h3 class="card-ttl">الأمان وشعار المدرسة وسجل التدقيق</h3></div>
+          <div class="grid-2">
+            <div class="field"><label for="set-pin">رمز قفل التطبيق PIN (SHA-256)</label><input id="set-pin" class="input ltr" type="password" inputmode="numeric" maxlength="8" placeholder="اتركه فارغاً لإبقائه بلا قفل" /></div>
+            <div class="field">
+              <label>شعار المدرسة المخصّص</label>
+              <input id="logo-file" type="file" accept="image/*" class="hidden" />
+              <div class="btn-row">
+                <button class="btn btn-outline btn-sm" type="button" onclick="document.getElementById('logo-file').click()">رفع الشعار</button>
+                <button class="btn btn-danger btn-xs" type="button" onclick="App.clearSchoolLogo()">حذف</button>
+              </div>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary btn-xs" type="button" onclick="App.saveSettings()">حفظ الأمان</button>
+            <button class="btn btn-danger btn-xs" type="button" onclick="App.disableAppPin()">إلغاء القفل</button>
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.openAuditLogModal()">سجل التدقيق</button>
+          </div>
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-hd"><h3 class="card-ttl">السمات المعمارية (2027) والأمان</h3></div>
-        <div id="theme-grid" class="theme-grid" style="margin-bottom:12px;"></div>
-        <div class="field"><label for="set-pin">رمز قفل التطبيق PIN (SHA-256)</label><input id="set-pin" class="input ltr" type="password" inputmode="numeric" maxlength="8" placeholder="اتركه فارغاً لإبقائه بلا قفل" /></div>
-        <div class="btn-row">
-          <button class="btn btn-primary btn-xs" type="button" onclick="App.saveSettings()">حفظ القفل</button>
-          <button class="btn btn-danger btn-xs" type="button" onclick="App.disableAppPin()">إلغاء القفل</button>
+      <div id="set-v-look" class="hidden">
+        <div class="card">
+          <div class="card-hd"><h3 class="card-ttl">السمات المعمارية (2027) والطباعة</h3></div>
+          <div class="field">
+            <label for="set-font-sz">حجم خط الواجهة</label>
+            <select id="set-font-sz" class="select" onchange="App.applyDisplayLive()"><option value="sm">صغير</option><option value="md" selected>متوسط</option><option value="lg">كبير</option></select>
+          </div>
+          <div class="toggle-row"><div><span class="t-lbl">تاريخ هجري وميلادي مزدوج على الشهادات</span></div><label class="switch"><input id="set-hijri" type="checkbox" checked onchange="App.saveSettings()" /><span class="slider"></span></label></div>
+          <div class="toggle-row" style="margin-bottom:10px;"><div><span class="t-lbl">ختم تحقق رقمي QR على الشهادات</span></div><label class="switch"><input id="set-qr-cert" type="checkbox" checked onchange="App.saveSettings()" /><span class="slider"></span></label></div>
+          <div id="theme-grid" class="theme-grid"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-hd"><h3 class="card-ttl">النسخ الاحتياطي وتصدير البيانات</h3></div>
+          <div class="btn-row" style="margin-bottom:8px;">
+            <button class="btn btn-success btn-sm" type="button" onclick="App.exportResultsCSV()">تصدير إكسل CSV</button>
+            <button class="btn btn-outline btn-sm" type="button" onclick="App.exportBackupJSON()">حفظ نسخة احتياطية JSON</button>
+          </div>
+          <input id="restore-file" type="file" accept="application/json" class="hidden" />
+          <button class="btn btn-outline btn-block btn-sm" type="button" onclick="document.getElementById('restore-file').click()">استعادة نسخة احتياطية JSON</button>
         </div>
       </div>
     </section>
@@ -370,28 +608,99 @@ export function buildShellMarkup(): string {
     <button class="dock-btn" data-tab="results" onclick="App.goTab('results')">${ICONS.award}<span>النتائج</span></button>
   </nav>
 
-  <!-- نافذة بطاقات التكريم 2027 -->
+  <!-- ==================== النوافذ المنبثقة الكاملة ==================== -->
   <div id="modal-award" class="modal-bg hidden">
     <div class="modal-sheet">
-      <div class="card-hd"><h3 class="card-ttl" id="aw-title">بطاقة التكريم 2027</h3><button class="btn btn-outline btn-xs" type="button" onclick="App.closeModal('modal-award')">إغلاق</button></div>
+      <div class="card-hd"><h3 class="card-ttl" id="aw-title">استوديو بطاقات التكريم 2027</h3><button class="btn btn-outline btn-xs" type="button" onclick="App.closeModal('modal-award')">إغلاق</button></div>
       <div id="aw-arch-strip" class="h-strip"></div>
       <div class="grid-2" style="margin-bottom:8px;">
         <select id="aw-ratio" class="select" onchange="App.renderAwardNow()"><option value="1:1" selected>1:1 مربع</option><option value="4:5">4:5 عمودي</option></select>
-        <input id="aw-note" class="input" type="text" placeholder="عبارة خاصة للطالب..." oninput="App.renderAwardNow()" />
+        <select id="aw-praise-sel" class="select" onchange="App.applyAwardPraisePreset()">
+          <option value="">عبارة تحفيزية ذكية (تلقائية)</option>
+          <option value="ما شاء الله! همّة عالية وإتقان راسخ يبعث على الفخر، نفع الله بك وبعلمك.">امتياز: همّة عالية</option>
+          <option value="أداء متميّز يدل على اجتهاد واعٍ ومثابرة طيبة، بارك الله في خطواتك.">ممتاز: اجتهاد ومثابرة</option>
+          <option value="بداية طيبة وخطوة موفّقة؛ بمراجعة هادئة للنقاط البسيطة ستصل للقمة بإذن الله.">تشجيع هادئ ومتزن</option>
+        </select>
       </div>
+      <div id="aw-note-wrap" class="field" style="margin-bottom:8px;"><input id="aw-note" class="input" type="text" placeholder="عبارة خاصة اختيارية للطالب..." oninput="App.renderAwardNow()" /></div>
       <div class="toggle-row" style="margin-bottom:8px;"><div><span class="t-lbl">إخفاء الرقم وإظهار التقدير فقط (مناسب للبراعم)</span></div><label class="switch"><input id="aw-hide-score" type="checkbox" onchange="App.toggleAwardHideScore()" /><span class="slider"></span></label></div>
+      <div id="aw-pager" class="pager-row hidden">
+        <button class="btn btn-outline btn-xs" type="button" onclick="App.stepAwardPage(-1)">الصفحة السابقة</button>
+        <span id="aw-pager-txt" class="muted" style="font-weight:800;">صفحة 1 من 1</span>
+        <button class="btn btn-outline btn-xs" type="button" onclick="App.stepAwardPage(1)">الصفحة التالية</button>
+      </div>
       <div class="stage-wrap"><img id="aw-img" alt="معاينة الشهادة" /></div>
-      <div class="btn-row">
-        <button class="btn btn-primary btn-sm" type="button" onclick="App.shareAwardPdf()">مشاركة PDF</button>
+      <input id="aw-bg-picker" type="file" accept="image/*" class="hidden" />
+      <div class="btn-row" style="margin-bottom:8px;">
+        <button class="btn btn-primary btn-sm" type="button" onclick="App.shareAwardPdf()">مشاركة PDF (0% ضغط)</button>
         <button class="btn btn-success btn-sm" type="button" onclick="App.shareAwardPng()">مشاركة PNG</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-gold btn-xs" type="button" onclick="App.downloadAwardPng()">حفظ PNG</button>
+        <button class="btn btn-outline btn-xs" type="button" onclick="App.copyNeonAwardPrompt()">نسخ لـ Gemini Neon</button>
+        <button class="btn btn-outline btn-xs" type="button" onclick="document.getElementById('aw-bg-picker').click()">خلفية من الهاتف</button>
+        <button id="aw-bg-clr" class="btn btn-danger btn-xs hidden" type="button" onclick="App.clearAwardBackdrop()">إزالة الخلفية</button>
       </div>
     </div>
   </div>
 
-  <!-- نافذة عامة مرنة (البحث الشامل / التشخيص / QR) -->
+  <div id="modal-zoom" class="modal-bg center hidden">
+    <div class="zoom-sheet">
+      <div class="card-hd" style="margin-bottom:8px;"><h3 class="card-ttl" style="color:#FFFFFF;">فاحص الوضوح 300%</h3><button class="btn btn-outline btn-xs" type="button" onclick="App.closeModal('modal-zoom')">إغلاق</button></div>
+      <div class="btn-row" style="margin-bottom:8px;">
+        <button class="btn btn-outline btn-xs" type="button" onclick="App.setZoomPct(100)">100%</button>
+        <button class="btn btn-gold btn-xs" type="button" onclick="App.setZoomPct(200)">200%</button>
+        <button class="btn btn-primary btn-xs" type="button" onclick="App.setZoomPct(300)">300%</button>
+      </div>
+      <div class="zoom-view"><img id="zoom-img" alt="تكبير التصميم" style="width:100%;" /></div>
+    </div>
+  </div>
+
+  <div id="modal-qr" class="modal-bg center hidden">
+    <div class="modal-sheet" style="max-width:420px;text-align:center;">
+      <div class="card-hd"><h3 class="card-ttl" id="qr-title">رابط ورمز QR للاختبار</h3><button class="btn btn-outline btn-xs" type="button" onclick="App.closeModal('modal-qr')">إغلاق</button></div>
+      <div class="qr-frame"><canvas id="qr-canvas" width="210" height="210"></canvas></div>
+      <input id="qr-link" class="input ltr" type="text" readonly style="text-align:center;font-size:0.78rem;margin-bottom:10px;" />
+      <div class="btn-row">
+        <button class="btn btn-primary btn-sm" type="button" onclick="App.copyQrLink()">نسخ الرابط</button>
+        <button class="btn btn-success btn-sm" type="button" onclick="App.shareQrInvite()">مشاركة واتساب</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-bulk" class="modal-bg hidden">
+    <div class="modal-sheet">
+      <div class="card-hd"><h3 class="card-ttl">لصق أسئلة جاهزة</h3><button class="btn btn-outline btn-xs" type="button" onclick="App.closeModal('modal-bulk')">إغلاق</button></div>
+      <p class="muted" style="margin-bottom:8px;">ضع نجمة * أمام الإجابة الصحيحة وافصل بين كل سؤالين بسطر فارغ:</p>
+      <textarea id="bulk-txt" class="textarea" style="min-height:150px;" placeholder="ما أول أركان الإسلام؟&#10;* الشهادتان&#10;الصيام&#10;الزكاة&#10;الحج"></textarea>
+      <button class="btn btn-primary btn-block" style="margin-top:10px;" type="button" onclick="App.importBulkQuestions()">استيراد الأسئلة</button>
+    </div>
+  </div>
+
+  <div id="modal-offline" class="modal-bg hidden">
+    <div class="modal-sheet">
+      <div class="card-hd"><h3 class="card-ttl">استيراد أكواد الإنقاذ الميداني</h3><button class="btn btn-outline btn-xs" type="button" onclick="App.closeModal('modal-offline')">إغلاق</button></div>
+      <p class="muted" style="margin-bottom:8px;">الصق كود <code>TAWHID_OFFLINE_V1:...</code> لتصحيحه رسمياً على الخادم:</p>
+      <textarea id="offline-txt" class="textarea ltr" style="min-height:120px;font-size:0.78rem;" placeholder="TAWHID_OFFLINE_V1:..."></textarea>
+      <div id="offline-log" class="alert hidden" style="margin-top:8px;"></div>
+      <button class="btn btn-success btn-block" style="margin-top:8px;" type="button" onclick="App.processOfflineImport()">تحقق وصحّح وسجّل في السحابة</button>
+    </div>
+  </div>
+
+  <div id="modal-confirm" class="modal-bg center hidden">
+    <div class="modal-sheet" style="max-width:390px;text-align:center;">
+      <h3 class="card-ttl" id="cf-title" style="justify-content:center;margin-bottom:8px;">تأكيد</h3>
+      <p class="muted" id="cf-msg" style="margin-bottom:15px;"></p>
+      <div class="btn-row">
+        <button class="btn btn-outline" type="button" id="cf-no">إلغاء</button>
+        <button class="btn btn-danger" type="button" id="cf-yes">تأكيد</button>
+      </div>
+    </div>
+  </div>
+
   <div id="modal-sheet" class="modal-bg hidden">
     <div class="modal-sheet">
-      <div class="card-hd"><h3 class="card-ttl" id="ms-title">التفاصيل</h3><button class="btn btn-outline btn-xs" type="button" onclick="App.closeModal('modal-sheet')">إغلاق</button></div>
+      <div class="card-hd"><h3 class="card-ttl" id="ms-title">التفاصيل</h3><button class="btn btn-outline btn-xs" type="button" onclick="App.closeSheetModal()">إغلاق</button></div>
       <div id="ms-body"></div>
     </div>
   </div>
