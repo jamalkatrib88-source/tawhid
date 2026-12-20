@@ -643,3 +643,82 @@ export async function batchDiacritizeQuestions(questions: Question[]): Promise<Q
     };
   });
 }
+
+
+export async function adaptLevelQuestions(
+  questions: Question[],
+  targetLevelId: LevelId,
+  targetLabel: string,
+  targetAgeRange: string,
+  mode: 'simplify' | 'deepen' | 'rephrase',
+  lessonCtx = '',
+  onProgress?: (msg: string) => void
+): Promise<Question[]> {
+  if (!questions.length) return [];
+  const ageSpec = buildAgePrecisionSpec(targetLevelId, targetLabel, targetAgeRange, targetLevelId === 'L1');
+  const modeHint =
+    mode === 'simplify'
+      ? 'بسّط كل سؤال ليكون قصيراً جداً وسهلاً ومناسباً للصغار مع التشكيل الكامل بالحركات.'
+      : mode === 'deepen'
+        ? 'عمّق كل سؤال بموقف حياتي واقعي أو مقارنة ذكية في صلب الدرس بدون أي فلسفة أو تعقيد لغوي.'
+        : 'أعد صياغة كل سؤال بزاوية وأسلوب مختلفين تماماً مع الحفاظ على نفس المفهوم العلمي الدقيق.';
+
+  const outAll: Question[] = [];
+  const BATCH = 10;
+  const totalBatches = Math.ceil(questions.length / BATCH);
+
+  for (let b = 0; b < totalBatches; b++) {
+    const slice = questions.slice(b * BATCH, (b + 1) * BATCH);
+    onProgress?.('تكييف الدفعة ' + (b + 1) + ' من ' + totalBatches + ' (' + targetLabel + ')...');
+    const slim = slice.map((q) => ({
+      type: q.type,
+      text: q.text,
+      options: q.options,
+      correctIndex: q.correctIndex,
+      correctAnswer: q.correctAnswer,
+      acceptedAnswers: q.acceptedAnswers,
+      items: q.items,
+      pairs: q.pairs,
+      points: q.points,
+      explanation: q.explanation,
+      sourceQuote: q.sourceQuote
+    }));
+
+    const pr =
+      'أنت معلم خبير ومؤلف اختبارات مدرسية.\n' +
+      CLASSROOM_CHARTER +
+      '\n' +
+      modeHint +
+      '\nمواصفات المستوى المستهدف:\n' +
+      ageSpec +
+      '\nكيّف جميع هذه الأسئلة (' + slice.length + ' سؤالاً بالضبط، دون حذف أي سؤال):\n' +
+      JSON.stringify({ questions: slim }) +
+      (lessonCtx ? '\nسياق الدرس:\n' + lessonCtx.slice(0, 2000) : '') +
+      '\nأرجع JSON فقط بنفس المصفوفة: {"questions":[{"type":"mcq","text":"","options":[],"correctIndex":0,"correctAnswer":"","acceptedAnswers":[],"items":[],"pairs":[],"points":1,"bloom":"فهم","skill":"","explanation":"","sourceQuote":""}]}';
+
+    const res = await callGeminiSmart([{ text: pr }], {
+      isJson: true,
+      maxTokens: 16384,
+      timeoutMs: 95000,
+      onProgress: (m) => onProgress?.('تكييف ' + targetLabel + ' (' + (b + 1) + '/' + totalBatches + ') — ' + m)
+    });
+    const parsed = safeParseAIJson<{ questions?: Partial<Question>[] } | Partial<Question>[]>(res.text);
+    const { list } = extractQuestionsList(parsed);
+
+    slice.forEach((orig, idx) => {
+      const upd = list[idx];
+      if (upd && upd.text) {
+        const optLen = orig.type === 'mcq' && orig.options.length >= 3 ? orig.options.length : 4;
+        const norm = normalizeQuestion(upd, outAll.length, targetLevelId, optLen);
+        norm.points = orig.points || norm.points;
+        norm.imageUrl = orig.imageUrl || '';
+        norm.audioUrl = orig.audioUrl || '';
+        outAll.push(norm);
+      } else {
+        outAll.push(normalizeQuestion(JSON.parse(JSON.stringify(orig)), outAll.length, targetLevelId, orig.options?.length || 4));
+      }
+    });
+  }
+
+  return balanceAndShuffleMcqList(outAll);
+}

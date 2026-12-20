@@ -499,6 +499,8 @@ export function buildShellMarkup(): string {
           </div>
           <div class="btn-row" style="margin-bottom:8px;">
             <button class="btn btn-outline btn-xs" type="button" onclick="App.batchDiacritizeLevel()">تشكيل كامل المستوى دفعة واحدة</button>
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.openCsvImportModal()">استيراد Excel / CSV</button>
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.openCloneAdaptLevelModal()">نسخ وتكييف لمستوى آخر</button>
             <button id="btn-ex-undo" class="btn btn-outline btn-xs hidden" type="button" onclick="App.undoDeletedQuestion()">تراجع عن آخر حذف</button>
           </div>
           <div id="ex-audit-bar" class="alert alert-ok" style="margin-bottom:8px;font-size:0.78rem;">توزيع الإجابات: جاهز</div>
@@ -609,13 +611,29 @@ export function buildShellMarkup(): string {
             <option value="L1" id="flt-lv-L1">المستوى 1 (5–8)</option><option value="L2" id="flt-lv-L2">المستوى 2 (9–11)</option><option value="L3" id="flt-lv-L3">المستوى 3 (12+)</option>
           </select>
           <select id="res-sort-sel" class="select" onchange="App.renderResults()">
-            <option value="latest">الأحدث تسليماً</option><option value="highest">الأعلى علامة</option><option value="name">الأبجدي</option>
+            <option value="latest">الأحدث تسليماً</option><option value="highest">الأعلى علامة</option><option value="fastest">الأسرع حلاً</option><option value="name">الأبجدي</option>
+          </select>
+        </div>
+        <div class="grid-2" style="margin-bottom:8px;">
+          <select id="res-grade-sel" class="select" onchange="App.renderResults()">
+            <option value="all">جميع التقديرات</option>
+            <option value="top">ممتاز (85%+)</option>
+            <option value="vgood">جيد جداً (75–84%)</option>
+            <option value="good">جيد (60–74%)</option>
+            <option value="low">يحتاج متابعة (أقل من 60%)</option>
+          </select>
+          <select id="res-speed-sel" class="select" onchange="App.renderResults()">
+            <option value="all">الزمن والنزاهة: الكل</option>
+            <option value="clean">نزيه تماماً (0 خروج)</option>
+            <option value="flagged">به تنبيه خروج (1+)</option>
+            <option value="fast">حل سريع (أقل من دقيقتين)</option>
+            <option value="slow">حل متأنٍ (أكثر من 10 دقائق)</option>
           </select>
         </div>
         <div class="field" style="margin-bottom:9px;"><input id="res-search" class="input" type="text" placeholder="بحث باسم الطالب..." oninput="App.renderResultsDebounced()" /></div>
         <div class="btn-row">
           <button class="btn btn-gold btn-sm" type="button" onclick="App.openPodiumHonorRoll()">منصة الشرف 3D</button>
-          <button class="btn btn-success btn-sm" type="button" onclick="App.shareResultsWhatsApp()">تقرير واتساب</button>
+          <button class="btn btn-success btn-sm" type="button" onclick="App.shareResultsWhatsApp()">تقرير واتساب مخصّص</button>
         </div>
         <details class="drawer">
           <summary><span>أدوات المعلم (الغائبين، رادار حي، المتفوقون، إكسل)</span><span class="badge b-primary">5 أدوات</span></summary>

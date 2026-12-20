@@ -23,7 +23,7 @@ import {
   sharePlainText, showAlert, syncStatusBar, toast, triggerBlobDownload
 } from './core/native-bridge';
 import { callGeminiSmart, cleanApiKey } from './ai/gemini-engine';
-import { auditQuestionsQuality, batchDiacritizeQuestions, extractLessonConceptMap, balanceAndShuffleMcqList, generateGroundedExam, normalizeQuestion, transformSingleQuestion } from './ai/exam-generator';
+import { adaptLevelQuestions, auditQuestionsQuality, batchDiacritizeQuestions, extractLessonConceptMap, balanceAndShuffleMcqList, generateGroundedExam, normalizeQuestion, transformSingleQuestion } from './ai/exam-generator';
 import {
   addPosterBlock, addPosterSlide, applyDirectAI3DBackdrop, bindStudioTouchGestures, captureCurrentZoomUrl, clearStudioBgImage,
   copyNeonScenePrompt, deletePosterSlide, downloadPosterPng, downloadPosterZip, generatePosterInstant,
@@ -432,10 +432,29 @@ function populateResultsExamFilter(): void {
 function getFilteredResults(): StudentResult[] {
   const eid = $<HTMLSelectElement>('res-exam-sel')?.value || '';
   const lv = $<HTMLSelectElement>('res-lv-sel')?.value || '';
+  const gr = $<HTMLSelectElement>('res-grade-sel')?.value || 'all';
+  const sp = $<HTMLSelectElement>('res-speed-sel')?.value || 'all';
   const q = ($<HTMLInputElement>('res-search')?.value || '').trim().toLowerCase();
   const srt = $<HTMLSelectElement>('res-sort-sel')?.value || 'latest';
-  const list = appState.results.filter((r) => (!eid || r.examId === eid) && (!lv || r.levelId === lv) && (!q || String(r.studentName).toLowerCase().includes(q)));
+  const list = appState.results.filter((r) => {
+    if (eid && r.examId !== eid) return false;
+    if (lv && r.levelId !== lv) return false;
+    if (q && !String(r.studentName).toLowerCase().includes(q)) return false;
+    const pct = Number(r.percentage) || 0;
+    if (gr === 'top' && pct < 85) return false;
+    if (gr === 'vgood' && (pct < 75 || pct >= 85)) return false;
+    if (gr === 'good' && (pct < 60 || pct >= 75)) return false;
+    if (gr === 'low' && pct >= 60) return false;
+    const viol = Number(r.violations) || 0;
+    const sec = Number(r.timeSpentSec) || 0;
+    if (sp === 'clean' && viol > 0) return false;
+    if (sp === 'flagged' && viol === 0) return false;
+    if (sp === 'fast' && (sec <= 0 || sec >= 120)) return false;
+    if (sp === 'slow' && sec <= 600) return false;
+    return true;
+  });
   if (srt === 'highest') list.sort((a, b) => (b.percentage - a.percentage) || ((a.timeSpentSec || 9999) - (b.timeSpentSec || 9999)));
+  else if (srt === 'fastest') list.sort((a, b) => (a.timeSpentSec || 9999) - (b.timeSpentSec || 9999));
   else if (srt === 'name') list.sort((a, b) => String(a.studentName).localeCompare(String(b.studentName), 'ar'));
   return list;
 }
@@ -1184,6 +1203,35 @@ function renderExamFileChips(): void {
   });
 }
 
+
+function parseCsvLines(rawText: string): string[][] {
+  const clean = rawText.replace(/^\uFEFF/, '');
+  const firstLine = clean.split(/\r?\n/)[0] || '';
+  const delim = (firstLine.split(';').length > firstLine.split(',').length) ? ';' : ',';
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < clean.length; i++) {
+    const ch = clean[i];
+    const nxt = clean[i + 1] || '';
+    if (inQuotes) {
+      if (ch === '"' && nxt === '"') { cell += '"'; i++; }
+      else if (ch === '"') { inQuotes = false; }
+      else { cell += ch; }
+    } else {
+      if (ch === '"') { inQuotes = true; }
+      else if (ch === delim) { row.push(cell.trim()); cell = ''; }
+      else if (ch === '\r' && nxt === '\n') { row.push(cell.trim()); rows.push(row); row = []; cell = ''; i++; }
+      else if (ch === '\n' || ch === '\r') { row.push(cell.trim()); rows.push(row); row = []; cell = ''; }
+      else { cell += ch; }
+    }
+  }
+  if (cell.length || row.length) { row.push(cell.trim()); rows.push(row); }
+  return rows.filter((r) => r.some((c) => c.length > 0));
+}
+
 // ================= Public App Facade =================
 const AppFacade = {
   goTab, closeModal, closeSheetModal, syncAll, renderBank, renderBankDebounced, renderQBank, renderResults, renderResultsDebounced,
@@ -1443,6 +1491,135 @@ const AppFacade = {
       arr.push(normalizeQuestion({ type, text: qT, options: opts, correctIndex: ci }, arr.length, 'P')); n++;
     });
     closeModal('modal-bulk'); renderQuestionsEditor(); AppFacade.setExamStep(2); toast('تم استيراد ' + n + ' سؤال.');
+  },
+  openCsvImportModal: () => {
+    const t = $('ms-title'), b = $('ms-body'); if (!t || !b) return;
+    t.textContent = 'استيراد أسئلة من ملف Excel / CSV';
+    b.innerHTML =
+      '<div class="alert alert-ok" style="margin-bottom:10px;font-size:0.8rem;">' +
+      '<strong>ترتيب الأعمدة في ملف CSV:</strong><br>' +
+      'السؤال ، النوع (mcq/tf/short) ، خيار 1 ، خيار 2 ، خيار 3 ، خيار 4 ، رقم الإجابة الصحيحة (1–4) ، الدرجة ، التعليل' +
+      '</div>';
+
+    const dlBtn = makeBtn('📥 تحميل قالب Excel / CSV جاهز بالعربية', 'btn-outline btn-block btn-sm', () => {
+      const sample =
+        '\uFEFF' +
+        'السؤال,النوع,خيار1,خيار2,خيار3,خيار4,رقم_الصحيح,الدرجة,التعليل\n' +
+        '"ما عاصمة سوريا؟",mcq,"دمشق","حلب","حمص","اللاذقية",1,1,"دمشق هي العاصمة الرسمية."\n' +
+        '"الشمس تشرق من المشرق.",tf,"صح","خطأ","","",1,1,"حقيقة فلكية ثابتة."\n' +
+        '"كم عدد أركان الإسلام؟",short,"خمسة","5","","",1,2,"أركان الإسلام خمسة."';
+      triggerBlobDownload(new Blob([sample], { type: 'text/csv;charset=utf-8;' }), 'قالب_استيراد_الأسئلة.csv');
+      toast('تم تحميل القالب — افتحه في Excel واملأه ثم احفظه بصيغة CSV UTF-8.');
+    });
+    dlBtn.style.marginBottom = '10px';
+
+    const fileIn = document.createElement('input');
+    fileIn.type = 'file';
+    fileIn.accept = '.csv,text/csv,text/plain';
+    fileIn.className = 'hidden';
+    fileIn.onchange = () => {
+      const f = fileIn.files?.[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const rows = parseCsvLines(String(reader.result || ''));
+        if (!rows.length) { toast('الملف فارغ.'); return; }
+        const startIdx = /(السؤال|question|text)/i.test(rows[0][0] || '') ? 1 : 0;
+        const arr = activeQRef();
+        let added = 0;
+        for (let i = startIdx; i < rows.length; i++) {
+          const r = rows[i];
+          const qText = (r[0] || '').trim();
+          if (!qText) continue;
+          const rawType = (r[1] || 'mcq').trim().toLowerCase();
+          const type = (rawType === 'tf' || rawType === 'short') ? rawType : 'mcq';
+          const opts = [r[2] || '', r[3] || '', r[4] || '', r[5] || ''].map((x) => x.trim()).filter(Boolean);
+          const ansNum = Number(r[6]);
+          const ci = !isNaN(ansNum) && ansNum >= 1 ? ansNum - 1 : 0;
+          const pts = Math.max(1, Number(r[7]) || 1);
+          const exp = (r[8] || '').trim();
+          const qObj = type === 'short'
+            ? normalizeQuestion({ type: 'short', text: qText, correctAnswer: opts[0] || '', acceptedAnswers: opts, points: pts, explanation: exp }, arr.length, 'CSV')
+            : type === 'tf'
+              ? normalizeQuestion({ type: 'tf', text: qText, options: ['صح', 'خطأ'], correctIndex: ci === 1 ? 1 : 0, points: pts, explanation: exp }, arr.length, 'CSV')
+              : normalizeQuestion({ type: 'mcq', text: qText, options: opts.length >= 3 ? opts : ['خيار 1', 'خيار 2', 'خيار 3', 'خيار 4'], correctIndex: ci, points: pts, explanation: exp }, arr.length, 'CSV', Math.max(3, Math.min(5, opts.length || 4)));
+          arr.push(qObj);
+          added++;
+        }
+        closeModal('modal-sheet');
+        renderQuestionsEditor();
+        AppFacade.setExamStep(2);
+        toast('تم استيراد ' + added + ' سؤالاً من ملف CSV بنجاح!');
+      };
+      reader.readAsText(f, 'UTF-8');
+    };
+
+    const pickBtn = makeBtn('📂 اختيار ملف CSV من جهازك واستيراده الآن', 'btn-primary btn-block', () => fileIn.click());
+    b.append(dlBtn, fileIn, pickBtn);
+    $('modal-sheet')?.classList.remove('hidden');
+  },
+  openCloneAdaptLevelModal: () => {
+    if (!appState.isMultiLevel) { toast('فعّل خيار «3 مستويات عمرية» أولاً لاستخدام النسخ بين المستويات.'); return; }
+    const srcQs = activeQRef();
+    if (!srcQs.length) { toast('المستوى الحالي فارغ — أضف أو ولّد أسئلة أولاً.'); return; }
+    const t = $('ms-title'), b = $('ms-body'); if (!t || !b) return;
+    const metas = getActiveLevelMeta();
+    const curMeta = metas.find((m) => m.id === appState.activeLevel);
+    t.textContent = 'نسخ وتكييف أسئلة المستوى';
+    b.innerHTML = '<div class="alert alert-ok" style="margin-bottom:10px;">المصدر: <strong>' + esc(curMeta?.label || appState.activeLevel) + '</strong> (' + srcQs.length + ' سؤال)</div>';
+
+    const targetWrap = document.createElement('div'); targetWrap.className = 'field';
+    targetWrap.innerHTML = '<label>اختر المستوى الهدف</label>';
+    const targetSel = document.createElement('select'); targetSel.className = 'select';
+    metas.filter((m) => m.id !== appState.activeLevel).forEach((m) => {
+      const o = document.createElement('option'); o.value = m.id; o.textContent = m.label + ' (' + m.ageRange + ')'; targetSel.appendChild(o);
+    });
+    targetWrap.appendChild(targetSel);
+
+    const modeWrap = document.createElement('div'); modeWrap.className = 'field';
+    modeWrap.innerHTML = '<label>طريقة النسخ والتكييف</label>';
+    const modeSel = document.createElement('select'); modeSel.className = 'select';
+    modeSel.innerHTML =
+      '<option value="direct">نسخ مباشر كما هي (فوري بلا إنترنت)</option>' +
+      '<option value="simplify">تكييف وتبسيط بالذكاء الاصطناعي (للصغار بتشكيل كامل)</option>' +
+      '<option value="deepen">تكييف وتعميق بالذكاء الاصطناعي (للكبار بمواقف واقعية)</option>' +
+      '<option value="rephrase">إعادة صياغة مختلفة بالذكاء (منع تطابق الأسئلة)</option>';
+    modeWrap.appendChild(modeSel);
+
+    const goBtn = makeBtn('تنفيذ النسخ والتكييف الآن ✨', 'btn-gold btn-block', async () => {
+      const dstId = targetSel.value as LevelId;
+      const dstMeta = metas.find((m) => m.id === dstId) || { id: dstId, label: dstId, ageRange: '' };
+      const mode = modeSel.value as 'direct' | 'simplify' | 'deepen' | 'rephrase';
+      closeModal('modal-sheet');
+      if (mode === 'direct') {
+        appState.draftLevels[dstId] = srcQs.map((q, k) => normalizeQuestion(JSON.parse(JSON.stringify(q)), k, dstId, q.options?.length || 4));
+        AppFacade.switchExamLevel(dstId);
+        toast('تم نسخ ' + srcQs.length + ' سؤالاً إلى ' + dstMeta.label + '.');
+        return;
+      }
+      setBusy(true, 'جارٍ تكييف ' + srcQs.length + ' سؤالاً إلى ' + dstMeta.label + '...');
+      try {
+        const adapted = await adaptLevelQuestions(
+          srcQs,
+          dstId,
+          dstMeta.label,
+          dstMeta.ageRange,
+          mode,
+          ($<HTMLTextAreaElement>('ex-source')?.value || ''),
+          (m) => setBusy(true, m)
+        );
+        appState.draftLevels[dstId] = adapted;
+        AppFacade.switchExamLevel(dstId);
+        toast('تم تكييف ' + adapted.length + ' سؤالاً بنجاح لـ ' + dstMeta.label + '!');
+      } catch (err) {
+        toast((err as Error).message);
+      } finally {
+        setBusy(false);
+      }
+    });
+    goBtn.style.marginTop = '10px';
+    b.append(targetWrap, modeWrap, goBtn);
+    $('modal-sheet')?.classList.remove('hidden');
   },
   setQuickQCount: (n: number) => {
     haptic();
@@ -1775,12 +1952,83 @@ const AppFacade = {
   setClassMode: (m: 'levels' | 'unified') => { appState.classMode = m; $('cls-m-lv')?.classList.toggle('active', m === 'levels'); $('cls-m-uni')?.classList.toggle('active', m === 'unified'); renderAutoClasses(); },
   openPodiumHonorRoll, openVisualJourneyCard,
   shareResultsWhatsApp: () => {
-    const list = getFilteredResults(); if (!list.length) { toast('لا توجد نتائج.'); return; }
-    const ranked = list.slice().sort((a, b) => b.percentage - a.percentage);
-    const lines = ['*' + appState.settings.schoolName + '* — ملخص النتائج', 'عدد الطلاب: ' + ranked.length, '━━━━━━━━━━━━'];
-    ranked.slice(0, 35).forEach((r, i) => lines.push((i + 1) + '. *' + r.studentName + '*: ' + r.score + '/' + r.totalPoints + ' (' + r.percentage + '%)'));
-    lines.push('━━━━━━━━━━━━', 'إشراف: ' + appState.settings.signature);
-    void sharePlainText('نتائج ' + appState.settings.schoolName, lines.join('\n'));
+    const list = getFilteredResults(); if (!list.length) { toast('لا توجد نتائج في التصفية الحالية.'); return; }
+    const t = $('ms-title'), b = $('ms-body'); if (!t || !b) return;
+    t.textContent = 'تخصيص تقرير واتساب للنتائج';
+    b.innerHTML = '';
+
+    const ranked = list.slice().sort((a, b) => (b.percentage - a.percentage) || ((a.timeSpentSec || 9999) - (b.timeSpentSec || 9999)));
+    const passMark = Number(appState.settings.defaultPassMark || 60);
+
+    const scopeWrap = document.createElement('div'); scopeWrap.className = 'field';
+    scopeWrap.innerHTML = '<label>من يشملهم التقرير؟</label>';
+    const scopeSel = document.createElement('select'); scopeSel.className = 'select';
+    scopeSel.innerHTML =
+      '<option value="all">جميع الطلاب (' + ranked.length + ')</option>' +
+      '<option value="top3">الأوائل فقط (أفضل 3)</option>' +
+      '<option value="top5">لوحة الشرف (أفضل 5)</option>' +
+      '<option value="top10">أفضل 10 طلاب</option>' +
+      '<option value="passing">الناجحون فقط (' + passMark + '%+)</option>';
+    scopeWrap.appendChild(scopeSel);
+
+    const mkToggle = (lbl: string, def: boolean) => {
+      const row = document.createElement('div'); row.className = 'toggle-row';
+      const inp = document.createElement('input'); inp.type = 'checkbox'; inp.checked = def;
+      row.innerHTML = '<div><span class="t-lbl">' + lbl + '</span></div>';
+      const sw = document.createElement('label'); sw.className = 'switch';
+      sw.append(inp, Object.assign(document.createElement('span'), { className: 'slider' }));
+      row.appendChild(sw);
+      return { row, inp };
+    };
+    const tScore = mkToggle('إظهار الدرجة (مثال: 9/10)', true);
+    const tPct = mkToggle('إظهار النسبة المئوية (%)', true);
+    const tLv = mkToggle('إظهار اسم المستوى', false);
+    const tSign = mkToggle('إظهار توقيع المعلم في الخاتمة', true);
+
+    const previewTa = document.createElement('textarea');
+    previewTa.className = 'textarea';
+    previewTa.style.cssText = 'min-height:150px;margin:10px 0;font-size:0.82rem;';
+
+    const rebuildText = () => {
+      const sc = scopeSel.value;
+      const sub = sc === 'top3' ? ranked.slice(0, 3)
+        : sc === 'top5' ? ranked.slice(0, 5)
+        : sc === 'top10' ? ranked.slice(0, 10)
+        : sc === 'passing' ? ranked.filter((r) => (Number(r.percentage) || 0) >= passMark)
+        : ranked.slice(0, 50);
+      const metas = getActiveLevelMeta();
+      const lvName = (id?: string) => metas.find((m) => m.id === id)?.label || '';
+      const exId = $<HTMLSelectElement>('res-exam-sel')?.value || '';
+      const exObj = appState.exams.find((e) => e.examId === exId);
+      const headerTitle = exObj ? ('نتائج: ' + exObj.title) : 'ملخص النتائج';
+      const lines = [
+        '*' + appState.settings.schoolName + '* — ' + headerTitle,
+        'عدد الطلاب: ' + sub.length,
+        '━━━━━━━━━━━━'
+      ];
+      sub.forEach((r, i) => {
+        const medal = i === 0 ? '🥇 ' : i === 1 ? '🥈 ' : i === 2 ? '🥉 ' : ((i + 1) + '. ');
+        const parts: string[] = [];
+        if (tScore.inp.checked) parts.push(r.score + '/' + r.totalPoints);
+        if (tPct.inp.checked) parts.push('(' + r.percentage + '%)');
+        if (tLv.inp.checked && r.levelId) parts.push('[' + lvName(r.levelId) + ']');
+        lines.push(medal + '*' + r.studentName + '*' + (parts.length ? (': ' + parts.join(' ')) : ''));
+      });
+      if (tSign.inp.checked) lines.push('━━━━━━━━━━━━', 'إشراف: ' + appState.settings.signature);
+      previewTa.value = lines.join('\n');
+    };
+
+    scopeSel.onchange = rebuildText;
+    [tScore.inp, tPct.inp, tLv.inp, tSign.inp].forEach((c) => { c.onchange = rebuildText; });
+    rebuildText();
+
+    const actRow = document.createElement('div'); actRow.className = 'btn-row';
+    actRow.append(
+      makeBtn('مشاركة عبر واتساب 📲', 'btn-success btn-sm', () => { closeModal('modal-sheet'); void sharePlainText('نتائج ' + appState.settings.schoolName, previewTa.value); }),
+      makeBtn('نسخ التقرير 📋', 'btn-outline btn-sm', () => void copyText(previewTa.value, 'تم نسخ التقرير المخصّص.'))
+    );
+    b.append(scopeWrap, tScore.row, tPct.row, tLv.row, tSign.row, previewTa, actRow);
+    $('modal-sheet')?.classList.remove('hidden');
   },
   openAbsentModal: () => {
     const eid = $<HTMLSelectElement>('res-exam-sel')?.value || '';
