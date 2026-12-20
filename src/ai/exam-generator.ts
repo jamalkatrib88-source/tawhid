@@ -11,6 +11,7 @@ export interface GenerateExamParams {
   files: UploadedFile[];
   isMultiLevel: boolean;
   singleLevel?: LevelId;
+  existingOtherQuestions?: string[];
   qCount: number;
   qTypes: string;
   strictGrounding: boolean;
@@ -126,7 +127,7 @@ export async function generateGroundedExam(params: GenerateExamParams): Promise<
     };
     const targets: LevelId[] = params.singleLevel ? [params.singleLevel] : ['L1', 'L2', 'L3'];
     const resultLevels: Record<LevelId, Question[]> = { L1: [], L2: [], L3: [] };
-    const previousQuestionsSummary: string[] = [];
+    const previousQuestionsSummary: string[] = Array.isArray(params.existingOtherQuestions) ? params.existingOtherQuestions.slice(0, 24) : [];
     let suggestedTitle = params.title, suggestedSubject = params.subject, lastModel = '';
 
     for (let i = 0; i < targets.length; i++) {
@@ -196,4 +197,39 @@ export async function transformSingleQuestion(q: Question, mode: 'diacritize' | 
   const parsed = safeParseAIJson<Partial<Question>>(res.text);
   if (!parsed || !parsed.text) throw new Error('تعذّر تحديث السؤال.');
   return normalizeQuestion(parsed, 0, q.id.split('_')[0] || 'Q');
+}
+
+
+export async function extractLessonConceptMap(title: string, sourceText: string, files: UploadedFile[]): Promise<string[]> {
+  const mediaParts: GeminiPart[] = files.map((f) => ({ inline_data: { mime_type: f.mimeType, data: f.data } }));
+  const pr =
+    'استخرج أهم 5 إلى 8 مفاهيم أو محاور علمية أساسية من صلب هذا الدرس فقط ليبني عليها المعلم الاختبار.\n' +
+    (title ? ('العنوان: ' + title + '\n') : '') +
+    (sourceText ? ('النص:\n' + sourceText) : '') +
+    '\nأرجع JSON فقط: {"concepts":["مفهوم 1","مفهوم 2"]}';
+  const res = await callGeminiSmart([{ text: pr }, ...mediaParts], { isJson: true, maxTokens: 2048, timeoutMs: 45000 });
+  const parsed = safeParseAIJson<{ concepts?: string[] }>(res.text);
+  return Array.isArray(parsed?.concepts) ? parsed!.concepts.map(String).filter(Boolean).slice(0, 10) : [];
+}
+
+export async function batchDiacritizeQuestions(questions: Question[]): Promise<Question[]> {
+  if (!questions.length) return questions;
+  const slim = questions.map((q) => ({ text: q.text, options: q.options, correctAnswer: q.correctAnswer }));
+  const pr =
+    'أضف التشكيل العربي الصحيح الكامل (الفتحة والضمة والكسرة والشدة والسكون) بدقة علمية لنصوص هذه الأسئلة وخياراتها دون تغيير أي كلمة أو معنى أو ترتيب.\n' +
+    JSON.stringify({ items: slim }) +
+    '\nأرجع JSON فقط بنفس المصفوفة: {"items":[{"text":"","options":[],"correctAnswer":""}]}';
+  const res = await callGeminiSmart([{ text: pr }], { isJson: true, maxTokens: 8192, timeoutMs: 65000 });
+  const parsed = safeParseAIJson<{ items?: Array<{ text?: string; options?: string[]; correctAnswer?: string }> }>(res.text);
+  if (!parsed || !Array.isArray(parsed.items)) throw new Error('تعذّر تشكيل الأسئلة دفعة واحدة.');
+  return questions.map((q, idx) => {
+    const upd = parsed.items![idx];
+    if (!upd) return q;
+    return {
+      ...q,
+      text: upd.text || q.text,
+      options: Array.isArray(upd.options) && upd.options.length === q.options.length ? upd.options : q.options,
+      correctAnswer: upd.correctAnswer || q.correctAnswer
+    };
+  });
 }

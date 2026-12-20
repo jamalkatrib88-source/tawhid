@@ -170,7 +170,14 @@ function resolveMaxStudentsPerDevice_(antiCheat) {
 }
 
 function parseExamContent_(rawJson) {
-  const parsed = safeJsonParse_(rawJson, []);
+  let effectiveRaw = String(rawJson || '');
+  if (effectiveRaw.indexOf('DRIVE_JSON:') === 0) {
+    try {
+      const fid = effectiveRaw.replace('DRIVE_JSON:', '').trim();
+      effectiveRaw = DriveApp.getFileById(fid).getBlob().getDataAsString('UTF-8');
+    } catch (_) { effectiveRaw = '[]'; }
+  }
+  const parsed = safeJsonParse_(effectiveRaw, []);
   if (parsed && !Array.isArray(parsed) && parsed.multiLevel === true && Array.isArray(parsed.levels)) {
     return { isMultiLevel: true, levels: parsed.levels, questions: [], passage: parsed.passage || '' };
   }
@@ -745,6 +752,7 @@ function handleStartSession_(payload) {
     const levelId = String(payload.levelId || '').trim().toUpperCase();
     const pinGiven = String(payload.pin || '').trim();
 
+    const rl = checkStudentRateLimit_(deviceToken); if (!rl.ok) return jsonOut_(rl);
     if (!examId || !studentName) {
       return jsonOut_({ ok: false, error: 'INVALID_DATA', message: 'يرجى كتابة اسم الطالب قبل البدء.' });
     }
@@ -818,7 +826,8 @@ function handleStartSession_(payload) {
       serverStartMs: nowMs,
       serverEndMs: serverEndMs,
       serverNowMs: nowMs,
-      remainingSec: durationMin * 60
+      remainingSec: durationMin * 60,
+      hmacSeal: computeHmacHex_(sessionToken + '|' + examId + '|' + normName).slice(0, 16)
     });
   } finally {
     lock.releaseLock();
@@ -1070,9 +1079,15 @@ function handleCreateExam_(payload) {
     const examId = generateShortId_(existingIds);
     const createdAt = Utilities.formatDate(new Date(), 'Asia/Damascus', 'yyyy-MM-dd HH:mm');
 
-    const serializedExamContent = serializeExamContent_(payload);
-    if (serializedExamContent.length > 49500) {
-      return jsonOut_({ ok: false, error: 'CELL_LIMIT', message: 'حجم أسئلة الاختبار يتجاوز سقف خلية Google Sheets (50,000 حرف). قلّل عدد الأسئلة أو طول الشرح.' });
+    let serializedExamContent = serializeExamContent_(payload);
+    if (serializedExamContent.length > 48000) {
+      try {
+        const folder = getMediaFolder_();
+        const f = folder.createFile('exam_json_' + examId + '_' + Date.now() + '.json', serializedExamContent, MimeType.PLAIN_TEXT);
+        serializedExamContent = 'DRIVE_JSON:' + f.getId();
+      } catch (_) {
+        return jsonOut_({ ok: false, error: 'CELL_LIMIT', message: 'حجم الاختبار كبير جداً وتعذّر حفظه في Drive.' });
+      }
     }
     examsSheet.appendRow([
       examId, sanitizeCell_(payload.title || 'اختبار جديد'), sanitizeCell_(payload.subject || 'عام'),
@@ -1803,4 +1818,20 @@ function handleBulkRegradeExam_(payload) {
   } finally {
     try { lock.releaseLock(); } catch (_) {}
   }
+}
+
+
+/**
+ * [v4.1 Security] حماية نقاط دخول وتسليم الطلاب ضد هجمات الإغراق (25 طلب/دقيقة لكل جهاز)
+ */
+function checkStudentRateLimit_(deviceToken) {
+  try {
+    const dev = String(deviceToken || 'ANON').slice(0, 40);
+    const cache = CacheService.getScriptCache();
+    const key = 'ST_RL_' + dev;
+    const cnt = (Number(cache.get(key)) || 0) + 1;
+    cache.put(key, String(cnt), 60);
+    if (cnt > 25) return { ok: false, error: 'RATE_LIMITED', message: 'تم رصد طلبات متكررة جداً من هذا الجهاز. انتظر دقيقة واحدة ثم أعد المحاولة.' };
+  } catch (_) {}
+  return { ok: true };
 }

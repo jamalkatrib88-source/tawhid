@@ -11,26 +11,31 @@ import { captureArtboardToDataUrl, mountLiveArtboard } from './optical-dom-engin
 import type { PosterArchId, PosterSlide, StudioProject } from '../core/types';
 
 export function bindStudioTouchGestures(): void {
-  const stage = $('st-stage-wrap');
-  if (!stage) return;
-  let dragging = false, startX = 0, startY = 0, baseOX = 0, baseOY = 0;
-  stage.addEventListener('pointerdown', (e) => {
-    const sl = appState.studioSlides[appState.studioSlideIdx];
-    if (!sl) return;
-    dragging = true; startX = e.clientX; startY = e.clientY;
-    baseOX = sl.offsetX || 0; baseOY = sl.offsetY || 0;
+  // Gesture drag disabled on contenteditable nodes so direct tap-to-edit works cleanly without keyboard conflicts
+}
+
+export function renderQuickWorldStrip(): void {
+  const w = $('st-quick-worlds'); if (!w) return; w.innerHTML = '';
+  POSTER_ARCHS.forEach((a) => {
+    const b = document.createElement('button'); b.type = 'button';
+    b.className = 'chip-btn' + (appState.studioArch === a.id ? ' active' : '');
+    b.textContent = a.name;
+    b.onclick = () => {
+      haptic();
+      appState.studioArch = a.id;
+      const dd = $<HTMLSelectElement>('st-arch-sel'); if (dd) dd.value = a.id;
+      renderQuickWorldStrip();
+      void refreshStudioStage();
+    };
+    w.appendChild(b);
   });
-  stage.addEventListener('pointermove', (e) => {
-    if (!dragging) return;
-    const sl = appState.studioSlides[appState.studioSlideIdx];
-    if (!sl) return;
-    sl.offsetX = Math.max(-140, Math.min(140, Math.round(baseOX + (e.clientX - startX) * 1.4)));
-    sl.offsetY = Math.max(-140, Math.min(140, Math.round(baseOY + (e.clientY - startY) * 1.4)));
-    scheduleStudioRender();
-  });
-  const stop = () => { dragging = false; };
-  stage.addEventListener('pointerup', stop);
-  stage.addEventListener('pointercancel', stop);
+}
+
+export function setSlideFontScale(val: number): void {
+  const sl = appState.studioSlides[appState.studioSlideIdx]; if (!sl) return;
+  sl.fontScale = Math.max(0.82, Math.min(1.25, val));
+  const lbl = $('st-fscale-lbl'); if (lbl) lbl.textContent = Math.round(sl.fontScale * 100) + '%';
+  scheduleStudioRender();
 }
 
 export function setStudioArea(area: 'create' | 'gallery'): void {
@@ -119,15 +124,19 @@ export function loadDemoPosterSample(): void {
   if (sub) sub.value = 'التربية الإسلامية • الحديث الشريف';
   if (txt) {
     txt.value =
-      '1. الشرك بالله: أعظم الذنوب وأخطرها، وهو صرف شيء من العبادة لغير الله.\n' +
-      '2. السحر: الاستعانة بالشياطين لإيذاء الناس وهو كفر مخرج من الملة.\n' +
-      '3. قتل النفس التي حرم الله: الاعتداء على الأرواح المعصومة بغير حق شرعي.\n' +
-      '4. أكل الربا: التعامل بالزيادة المحرّمة في القروض والبيوع.\n' +
-      '5. أكل مال اليتيم: التعدّي على أموال اليتامى وأكلها ظلماً وعدواناً.\n' +
-      '6. التولي يوم الزحف: الفرار من ساحة القتال عند التقاء الصفوف.\n' +
-      '7. قذف المحصنات: رمي العفيفات المؤمنات الغافلات بالبهتان والزور.';
+      '1. الشرك بالله: **أعظم الكبائر** وصرف شيء من العبادة لغير الله.\n' +
+      '2. السحر: الاستعانة بالشياطين لإيذاء الناس وهو **كفر مخرج من الملة**.\n' +
+      '3. قتل النفس بغير حق: الاعتداء على **الأرواح المعصومة** التي حرّمها الله.\n' +
+      '4. أكل الربا: التعامل بـ **الزيادة المحرّمة** في القروض والبيوع.\n' +
+      '5. أكل مال اليتيم: التعدّي على **حقوق اليتامى** وأموالهم ظلماً وعدواناً.\n' +
+      '6. التولي يوم الزحف: **الفرار من القتال** عند التقاء الصفوف بلا عذر.\n' +
+      '7. قذف المحصنات: رمي **العفيفات المؤمنات** بالبهتان والزور دون برهان.';
   }
   generatePosterInstant();
+  if (appState.studioSlides[0]) {
+    appState.studioSlides[0].takeaway = 'اختبر نفسك الآن: أيّ الموبقات السبع تتعلّق بحفظ المال، وأيّها تتعلّق بحفظ الأعراض؟';
+    void refreshStudioStage();
+  }
 }
 
 export function generatePosterInstant(): void {
@@ -158,12 +167,16 @@ export async function generatePosterWithAI(): Promise<void> {
   try {
     const isCar = appState.studioOutMode === 'carousel';
     const countRule =
-      'قاعدة صارمة: حافظ على العدد الدقيق لكل العناصر دون دمج أو اختصار (مثال: السبع الموبقات = 7 بطاقات منفصلة تماماً؛ أركان الإيمان = 6؛ أركان الإسلام = 5؛ حتى 10 بطاقات).';
+      'قواعد تربوية وبصرية صارمة (مخالفتها خطأ فادح):\n' +
+      '1) حافظ على العدد الدقيق لكل العناصر دون دمج أو حذف (مثال: السبع الموبقات = 7 بطاقات منفصلة، أركان الإيمان = 6، أركان الإسلام = 5، حتى 10).\n' +
+      '2) يُمنع منعاً باتاً كتابة عناوين جوفاء مثل "الموبقة الأولى" أو "النقطة الأولى" أو "المحور الأول" — اجعل عنوان كل بطاقة هو المفهوم الحقيقي المختصر (مثال: "الشرك بالله"، "السحر"، "أكل الربا").\n' +
+      '3) اجعل الشرح مكثفاً (7–14 كلمة) وميّز الكلمة المفتاحية الأهم بوضعها بين **نجمتين**.\n' +
+      '4) اختر لكل بطاقة قيمة "icon" من القائمة: shield, warning, spark, book, scale, heart, sun, globe, compass, star, flame, leaf, award, eye, clock, target, coins, sword, users, check.\n' +
+      '5) اجعل حقل "takeaway" سؤال استرجاع نشط ذكي يختبر فهم الطالب للدرس في 10 ثوانٍ (وليس جملة إنشائية عامة).';
     const ctxStr = (title ? ('عنوان الدرس: ' + title + '\n') : '') + (raw ? ('النص:\n' + raw) : '');
     const pr = isCar
-      ? ('أنت مدير فني لمجلة تعليمية عربية. ' + countRule + ' أرجع JSON فقط:\n{"title":"","subject":"","slides":[{"layout":"cover","tag":"","heading":"","subtitle":"","heroStat":"","blocks":[{"title":"","text":""}],"takeaway":""}]}\n' + ctxStr)
-      : ('أنت مدير فني لمجلة تعليمية عربية. ' + countRule + ' أرجع JSON فقط:\n{"title":"","subject":"","tag":"","heading":"","subtitle":"","heroStat":"","blocks":[{"title":"","text":""}],"takeaway":""}\n' + ctxStr);
-
+      ? ('أنت مدير فني ومصمم مناهج عالمي.\n' + countRule + '\nأرجع JSON فقط:\n{"title":"","subject":"","slides":[{"layout":"cover","tag":"","heading":"","subtitle":"","heroStat":"","blocks":[{"title":"","text":"","icon":"shield"}],"takeaway":""}]}\n' + ctxStr)
+      : ('أنت مدير فني ومصمم مناهج عالمي.\n' + countRule + '\nأرجع JSON فقط:\n{"title":"","subject":"","tag":"","heading":"","subtitle":"","heroStat":"","blocks":[{"title":"","text":"","icon":"shield"}],"takeaway":""}\n' + ctxStr);
     const res = await callGeminiSmart([{ text: pr }, ...media], { isJson: true, maxTokens: 16384, onProgress: (m) => setBusy(true, m) });
     const p = safeParseAIJson<Record<string, unknown>>(res.text);
     if (!p) throw new Error('لم يُرجع الذكاء الاصطناعي بنية صالحة.');
@@ -304,7 +317,8 @@ export async function refreshStudioStage(): Promise<void> {
   }
 
   // Mount Live 60fps Interactive Vector/CSS/SVG Artboard (tap any text directly to edit!)
-  mountLiveArtboard(idx, () => syncSlideEditorInputs());
+  renderQuickWorldStrip();
+  mountLiveArtboard(idx, () => pushStudioHistory(), () => syncSlideEditorInputs());
   syncSlideEditorInputs();
   updateUndoRedoBtns();
 }

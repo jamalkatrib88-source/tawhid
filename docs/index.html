@@ -448,6 +448,8 @@
     .scratch-modal { position: fixed; inset: 0; background: rgba(4,8,18,0.84); z-index: 1150; display: flex; align-items: center; justify-content: center; padding: 14px; }
     .scratch-box { background: #FFFFFF; color: #0B1F3A; border-radius: 22px; padding: 14px; width: 100%; max-width: 460px; }
     .scratch-box canvas { width: 100%; height: 260px; border: 2px dashed #CBD5E1; border-radius: 14px; touch-action: none; display: block; margin: 8px 0; }
+
+    .q-text, .option-btn, .opt-text { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   </style>
 </head>
 <body>
@@ -1917,6 +1919,14 @@
             : '✅ تم تسجيل نتيجتك وإرسالها إلى الأستاذ ' + (res.signature || 'جمال خالد قطريب') + ' لإرسال بطاقتك على المجموعة.');
 
         if (Array.isArray(res.review) && res.review.length > 0) {
+          const wrongsOnly = res.review.filter((x) => !x.isCorrect);
+          if (wrongsOnly.length > 0) {
+            const sumBox = document.createElement('div');
+            sumBox.className = 'alert alert-warn';
+            sumBox.innerHTML = '<strong>ملخص نقاط المراجعة السريعة (' + wrongsOnly.length + '):</strong><br>' +
+              wrongsOnly.slice(0, 5).map((w, wi) => (wi + 1) + '. ' + escapeHtml(w.text).slice(0, 75) + (w.correctAnswer ? (' ← الصحيح: <strong>' + escapeHtml(w.correctAnswer) + '</strong>') : '')).join('<br>');
+            revList.appendChild(sumBox);
+          }
           res.review.forEach((item, idx) => {
             const box = document.createElement('div'); box.className = 'review-item ' + (item.isCorrect ? 'ok' : 'bad');
             const qEl = document.createElement('p'); qEl.className = 'review-q'; qEl.innerHTML = (idx + 1) + '. ' + formatMathHtml(item.text); box.appendChild(qEl);

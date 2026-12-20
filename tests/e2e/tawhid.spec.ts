@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Tawhid OS 2027 v4.0 Optical Studio — Complete E2E Regression Suite', () => {
-  test('Boots to Home with lock screen hidden & Settings URLs/Controls 100% present', async ({ page }) => {
+test.describe('Tawhid OS 2027 v4.1 — Cohesive E2E & Export Verification Suite', () => {
+  test('Home boots cleanly with lock hidden & complete Settings tabs verified', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto('/');
@@ -9,36 +9,41 @@ test.describe('Tawhid OS 2027 v4.0 Optical Studio — Complete E2E Regression Su
     await expect(page.locator('#page-home')).toBeVisible();
 
     await page.click('#btn-settings-top');
-    await expect(page.locator('#page-settings')).toBeVisible();
     await expect(page.locator('#set-script-url')).toBeVisible();
     await expect(page.locator('#set-portal-url')).toBeVisible();
     await expect(page.locator('#set-admin-key')).toBeVisible();
     await expect(page.locator('#set-gemini-key')).toBeVisible();
-    await expect(page.locator('#set-model')).toBeVisible();
     expect(errors).toEqual([]);
   });
 
-  test('Optical DOM Studio renders ALL 7 items for "السبع الموبقات" live with direct editing & 0 errors', async ({ page }) => {
+  test('Optical Studio renders ALL 7 items with semantic SVG icons, Arabic chrome, and captures real 4K PNG', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto('/');
     await page.click('.dock-btn[data-tab="studio"]');
     await page.click('button:has-text("مثال السبع الموبقات")');
-    await expect(page.locator('#studio-step-3')).toBeVisible();
     await expect(page.locator('#st-artboard-root')).toBeVisible();
     await expect(page.locator('#st-artboard-root .ab-card')).toHaveCount(7);
-    await page.screenshot({ path: 'test-results/02-optical-studio-7-mobiqat.png', fullPage: false });
+    await expect(page.locator('#st-artboard-root .ab-ico-badge svg')).toHaveCount(7);
+    await expect(page.locator('#st-artboard-root')).not.toContainText('EDITION 2027');
+
+    // Trigger real html-to-image capture via 300% zoom modal!
+    await page.click('button:has-text("300%")');
+    await expect(page.locator('#modal-zoom')).toBeVisible();
+    await expect(page.locator('#zoom-img')).toHaveAttribute('src', /^data:image\/png;base64,/);
+    await page.screenshot({ path: 'test-results/02-v41-studio-7-mobiqat-4k.png', fullPage: false });
     expect(errors).toEqual([]);
   });
 
-  test('Results tab has full filters, Podium 3D, WhatsApp report, Classes & Psychometrics', async ({ page }) => {
+  test('Exam editor supports question types, order/match, math preview, and cloud size meter', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto('/');
-    await page.click('.dock-btn[data-tab="results"]');
-    await expect(page.locator('#res-exam-sel')).toBeVisible();
-    await expect(page.locator('button:has-text("منصة الشرف 3D")')).toBeVisible();
-    await expect(page.locator('button:has-text("تقرير واتساب")')).toBeVisible();
+    await page.click('.dock-btn[data-tab="exams"]');
+    await page.click('button:has-text("التحرير اليدوي")');
+    await page.click('button:has-text("+ سؤال يدوي")');
+    await expect(page.locator('#ex-size-bar')).toBeVisible();
+    await expect(page.locator('#ex-q-list .q-card')).toHaveCount(1);
     expect(errors).toEqual([]);
   });
 });

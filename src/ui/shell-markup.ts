@@ -8,7 +8,8 @@ export function buildShellMarkup(): string {
       <h2 style="margin:0 0 6px;font-size:1.1rem;font-weight:900;">التطبيق مقفول</h2>
       <p class="muted" style="margin-bottom:14px;">أدخل رمز القفل الشخصي للمتابعة</p>
       <input id="lock-pin-in" class="input ltr" type="password" inputmode="numeric" maxlength="8" placeholder="••••" style="text-align:center;font-size:1.25rem;letter-spacing:4px;margin-bottom:12px;" />
-      <button class="btn btn-primary btn-block" type="button" onclick="App.unlockApp()">فتح التطبيق</button>
+      <button class="btn btn-primary btn-block" style="margin-bottom:8px;" type="button" onclick="App.unlockApp()">فتح التطبيق</button>
+      <button class="btn btn-outline btn-block btn-xs" type="button" onclick="App.recoverPinWithCloudKey()">نسيت الرمز؟ فتح بكلمة مرور السحابة</button>
     </div>
   </div>
 
@@ -76,7 +77,7 @@ export function buildShellMarkup(): string {
       </div>
 
       <details class="drawer">
-        <summary><span>أدوات المسابقة والإنقاذ والتشخيص</span><span class="badge b-accent">v4.0 Optical Studio</span></summary>
+        <summary><span>أدوات المسابقة والإنقاذ والتشخيص</span><span class="badge b-accent">v4.1 Studio Pro</span></summary>
         <div class="drawer-body">
           <div class="btn-row" style="margin-bottom:8px;">
             <button class="btn btn-outline btn-xs" type="button" onclick="App.toggleJudgeDemoMode()">تفعيل / إيقاف وضع التحكيم</button>
@@ -174,7 +175,7 @@ export function buildShellMarkup(): string {
               <button class="btn btn-outline btn-xs" type="button" onclick="App.stepPosterSlide(1)">التالية</button>
             </div>
             <div id="st-dots" class="dots-bar hidden"></div>
-            <div class="muted" style="font-size:0.73rem;margin-bottom:6px;">اضغط على أي عنوان أو بطاقة داخل التصميم للتعديل المباشر (WYSIWYG)</div><div id="st-stage-wrap" class="artboard-viewport"><div id="st-artboard-host" class="artboard-scaler"></div></div>
+            <div id="st-quick-worlds" class="st-quick-worlds"></div><div id="st-stage-wrap" class="artboard-viewport"><div id="st-artboard-host" class="artboard-scaler"></div></div><div class="muted" style="font-size:0.72rem;text-align:center;margin-bottom:8px;">انقر على أي نص داخل التصميم لتعديله مباشرةً</div>
             <div class="btn-row" style="margin-bottom:8px;">
               <button class="btn btn-primary btn-sm" type="button" onclick="App.sharePosterPdf(false)">مشاركة PDF (0% ضغط)</button>
               <button class="btn btn-success btn-sm" type="button" onclick="App.sharePosterPng()">مشاركة صورة 4K</button>
@@ -197,6 +198,7 @@ export function buildShellMarkup(): string {
                 </div>
                 <div class="btn-row">
                   <button class="btn btn-outline btn-xs" type="button" onclick="App.sendStudioToExam()">تحويل الدرس لاختبار 3 مستويات</button>
+                  <button class="btn btn-outline btn-xs" type="button" onclick="App.exportLessonBundle()">تصدير حزمة .tawhid.json</button>
                   <button class="btn btn-outline btn-xs" type="button" onclick="App.setStudioStep(2)">تغيير الأسلوب</button>
                 </div>
               </div>
@@ -239,6 +241,7 @@ export function buildShellMarkup(): string {
                 <div class="field"><label for="st-arch-sel">معمارية الرسم</label><select id="st-arch-sel" class="select" onchange="App.onSelectArchDropdown()"><option value="keynote_3d">ستيج Apple Keynote 3D</option><option value="swiss_editorial">مونوغراف سويسري (Pentagram)</option><option value="visual_explainer">إنفوغرافيك علمي (Kurzgesagt)</option><option value="arabic_editorial">إنفوغرافيك تحريري عربي</option><option value="heritage_gold">المخطوطة الذهبية التراثية</option><option value="visual_roadmap">المسار البصري والعقد</option></select></div>
                 <div class="field"><label for="st-scrim">تعتيم الخلفية</label><select id="st-scrim" class="select" onchange="App.scheduleStudioRender()"><option value="0.55">خفيف 55%</option><option value="0.7" selected>متوازن 70%</option><option value="0.85">عميق 85%</option></select></div>
               </div>
+              <div class="field"><label for="st-fscale">حجم خطوط البوستر (<span id="st-fscale-lbl">100%</span>)</label><input id="st-fscale" type="range" min="0.82" max="1.25" step="0.03" value="1" style="width:100%;accent-color:var(--accent);" oninput="App.onStudioFontScale(this.value)" /></div>
               <input id="st-bg-picker" type="file" accept="image/*" class="hidden" />
               <div class="btn-row">
                 <button class="btn btn-gold btn-xs" type="button" onclick="App.applyDirectAI3DBackdrop()">توليد 3D بالذكاء</button>
@@ -310,6 +313,7 @@ export function buildShellMarkup(): string {
           </div>
           <button class="btn btn-gold btn-block" style="margin-bottom:8px;" type="button" onclick="App.generateExamQuestions()">${ICONS.spark} توليد أسئلة في صلب الدرس بـ Gemini</button>
           <div class="btn-row">
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.extractExamConcepts()">خريطة مفاهيم الدرس</button>
             <button class="btn btn-outline btn-xs" type="button" onclick="App.setExamStep(2)">التحرير اليدوي</button>
             <button class="btn btn-outline btn-xs" type="button" onclick="App.openBulkPasteModal()">لصق أسئلة جاهزة</button>
             <button class="btn btn-danger btn-xs" type="button" onclick="App.confirmClearExamDraft()">مسح المسودة</button>
@@ -334,7 +338,7 @@ export function buildShellMarkup(): string {
             <button id="btn-regen-lv" class="btn btn-gold btn-xs" type="button" onclick="App.regenerateActiveLevel()">إعادة توليد المستوى</button>
             <button class="btn btn-outline btn-xs" type="button" onclick="App.runQualityAudit()">فحص التشكيل</button>
           </div>
-          <div id="ex-q-list"></div>
+          <div class="btn-row" style="margin-bottom:8px;"><button class="btn btn-outline btn-xs" type="button" onclick="App.batchDiacritizeLevel()">تشكيل كامل المستوى دفعة واحدة</button><button id="btn-ex-undo" class="btn btn-outline btn-xs hidden" type="button" onclick="App.undoDeletedQuestion()">تراجع عن آخر حذف</button></div><div id="ex-size-bar" class="muted" style="margin-bottom:10px;font-size:0.74rem;">الحجم السحابي: 0 / 48,000 حرف</div><div id="ex-q-list"></div>
           <div class="btn-row" style="margin-top:12px;">
             <button class="btn btn-outline btn-sm" type="button" onclick="App.setExamStep(1)">رجوع</button>
             <button class="btn btn-primary btn-sm" type="button" onclick="App.setExamStep(3)">التالي: النزاهة والنشر</button>
@@ -534,7 +538,7 @@ export function buildShellMarkup(): string {
         <div class="card">
           <div class="card-hd">
             <h3 class="card-ttl">دفتر الصفوف المحفوظة (<span id="ros-cnt">0</span>)</h3>
-            <button class="btn btn-outline btn-xs" type="button" onclick="App.syncRostersCloud()">مزامنة سحابية</button>
+            <div style="display:flex;gap:5px;"><button class="btn btn-outline btn-xs" type="button" onclick="App.syncRostersCloud()">رفع للسحابة</button><button class="btn btn-primary btn-xs" type="button" onclick="App.pullRostersCloud()">جلب من السحابة</button></div>
           </div>
           <div class="field"><label for="ros-name">اسم الصف أو الحلقة *</label><input id="ros-name" class="input" type="text" placeholder="الصف الرابع أ" /></div>
           <div class="field"><label for="ros-names">أسماء الطلاب (سطر لكل طالب) *</label><textarea id="ros-names" class="textarea" style="min-height:86px;"></textarea></div>
