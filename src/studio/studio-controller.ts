@@ -8,6 +8,7 @@ import { parseTextToSinglePoster, parseTextToSmartCarousel } from './layout-engi
 import { extractPaletteFromImage } from './palette-extractor';
 import { ensureFontsLoaded } from './renderer';
 import { captureArtboardToDataUrl, mountLiveArtboard } from './optical-dom-engine';
+import { exportAnimatedStoryReel } from './reel-exporter';
 import type { PosterArchId, PosterSlide, StudioProject } from '../core/types';
 
 export function bindStudioTouchGestures(): void {
@@ -51,6 +52,11 @@ export function setStudioStep(step: number): void {
   const s = Math.max(1, Math.min(3, Number(step) || 1));
   if (s === 3 && !appState.studioSlides.length) { toast('أنشئ التصور أولاً من الخطوة 2.'); return; }
   appState.studioStep = s;
+  appState.studioImmersive = s === 3;
+  // Pillar 1 Viewport Reclamation: collapse redundant top chrome on Step 3 so the poster fills 75% of viewport!
+  $('st-mode-seg')?.classList.toggle('hidden', s === 3);
+  $('st-stepper')?.classList.toggle('hidden', s === 3);
+
   [1, 2, 3].forEach((k) => {
     $('studio-step-' + k)?.classList.toggle('hidden', k !== s);
     const b = $('st-s' + k + '-btn');
@@ -59,6 +65,7 @@ export function setStudioStep(step: number): void {
   });
   if (s === 2) renderPosterArchCards();
   if (s === 3) void refreshStudioStage();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 export function setStudioOutMode(m: 'single' | 'carousel'): void {
@@ -532,4 +539,20 @@ export function deletePosterSlide(): void {
   appState.studioSlides.splice(appState.studioSlideIdx, 1);
   appState.studioSlideIdx = Math.max(0, appState.studioSlideIdx - 1);
   void refreshStudioStage();
+}
+
+
+export function setBrandMoodColors(primary: string, accent: string): void {
+  appState.customBrandPrimary = primary;
+  appState.customBrandAccent = accent;
+  const pIn = $<HTMLInputElement>('st-col-pri'), aIn = $<HTMLInputElement>('st-col-acc');
+  if (pIn && primary) pIn.value = primary;
+  if (aIn && accent) aIn.value = accent;
+  scheduleStudioRender();
+  toast(primary ? 'تم تطبيق المزاج اللوني المخصّص.' : 'تمت استعادة ألوان النظام الأصلية.');
+}
+
+export async function exportStudioReel(): Promise<void> {
+  if (!appState.studioSlides.length) { toast('أنشئ بوستراً أو سلسلة شرائح أولاً.'); return; }
+  await exportAnimatedStoryReel(undefined, 'Tawhid_Poster_Reel');
 }

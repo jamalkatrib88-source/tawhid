@@ -29,18 +29,20 @@ import {
   copyNeonScenePrompt, deletePosterSlide, downloadPosterPng, downloadPosterZip, generatePosterInstant,
   generatePosterWithAI, loadDemoPosterSample, loadSavedProjects, refreshStudioStage, renderPosterArchCards,
   renderStudioFileChips, resetSlideOffsets, runAIArtDirector, setSlideFontScale, saveProjectToGallery, scheduleStudioRender,
-  setStudioArea, setStudioBackdropDataUrl, setStudioOutMode, setStudioStep, sharePosterPdf,
+  exportStudioReel, setBrandMoodColors, setStudioArea, setStudioBackdropDataUrl, setStudioOutMode, setStudioStep, sharePosterPdf,
   sharePosterPng, startNewPosterProject, studioRedo, studioUndo, toggleStudioDrawer
 } from './studio/studio-controller';
 import { roundRect } from './studio/renderer';
 import { clearSavedSignature, clearSignaturePad, initSignaturePad, saveSignatureFromPad } from './awards/signature-pad';
-import { drawCertificateCanvas, drawJourneyCanvas, drawPodiumCanvas } from './awards/certificate-engine';
+import { captureOpticalCertificate, mountLiveCertificate } from './awards/optical-certificate';
 import { toggleTeacherVoiceRecording, uploadQuestionImageToDrive } from './exams/media-uploader';
 import { exportPrintablePaperExam } from './exams/paper-exporter';
-import { computePsychometrics, detectAtRiskStudents, detectCollusionPairs } from './analytics/psychometrics';
+import { buildSkillsHeatmap, computePsychometrics, describePsychometricForTeacher, detectAtRiskStudents, detectCollusionPairs } from './analytics/psychometrics';
 import { exportSpacedFlashcardsHtml } from './lms/flashcards';
 import { exportTawhidLessonBundle, recordMeritPoint } from './lms/attendance';
 import { buildShellMarkup } from './ui/shell-markup';
+import { bindKeyboardShortcuts, openClassroomProjector, openCommandPalette, openOnboardingWizard, renderHomeSkeleton, setTopProgress } from './ui/modals';
+import { exportAnimatedStoryReel } from './studio/reel-exporter';
 import type { AwardArchId, ExamRecord, LevelId, PosterArchId, StudentResult, UploadedFile } from './core/types';
 
 function makeBtn(label: string, cls: string, fn: () => void): HTMLButtonElement {
@@ -409,7 +411,7 @@ function renderAnalyticsView(): void {
   const rem = $('an-remedial');
   if (rem) {
     if (weak.length) {
-      rem.innerHTML = '<strong>توصية علاجية:</strong> أكثر من 40% أخطأوا في «' + esc(weak[0].text.slice(0, 65)) + '» (' + weak[0].pct + '%).<div class="btn-row" style="margin-top:8px;"><button class="btn btn-primary btn-xs" type="button" onclick="App.buildRemedialExam()">توليد اختبار علاجي</button><button class="btn btn-gold btn-xs" type="button" onclick="App.buildRemedialPoster()">تصميم بوستر مراجعة للأخطاء</button></div>';
+      rem.innerHTML = '<strong>توصية علاجية:</strong> أكثر من 40% أخطأوا في «' + esc(weak[0].text.slice(0, 65)) + '» (' + weak[0].pct + '%).<div class="btn-row mt-8"><button class="btn btn-gold btn-xs" type="button" onclick="App.runRemedialPulse()">النبضة العلاجية (بوستر + اختبار)</button><button class="btn btn-primary btn-xs" type="button" onclick="App.buildRemedialExam()">اختبار علاجي فقط</button></div>';
       rem.classList.remove('hidden');
     } else rem.classList.add('hidden');
   }
@@ -421,13 +423,31 @@ function renderAnalyticsView(): void {
       ? '<div class="alert alert-bad">رصد تشابه أخطاء متزامن: ' + esc(coll[0].studentA) + ' و' + esc(coll[0].studentB) + ' (' + coll[0].sharedErrors + ' أخطاء متطابقة خلال ' + coll[0].timeDiffSec + ' ث).</div>'
       : '';
   }
+  const hmEl = $('psycho-heatmap');
+  if (hmEl) {
+    const hm = buildSkillsHeatmap(list);
+    if (hm.skills.length && hm.rows.length) {
+      hmEl.innerHTML =
+        '<div style="font-weight:900;font-size:0.84rem;margin-bottom:6px;">الخريطة الحرارية لإتقان المهارات (طلاب × مهارات)</div>' +
+        '<div class="heatmap-wrap"><table class="hm-table"><thead><tr><th>الطالب</th>' +
+        hm.skills.map((s) => '<th>' + esc(s) + '</th>').join('') +
+        '</tr></thead><tbody>' +
+        hm.rows.map((row) =>
+          '<tr><td class="hm-name">' + esc(row.studentName.slice(0, 18)) + '</td>' +
+          row.scores.map((sc) => sc === null ? '<td>—</td>' : ('<td class="' + (sc >= 80 ? 'hm-ok' : (sc >= 50 ? 'hm-mid' : 'hm-bad')) + '">' + sc + '%</td>')).join('') +
+          '</tr>'
+        ).join('') + '</tbody></table></div>';
+    } else hmEl.innerHTML = '';
+  }
+
   if (tblEl) {
     tblEl.innerHTML = items.length
       ? items.slice(0, 10).map((it) =>
-          '<div class="q-card"><div style="font-weight:900;margin-bottom:5px;">' + esc(it.text.slice(0, 82)) + '</div>' +
-          '<div class="meta-row" style="margin:0;"><span class="meta-pill">الصعوبة p=' + it.difficultyP + '</span><span class="meta-pill">التمييز D=' + it.discriminationD + '</span><span class="meta-pill">الخطأ الأشيع: ' + esc(it.topWrongAnswer) + '</span><span class="badge ' + (it.verdict === 'ممتاز' ? 'b-ok' : (it.verdict === 'مقبول' ? 'b-primary' : 'b-bad')) + '">' + it.verdict + '</span></div></div>'
+          '<div class="q-card"><div style="font-weight:900;margin-bottom:4px;">' + esc(it.text.slice(0, 82)) + '</div>' +
+          '<div class="muted mb-6">' + esc(describePsychometricForTeacher(it)) + '</div>' +
+          '<div class="meta-row" style="margin:0;"><span class="meta-pill">الإتقان ' + Math.round(it.difficultyP * 100) + '%</span><span class="meta-pill">التمييز D=' + it.discriminationD + '</span><span class="meta-pill">الخطأ الأشيع: ' + esc(it.topWrongAnswer) + '</span><span class="badge ' + (it.verdict === 'ممتاز' ? 'b-ok' : (it.verdict === 'مقبول' ? 'b-primary' : 'b-bad')) + '">' + it.verdict + '</span></div></div>'
         ).join('')
-      : '<div class="empty">ستظهر مؤشرات الصعوبة (p) والتمييز (D) فور وصول نتائج.</div>';
+      : '<div class="empty">ستظهر الخريطة الحرارية والتوصيات التربوية فور وصول نتائج.</div>';
   }
 }
 
@@ -822,22 +842,11 @@ function openVisualJourneyCard(studentName: string): void {
 function renderAwardNow(): void {
   if (!appState.awardTarget) return;
   const ratio = ($<HTMLSelectElement>('aw-ratio')?.value) || '1:1';
-  let dataUrl = '';
-  if (appState.awardMode === 'group') {
-    const gt = appState.awardTarget as { title: string; list: StudentResult[] };
-    const out = drawPodiumCanvas(gt.title, gt.list, appState.awardPage, ratio, 1.4, 'image/png');
-    dataUrl = out.dataUrl;
-    $('aw-pager')?.classList.toggle('hidden', out.totalPages <= 1);
-    const pt = $('aw-pager-txt'); if (pt) pt.textContent = 'صفحة ' + (appState.awardPage + 1) + ' من ' + out.totalPages;
-  } else if (appState.awardMode === 'journey') {
-    const jt = appState.awardTarget as { studentName: string; history: StudentResult[] };
-    dataUrl = drawJourneyCanvas(jt.studentName, jt.history, 1.4, 'image/png').dataUrl;
-  } else {
-    dataUrl = drawCertificateCanvas(appState.awardTarget as StudentResult, appState.awardArch, ratio, 1.4, 'image/png').dataUrl;
-  }
-  appState.awardDataUrl = dataUrl;
-  const img = $<HTMLImageElement>('aw-img'); if (img) img.src = dataUrl;
-  $('aw-bg-clr')?.classList.toggle('hidden', !appState.awardBgImg);
+  $('aw-skill-wrap')?.classList.toggle('hidden', appState.awardArch !== 'skill_badge');
+  const { totalPages } = mountLiveCertificate(appState.awardMode, appState.awardTarget, appState.awardArch, ratio, appState.awardPage);
+  $('aw-pager')?.classList.toggle('hidden', appState.awardMode !== 'group' || totalPages <= 1);
+  const pt = $('aw-pager-txt'); if (pt) pt.textContent = 'صفحة ' + (appState.awardPage + 1) + ' من ' + totalPages;
+  $('aw-bg-clr')?.classList.toggle('hidden', !appState.awardBgImg && !appState.awardBgDataUrl);
 }
 
 // ================= Cloud Sync (NEVER swallows errors invisibly!) =================
@@ -850,6 +859,8 @@ async function syncAll(showMsg: boolean): Promise<void> {
     return;
   }
   $('btn-sync')?.classList.add('spinning');
+  setTopProgress(true);
+  if (!appState.results.length) renderHomeSkeleton();
   try {
     const dash = await cloudPost({ action: 'syncDashboard' }, 24000);
     appState.exams = Array.isArray(dash.exams) ? (dash.exams as ExamRecord[]) : [];
@@ -865,7 +876,7 @@ async function syncAll(showMsg: boolean): Promise<void> {
       errBanner.classList.remove('hidden');
     }
     if (showMsg) toast('خطأ المزامنة: ' + msg);
-  } finally { $('btn-sync')?.classList.remove('spinning'); }
+  } finally { $('btn-sync')?.classList.remove('spinning'); setTopProgress(false); }
 }
 
 async function handleFilesToTarget(files: FileList | null, target: UploadedFile[], onDone: () => void): Promise<void> {
@@ -982,23 +993,33 @@ const AppFacade = {
     else toast('رمز القفل غير صحيح.');
   },
   disableAppPin: () => { appState.settings.appPinHash = ''; saveSettingsOnly(); toast('تم إلغاء القفل.'); },
-  openGlobalSearch: () => {
-    const t = $('ms-title'), b = $('ms-body'); if (!t || !b) return;
-    t.textContent = 'البحث الشامل الفوري';
-    b.innerHTML = '<input id="g-q" class="input" type="text" placeholder="ابحث عن طالب، اختبار، أو مشروع..." style="margin-bottom:10px;" /><div id="g-res"></div>';
-    $('modal-sheet')?.classList.remove('hidden');
-    const inp = $<HTMLInputElement>('g-q');
-    if (inp) {
-      inp.focus();
-      inp.oninput = () => {
-        const q = inp.value.trim().toLowerCase(), box = $('g-res'); if (!box) return;
-        const hits: string[] = [];
-        appState.results.filter((r) => r.studentName.toLowerCase().includes(q)).slice(0, 6).forEach((r) => hits.push('طالب: ' + r.studentName + ' (' + r.percentage + '%)'));
-        appState.exams.filter((e) => e.title.toLowerCase().includes(q)).slice(0, 6).forEach((e) => hits.push('اختبار: ' + e.title));
-        appState.savedProjects.filter((p) => p.title.toLowerCase().includes(q)).slice(0, 6).forEach((p) => hits.push('مشروع: ' + p.title));
-        box.innerHTML = hits.length ? hits.map((h) => '<div class="st-row">' + esc(h) + '</div>').join('') : '<div class="muted">لا توجد نتائج مطابقة.</div>';
-      };
+  openGlobalSearch: () => openCommandPalette({
+    goTab,
+    loadDemoPoster: () => AppFacade.loadDemoPosterSample(),
+    openAwardDemo: () => AppFacade.openDemoAwardStudio(),
+    openPodium: () => openPodiumHonorRoll(),
+    openDiagnostics: () => void AppFacade.openDiagnosticsModal()
+  }),
+  openOnboardingWizard: () => openOnboardingWizard(() => goTab('settings')),
+  openClassroomProjector: (src: 'studio' | 'award') => void openClassroomProjector(src),
+  projectorStep: (d: number) => {
+    const n = appState.studioSlideIdx + d;
+    if (n >= 0 && n < appState.studioSlides.length) {
+      appState.studioSlideIdx = n;
+      void openClassroomProjector('studio');
     }
+  },
+  setBrandMood: (p: string, a: string) => { setBrandMoodColors(p, a); if (appState.awardTarget) renderAwardNow(); },
+  onCustomMoodPick: () => {
+    const p = $<HTMLInputElement>('st-col-pri')?.value || '#38BDF8';
+    const a = $<HTMLInputElement>('st-col-acc')?.value || '#F5C451';
+    setBrandMoodColors(p, a);
+  },
+  exportStudioReel,
+  runRemedialPulse: () => {
+    AppFacade.buildRemedialExam();
+    AppFacade.buildRemedialPoster();
+    toast('اكتملت النبضة العلاجية: تم تجهيز بوستر المراجعة وتعبئة الاختبار التعزيزي معاً!');
   },
   openDiagnosticsModal: async () => {
     const t = $('ms-title'), b = $('ms-body'); if (!t || !b) return;
@@ -1319,17 +1340,19 @@ const AppFacade = {
     if (!tops.length) { toast('لا يوجد متفوقون (85%+) في التصفية الحالية.'); return; }
     setBusy(true, 'جارٍ إصدار ' + tops.length + ' بطاقة تفوّق في ملف PDF واحد...');
     try {
-      const pages = tops.map((r) => {
-        const o = drawCertificateCanvas(r, r.levelId === 'L1' ? 'sprout_garden' : 'crystal_slab', '1:1', 2.0, 'image/jpeg');
-        return { bytes: dataUrlToUint8(o.dataUrl), w: o.W, h: o.H };
-      });
+      const pages: Array<{ bytes: Uint8Array; w: number; h: number }> = [];
+      for (const r of tops) {
+        const o = await captureOpticalCertificate('single', r, r.levelId === 'L1' ? 'sprout_garden' : 'crystal_slab', '1:1', 0, 'image/jpeg', 2);
+        pages.push({ bytes: dataUrlToUint8(o.dataUrl), w: o.W, h: o.H });
+      }
       const pdf = buildPdfUint8FromJpegPages(pages);
       setBusy(false);
       await shareBase64File('Tawhid_Top_Students.pdf', uint8ToBase64Chunked(pdf), 'application/pdf', 'بطاقات المتفوقين', 'بطاقات المتفوقين (' + tops.length + ')');
     } catch (_) { setBusy(false); toast('تعذّر التصدير.'); }
   },
-  // Awards
+  // Awards (Unified Optical DOM/SVG Engine v5.0)
   renderAwardNow,
+  onAwardSkillChange: () => { appState.awardSkillBadge = $<HTMLSelectElement>('aw-skill-sel')?.value || 'نجم التحسّن والتفوّق'; renderAwardNow(); },
   applyAwardPraisePreset: () => { const v = $<HTMLSelectElement>('aw-praise-sel')?.value || ''; const n = $<HTMLInputElement>('aw-note'); if (v && n) { n.value = v; renderAwardNow(); } },
   stepAwardPage: (d: number) => {
     const gt = appState.awardTarget as { list?: StudentResult[] } | null;
@@ -1340,18 +1363,38 @@ const AppFacade = {
   toggleAwardHideScore: () => { appState.awardHideScore = Boolean($<HTMLInputElement>('aw-hide-score')?.checked); renderAwardNow(); },
   clearAwardBackdrop: async () => { appState.awardBgImg = null; appState.awardBgDataUrl = ''; await idbDelete('kv', 'award_bg'); renderAwardNow(); toast('تمت إزالة الخلفية.'); },
   copyNeonAwardPrompt: () => void copyText('Create a luxury award certificate 3D background: midnight-cobalt velvet and brushed 24K gold framing around outer edges, dramatic spotlight, wide clean center for Arabic typography, ZERO text, ZERO letters, ZERO numbers. Aspect ratio: ' + ($<HTMLSelectElement>('aw-ratio')?.value || '1:1'), 'تم نسخ وصف خلفية التكريم لـ Gemini Neon!'),
-  shareAwardPng: async () => { if (appState.awardDataUrl) await shareBase64File('Tawhid_Cert.png', appState.awardDataUrl.split(',')[1], 'image/png', appState.settings.schoolName, 'شهادة تقدير'); },
-  downloadAwardPng: () => { if (appState.awardDataUrl) { triggerBlobDownload(new Blob([dataUrlToUint8(appState.awardDataUrl) as BlobPart], { type: 'image/png' }), 'Tawhid_Cert_HD.png'); toast('تم حفظ البطاقة.'); } },
+  shareAwardPng: async () => {
+    if (!appState.awardTarget) return;
+    setBusy(true, 'جارٍ تصدير الشهادة بدقة 4K...');
+    try {
+      const o = await captureOpticalCertificate(appState.awardMode, appState.awardTarget, appState.awardArch, $<HTMLSelectElement>('aw-ratio')?.value || '1:1', appState.awardPage, 'image/png', 2);
+      setBusy(false);
+      await shareBase64File('Tawhid_Cert_4K.png', o.dataUrl.split(',')[1], 'image/png', appState.settings.schoolName, 'شهادة تقدير');
+    } catch (_) { setBusy(false); toast('تعذّرت المشاركة.'); }
+  },
+  downloadAwardPng: async () => {
+    if (!appState.awardTarget) return;
+    setBusy(true, 'جارٍ حفظ الشهادة بدقة 4K...');
+    try {
+      const o = await captureOpticalCertificate(appState.awardMode, appState.awardTarget, appState.awardArch, $<HTMLSelectElement>('aw-ratio')?.value || '1:1', appState.awardPage, 'image/png', 2);
+      triggerBlobDownload(new Blob([dataUrlToUint8(o.dataUrl) as BlobPart], { type: 'image/png' }), 'Tawhid_Cert_4K.png');
+      toast('تم حفظ الشهادة بدقة 4K.');
+    } finally { setBusy(false); }
+  },
   shareAwardPdf: async () => {
     if (!appState.awardTarget) return;
-    const ratio = $<HTMLSelectElement>('aw-ratio')?.value || '1:1';
-    const out = appState.awardMode === 'group'
-      ? drawPodiumCanvas((appState.awardTarget as { title: string; list: StudentResult[] }).title, (appState.awardTarget as { title: string; list: StudentResult[] }).list, appState.awardPage, ratio, 2.0, 'image/jpeg')
-      : (appState.awardMode === 'journey'
-        ? drawJourneyCanvas((appState.awardTarget as { studentName: string; history: StudentResult[] }).studentName, (appState.awardTarget as { studentName: string; history: StudentResult[] }).history, 2.0, 'image/jpeg')
-        : drawCertificateCanvas(appState.awardTarget as StudentResult, appState.awardArch, ratio, 2.0, 'image/jpeg'));
-    const pdf = buildPdfUint8FromJpegPages([{ bytes: dataUrlToUint8(out.dataUrl), w: out.W, h: out.H }]);
-    await shareBase64File('Tawhid_Cert_2027.pdf', uint8ToBase64Chunked(pdf), 'application/pdf', appState.settings.schoolName, 'شهادة PDF بلا ضغط');
+    setBusy(true, 'جارٍ بناء شهادة PDF بلا ضغط...');
+    try {
+      const o = await captureOpticalCertificate(appState.awardMode, appState.awardTarget, appState.awardArch, $<HTMLSelectElement>('aw-ratio')?.value || '1:1', appState.awardPage, 'image/jpeg', 2);
+      const pdf = buildPdfUint8FromJpegPages([{ bytes: dataUrlToUint8(o.dataUrl), w: o.W, h: o.H }]);
+      setBusy(false);
+      await shareBase64File('Tawhid_Cert_2027.pdf', uint8ToBase64Chunked(pdf), 'application/pdf', appState.settings.schoolName, 'شهادة PDF بلا ضغط');
+    } catch (_) { setBusy(false); toast('تعذّر التصدير.'); }
+  },
+  exportAwardReel: async () => {
+    if (!appState.awardTarget) return;
+    const o = await captureOpticalCertificate(appState.awardMode, appState.awardTarget, appState.awardArch, $<HTMLSelectElement>('aw-ratio')?.value || '4:5', appState.awardPage, 'image/jpeg', 1.2);
+    await exportAnimatedStoryReel([o.dataUrl], 'Tawhid_Honor_Reel');
   },
   // Settings, Rosters, Signature, Backups & Audit Log
   setSettingsView: (v: 'ai' | 'rosters' | 'look') => {
@@ -1566,6 +1609,30 @@ async function boot(): Promise<void> {
     if (open.length) { open[open.length - 1].classList.add('hidden'); stopLiveRadar(); return; }
     if (!$('page-home')?.classList.contains('active')) { goTab('home'); return; }
     exitAndroidApp();
+  });
+
+
+  bindKeyboardShortcuts({
+    onSearch: () => AppFacade.openGlobalSearch(),
+    onUndo: () => {
+      if ($('page-studio')?.classList.contains('active')) studioUndo();
+      else if ($('page-exams')?.classList.contains('active') && lastDeletedQuestion) AppFacade.undoDeletedQuestion();
+    },
+    onCloseTopModal: () => {
+      const open = Array.from(document.querySelectorAll('.modal-bg:not(.hidden), .projector-bg:not(.hidden)'));
+      if (open.length) { open[open.length - 1].classList.add('hidden'); stopLiveRadar(); }
+    }
+  });
+
+  // Pillar 5: Silent Auto-Save on Settings inputs with gentle visual indicator
+  const triggerAutoSave = debounce(() => {
+    void AppFacade.saveSettings().then(() => {
+      const pill = $('autosave-pill');
+      if (pill) { pill.classList.add('show'); setTimeout(() => pill.classList.remove('show'), 2200); }
+    });
+  }, 900);
+  ['set-school', 'set-sign', 'set-style-notes', 'set-script-url', 'set-portal-url'].forEach((id) => {
+    $(id)?.addEventListener('change', triggerAutoSave);
   });
 
   void syncAll(false);

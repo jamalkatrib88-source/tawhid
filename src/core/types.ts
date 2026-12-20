@@ -15,6 +15,7 @@ export type AwardArchId =
   | 'harvard_a4_landscape'
   | 'titanium_medallion'
   | 'sprout_garden'
+  | 'skill_badge'
   | 'podium_honor';
 
 export interface QuestionPair {

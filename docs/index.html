@@ -432,6 +432,7 @@
     .rst-lbl { display: block; font-size: 0.68rem; font-weight: 700; color: var(--muted); margin-top: 2px; }
 
     /* [2027 Responsive Polish & 320px-360px Protection] */
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
     @media (max-width: 390px) {
       .stats-grid, .res-stats { grid-template-columns: repeat(2, 1fr); gap: 8px; }
       .a11y-btn { padding: 4px 7px; font-size: 0.70rem; }
@@ -456,10 +457,10 @@
 
   <header class="top-banner">
     <div class="a11y-bar">
-      <button id="btn-a11y-contrast" class="a11y-btn" type="button">👁 A+ خط كبير</button>
-      <button id="btn-night-mode" class="a11y-btn" type="button">🌙 ليلي</button>
-      <button id="btn-sfx-toggle" class="a11y-btn" type="button">🔔 الصوت</button>
-      <button id="btn-scratch" class="a11y-btn" type="button" onclick="document.getElementById('scratch-modal').classList.remove('hidden')">✏️ مسوّدة</button>
+      <button id="btn-a11y-contrast" class="a11y-btn" type="button">A+ خط كبير</button>
+      <button id="btn-night-mode" class="a11y-btn" type="button">الوضع الليلي</button>
+      <button id="btn-sfx-toggle" class="a11y-btn" type="button">المؤثرات</button>
+      <button id="btn-scratch" class="a11y-btn" type="button" onclick="document.getElementById('scratch-modal').classList.remove('hidden')">مسوّدة حل</button>
     </div>
     <div class="brand-wrap">
       <div class="crest-badge" aria-hidden="true">
@@ -469,7 +470,7 @@
         </svg>
       </div>
       <h1 class="brand-title">مدرسة التوحيد</h1>
-      <p class="brand-sub">بوابة الاختبارات التفاعلية الذكية • Tawhid OS 2027</p>
+      <p class="brand-sub">بوابة الاختبارات الذكية • Tawhid OS 2027 (v5.0)</p>
     </div>
   </header>
 

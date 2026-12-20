@@ -2,6 +2,7 @@ import { ICONS } from './icons';
 
 export function buildShellMarkup(): string {
   return `
+  <div id="top-progress" class="top-progress hidden"></div>
   <div id="app-lock" class="lock-overlay hidden">
     <div class="lock-box">
       <div style="color:var(--accent);margin-bottom:10px;">${ICONS.lock}</div>
@@ -38,7 +39,7 @@ export function buildShellMarkup(): string {
         <button class="btn btn-outline btn-xs" type="button" onclick="App.toggleJudgeDemoMode()">إيقاف العرض واستعادة بياناتي</button>
       </div>
       <div id="warn-api" class="alert alert-warn hidden">لم تُدخل مفتاح <strong>Google Gemini API</strong> بعد — افتح <strong>الإعدادات</strong> لإضافته.</div>
-      <div id="warn-admin" class="alert alert-bad hidden">أدخل <strong>كلمة مرور المعلم السرية</strong> و<strong>رابط خادم Apps Script</strong> في <strong>الإعدادات</strong> لجلب اختباراتك ونتائج طلابك.</div>
+      <div id="warn-admin" class="alert alert-bad hidden">أدخل <strong>كلمة مرور المعلم السرية</strong> و<strong>رابط خادم Apps Script</strong> لجلب اختباراتك ونتائجك. <button class="btn btn-outline btn-xs mt-8" type="button" onclick="App.openOnboardingWizard()">فتح معالج الإعداد السريع</button></div>
       <div id="warn-sync-err" class="alert alert-bad hidden"></div>
 
       <div class="hero-panel">
@@ -77,7 +78,7 @@ export function buildShellMarkup(): string {
       </div>
 
       <details class="drawer">
-        <summary><span>أدوات المسابقة والإنقاذ والتشخيص</span><span class="badge b-accent">v4.1 Studio Pro</span></summary>
+        <summary><span>أدوات المسابقة والإنقاذ والتشخيص</span><span class="badge b-accent">v5.0 Apex Studio</span></summary>
         <div class="drawer-body">
           <div class="btn-row" style="margin-bottom:8px;">
             <button class="btn btn-outline btn-xs" type="button" onclick="App.toggleJudgeDemoMode()">تفعيل / إيقاف وضع التحكيم</button>
@@ -93,7 +94,7 @@ export function buildShellMarkup(): string {
 
     <!-- ==================== 2. الاستوديو البصري 3.1 ==================== -->
     <section id="page-studio" class="page">
-      <div class="seg c2">
+      <div id="st-mode-seg" class="seg c2">
         <button id="st-mode-create" class="seg-btn active" type="button" onclick="App.setStudioArea('create')">${ICONS.studio} مساحة الإبداع</button>
         <button id="st-mode-gallery" class="seg-btn" type="button" onclick="App.setStudioArea('gallery')">مشاريعي (<span id="gal-count">0</span>)</button>
       </div>
@@ -110,7 +111,7 @@ export function buildShellMarkup(): string {
 
       <div id="studio-area-create">
         <div id="studio-alert" class="alert hidden"></div>
-        <div class="stepper">
+        <div id="st-stepper" class="stepper">
           <button id="st-s1-btn" class="step-btn active" type="button" onclick="App.setStudioStep(1)"><span class="step-n">1</span><span class="step-l">الفكرة والمصدر</span></button>
           <button id="st-s2-btn" class="step-btn" type="button" onclick="App.setStudioStep(2)"><span class="step-n">2</span><span class="step-l">الإخراج 3D</span></button>
           <button id="st-s3-btn" class="step-btn" type="button" onclick="App.setStudioStep(3)"><span class="step-n">3</span><span class="step-l">المسرح والتصدير</span></button>
@@ -160,13 +161,16 @@ export function buildShellMarkup(): string {
 
         <div id="studio-step-3" class="hidden split-pane">
           <div class="card">
-            <div class="card-hd" style="margin-bottom:8px;">
-              <h3 class="card-ttl">${ICONS.studio} المعاينة (<span id="st-counter">1 من 1</span>)</h3>
-              <div style="display:flex;gap:5px;">
+            <div class="st-stage-toolbar">
+              <div class="flex-gap-5">
+                <button class="btn btn-outline btn-xs" type="button" onclick="App.setStudioStep(2)">الأسلوب</button>
+                <span class="badge b-accent" id="st-counter">1 من 1</span>
+              </div>
+              <div class="flex-gap-5">
                 <button id="btn-undo" class="icon-btn" style="width:32px;height:32px;" type="button" onclick="App.studioUndo()" title="تراجع">${ICONS.undo}</button>
                 <button id="btn-redo" class="icon-btn" style="width:32px;height:32px;" type="button" onclick="App.studioRedo()" title="إعادة">${ICONS.redo}</button>
+                <button class="btn btn-outline btn-xs" type="button" onclick="App.openClassroomProjector('studio')">السبورة</button>
                 <button class="btn btn-outline btn-xs" type="button" onclick="App.openZoomModal()">300%</button>
-                <button class="btn btn-outline btn-xs" type="button" onclick="App.resetSlideOffsets()">توسيط</button>
               </div>
             </div>
             <div id="st-pager" class="pager-row hidden">
@@ -189,7 +193,8 @@ export function buildShellMarkup(): string {
               <summary><span>خيارات تصدير وتحويل إضافية</span><span class="badge b-primary">PDF / ZIP / Flashcards</span></summary>
               <div class="drawer-body">
                 <div class="btn-row" style="margin-bottom:8px;">
-                  <button class="btn btn-gold btn-xs" type="button" onclick="App.downloadPosterPng()">حفظ PNG 4K</button>
+                  <button class="btn btn-gold btn-xs" type="button" onclick="App.exportStudioReel()">فيديو Reels متحرك</button>
+                  <button class="btn btn-outline btn-xs" type="button" onclick="App.downloadPosterPng()">حفظ PNG 4K</button>
                   <button class="btn btn-outline btn-xs" type="button" onclick="App.exportStudioFlashcards()">بطاقات استذكار تفاعلية</button>
                 </div>
                 <div id="st-multi-row" class="btn-row hidden" style="margin-bottom:8px;">
@@ -242,6 +247,19 @@ export function buildShellMarkup(): string {
                 <div class="field"><label for="st-scrim">تعتيم الخلفية</label><select id="st-scrim" class="select" onchange="App.scheduleStudioRender()"><option value="0.55">خفيف 55%</option><option value="0.7" selected>متوازن 70%</option><option value="0.85">عميق 85%</option></select></div>
               </div>
               <div class="field"><label for="st-fscale">حجم خطوط البوستر (<span id="st-fscale-lbl">100%</span>)</label><input id="st-fscale" type="range" min="0.82" max="1.25" step="0.03" value="1" style="width:100%;accent-color:var(--accent);" oninput="App.onStudioFontScale(this.value)" /></div>
+                            <div class="field">
+                <label>عجلة الهوية اللونية الحرّة (Brand Mood Wheel)</label>
+                <div class="mood-strip">
+                  <button type="button" class="mood-dot" style="background:linear-gradient(135deg,#38BDF8,#F5C451);" onclick="App.setBrandMood('#38BDF8','#F5C451')" title="كوبالت وذهب"></button>
+                  <button type="button" class="mood-dot" style="background:linear-gradient(135deg,#34D399,#FDE68A);" onclick="App.setBrandMood('#34D399','#FDE68A')" title="زمردي"></button>
+                  <button type="button" class="mood-dot" style="background:linear-gradient(135deg,#F43F5E,#FBBF24);" onclick="App.setBrandMood('#F43F5E','#FBBF24')" title="قرمزي وثائقي"></button>
+                  <button type="button" class="mood-dot" style="background:linear-gradient(135deg,#A78BFA,#38BDF8);" onclick="App.setBrandMood('#A78BFA','#38BDF8')" title="بنفسجي نيون"></button>
+                  <button type="button" class="mood-dot" style="background:linear-gradient(135deg,#FB923C,#FDE047);" onclick="App.setBrandMood('#FB923C','#FDE047')" title="عنبر مشرق"></button>
+                  <input id="st-col-pri" type="color" value="#38BDF8" style="width:32px;height:32px;border:none;border-radius:50%;cursor:pointer;background:transparent;" oninput="App.onCustomMoodPick()" title="لون رئيسي"/>
+                  <input id="st-col-acc" type="color" value="#F5C451" style="width:32px;height:32px;border:none;border-radius:50%;cursor:pointer;background:transparent;" oninput="App.onCustomMoodPick()" title="لون البؤرة"/>
+                  <button type="button" class="btn btn-outline btn-xs" onclick="App.setBrandMood('','')">افتراضي</button>
+                </div>
+              </div>
               <input id="st-bg-picker" type="file" accept="image/*" class="hidden" />
               <div class="btn-row">
                 <button class="btn btn-gold btn-xs" type="button" onclick="App.applyDirectAI3DBackdrop()">توليد 3D بالذكاء</button>
@@ -478,7 +496,8 @@ export function buildShellMarkup(): string {
           <div class="chart-box"><canvas id="an-canvas" width="900" height="380"></canvas></div>
           <div id="an-remedial" class="alert alert-warn hidden" style="margin-top:10px;"></div>
           <div id="psycho-alerts" style="margin-top:10px;"></div>
-          <div id="psycho-table" style="margin-top:10px;"></div>
+          <div id="psycho-heatmap" class="mt-10"></div>
+          <div id="psycho-table" class="mt-10"></div>
         </div>
       </div>
     </section>
@@ -493,7 +512,7 @@ export function buildShellMarkup(): string {
 
       <div id="set-v-ai">
         <div class="card">
-          <div class="card-hd"><h3 class="card-ttl">محرك الذكاء الاصطناعي (Gemini)</h3></div>
+          <div class="card-hd"><h3 class="card-ttl">محرك الذكاء الاصطناعي (Gemini)</h3><span id="autosave-pill" class="autosave-pill">تم الحفظ تلقائياً ✓</span></div>
           <div id="ai-diag" class="alert hidden"></div>
           <div class="field"><label for="set-gemini-key">مفتاح Google Gemini API *</label><input id="set-gemini-key" class="input ltr" type="password" placeholder="AIzaSy..." autocomplete="off" /></div>
           <div class="toggle-row" style="margin-bottom:8px;">
@@ -633,14 +652,25 @@ export function buildShellMarkup(): string {
         <span id="aw-pager-txt" class="muted" style="font-weight:800;">صفحة 1 من 1</span>
         <button class="btn btn-outline btn-xs" type="button" onclick="App.stepAwardPage(1)">الصفحة التالية</button>
       </div>
-      <div class="stage-wrap"><img id="aw-img" alt="معاينة الشهادة" /></div>
+            <div id="aw-skill-wrap" class="field hidden mb-8">
+        <select id="aw-skill-sel" class="select" onchange="App.onAwardSkillChange()">
+          <option value="نجم التحسّن والتفوّق">وسام: نجم التحسّن والتفوّق</option>
+          <option value="وسام النزاهة الكاملة 100%">وسام: النزاهة الكاملة 100%</option>
+          <option value="وسام الأدقّ وقتاً وإنجازاً">وسام: الأدقّ وقتاً وإنجازاً</option>
+          <option value="وسام المثابرة والمواظبة">وسام: المثابرة والمواظبة</option>
+        </select>
+      </div>
+      <div class="artboard-viewport"><div id="aw-artboard-host" class="artboard-scaler"></div></div>
+      <div class="muted mb-8" style="font-size:0.72rem;text-align:center;">انقر على أي نص داخل الشهادة لتعديله مباشرةً</div>
       <input id="aw-bg-picker" type="file" accept="image/*" class="hidden" />
       <div class="btn-row" style="margin-bottom:8px;">
         <button class="btn btn-primary btn-sm" type="button" onclick="App.shareAwardPdf()">مشاركة PDF (0% ضغط)</button>
         <button class="btn btn-success btn-sm" type="button" onclick="App.shareAwardPng()">مشاركة PNG</button>
       </div>
       <div class="btn-row">
-        <button class="btn btn-gold btn-xs" type="button" onclick="App.downloadAwardPng()">حفظ PNG</button>
+        <button class="btn btn-gold btn-xs" type="button" onclick="App.exportAwardReel()">فيديو Reels</button>
+        <button class="btn btn-outline btn-xs" type="button" onclick="App.openClassroomProjector('award')">السبورة</button>
+        <button class="btn btn-outline btn-xs" type="button" onclick="App.downloadAwardPng()">حفظ PNG</button>
         <button class="btn btn-outline btn-xs" type="button" onclick="App.copyNeonAwardPrompt()">نسخ لـ Gemini Neon</button>
         <button class="btn btn-outline btn-xs" type="button" onclick="document.getElementById('aw-bg-picker').click()">خلفية من الهاتف</button>
         <button id="aw-bg-clr" class="btn btn-danger btn-xs hidden" type="button" onclick="App.clearAwardBackdrop()">إزالة الخلفية</button>
@@ -707,6 +737,19 @@ export function buildShellMarkup(): string {
       <div class="card-hd"><h3 class="card-ttl" id="ms-title">التفاصيل</h3><button class="btn btn-outline btn-xs" type="button" onclick="App.closeSheetModal()">إغلاق</button></div>
       <div id="ms-body"></div>
     </div>
+  </div>
+
+  
+  <div id="modal-projector" class="projector-bg hidden">
+    <div class="projector-bar">
+      <strong id="proj-lbl">وضع السبورة الصفّية</strong>
+      <div class="flex-gap-5">
+        <button class="btn btn-outline btn-xs" type="button" onclick="App.projectorStep(-1)">السابقة</button>
+        <button class="btn btn-outline btn-xs" type="button" onclick="App.projectorStep(1)">التالية</button>
+        <button class="btn btn-danger btn-xs" type="button" onclick="App.closeModal('modal-projector')">إغلاق (Esc)</button>
+      </div>
+    </div>
+    <div class="projector-canvas"><img id="proj-img" alt="عرض السبورة" /></div>
   </div>
 
   <div id="busy" class="busy-bg hidden"><div class="busy-card"><div class="spinner"></div><p id="busy-msg" style="margin:0;font-weight:800;font-size:0.88rem;">جارٍ التنفيذ...</p></div></div>

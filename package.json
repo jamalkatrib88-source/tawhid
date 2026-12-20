@@ -1,9 +1,9 @@
 {
   "name": "tawhid-os-2027",
-  "version": "4.1.0",
+  "version": "5.0.0",
   "private": true,
   "type": "module",
-  "description": "Tawhid OS 2027 v4.0 — Real Optical DOM/CSS/SVG Studio Pro + Dual-Coding EdTech + Psychometric Engine",
+  "description": "Tawhid OS 2027 v5.0 Apex Studio — Unified Optical DOM Engine, Reels Video Exporter, Skills Heatmap & Modular Controllers",
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",

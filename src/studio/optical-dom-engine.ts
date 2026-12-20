@@ -63,8 +63,8 @@ export function buildArtboardHtml(slideIdx: number, editable = true): { html: st
   const scrim = Number($<HTMLSelectElement>('st-scrim')?.value || 0.68);
   const fScale = sl.fontScale || 1;
   const offX = sl.offsetX || 0, offY = sl.offsetY || 0;
-  const dynPrimary = appState.extractedPalette?.primary || '#38BDF8';
-  const dynAccent = appState.extractedPalette?.accent || '#F5C451';
+  const dynPrimary = appState.customBrandPrimary || appState.extractedPalette?.primary || '#38BDF8';
+  const dynAccent = appState.customBrandAccent || appState.extractedPalette?.accent || '#F5C451';
 
   const denseCls = blocks.length >= 6 ? ' ab-dense-7' : '';
   const gridCols = blocks.length <= 3 || arch === 'visual_roadmap' ? 'c1' : 'c2';
@@ -72,8 +72,11 @@ export function buildArtboardHtml(slideIdx: number, editable = true): { html: st
   const ce = editable ? ' contenteditable="true" spellcheck="false"' : '';
 
   const bgHtml = appState.studioBgDataUrl
-    ? '<img class="ab-bg-photo" crossorigin="anonymous" src="' + appState.studioBgDataUrl + '" alt="" />' +
-      '<div class="ab-bg-scrim" style="background:linear-gradient(180deg,rgba(5,10,22,' + (scrim * 0.72).toFixed(2) + ') 0%,rgba(5,10,22,' + Math.min(0.94, scrim + 0.14).toFixed(2) + ') 100%);"></div>'
+    ? (arch === 'keynote_3d'
+        ? '<img class="ab-bg-photo" crossorigin="anonymous" style="height:44%;" src="' + appState.studioBgDataUrl + '" alt="" />' +
+          '<div class="ab-bg-scrim" style="background:linear-gradient(180deg,rgba(5,10,22,' + (scrim * 0.45).toFixed(2) + ') 0%,rgba(5,10,22,0.96) 44%,#050912 100%);"></div>'
+        : '<img class="ab-bg-photo" crossorigin="anonymous" src="' + appState.studioBgDataUrl + '" alt="" />' +
+          '<div class="ab-bg-scrim" style="background:linear-gradient(180deg,rgba(5,10,22,' + (scrim * 0.72).toFixed(2) + ') 0%,rgba(5,10,22,' + Math.min(0.94, scrim + 0.14).toFixed(2) + ') 100%);"></div>')
     : '';
 
   const shieldSvg = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2L4 5v6c0 5.5 3.4 10.2 8 11 4.6-.8 8-5.5 8-11V5l-8-3z"/><path d="M9 12l2 2 4-4"/></svg>';

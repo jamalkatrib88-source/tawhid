@@ -97,6 +97,7 @@ export const AWARD_ARCHS: Array<{ id: AwardArchId; name: string }> = [
   { id: 'harvard_a4_landscape', name: 'شهادة طباعة A4 أفقية' },
   { id: 'titanium_medallion',   name: 'وسام التيتانيوم المثمّن' },
   { id: 'sprout_garden',        name: 'حديقة البراعم' },
+  { id: 'skill_badge',          name: 'وسام التميّز المهاري' },
   { id: 'podium_honor',         name: 'منصة الشرف 3D' }
 ];
 
@@ -158,6 +159,10 @@ export const appState = {
   awardBgImg: null as HTMLImageElement | null,
   awardBgDataUrl: '',
   awardHideScore: false,
+  awardSkillBadge: 'نجم التحسّن والتفوّق',
+  customBrandPrimary: '',
+  customBrandAccent: '',
+  studioImmersive: false,
   // Cached images
   cachedLogoImg: null as HTMLImageElement | null,
   cachedSigImg: null as HTMLImageElement | null

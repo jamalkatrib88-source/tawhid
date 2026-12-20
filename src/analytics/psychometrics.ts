@@ -108,3 +108,54 @@ export function detectAtRiskStudents(results: StudentResult[]): AtRiskStudent[] 
   });
   return out.sort((a, b) => b.drop - a.drop);
 }
+
+
+export interface SkillsHeatmapData {
+  skills: string[];
+  rows: Array<{ studentName: string; scores: Array<number | null> }>;
+}
+
+export function describePsychometricForTeacher(item: ItemPsychometric): string {
+  if (item.verdict === 'مضلل / يحتاج مراجعة') {
+    return 'سؤال يحتاج مراجعة: أخطأ فيه حتى الطلاب المتفوقون (تحقق من صياغته أو مفتاح إجابته).';
+  }
+  if (item.difficultyP < 0.45) {
+    return 'مفهوم صعب على الصف: يحتاج إعادة شرح جماعي مع مثال تطبيقي.';
+  }
+  if (item.difficultyP > 0.92) {
+    return 'سؤال سهل جداً أتقنه الجميع — ممتاز للتحفيز والتهيئة.';
+  }
+  return 'سؤال متوازن يميّز بدقة بين مستويات الفهم في الصف.';
+}
+
+export function buildSkillsHeatmap(results: StudentResult[], maxStudents = 10, maxSkills = 6): SkillsHeatmapData {
+  const skillSet: string[] = [];
+  results.forEach((r) => (r.review || []).forEach((it) => {
+    const sk = String(it.skill || it.text || '').trim().slice(0, 22);
+    if (sk && !skillSet.includes(sk) && skillSet.length < maxSkills) skillSet.push(sk);
+  }));
+  const skills = skillSet.slice(0, maxSkills);
+  const bySt: Record<string, { name: string; map: Record<string, { ok: number; tot: number }> }> = {};
+
+  results.forEach((r) => {
+    const k = normAr(r.studentName);
+    if (!k) return;
+    if (!bySt[k]) bySt[k] = { name: r.studentName, map: {} };
+    (r.review || []).forEach((it) => {
+      const sk = String(it.skill || it.text || '').trim().slice(0, 22);
+      if (!skills.includes(sk)) return;
+      if (!bySt[k].map[sk]) bySt[k].map[sk] = { ok: 0, tot: 0 };
+      bySt[k].map[sk].tot++;
+      if (it.isCorrect) bySt[k].map[sk].ok++;
+    });
+  });
+
+  const rows = Object.values(bySt).slice(0, maxStudents).map((st) => ({
+    studentName: st.name,
+    scores: skills.map((sk) => {
+      const cell = st.map[sk];
+      return cell && cell.tot > 0 ? Math.round((cell.ok / cell.tot) * 100) : null;
+    })
+  }));
+  return { skills, rows };
+}

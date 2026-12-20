@@ -203,5 +203,64 @@
 .empty { text-align: center; padding: 26px 12px; color: var(--muted); font-size: 0.84rem; font-weight: 700; }
 
 .pager-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+
+/* Utility Classes (eliminating inline styles) */
+.mb-6 { margin-bottom: 6px; }
+.mb-8 { margin-bottom: 8px; }
+.mb-10 { margin-bottom: 10px; }
+.mb-12 { margin-bottom: 12px; }
+.mt-8 { margin-top: 8px; }
+.mt-10 { margin-top: 10px; }
+.mt-12 { margin-top: 12px; }
+.flex-gap-5 { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+.autosave-pill { font-size: 0.72rem; font-weight: 800; color: var(--success); opacity: 0; transition: opacity 0.25s; }
+.autosave-pill.show { opacity: 1; }
+
+/* Pillar 8: Shimmer Skeleton Loaders */
+.skel-card {
+  border-radius: 20px; border: 1px solid var(--border); padding: 16px; margin-bottom: 11px;
+  background: var(--surface);
+}
+.skel-line {
+  height: 14px; border-radius: 8px; margin-bottom: 10px;
+  background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 50%, var(--surface-2) 75%);
+  background-size: 200% 100%; animation: shimmer 1.4s infinite linear;
+}
+.skel-line.w60 { width: 60%; height: 18px; }
+.skel-line.w85 { width: 85%; }
+.skel-line.w40 { width: 40%; margin-bottom: 0; }
+
+/* Pillar 9: Skills Mastery Heatmap */
+.heatmap-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 14px; margin-top: 10px; }
+.hm-table { width: 100%; border-collapse: collapse; font-size: 0.73rem; text-align: center; }
+.hm-table th, .hm-table td { padding: 7px 6px; border: 1px solid var(--border); }
+.hm-table th { background: var(--surface-2); font-weight: 900; color: var(--text); }
+.hm-name { text-align: right; font-weight: 800; white-space: nowrap; background: var(--surface); }
+.hm-ok { background: rgba(16, 185, 129, 0.22); color: var(--success); font-weight: 900; }
+.hm-mid { background: rgba(245, 158, 11, 0.22); color: var(--warn); font-weight: 900; }
+.hm-bad { background: rgba(244, 63, 94, 0.22); color: var(--danger); font-weight: 900; }
+
+/* Pillar 10: Brand Mood Swatches */
+.mood-strip { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 10px; }
+.mood-dot {
+  width: 32px; height: 32px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.45);
+  cursor: pointer; transition: transform 0.14s;
+}
+.mood-dot:active { transform: scale(0.9); }
+
+/* Pillar 7: Classroom Projector Fullscreen Stage */
+.projector-bg {
+  position: fixed; inset: 0; background: #03060E; z-index: 240;
+  display: flex; flex-direction: column; padding: 14px;
+}
+.projector-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding-bottom: 10px; color: #F8FAFC;
+}
+.projector-canvas {
+  flex: 1; display: flex; align-items: center; justify-content: center; overflow: auto;
+}
+.projector-canvas img { max-width: 100%; max-height: 82vh; border-radius: 14px; box-shadow: 0 24px 64px rgba(0,0,0,0.65); }
+
 /* MUST ALWAYS REMAIN LAST RULE — GUARANTEED BY PLAYWRIGHT E2E TEST */
 .hidden { display: none !important; }
