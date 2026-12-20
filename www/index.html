@@ -2961,6 +2961,38 @@
       }
 
 
+      const QR_EXP = new Uint8Array(512);
+      const QR_LOG = new Uint8Array(256);
+      (function initQrGalois() {
+        let x = 1;
+        for (let i = 0; i < 255; i++) {
+          QR_EXP[i] = x; QR_LOG[x] = i;
+          x <<= 1; if (x & 0x100) x ^= 0x11D;
+        }
+        for (let i = 255; i < 512; i++) QR_EXP[i] = QR_EXP[i - 255];
+      })();
+
+      function qrGfMul(a, b) { return (a === 0 || b === 0) ? 0 : QR_EXP[QR_LOG[a] + QR_LOG[b]]; }
+      function qrRsEncode(data, ecLen) {
+        let gen = [1];
+        for (let i = 0; i < ecLen; i++) {
+          const ng = new Array(gen.length + 1).fill(0);
+          for (let j = 0; j < gen.length; j++) {
+            ng[j] ^= gen[j];
+            ng[j + 1] ^= qrGfMul(gen[j], QR_EXP[i]);
+          }
+          gen = ng;
+        }
+        const rem = data.slice().concat(new Array(ecLen).fill(0));
+        for (let i = 0; i < data.length; i++) {
+          const coef = rem[i];
+          if (coef !== 0) {
+            for (let j = 1; j < gen.length; j++) rem[i + j] ^= qrGfMul(gen[j], coef);
+          }
+        }
+        return rem.slice(data.length);
+      }
+
 function buildQrMatrix(text) {
         const bytes = Array.from(new TextEncoder().encode(String(text || '')));
         // [ver, size, dataCw, ecPerBlock, blocks, alignPos] — ISO/IEC 18004 ECC-L
@@ -3142,6 +3174,16 @@ function uint8ToBase64Chunked(u8) {
         }
         return btoa(bin);
       }
+
+      const ZIP_CRC_TBL = (function () {
+        const tbl = new Array(256);
+        for (let i = 0; i < 256; i++) {
+          let c = i;
+          for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+          tbl[i] = c >>> 0;
+        }
+        return tbl;
+      })();
 
 function zipCrc32(bytes) {
         let crc = 0xFFFFFFFF;
