@@ -199,28 +199,63 @@ export function buildOpticalCertificateHtml(
   const isSprout = arch === 'sprout_garden';
   const isSkill = arch === 'skill_badge';
   const isTitanium = arch === 'titanium_medallion';
-  const isLight = (isIvory || isSprout) && !appState.awardBgDataUrl;
+  const isRoyalLaurel = arch === 'royal_laurel';
+  const isNeonChamp = arch === 'neon_champion';
+  const isNordic = arch === 'minimal_nordic';
+  const isLight = (isIvory || isSprout || isNordic) && !appState.awardBgDataUrl;
 
   const bgCss = isIvory
     ? 'radial-gradient(circle at 50% 20%,#FFFDF9 0%,#F6EFE2 62%,#EBE0CC 100%)'
-    : isSprout
-      ? 'linear-gradient(145deg,#FEFCE8 0%,#ECFDF5 48%,#E0F2FE 100%)'
-      : isTitanium
-        ? 'radial-gradient(circle at 50% 15%,#262C3D 0%,#0E121C 58%,#06080D 100%)'
-        : isSkill
-          ? 'radial-gradient(circle at 50% 14%,#2E1065 0%,#120A2A 55%,#070414 100%)'
-          : 'radial-gradient(circle at 50% 12%,#143066 0%,#081326 55%,#040812 100%)';
+    : isNordic
+      ? 'linear-gradient(180deg,#FFFFFF 0%,#F4F6FA 100%)'
+      : isSprout
+        ? 'linear-gradient(145deg,#FEFCE8 0%,#ECFDF5 48%,#E0F2FE 100%)'
+        : isRoyalLaurel
+          ? 'radial-gradient(circle at 50% 14%,#0D3B2E 0%,#062019 58%,#03100C 100%)'
+          : isNeonChamp
+            ? 'radial-gradient(circle at 50% 12%,#1E1B4B 0%,#0B0F29 52%,#040612 100%)'
+            : isTitanium
+              ? 'radial-gradient(circle at 50% 15%,#262C3D 0%,#0E121C 58%,#06080D 100%)'
+              : isSkill
+                ? 'radial-gradient(circle at 50% 14%,#2E1065 0%,#120A2A 55%,#070414 100%)'
+                : 'radial-gradient(circle at 50% 12%,#143066 0%,#081326 55%,#040812 100%)';
 
-  const txtCol = isLight ? (isIvory ? '#4A0E19' : '#065F46') : '#FFFFFF';
+  const txtCol = isLight ? (isNordic ? '#0F172A' : isIvory ? '#4A0E19' : '#065F46') : '#FFFFFF';
   const subCol = isLight ? '#57534E' : '#CBD5E1';
-  const goldCol = isSprout ? '#D97706' : isLight ? '#9A6B16' : dynAcc;
-  const accentRing = isSprout ? '#10B981' : isSkill ? '#A855F7' : arch === 'crystal_slab' ? dynPri : goldCol;
+  const goldCol = isNordic ? '#0F172A' : isNeonChamp ? '#22D3EE' : isSprout ? '#D97706' : isLight ? '#9A6B16' : dynAcc;
+  const accentRing = isNordic
+    ? '#2563EB'
+    : isNeonChamp
+      ? '#22D3EE'
+      : isRoyalLaurel
+        ? '#F5C451'
+        : isSprout
+          ? '#10B981'
+          : isSkill
+            ? '#A855F7'
+            : arch === 'crystal_slab'
+              ? dynPri
+              : goldCol;
   const cardBg = isLight
-    ? isSprout
-      ? 'rgba(255,255,255,0.92)'
-      : 'rgba(255,255,255,0.86)'
-    : 'linear-gradient(155deg,rgba(255,255,255,0.09),rgba(255,255,255,0.03))';
-  const cardBorder = isSprout ? '#34D399' : isLight ? 'rgba(154,107,22,0.45)' : 'rgba(255,255,255,0.16)';
+    ? isNordic
+      ? '#FFFFFF'
+      : isSprout
+        ? 'rgba(255,255,255,0.92)'
+        : 'rgba(255,255,255,0.86)'
+    : isNeonChamp
+      ? 'linear-gradient(155deg,rgba(34,211,238,0.12),rgba(168,85,247,0.08))'
+      : 'linear-gradient(155deg,rgba(255,255,255,0.09),rgba(255,255,255,0.03))';
+  const cardBorder = isNordic
+    ? 'rgba(15,23,42,0.12)'
+    : isNeonChamp
+      ? 'rgba(34,211,238,0.5)'
+      : isRoyalLaurel
+        ? 'rgba(245,196,81,0.55)'
+        : isSprout
+          ? '#34D399'
+          : isLight
+            ? 'rgba(154,107,22,0.45)'
+            : 'rgba(255,255,255,0.16)';
 
   const ringDash = 2 * Math.PI * 76;
   const ringOff = ringDash * (1 - pct / 100);
@@ -229,13 +264,23 @@ export function buildOpticalCertificateHtml(
     : '';
   const sealSvg = buildSchoolSealSvg(appState.settings.schoolName, goldCol);
 
-  const badgeTitle = isSkill
-    ? appState.awardSkillBadge || 'وسام التميّز والإتقان المهاري'
-    : isSprout
-      ? 'وسام النجم المبدع • حديقة البراعم'
-      : isLandscape
-        ? 'شهادة تفوّق وامتياز رسمية معتمدة للطباعة (A4)'
-        : 'شهادة تقدير وتفوّق أكاديمي معتمدة • ٢٠٢٧';
+  const customTitleIn = ($<HTMLInputElement>('aw-custom-title')?.value || '').trim();
+  const customSubIn = ($<HTMLInputElement>('aw-custom-sub')?.value || '').trim();
+  const badgeTitle = customTitleIn || (
+    isSkill
+      ? appState.awardSkillBadge || 'وسام التميّز والإتقان المهاري'
+      : isRoyalLaurel
+        ? 'وسام إكليل الغار الملكي للتفوّق'
+        : isNeonChamp
+          ? 'بطاقة بطل التحدي الرقمي • 2027'
+          : isNordic
+            ? 'شهادة إتقان أكاديمي معتمدة'
+            : isSprout
+              ? 'وسام النجم المبدع • حديقة البراعم'
+              : isLandscape
+                ? 'شهادة تفوّق وامتياز رسمية معتمدة للطباعة (A4)'
+                : 'شهادة تقدير وتفوّق أكاديمي معتمدة • ٢٠٢٧'
+  );
 
   const decoBgSvg = isSprout
     ? '<svg viewBox="0 0 ' + W + ' ' + H + '" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;">' +
@@ -281,7 +326,7 @@ export function buildOpticalCertificateHtml(
     '</div></div>' +
     buildLaurelStarsSvg(pct, goldCol, isLight ? 'rgba(15,23,42,0.12)' : 'rgba(255,255,255,0.14)') +
     '<div style="font-size:19px;font-weight:700;color:' + subCol + ';margin-bottom:6px;">' +
-    (isSprout ? 'تُمنح بكل محبة وفخر إلى بطلنا الرائع:' : 'تُمنح هذه الشهادة بكل فخر واعتزاز إلى الطالب المتفوّق:') + '</div>' +
+    (customSubIn || (isSprout ? 'تُمنح بكل محبة وفخر إلى بطلنا الرائع:' : 'تُمنح هذه الشهادة بكل فخر واعتزاز إلى الطالب المتفوّق:')) + '</div>' +
     '<h2 class="ab-editable"' + ce + ' style="margin:0 0 10px;font-size:54px;font-weight:900;color:' +
     (isLight ? (isIvory ? '#6B0F1A' : '#047857') : '#FDE68A') + ';line-height:1.18;">' + esc(r.studentName) + '</h2>' +
     '<div class="ab-editable"' + ce + ' style="font-size:24px;font-weight:800;margin-bottom:14px;">' + esc(r.examTitle) + '</div>' +

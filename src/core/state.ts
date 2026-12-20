@@ -117,6 +117,26 @@ export const POSTER_ARCHS: Array<{ id: PosterArchId; tag: string; name: string; 
     id: 'visual_roadmap', tag: 'FLOW / MAP', name: 'المسار البصري والعقد المضيئة', desc: 'خطوات متصلة بصرياً للمسارات والمقارنات والترتيب',
     g: 'linear-gradient(145deg,#041A17 0%,#0B3B33 70%,#10B981 165%)', light: false,
     previewSvg: '<svg viewBox="0 0 120 52" width="100%" height="44"><path d="M98 11 C60 11, 60 26, 22 26 C60 26, 60 41, 98 41" fill="none" stroke="#34D399" stroke-width="2.5"/><circle cx="98" cy="11" r="5" fill="#F5C451"/><circle cx="22" cy="26" r="5" fill="#38BDF8"/><circle cx="98" cy="41" r="5" fill="#34D399"/><rect x="34" y="7" width="54" height="8" rx="4" fill="rgba(255,255,255,0.14)"/><rect x="34" y="37" width="54" height="8" rx="4" fill="rgba(255,255,255,0.14)"/></svg>'
+  },
+  {
+    id: 'bento_modern', tag: 'BENTO PRO', name: 'شبكة Bento العصرية (Apple)', desc: 'بطاقات هندسية غير متماثلة + توازن بصري فائق ونظيف',
+    g: 'linear-gradient(145deg,#F8FAFC 0%,#E2E8F0 100%)', light: true,
+    previewSvg: '<svg viewBox="0 0 120 52" width="100%" height="44"><rect x="6" y="6" width="62" height="22" rx="7" fill="#0F172A"/><rect x="72" y="6" width="42" height="22" rx="7" fill="#38BDF8"/><rect x="6" y="32" width="38" height="14" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/><rect x="48" y="32" width="66" height="14" rx="6" fill="#FEF3C7" stroke="#F59E0B"/></svg>'
+  },
+  {
+    id: 'minimal_pastel', tag: 'SOFT EDU', name: 'باستيل تعليمي هادئ', desc: 'ألوان تربوية مريحة للعين + مساحات تنفّس مثالية للطلاب',
+    g: 'linear-gradient(145deg,#FFF7ED 0%,#ECFDF5 55%,#EFF6FF 100%)', light: true,
+    previewSvg: '<svg viewBox="0 0 120 52" width="100%" height="44"><rect x="8" y="7" width="104" height="10" rx="5" fill="#0F766E"/><rect x="8" y="22" width="49" height="22" rx="8" fill="#FEF3C7"/><rect x="63" y="22" width="49" height="22" rx="8" fill="#DBEAFE"/></svg>'
+  },
+  {
+    id: 'bold_typo', tag: 'POSTER BOLD', name: 'تايبوغرافي جريء (المجلة)', desc: 'عناوين ضخمة وتباين صارخ بأسلوب الملصقات الإبداعية',
+    g: 'linear-gradient(145deg,#18181B 0%,#27272A 75%,#FACC15 170%)', light: false,
+    previewSvg: '<svg viewBox="0 0 120 52" width="100%" height="44"><rect x="6" y="6" width="108" height="14" rx="3" fill="#FACC15"/><rect x="6" y="25" width="52" height="20" rx="4" fill="rgba(255,255,255,0.12)"/><rect x="62" y="25" width="52" height="20" rx="4" fill="rgba(255,255,255,0.12)"/></svg>'
+  },
+  {
+    id: 'dark_neon_pro', tag: 'CYBER 2027', name: 'نيون احترافي داكن', desc: 'توهّج سيان وبنفسجي هادئ للعلوم والتقنية والرياضيات',
+    g: 'linear-gradient(145deg,#050712 0%,#120B2E 65%,#06B6D4 165%)', light: false,
+    previewSvg: '<svg viewBox="0 0 120 52" width="100%" height="44"><rect x="8" y="7" width="104" height="9" rx="4" fill="#22D3EE" opacity="0.9"/><rect x="8" y="22" width="49" height="22" rx="7" fill="rgba(34,211,238,0.12)" stroke="#22D3EE"/><rect x="63" y="22" width="49" height="22" rx="7" fill="rgba(168,85,247,0.14)" stroke="#A855F7"/></svg>'
   }
 ];
 
@@ -127,7 +147,10 @@ export const AWARD_ARCHS: Array<{ id: AwardArchId; name: string }> = [
   { id: 'titanium_medallion',   name: 'وسام التيتانيوم المثمّن' },
   { id: 'sprout_garden',        name: 'حديقة البراعم' },
   { id: 'skill_badge',          name: 'وسام التميّز المهاري' },
-  { id: 'podium_honor',         name: 'منصة الشرف 3D' }
+  { id: 'podium_honor',         name: 'منصة الشرف 3D' },
+  { id: 'royal_laurel',         name: 'إكليل الغار الملكي' },
+  { id: 'neon_champion',        name: 'وسام البطل الرقمي' },
+  { id: 'minimal_nordic',       name: 'المينيمال الأوروبي الفاخر' }
 ];
 
 export const appState = {
@@ -166,6 +189,12 @@ export const appState = {
   studioStep: 1,
   studioOutMode: 'single' as 'single' | 'carousel',
   studioArch: 'swiss_editorial' as PosterArchId,
+  studioElements: {
+    showHeader: true,
+    showStatBox: true,
+    showTakeaway: true,
+    showSignature: true
+  },
   studioDrawer: '' as '' | 'edit' | 'style' | 'director',
   studioFiles: [] as UploadedFile[],
   studioSlides: [] as PosterSlide[],

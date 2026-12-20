@@ -242,3 +242,108 @@
 .st-stage-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
 .st-quick-worlds { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; scrollbar-width: none; }
 .st-quick-worlds::-webkit-scrollbar { display: none; }
+
+/* ==================== WORLD 7: BENTO MODERN (APPLE PRO) ==================== */
+.ab-bento_modern { background: linear-gradient(160deg, #F8FAFC 0%, #EEF2F6 100%); color: #0F172A; }
+.ab-bento_modern .ab-mast { border-bottom: 1.5px solid rgba(15, 23, 42, 0.08); }
+.ab-bento_modern .ab-brand-badge { background: #0F172A; color: #FFFFFF; border-color: #0F172A; border-radius: 14px; }
+.ab-bento_modern .ab-issue { background: #E2E8F0; color: #0F172A; }
+.ab-bento_modern .ab-kicker { background: #DBEAFE; color: #1D4ED8; }
+.ab-bento_modern .ab-h1 { color: #0F172A; letter-spacing: -1px; }
+.ab-bento_modern .ab-sub { color: #475569; }
+.ab-bento_modern .ab-stat-box { background: #0F172A; color: #FFFFFF; box-shadow: 0 14px 32px rgba(15, 23, 42, 0.16); }
+.ab-bento_modern .ab-stat-num { color: var(--ab-primary, #38BDF8); }
+.ab-bento_modern .ab-card { background: #FFFFFF; border: 1px solid rgba(15, 23, 42, 0.07); border-radius: 30px; box-shadow: 0 12px 30px rgba(15, 23, 42, 0.06); }
+.ab-bento_modern .ab-card.ab-item-hero { background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%); color: #FFFFFF; border-color: #0F172A; }
+.ab-bento_modern .ab-item-hero .ab-ctitle { color: #FFFFFF; }
+.ab-bento_modern .ab-item-hero .ab-ctext { color: #CBD5E1; }
+.ab-bento_modern .ab-item-hero .ab-bg-num { color: #FFFFFF; opacity: 0.08; }
+.ab-bento_modern .ab-item-hero .ab-ico-badge { background: rgba(56, 189, 248, 0.18); color: #38BDF8; }
+.ab-bento_modern .ab-ico-badge { background: #EFF6FF; color: #2563EB; border-radius: 18px; }
+.ab-bento_modern .ab-card:nth-child(3n+2) .ab-ico-badge { background: #FEF3C7; color: #D97706; }
+.ab-bento_modern .ab-card:nth-child(3n) .ab-ico-badge { background: #ECFDF5; color: #059669; }
+.ab-bento_modern .ab-num-tag { background: #0F172A; color: #FFFFFF; }
+.ab-bento_modern .ab-item-hero .ab-num-tag { background: #38BDF8; color: #0F172A; }
+.ab-bento_modern .ab-bg-num { color: #0F172A; opacity: 0.04; }
+.ab-bento_modern .ab-ctitle { color: #0F172A; }
+.ab-bento_modern .ab-ctext { color: #475569; }
+.ab-bento_modern .ab-hl { color: #2563EB; }
+.ab-bento_modern .ab-item-hero .ab-hl { color: #FDE047; }
+.ab-bento_modern .ab-recall { background: #0F172A; color: #F8FAFC; }
+.ab-bento_modern .ab-recall-tag { background: #38BDF8; color: #0F172A; }
+.ab-bento_modern .ab-sign-name { color: #0F172A; }
+
+/* ==================== WORLD 8: MINIMAL PASTEL (SOFT EDU) ==================== */
+.ab-minimal_pastel { background: linear-gradient(155deg, #FFFBF5 0%, #F2FBF7 52%, #F3F8FF 100%); color: #1E293B; }
+.ab-minimal_pastel .ab-mast { border-bottom: 1.5px solid rgba(15, 118, 110, 0.12); }
+.ab-minimal_pastel .ab-brand-badge { background: #0F766E; color: #FFFFFF; border-color: #0F766E; border-radius: 16px; }
+.ab-minimal_pastel .ab-issue { background: #CCFBF1; color: #0F766E; }
+.ab-minimal_pastel .ab-kicker { background: #FEF3C7; color: #B45309; }
+.ab-minimal_pastel .ab-h1 { color: #0F4C5C; }
+.ab-minimal_pastel .ab-sub { color: #475569; }
+.ab-minimal_pastel .ab-stat-box { background: #FFFFFF; border: 1.5px solid #99F6E4; box-shadow: 0 10px 24px rgba(15, 118, 110, 0.08); }
+.ab-minimal_pastel .ab-stat-num { color: #0F766E; }
+.ab-minimal_pastel .ab-card { background: rgba(255, 255, 255, 0.92); border: 1.5px solid rgba(15, 118, 110, 0.12); border-radius: 28px; box-shadow: 0 10px 26px rgba(15, 23, 42, 0.04); }
+.ab-minimal_pastel .ab-card:nth-child(3n+1) { background: #FFFDF7; border-color: #FDE68A; }
+.ab-minimal_pastel .ab-card:nth-child(3n+2) { background: #F5FFFA; border-color: #A7F3D0; }
+.ab-minimal_pastel .ab-card:nth-child(3n) { background: #F5FAFF; border-color: #BFDBFE; }
+.ab-minimal_pastel .ab-ico-badge { background: #CCFBF1; color: #0F766E; border-radius: 50%; }
+.ab-minimal_pastel .ab-card:nth-child(3n+1) .ab-ico-badge { background: #FEF3C7; color: #B45309; }
+.ab-minimal_pastel .ab-card:nth-child(3n) .ab-ico-badge { background: #DBEAFE; color: #1D4ED8; }
+.ab-minimal_pastel .ab-num-tag { background: #0F766E; color: #FFFFFF; }
+.ab-minimal_pastel .ab-bg-num { color: #0F766E; opacity: 0.05; }
+.ab-minimal_pastel .ab-ctitle { color: #0F172A; }
+.ab-minimal_pastel .ab-ctext { color: #475569; }
+.ab-minimal_pastel .ab-hl { color: #0F766E; }
+.ab-minimal_pastel .ab-recall { background: #0F766E; color: #FFFFFF; }
+.ab-minimal_pastel .ab-recall-tag { background: #FDE047; color: #0F172A; }
+.ab-minimal_pastel .ab-sign-name { color: #0F766E; }
+
+/* ==================== WORLD 9: BOLD TYPOGRAPHIC POSTER ==================== */
+.ab-bold_typo { background: #121214; color: #FAFAFA; }
+.ab-bold_typo .ab-mast { border-bottom: 2px solid #27272A; }
+.ab-bold_typo .ab-brand-badge { background: #FACC15; color: #121214; border-color: #FACC15; border-radius: 8px; }
+.ab-bold_typo .ab-issue { background: #FACC15; color: #121214; border-radius: 6px; }
+.ab-bold_typo .ab-kicker { background: #27272A; color: #FACC15; border-radius: 6px; }
+.ab-bold_typo .ab-h1 { color: #FFFFFF; font-size: calc(64px * var(--ab-fscale, 1)); letter-spacing: -1.2px; }
+.ab-bold_typo .ab-sub { color: #A1A1AA; }
+.ab-bold_typo .ab-stat-box { background: #FACC15; color: #121214; border-radius: 14px; }
+.ab-bold_typo .ab-stat-num { color: #121214; }
+.ab-bold_typo .ab-card { background: #1C1C20; border: 1px solid #2E2E35; border-right: 6px solid #FACC15; border-radius: 16px; }
+.ab-bold_typo .ab-card.ab-item-hero { background: #FACC15; color: #121214; border-color: #FACC15; }
+.ab-bold_typo .ab-item-hero .ab-ctitle { color: #121214; }
+.ab-bold_typo .ab-item-hero .ab-ctext { color: #27272A; }
+.ab-bold_typo .ab-item-hero .ab-ico-badge { background: #121214; color: #FACC15; }
+.ab-bold_typo .ab-item-hero .ab-num-tag { background: #FFFFFF; color: #121214; }
+.ab-bold_typo .ab-ico-badge { background: #27272A; color: #FACC15; border-radius: 10px; }
+.ab-bold_typo .ab-num-tag { background: #FACC15; color: #121214; border-radius: 6px; }
+.ab-bold_typo .ab-ctitle { color: #FFFFFF; }
+.ab-bold_typo .ab-ctext { color: #D4D4D8; }
+.ab-bold_typo .ab-hl { color: #FACC15; }
+.ab-bold_typo .ab-item-hero .ab-hl { color: #000000; text-decoration: underline; }
+.ab-bold_typo .ab-recall { background: #1C1C20; border: 2px solid #FACC15; color: #FAFAFA; border-radius: 14px; }
+.ab-bold_typo .ab-recall-tag { background: #FACC15; color: #121214; border-radius: 6px; }
+.ab-bold_typo .ab-sign-name { color: #FACC15; }
+
+/* ==================== WORLD 10: DARK NEON PRO (SCI-TECH 2027) ==================== */
+.ab-dark_neon_pro { background: linear-gradient(155deg, #050712 0%, #0D0924 55%, #040814 100%); color: #F8FAFC; }
+.ab-dark_neon_pro .ab-mast { border-bottom: 1px solid rgba(34, 211, 238, 0.25); }
+.ab-dark_neon_pro .ab-brand-badge { background: rgba(34, 211, 238, 0.14); border-color: #22D3EE; color: #22D3EE; }
+.ab-dark_neon_pro .ab-issue { background: rgba(168, 85, 247, 0.2); border: 1px solid #A855F7; color: #E9D5FF; }
+.ab-dark_neon_pro .ab-kicker { background: rgba(34, 211, 238, 0.14); border: 1px solid rgba(34, 211, 238, 0.45); color: #67E8F9; }
+.ab-dark_neon_pro .ab-h1 { color: #FFFFFF; }
+.ab-dark_neon_pro .ab-stat-box { background: rgba(15, 23, 42, 0.85); border: 1.5px solid #22D3EE; box-shadow: 0 0 24px rgba(34, 211, 238, 0.22); }
+.ab-dark_neon_pro .ab-stat-num { color: #22D3EE; }
+.ab-dark_neon_pro .ab-card { background: rgba(15, 20, 42, 0.86); border: 1px solid rgba(34, 211, 238, 0.3); border-radius: 26px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42); }
+.ab-dark_neon_pro .ab-card:nth-child(2n) { border-color: rgba(168, 85, 247, 0.35); }
+.ab-dark_neon_pro .ab-card.ab-item-hero { background: linear-gradient(135deg, rgba(34, 211, 238, 0.18), rgba(168, 85, 247, 0.18)); border-color: #22D3EE; }
+.ab-dark_neon_pro .ab-ico-badge { background: rgba(34, 211, 238, 0.14); border: 1px solid #22D3EE; color: #22D3EE; }
+.ab-dark_neon_pro .ab-card:nth-child(2n) .ab-ico-badge { background: rgba(168, 85, 247, 0.16); border-color: #A855F7; color: #D8B4FE; }
+.ab-dark_neon_pro .ab-num-tag { background: #22D3EE; color: #050712; }
+.ab-dark_neon_pro .ab-card:nth-child(2n) .ab-num-tag { background: #A855F7; color: #FFFFFF; }
+.ab-dark_neon_pro .ab-ctitle { color: #FFFFFF; }
+.ab-dark_neon_pro .ab-ctext { color: #CBD5E1; }
+.ab-dark_neon_pro .ab-hl { color: #22D3EE; }
+.ab-dark_neon_pro .ab-recall { background: rgba(168, 85, 247, 0.14); border: 1px solid rgba(168, 85, 247, 0.45); color: #FAF5FF; }
+.ab-dark_neon_pro .ab-recall-tag { background: #22D3EE; color: #050712; }
+.ab-dark_neon_pro .ab-sign-name { color: #22D3EE; }

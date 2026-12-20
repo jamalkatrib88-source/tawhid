@@ -2143,19 +2143,16 @@
           gold.addColorStop(0.52, '#C8942E'); gold.addColorStop(0.78, '#FFE89E'); gold.addColorStop(1, '#9E6E16');
         }
 
-        // لقطة التضبيب الحقيقي للزجاج المصقول (True Frosted Glass)
+        // زخارف زوايا معمارية نظيفة بالذهب السائل (تطابق استوديو المعلم 2027)
         let blurSnap = null;
-        try {
-          const tmp = document.createElement('canvas'); tmp.width = 300; tmp.height = 375;
-          const tx = tmp.getContext('2d');
-          try { tx.filter = 'blur(9px) saturate(135%)'; } catch (_) {}
-          tx.drawImage(canvas, 0, 0, 300, 375);
-          blurSnap = tmp;
-        } catch (_) {}
-
-        // إطار معماري مزدوج رفيع بالذهب السائل
-        ctx.strokeStyle = gold; ctx.lineWidth = 3.6; roundRect(ctx, 36, 36, W - 72, H - 72, 34); ctx.stroke();
-        ctx.save(); ctx.globalAlpha = 0.36; ctx.lineWidth = 1.4; roundRect(ctx, 50, 50, W - 100, H - 100, 26); ctx.stroke(); ctx.restore();
+        ctx.save();
+        ctx.strokeStyle = gold; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
+        [[46, 98, 46, 46, 98, 46], [W - 46, 98, W - 46, 46, W - 98, 46],
+         [46, H - 98, 46, H - 46, 98, H - 46], [W - 46, H - 98, W - 46, H - 46, W - 98, H - 46]].forEach(([x1, y1, x2, y2, x3, y3]) => {
+          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3); ctx.stroke();
+        });
+        ctx.globalAlpha = 0.28; ctx.lineWidth = 1.6; roundRect(ctx, 36, 36, W - 72, H - 72, 34); ctx.stroke();
+        ctx.restore();
 
         // الترويسة العلوية
         ctx.direction = 'rtl'; ctx.textAlign = 'center';

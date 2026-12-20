@@ -186,7 +186,7 @@ export async function generatePosterWithAI(): Promise<void> {
       '1) حافظ على العدد الدقيق لكل العناصر دون دمج أو حذف (مثال: السبع الموبقات = 7 بطاقات منفصلة، أركان الإيمان = 6، أركان الإسلام = 5، حتى 10).\n' +
       '2) يُمنع منعاً باتاً كتابة عناوين جوفاء مثل "الموبقة الأولى" أو "النقطة الأولى" أو "المحور الأول" — اجعل عنوان كل بطاقة هو المفهوم الحقيقي المختصر (مثال: "الشرك بالله"، "السحر"، "أكل الربا").\n' +
       '3) اجعل الشرح مكثفاً (7–14 كلمة) وميّز الكلمة المفتاحية الأهم بوضعها بين **نجمتين**.\n' +
-      '4) اختر لكل بطاقة قيمة "icon" من القائمة: shield, warning, spark, book, scale, heart, sun, globe, compass, star, flame, leaf, award, eye, clock, target, coins, sword, users, check, brain, flask, calculator, pen, graduation, trophy, rocket, atom, chart, laptop, moon, lightbulb, layers, mic, flag, key.\n' +
+      '4) اختر لكل بطاقة قيمة "icon" من القائمة: shield, warning, spark, book, scale, heart, sun, globe, compass, star, flame, leaf, award, eye, clock, target, coins, sword, users, check, brain, flask, calculator, pen, graduation, trophy, rocket, atom, chart, laptop, moon, lightbulb, layers, mic, flag, key, microscope, dna, palette, scroll, mosque, mountain, droplet, battery, magnet, puzzle, bell, gift, crown, anchor.\n' +
       '5) اجعل حقل "takeaway" سؤال استرجاع نشط ذكي يختبر فهم الطالب للدرس في 10 ثوانٍ (وليس جملة إنشائية عامة).';
     const ctxStr = (title ? ('عنوان الدرس: ' + title + '\n') : '') + (raw ? ('النص:\n' + raw) : '');
     const pr = isCar
@@ -563,4 +563,48 @@ export function setBrandMoodColors(primary: string, accent: string): void {
 export async function exportStudioReel(): Promise<void> {
   if (!appState.studioSlides.length) { toast('أنشئ بوستراً أو سلسلة شرائح أولاً.'); return; }
   await exportAnimatedStoryReel(undefined, 'Tawhid_Poster_Reel');
+}
+
+
+export function toggleStudioElement(key: 'showHeader' | 'showStatBox' | 'showTakeaway' | 'showSignature', val: boolean): void {
+  if (!appState.studioElements) {
+    appState.studioElements = { showHeader: true, showStatBox: true, showTakeaway: true, showSignature: true };
+  }
+  appState.studioElements[key] = val;
+  scheduleStudioRender();
+}
+
+export function exportPosterToExamDraft(onReady?: () => void): void {
+  const slides = appState.studioSlides || [];
+  if (!slides.length) {
+    toast('صمّم بوستراً أولاً قبل تحويله إلى اختبار.');
+    return;
+  }
+  const title = ($<HTMLInputElement>('st-title')?.value || slides[0].heading || 'اختبار الدرس').trim();
+  const subject = ($<HTMLInputElement>('st-subject')?.value || slides[0].tag || '').trim();
+  const grade = ($<HTMLInputElement>('st-grade')?.value || '').trim();
+
+  const lines: string[] = [];
+  slides.forEach((sl) => {
+    if (sl.heading) lines.push(sl.heading);
+    if (sl.subtitle) lines.push(sl.subtitle);
+    (sl.blocks || []).forEach((bk, i) => {
+      const cleanT = String(bk.title || '').replace(/\*\*/g, '');
+      const cleanB = String(bk.text || '').replace(/\*\*/g, '');
+      lines.push((i + 1) + '. ' + cleanT + (cleanB ? ': ' + cleanB : ''));
+    });
+    if (sl.takeaway) lines.push('خلاصة: ' + String(sl.takeaway).replace(/\*\*/g, ''));
+  });
+
+  const exTitle = $<HTMLInputElement>('ex-title');
+  const exSubj = $<HTMLInputElement>('ex-subject');
+  const exGrade = $<HTMLInputElement>('ex-grade');
+  const exSrc = $<HTMLTextAreaElement>('ex-source');
+  if (exTitle) exTitle.value = title;
+  if (exSubj && subject) exSubj.value = subject;
+  if (exGrade && grade) exGrade.value = grade;
+  if (exSrc) exSrc.value = lines.filter(Boolean).join('\n');
+
+  onReady?.();
+  toast('تم نقل محتوى البوستر إلى صانع الاختبارات بنجاح! اضغط «توليد أسئلة» الآن.');
 }

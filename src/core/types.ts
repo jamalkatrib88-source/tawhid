@@ -7,6 +7,10 @@ export type PosterArchId =
   | 'arabic_editorial'
   | 'heritage_gold'
   | 'visual_roadmap'
+  | 'bento_modern'
+  | 'minimal_pastel'
+  | 'bold_typo'
+  | 'dark_neon_pro'
   | 'carousel_smart';
 
 export type AwardArchId =
@@ -16,7 +20,10 @@ export type AwardArchId =
   | 'titanium_medallion'
   | 'sprout_garden'
   | 'skill_badge'
-  | 'podium_honor';
+  | 'podium_honor'
+  | 'royal_laurel'
+  | 'neon_champion'
+  | 'minimal_nordic';
 
 export interface QuestionPair {
   left: string;

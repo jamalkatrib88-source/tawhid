@@ -50,14 +50,48 @@ function buildWorldSvgArtwork(
     );
   }
 
-  if (arch === 'swiss_editorial' || arch === 'arabic_editorial') {
+  if (arch === 'swiss_editorial' || arch === 'arabic_editorial' || arch === 'bento_modern') {
     return (
       '<svg viewBox="0 0 ' + W + ' ' + H + '" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;">' +
       '<defs>' +
-      '<pattern id="edGrid" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M 48 0 L 0 0 0 48" fill="none" stroke="currentColor" stroke-opacity="0.045" stroke-width="1"/></pattern>' +
+      '<pattern id="edGrid" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M 48 0 L 0 0 0 48" fill="none" stroke="currentColor" stroke-opacity="0.04" stroke-width="1"/></pattern>' +
       '</defs>' +
       '<rect width="' + W + '" height="' + H + '" fill="url(#edGrid)"/>' +
-      '<circle cx="' + (W - 90) + '" cy="110" r="140" fill="' + pCol + '" opacity="0.08"/>' +
+      '<circle cx="' + (W - 90) + '" cy="110" r="140" fill="' + pCol + '" opacity="0.07"/>' +
+      '</svg>'
+    );
+  }
+
+  if (arch === 'minimal_pastel') {
+    return (
+      '<svg viewBox="0 0 ' + W + ' ' + H + '" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;">' +
+      '<circle cx="110" cy="120" r="190" fill="#FDE68A" opacity="0.24"/>' +
+      '<circle cx="' + (W - 90) + '" cy="' + (H - 130) + '" r="220" fill="#A7F3D0" opacity="0.22"/>' +
+      '<circle cx="' + (W - 150) + '" cy="150" r="120" fill="#BFDBFE" opacity="0.22"/>' +
+      '</svg>'
+    );
+  }
+
+  if (arch === 'bold_typo') {
+    return (
+      '<svg viewBox="0 0 ' + W + ' ' + H + '" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;">' +
+      '<rect x="0" y="0" width="' + W + '" height="14" fill="#FACC15"/>' +
+      '<rect x="0" y="' + (H - 14) + '" width="' + W + '" height="14" fill="#FACC15"/>' +
+      '</svg>'
+    );
+  }
+
+  if (arch === 'dark_neon_pro') {
+    return (
+      '<svg viewBox="0 0 ' + W + ' ' + H + '" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;">' +
+      '<defs>' +
+      '<radialGradient id="dnOrb1" cx="12%" cy="12%" r="52%"><stop offset="0%" stop-color="#22D3EE" stop-opacity="0.28"/><stop offset="100%" stop-color="#050712" stop-opacity="0"/></radialGradient>' +
+      '<radialGradient id="dnOrb2" cx="88%" cy="86%" r="52%"><stop offset="0%" stop-color="#A855F7" stop-opacity="0.26"/><stop offset="100%" stop-color="#050712" stop-opacity="0"/></radialGradient>' +
+      '<pattern id="dnDots" width="32" height="32" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="#22D3EE" fill-opacity="0.12"/></pattern>' +
+      '</defs>' +
+      '<rect width="' + W + '" height="' + H + '" fill="url(#dnDots)"/>' +
+      '<rect width="' + W + '" height="' + H + '" fill="url(#dnOrb1)"/>' +
+      '<rect width="' + W + '" height="' + H + '" fill="url(#dnOrb2)"/>' +
       '</svg>'
     );
   }
@@ -105,10 +139,11 @@ export function buildArtboardHtml(
   const offY = sl.offsetY || 0;
   const dynPrimary = appState.customBrandPrimary || appState.extractedPalette?.primary || '#38BDF8';
   const dynAccent = appState.customBrandAccent || appState.extractedPalette?.accent || '#F5C451';
+  const vis = appState.studioElements || { showHeader: true, showStatBox: true, showTakeaway: true, showSignature: true };
 
   const denseCls = blocks.length >= 6 ? ' ab-dense-7' : '';
   const gridCols = blocks.length <= 3 || arch === 'visual_roadmap' ? 'c1' : 'c2';
-  const hasOddHero = gridCols === 'c2' && blocks.length % 2 === 1;
+  const hasOddHero = (gridCols === 'c2' && blocks.length % 2 === 1) || (arch === 'bento_modern' && blocks.length >= 4);
   const ce = editable ? ' contenteditable="true" spellcheck="false"' : '';
 
   const bgHtml = appState.studioBgDataUrl
@@ -180,7 +215,7 @@ export function buildArtboardHtml(
         ? '<p class="ab-sub ab-editable" data-field="subtitle"' + ce + '>' + esc(sl.subtitle) + '</p>'
         : '') +
       '</div>' +
-      (blocks.length >= 2
+      (vis.showStatBox !== false && blocks.length >= 2
         ? '<div class="ab-stat-box"><div class="ab-stat-num">' +
           String(blocks.length).padStart(2, '0') +
           '</div><div class="ab-stat-lbl">' +
@@ -209,28 +244,37 @@ export function buildArtboardHtml(
   const layerTransform =
     offX || offY ? ' style="transform:translate(' + offX + 'px,' + offY + 'px);"' : '';
 
+  const mastHtml = vis.showHeader !== false
+    ? '<div class="ab-mast">' +
+      '<div class="ab-brand"><span class="ab-brand-badge">' + shieldSvg + '</span><span>' + esc(appState.settings.schoolName) + '</span></div>' +
+      '<div class="ab-issue">' + issueLabel + '</div>' +
+      '</div>'
+    : '';
+
+  const footInner =
+    (vis.showTakeaway !== false && sl.takeaway
+      ? '<div class="ab-recall"><span class="ab-recall-tag">تحدّي التذكّر</span><span class="ab-editable" data-field="takeaway"' + ce + ' style="flex:1;text-align:center;">' +
+        formatSignaledText(sl.takeaway) +
+        '</span></div>'
+      : '') +
+    (vis.showSignature !== false
+      ? '<div class="ab-sign-row"><span class="ab-foot-sub">' +
+        esc($<HTMLInputElement>('st-subject')?.value.trim() || appState.settings.schoolName) +
+        '</span>' +
+        signHtml +
+        '</div>'
+      : '');
+
   const html =
     '<div id="st-artboard-root" dir="rtl" class="ab-root ab-modern ab-' + arch + denseCls + '" style="' + rootStyle + '">' +
     bgHtml +
     '<div class="ab-grain"></div>' +
     buildWorldSvgArtwork(arch, W, H, dynPrimary, dynAccent) +
     '<div class="ab-layer"' + layerTransform + '>' +
-    '<div class="ab-mast">' +
-    '<div class="ab-brand"><span class="ab-brand-badge">' + shieldSvg + '</span><span>' + esc(appState.settings.schoolName) + '</span></div>' +
-    '<div class="ab-issue">' + issueLabel + '</div>' +
-    '</div>' +
+    mastHtml +
     bodyHtml +
-    '<div class="ab-foot">' +
-    (sl.takeaway
-      ? '<div class="ab-recall"><span class="ab-recall-tag">تحدّي التذكّر</span><span class="ab-editable" data-field="takeaway"' + ce + ' style="flex:1;text-align:center;">' +
-        formatSignaledText(sl.takeaway) +
-        '</span></div>'
-      : '') +
-    '<div class="ab-sign-row"><span class="ab-foot-sub">' +
-    esc($<HTMLInputElement>('st-subject')?.value.trim() || appState.settings.schoolName) +
-    '</span>' +
-    signHtml +
-    '</div></div></div></div>';
+    (footInner ? '<div class="ab-foot">' + footInner + '</div>' : '') +
+    '</div></div>';
 
   return { html, W, H };
 }

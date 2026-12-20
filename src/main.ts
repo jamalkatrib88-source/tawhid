@@ -30,7 +30,7 @@ import {
   generatePosterWithAI, loadDemoPosterSample, loadSavedProjects, refreshStudioStage, renderPosterArchCards,
   renderStudioFileChips, resetSlideOffsets, runAIArtDirector, setSlideFontScale, saveProjectToGallery, scheduleStudioRender,
   exportStudioReel, setBrandMoodColors, setStudioArea, setStudioBackdropDataUrl, setStudioOutMode, setStudioStep, sharePosterPdf,
-  sharePosterPng, startNewPosterProject, studioRedo, studioUndo, toggleStudioDrawer
+  sharePosterPng, startNewPosterProject, studioRedo, studioUndo, toggleStudioDrawer, toggleStudioElement, exportPosterToExamDraft
 } from './studio/studio-controller';
 import { roundRect } from './studio/renderer';
 import { clearSavedSignature, clearSignaturePad, initSignaturePad, saveSignatureFromPad } from './awards/signature-pad';
@@ -1263,7 +1263,41 @@ const AppFacade = {
     toast('تم إرسال الدرس لصانع الاختبار.');
   },
   generatePosterInstant, generatePosterWithAI, runAIArtDirector, applyDirectAI3DBackdrop, copyNeonScenePrompt,
-  studioUndo, studioRedo, resetSlideOffsets, toggleStudioDrawer, saveProjectToGallery, scheduleStudioRender,
+  studioUndo, studioRedo, resetSlideOffsets, toggleStudioDrawer, toggleStudioElement, saveProjectToGallery,
+  convertPosterToExam: () => exportPosterToExamDraft(() => { goTab('exams'); AppFacade.setExamsView('create'); AppFacade.setExamStep(1); }),
+  runSystemHealthCheck: async () => {
+    await AppFacade.saveSettings();
+    setBusy(true, 'جارٍ فحص صحة المنظومة بالكامل...');
+    const report: string[] = [];
+    try {
+      const hasKey = !!cleanApiKey(appState.settings.geminiKey) || appState.settings.useServerGeminiKey;
+      if (!hasKey) {
+        report.push('❌ مفتاح Gemini: غير مُدخل.');
+      } else {
+        try {
+          const g = await callGeminiSmart([{ text: 'أجب بكلمة: سليم' }], { isJson: false, maxTokens: 32, timeoutMs: 20000 });
+          report.push('✅ محرك الذكاء Gemini: يعمل بكفاءة (' + g.model + ').');
+        } catch (e) {
+          report.push('⚠️ محرك الذكاء Gemini: ' + (e as Error).message);
+        }
+      }
+      try {
+        const ms = await pingCloudLatency();
+        report.push('✅ خادم Google Sheets: متصل (' + ms + ' ms).');
+      } catch (e) {
+        report.push('⚠️ خادم Google Sheets: تعذّر الاتصال (' + (e as Error).message + ').');
+      }
+      const pUrl = String(appState.settings.portalUrl || '').trim();
+      report.push(/^https?:\/\//.test(pUrl) ? '✅ رابط بوابة الطلاب: مضبوط (' + pUrl + ').' : '❌ رابط بوابة الطلاب: غير صالح.');
+      report.push(isIDBReady() ? '✅ التخزين المحلي IndexedDB: جاهز وسليم.' : '⚠️ التخزين المحلي: وضع الاحتياط.');
+      report.push('ℹ️ عدد الاختبارات: ' + appState.exams.length + ' | النتائج: ' + appState.results.length + ' | بنك الأسئلة: ' + appState.qBank.length);
+      const hasFail = report.some((r) => r.startsWith('❌') || r.startsWith('⚠️'));
+      showAlert('ai-diag', hasFail ? 'warn' : 'ok', report.join('\n'));
+      toast(hasFail ? 'اكتمل الفحص مع وجود ملاحظات.' : 'المنظومة سليمة 100%!');
+    } finally {
+      setBusy(false);
+    }
+  }, scheduleStudioRender,
   clearStudioBgImage, sharePosterPng, downloadPosterPng, sharePosterPdf, downloadPosterZip,
   openZoomModal: async () => { setBusy(true, 'جارٍ تجهيز معاينة التكبير 300%...'); try { const url = await captureCurrentZoomUrl(); const z = $<HTMLImageElement>('zoom-img'); if (z) { z.src = url; z.style.width = '100%'; } $('modal-zoom')?.classList.remove('hidden'); } finally { setBusy(false); } },
   setZoomPct: (p: number) => { const z = $<HTMLImageElement>('zoom-img'); if (z) z.style.width = p + '%'; },

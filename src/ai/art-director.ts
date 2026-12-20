@@ -14,7 +14,11 @@ const VALID_LAYOUTS: PosterArchId[] = [
   'visual_explainer',
   'arabic_editorial',
   'heritage_gold',
-  'visual_roadmap'
+  'visual_roadmap',
+  'bento_modern',
+  'minimal_pastel',
+  'bold_typo',
+  'dark_neon_pro'
 ];
 
 function sanitizeLayout(layout: unknown, fallback: PosterArchId = 'keynote_3d'): PosterArchId {
@@ -41,7 +45,7 @@ export async function suggestArtDirections(
     '- Reserve at least 55% clean, unobstructed negative space for crisp Arabic typography.\n' +
     '- Aspect ratio: ' + cleanRatio + '.\n' +
     'Return valid JSON ONLY:\n' +
-    '{"concepts":[{"title":"عنوان عربي عصري قصير","metaphor":"وصف بصري حديث في سطر واحد بالعربية","recommendedLayout":"keynote_3d|swiss_editorial|visual_explainer|arabic_editorial|heritage_gold|visual_roadmap","imagePrompt":"Detailed 55-word English prompt for ultra-clean modern studio render..."}]}';
+    '{"concepts":[{"title":"عنوان عربي عصري قصير","metaphor":"وصف بصري حديث في سطر واحد بالعربية","recommendedLayout":"keynote_3d|swiss_editorial|visual_explainer|arabic_editorial|heritage_gold|visual_roadmap|bento_modern|minimal_pastel|bold_typo|dark_neon_pro","imagePrompt":"Detailed 55-word English prompt for ultra-clean modern studio render..."}]}';
 
   try {
     const res = await callGeminiSmart([{ text: prompt }], {

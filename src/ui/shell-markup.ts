@@ -155,7 +155,7 @@ export function buildShellMarkup(): string {
 
         <div id="studio-step-2" class="hidden">
           <div class="card">
-            <div class="card-hd"><h3 class="card-ttl">${ICONS.palette} 6 أنظمة تصميم عالمية (Optical DOM/CSS/SVG -> 4K)</h3><span class="badge b-accent">1–10 عناصر</span></div>
+            <div class="card-hd"><h3 class="card-ttl">${ICONS.palette} 10 أنظمة تصميم عالمية عصرية (Optical DOM/CSS/SVG -> 4K)</h3><span class="badge b-accent">1–10 عناصر</span></div>
             <div id="st-arch-grid" class="arch-grid"></div>
             <div class="btn-row" style="margin-bottom:8px;">
               <button class="btn btn-gold" type="button" onclick="App.generatePosterWithAI()">${ICONS.spark} إخراج ذكي بـ Gemini</button>
@@ -207,6 +207,7 @@ export function buildShellMarkup(): string {
                   <button class="btn btn-gold btn-xs" type="button" onclick="App.exportStudioReel()">فيديو Reels متحرك</button>
                   <button class="btn btn-outline btn-xs" type="button" onclick="App.downloadPosterPng()">حفظ PNG 4K</button>
                   <button class="btn btn-outline btn-xs" type="button" onclick="App.exportStudioFlashcards()">بطاقات استذكار تفاعلية</button>
+                  <button class="btn btn-primary btn-xs" type="button" onclick="App.convertPosterToExam()">تحويل البوستر إلى اختبار فوري</button>
                 </div>
                 <div id="st-multi-row" class="btn-row hidden" style="margin-bottom:8px;">
                   <button class="btn btn-primary btn-xs" type="button" onclick="App.sharePosterPdf(true)">كتيّب PDF لكل الشرائح</button>
@@ -254,7 +255,7 @@ export function buildShellMarkup(): string {
                 <div class="field"><label for="st-font">الخط العربي</label><select id="st-font" class="select" onchange="App.scheduleStudioRender()"><option value="Cairo" selected>Cairo</option><option value="IBM Plex Sans Arabic">IBM Plex Arabic</option><option value="Tajawal">Tajawal</option><option value="Amiri">Amiri</option><option value="Reem Kufi">Reem Kufi</option></select></div>
               </div>
               <div class="grid-2">
-                <div class="field"><label for="st-arch-sel">معمارية الرسم</label><select id="st-arch-sel" class="select" onchange="App.onSelectArchDropdown()"><option value="keynote_3d">ستيج Apple Keynote 3D</option><option value="swiss_editorial">مونوغراف سويسري (Pentagram)</option><option value="visual_explainer">إنفوغرافيك علمي (Kurzgesagt)</option><option value="arabic_editorial">إنفوغرافيك تحريري عربي</option><option value="heritage_gold">المخطوطة الذهبية التراثية</option><option value="visual_roadmap">المسار البصري والعقد</option></select></div>
+                <div class="field"><label for="st-arch-sel">معمارية الرسم</label><select id="st-arch-sel" class="select" onchange="App.onSelectArchDropdown()"><option value="keynote_3d">ستيج Apple Keynote 3D</option><option value="swiss_editorial">مونوغراف سويسري (Pentagram)</option><option value="visual_explainer">إنفوغرافيك علمي (Kurzgesagt)</option><option value="arabic_editorial">إنفوغرافيك تحريري عربي</option><option value="heritage_gold">المخطوطة الذهبية التراثية</option><option value="visual_roadmap">المسار البصري والعقد</option><option value="bento_modern">شبكة Bento العصرية (Apple)</option><option value="minimal_pastel">باستيل تعليمي هادئ</option><option value="bold_typo">تايبوغرافي جريء (المجلة)</option><option value="dark_neon_pro">نيون احترافي داكن</option></select></div>
                 <div class="field"><label for="st-scrim">تعتيم الخلفية</label><select id="st-scrim" class="select" onchange="App.scheduleStudioRender()"><option value="0.55">خفيف 55%</option><option value="0.7" selected>متوازن 70%</option><option value="0.85">عميق 85%</option></select></div>
               </div>
               <div class="field"><label for="st-fscale">حجم خطوط البوستر (<span id="st-fscale-lbl">100%</span>)</label><input id="st-fscale" type="range" min="0.82" max="1.25" step="0.03" value="1" style="width:100%;accent-color:var(--accent);" oninput="App.onStudioFontScale(this.value)" /></div>
@@ -266,10 +267,24 @@ export function buildShellMarkup(): string {
                   <button type="button" class="mood-dot" style="background:linear-gradient(135deg,#F43F5E,#FBBF24);" onclick="App.setBrandMood('#F43F5E','#FBBF24')" title="قرمزي وثائقي"></button>
                   <button type="button" class="mood-dot" style="background:linear-gradient(135deg,#A78BFA,#38BDF8);" onclick="App.setBrandMood('#A78BFA','#38BDF8')" title="بنفسجي نيون"></button>
                   <button type="button" class="mood-dot" style="background:linear-gradient(135deg,#FB923C,#FDE047);" onclick="App.setBrandMood('#FB923C','#FDE047')" title="عنبر مشرق"></button>
+                  <button type="button" class="mood-dot" style="background:linear-gradient(135deg,#0F766E,#F59E0B);" onclick="App.setBrandMood('#0F766E','#F59E0B')" title="أكاديمي زمردي"></button>
+                  <button type="button" class="mood-dot" style="background:linear-gradient(135deg,#1D4ED8,#38BDF8);" onclick="App.setBrandMood('#1D4ED8','#38BDF8')" title="أزرق ملكي"></button>
+                  <button type="button" class="mood-dot" style="background:linear-gradient(135deg,#BE123C,#FDE68A);" onclick="App.setBrandMood('#BE123C','#FDE68A')" title="هارفارد ملكي"></button>
+                  <button type="button" class="mood-dot" style="background:linear-gradient(135deg,#06B6D4,#A855F7);" onclick="App.setBrandMood('#06B6D4','#A855F7')" title="سيان وبنفسجي"></button>
+                  <button type="button" class="mood-dot" style="background:linear-gradient(135deg,#84CC16,#22D3EE);" onclick="App.setBrandMood('#84CC16','#22D3EE')" title="ليموني مشرق"></button>
+                  <button type="button" class="mood-dot" style="background:linear-gradient(135deg,#EC4899,#F97316);" onclick="App.setBrandMood('#EC4899','#F97316')" title="غروب إبداعي"></button>
+                  <button type="button" class="mood-dot" style="background:linear-gradient(135deg,#D4A037,#FFF5CC);" onclick="App.setBrandMood('#D4A037','#FFF5CC')" title="ذهب فاخر"></button>
                   <input id="st-col-pri" type="color" value="#38BDF8" style="width:32px;height:32px;border:none;border-radius:50%;cursor:pointer;background:transparent;" oninput="App.onCustomMoodPick()" title="لون رئيسي"/>
                   <input id="st-col-acc" type="color" value="#F5C451" style="width:32px;height:32px;border:none;border-radius:50%;cursor:pointer;background:transparent;" oninput="App.onCustomMoodPick()" title="لون البؤرة"/>
                   <button type="button" class="btn btn-outline btn-xs" onclick="App.setBrandMood('','')">افتراضي</button>
                 </div>
+              </div>
+              <div style="border-top:1px solid var(--border);padding-top:8px;margin:8px 0;">
+                <div style="font-weight:800;font-size:0.8rem;margin-bottom:6px;">التحكم بإظهار/إخفاء عناصر البوستر:</div>
+                <div class="toggle-row"><div><span class="t-lbl">إظهار ترويسة المدرسة ورقم الشريحة</span></div><label class="switch"><input id="st-vis-header" type="checkbox" checked onchange="App.toggleStudioElement('showHeader', this.checked)" /><span class="slider"></span></label></div>
+                <div class="toggle-row"><div><span class="t-lbl">إظهار صندوق عدّاد المحاور</span></div><label class="switch"><input id="st-vis-stat" type="checkbox" checked onchange="App.toggleStudioElement('showStatBox', this.checked)" /><span class="slider"></span></label></div>
+                <div class="toggle-row"><div><span class="t-lbl">إظهار شريط تحدّي التذكّر السفلي</span></div><label class="switch"><input id="st-vis-takeaway" type="checkbox" checked onchange="App.toggleStudioElement('showTakeaway', this.checked)" /><span class="slider"></span></label></div>
+                <div class="toggle-row"><div><span class="t-lbl">إظهار سطر التوقيع والمادة</span></div><label class="switch"><input id="st-vis-sign" type="checkbox" checked onchange="App.toggleStudioElement('showSignature', this.checked)" /><span class="slider"></span></label></div>
               </div>
               <input id="st-bg-picker" type="file" accept="image/*" class="hidden" />
               <div class="btn-row">
@@ -613,6 +628,7 @@ export function buildShellMarkup(): string {
             <button class="btn btn-gold btn-sm" type="button" onclick="App.testGeminiKey()">فحص المفتاح</button>
           </div>
           <button class="btn btn-outline btn-block btn-xs" type="button" onclick="App.discoverModels()">جلب كل النماذج المتاحة لمفتاحي (نص + صور)</button>
+          <button class="btn btn-primary btn-block btn-xs" style="margin-top:8px;" type="button" onclick="App.runSystemHealthCheck()">فحص صحة المنظومة الشامل (الذكاء + السحابة + البوابة + التخزين)</button>
         </div>
 
         <div class="card">
@@ -754,6 +770,7 @@ export function buildShellMarkup(): string {
           <option value="بداية طيبة وخطوة موفّقة؛ بمراجعة هادئة للنقاط البسيطة ستصل للقمة بإذن الله.">تشجيع هادئ ومتزن</option>
         </select>
       </div>
+      <div class="grid-2" style="margin-bottom:8px;"><input id="aw-custom-title" class="input" type="text" placeholder="عنوان الشهادة (اختياري)..." oninput="App.renderAwardNow()" /><input id="aw-custom-sub" class="input" type="text" placeholder="ديباجة الإهداء (اختياري)..." oninput="App.renderAwardNow()" /></div>
       <div id="aw-note-wrap" class="field" style="margin-bottom:8px;"><input id="aw-note" class="input" type="text" placeholder="عبارة خاصة اختيارية للطالب..." oninput="App.renderAwardNow()" /></div>
       <div class="toggle-row" style="margin-bottom:8px;"><div><span class="t-lbl">إخفاء الرقم وإظهار التقدير فقط (مناسب للبراعم)</span></div><label class="switch"><input id="aw-hide-score" type="checkbox" onchange="App.toggleAwardHideScore()" /><span class="slider"></span></label></div>
       <div id="aw-pager" class="pager-row hidden">
