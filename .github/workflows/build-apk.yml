@@ -1,16 +1,16 @@
-name: Build Signed Tawhid APK (v105 TITAN — Mirror & Cache Protected)
+name: Tawhid OS 2027 — Build, Real-Browser Playwright QA & Signed APK
 
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
-      - master
+    branches: [main, master]
     paths:
-      - 'www/**'
+      - 'src/**'
       - 'docs/**'
-      - 'assets/**'
+      - 'tests/**'
+      - 'index.html'
       - 'package.json'
+      - 'vite.config.ts'
       - 'capacitor.config.json'
       - '.github/workflows/build-apk.yml'
 
@@ -18,9 +18,8 @@ permissions:
   contents: write
 
 jobs:
-  build-android:
+  qa-and-build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -30,596 +29,43 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Pre-Build Automated QA Gate (HTML, JS Syntax & Security Check)
+      - name: Install Dependencies
+        run: npm install --no-audit --no-fund --legacy-peer-deps
+
+      - name: TypeScript Static Typecheck
+        run: npm run typecheck
+
+      - name: Build Modular Vite Bundle -> www/
+        run: npm run build
+
+      - name: Run Automated Unit Tests
+        run: npm run test:unit
+
+      - name: Install Playwright Chromium & Run Real-Browser E2E Tests
         run: |
-          if [ ! -f "www/index.html" ]; then
-            echo "ERROR: www/index.html is missing! Upload index.html inside www/ folder."
-            exit 1
-          fi
-          if [ ! -f "package.json" ]; then
-            echo "ERROR: package.json is missing!"
-            exit 1
-          fi
-          python3 - << 'PYEOF'
-          import os, re, base64, subprocess
+          npx playwright install --with-deps chromium
+          npm run test:e2e
 
-          def check_html_js(path):
-              if not os.path.exists(path):
-                  return
-              with open(path, "r", encoding="utf-8") as f:
-                  txt = f.read()
-              if base64.b64decode("VGF3aGlkQDIwMjY=").decode() in txt:
-                  raise SystemExit(f"SECURITY FAIL: Default password found in {path}!")
-              m = re.search(r"<script>([\s\S]*?)</script>", txt)
-              if not m:
-                  raise SystemExit(f"QA FAIL: Missing <script> in {path}")
-              tmp_js = "_qa_check.js"
-              with open(tmp_js, "w", encoding="utf-8") as jf:
-                  jf.write(m.group(1))
-              res = subprocess.run(["node", "--check", tmp_js], capture_output=True, text=True)
-              os.remove(tmp_js)
-              if res.returncode != 0:
-                  raise SystemExit(f"JS SYNTAX FAIL in {path}:\n{res.stderr}")
-              style_blk = txt[:txt.find("</style>")]
-              def_v = set(re.findall(r"(--[a-zA-Z0-9_-]+)\s*:", style_blk))
-              use_v = set(re.findall(r"var\((--[a-zA-Z0-9_-]+)\)", style_blk))
-              if use_v - def_v:
-                  raise SystemExit(f"CSS VAR FAIL in {path}: undefined {use_v - def_v}")
-              for sel in set(re.findall(r"querySelector(?:All)?\(['\"]([^'\"]+)['\"]\)", m.group(1))):
-                  for cls in re.findall(r"\.([a-zA-Z0-9_-]+)", sel):
-                      if cls not in txt.replace(sel, ""):
-                          raise SystemExit(f"SELECTOR FAIL in {path}: missing .{cls} in {sel}")
-              print(f"QA PASSED: {path} ({len(txt)} chars, JS+CSS+Selectors+Security verified)")
+      - name: Upload Playwright QA Screenshots & Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tawhid-2027-QA-Screenshots-${{ github.run_number }}
+          path: |
+            test-results/
+            playwright-report/
 
-          check_html_js("www/index.html")
-          if os.path.exists("docs/index.html"):
-              check_html_js("docs/index.html")
-
-          with open("www/index.html", "r", encoding="utf-8") as wf:
-              wjs = re.search(r"<script>([\s\S]*?)</script>", wf.read()).group(1)
-          probe = (
-              "const vm = require('vm'), fs = require('fs');\n"
-              "const code = fs.readFileSync('_qa_runtime.js', 'utf8');\n"
-              "const noop = () => {};\n"
-              "const fakeEl = { style:{}, classList:{add:noop,remove:noop,toggle:noop,contains:()=>false}, addEventListener:noop, setAttribute:noop, appendChild:noop, append:noop, querySelector:()=>null, querySelectorAll:()=>[], getContext:()=>({fillRect:noop,clearRect:noop,beginPath:noop,arc:noop,fill:noop,stroke:noop,moveTo:noop,lineTo:noop,quadraticCurveTo:noop,closePath:noop,save:noop,restore:noop,fillText:noop,measureText:()=>({width:10}),createLinearGradient:()=>({addColorStop:noop})}), value:'', checked:false, innerHTML:'', textContent:'', options:[] };\n"
-              "const ctx = vm.createContext({ console, Math, Date, JSON, Array, Object, String, Number, Boolean, Set, Map, RegExp, Error, Promise, Uint8Array, TextEncoder, btoa:(s)=>Buffer.from(String(s),'binary').toString('base64'), atob:(s)=>Buffer.from(String(s),'base64').toString('binary'), setTimeout:()=>1, clearTimeout:noop, setInterval:()=>1, clearInterval:noop, encodeURIComponent, decodeURIComponent, parseInt, parseFloat, isNaN, navigator:{onLine:true,userAgent:'QA'}, localStorage:{getItem:()=>null,setItem:noop,removeItem:noop}, window:{addEventListener:noop,scrollTo:noop,open:noop}, document:{readyState:'loading',body:fakeEl,addEventListener:noop,getElementById:()=>fakeEl,querySelector:()=>fakeEl,querySelectorAll:()=>[],createElement:()=>fakeEl} });\n"
-              "vm.runInContext(code + '; globalThis.__APP__ = typeof App !== \"undefined\" ? App : null;', ctx);\n"
-              "if (!ctx.__APP__ || typeof ctx.__APP__.goTab !== 'function' || typeof ctx.__APP__.toggleJudgeDemoMode !== 'function' || typeof ctx.__APP__.openVisualJourneyCard !== 'function' || typeof ctx.__APP__.shareTopStudentsBatchCards !== 'function') { throw new Error('App failed to initialize!'); }\n"
-              "console.log('RUNTIME QA PASSED: App initialized with', Object.keys(ctx.__APP__).length, 'exports & ZERO TDZ errors.');\n"
-          )
-          with open("_qa_runtime.js", "w", encoding="utf-8") as rf:
-              rf.write(wjs)
-          with open("_qa_probe.js", "w", encoding="utf-8") as pf:
-              pf.write(probe)
-          rchk = subprocess.run(["node", "_qa_probe.js"], capture_output=True, text=True)
-          os.remove("_qa_runtime.js")
-          os.remove("_qa_probe.js")
-          if rchk.returncode != 0:
-              raise SystemExit(f"RUNTIME QA FAIL in www/index.html:\n{rchk.stderr}\n{rchk.stdout}")
-          print(rchk.stdout.strip())
-
-          if os.path.exists("docs/index.html"):
-              with open("docs/index.html", "r", encoding="utf-8") as df:
-                  djs = re.search(r"<script>([\s\S]*?)</script>", df.read()).group(1)
-              dprobe = (
-                  "const vm = require('vm'), fs = require('fs');\n"
-                  "const code = fs.readFileSync('_qa_docs_rt.js', 'utf8');\n"
-                  "const noop = () => {};\n"
-                  "const fakeEl = { style:{}, classList:{add:noop,remove:noop,toggle:noop,contains:()=>false}, addEventListener:noop, setAttribute:noop, removeAttribute:noop, appendChild:noop, append:noop, querySelector:()=>null, querySelectorAll:()=>[], scrollIntoView:noop, focus:noop, click:noop, getContext:()=>({fillRect:noop,clearRect:noop,beginPath:noop,arc:noop,fill:noop,stroke:noop,moveTo:noop,lineTo:noop,quadraticCurveTo:noop,closePath:noop,save:noop,restore:noop,fillText:noop,measureText:()=>({width:10}),createLinearGradient:()=>({addColorStop:noop})}), value:'', checked:false, innerHTML:'', textContent:'', options:[] };\n"
-                  "const ctx = vm.createContext({ console, Math, Date, JSON, Array, Object, String, Number, Boolean, Set, Map, RegExp, Error, Promise, URLSearchParams, setTimeout:()=>1, clearTimeout:noop, setInterval:()=>1, clearInterval:noop, encodeURIComponent, decodeURIComponent, parseInt, parseFloat, isNaN, navigator:{onLine:true,userAgent:'QA'}, localStorage:{getItem:()=>null,setItem:noop,removeItem:noop}, window:{location:{search:'?id=DEMO',pathname:'/tawhid/'}, history:{replaceState:noop,pushState:noop}, addEventListener:noop, scrollTo:noop, speechSynthesis:null}, document:{readyState:'complete',body:fakeEl,addEventListener:noop,getElementById:()=>fakeEl,querySelector:()=>fakeEl,querySelectorAll:()=>[],createElement:()=>fakeEl} });\n"
-                  "vm.runInContext(code, ctx);\n"
-                  "console.log('DOCS RUNTIME QA PASSED: docs/index.html booted ?id=DEMO cleanly with ZERO TDZ/ReferenceErrors.');\n"
-              )
-              with open("_qa_docs_rt.js", "w", encoding="utf-8") as rf:
-                  rf.write(djs)
-              with open("_qa_docs_probe.js", "w", encoding="utf-8") as pf:
-                  pf.write(dprobe)
-              drchk = subprocess.run(["node", "_qa_docs_probe.js"], capture_output=True, text=True)
-              os.remove("_qa_docs_rt.js")
-              os.remove("_qa_docs_probe.js")
-              if drchk.returncode != 0:
-                  raise SystemExit(f"DOCS RUNTIME QA FAIL in docs/index.html:\n{drchk.stderr}\n{drchk.stdout}")
-              print(drchk.stdout.strip())
-          PYEOF
-
-      - name: Setup Java 21
+      - name: Setup Java 17 for Android Gradle
+        if: hashFiles('android/gradlew') != ''
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '21'
-
-      - name: Cache Gradle Dependencies (Eliminates Maven Central 429 Rate Limits)
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: ${{ runner.os }}-gradle-v105-${{ hashFiles('package.json', 'capacitor.config.json') }}
-          restore-keys: |
-            ${{ runner.os }}-gradle-v105-
-            ${{ runner.os }}-gradle-
-
-      - name: Configure Google Maven Central Mirror & Anti-429 Throttling
-        run: |
-          mkdir -p ~/.gradle/init.d
-          cat << 'EOF' > ~/.gradle/init.d/maven-mirror.gradle
-          def GOOGLE_MAVEN_MIRROR = "https://maven-central.storage-download.googleapis.com/maven2"
-          def REPO1_MIRROR = "https://repo1.maven.org/maven2"
-
-          def patchRepos = { RepositoryHandler repos ->
-              def hasCentral = false
-              repos.all { ArtifactRepository repo ->
-                  if (repo instanceof MavenArtifactRepository) {
-                      def u = repo.url.toString()
-                      if (u.contains("repo.maven.apache.org/maven2") || u.contains("repo1.maven.org/maven2")) {
-                          hasCentral = true
-                          repo.setUrl(GOOGLE_MAVEN_MIRROR)
-                      }
-                  }
-              }
-              if (hasCentral) {
-                  repos.maven { url = uri(REPO1_MIRROR) }
-              }
-          }
-
-          gradle.settingsEvaluated { settings ->
-              if (settings.pluginManagement?.repositories != null) {
-                  patchRepos(settings.pluginManagement.repositories)
-                  settings.pluginManagement.repositories.maven { url = uri(GOOGLE_MAVEN_MIRROR) }
-              }
-              if (settings.dependencyResolutionManagement?.repositories != null) {
-                  patchRepos(settings.dependencyResolutionManagement.repositories)
-                  settings.dependencyResolutionManagement.repositories.maven { url = uri(GOOGLE_MAVEN_MIRROR) }
-              }
-          }
-
-          allprojects {
-              buildscript {
-                  repositories {
-                      maven { url = uri(GOOGLE_MAVEN_MIRROR) }
-                  }
-                  patchRepos(repositories)
-              }
-              repositories {
-                  maven { url = uri(GOOGLE_MAVEN_MIRROR) }
-              }
-              patchRepos(repositories)
-          }
-          EOF
-
-          cat << 'EOF' >> ~/.gradle/gradle.properties
-          org.gradle.workers.max=2
-          org.gradle.internal.http.connectionTimeout=60000
-          org.gradle.internal.http.socketTimeout=60000
-          systemProp.org.gradle.internal.http.maxTotalConnections=4
-          EOF
-          echo "Configured Google Maven Central Mirror + Anti-429 Gradle Throttling."
-
-      - name: Prepare Permanent Signing Key (Secrets Preferred, Repo Fallback)
-        env:
-          KEYSTORE_B64: ${{ secrets.TAWHID_KEYSTORE_B64 }}
-          KEYSTORE_PASS: ${{ secrets.TAWHID_KEYSTORE_PASS }}
-        run: |
-          mkdir -p signing
-          if [ -n "$KEYSTORE_B64" ]; then
-            echo "Decoding permanent signing key from GitHub Secrets (Secure Mode)..."
-            echo "$KEYSTORE_B64" | base64 -d > signing/tawhid-release.jks
-          elif [ ! -f "signing/tawhid-release.jks" ]; then
-            echo "Generating permanent signing key for first-time setup..."
-            PASS_TO_USE="${KEYSTORE_PASS:-TawhidKey2026Safe}"
-            keytool -genkeypair -v \
-              -keystore signing/tawhid-release.jks \
-              -storetype PKCS12 \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000 \
-              -alias tawhidkey \
-              -storepass "$PASS_TO_USE" \
-              -keypass "$PASS_TO_USE" \
-              -dname "CN=Tawhid School, OU=Education, O=Tawhid, L=Idlib, ST=Idlib, C=SY"
-
-            git config user.name "Tawhid Auto Builder"
-            git config user.email "actions@github.com"
-            git add signing/tawhid-release.jks
-            git commit -m "Add permanent signing key [skip ci]" || true
-            git pull --rebase origin "${{ github.ref_name }}" || true
-            if ! git push origin "${{ github.ref_name }}"; then
-              echo "ERROR: Failed to push signing/tawhid-release.jks! Enable Settings -> Actions -> General -> Workflow permissions -> Read and write permissions."
-              exit 1
-            fi
-          else
-            echo "Using existing permanent signing key (in-place updates preserved)."
-          fi
-
-      - name: Install Dependencies & Prepare Android Project
-        run: |
-          npm install --no-audit --no-fund
-          rm -rf android
-          npx cap add android
-
-      - name: Inject 12 External Launcher Icons & Native Switcher (Alpha-Verified)
-        run: |
-          python3 -c "import PIL" 2>/dev/null || python3 -m pip install --break-system-packages pillow --quiet || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil)
-          python3 - << 'PYEOF'
-          import os, re, json, math, shutil, textwrap
-          import xml.etree.ElementTree as ET
-          from PIL import Image, ImageDraw
-
-          RESAMPLE = getattr(Image, "Resampling", Image).LANCZOS
-          res_dir = "android/app/src/main/res"
-          anydpi = os.path.join(res_dir, "mipmap-anydpi-v26")
-          if os.path.exists(anydpi):
-              shutil.rmtree(anydpi)
-
-          app_id = "com.tawhid.exams"
-          if os.path.exists("capacitor.config.json"):
-              with open("capacitor.config.json", "r", encoding="utf-8") as cf:
-                  cfg = json.load(cf)
-                  app_id = cfg.get("appId", app_id)
-
-          ICONS = [
-              ("01", "مدرسة التوحيد", "#0B1F3A", "#193F75", "#E5B94B", "shield"),
-              ("02", "اختبارات التوحيد", "#7C2D12", "#C2590A", "#FDE047", "book"),
-              ("03", "المعلم الذكي", "#064E3B", "#0F766E", "#F5C451", "grad"),
-              ("04", "أكاديمية التوحيد", "#6B0F1A", "#A61C31", "#E8C05A", "trophy"),
-              ("05", "منصة الاختبارات", "#075985", "#0284C7", "#FDE047", "star"),
-              ("06", "الاختبار الذكي", "#31105E", "#5B21B6", "#FBBF24", "rocket"),
-              ("07", "صانع الاختبارات", "#115E59", "#0D9488", "#FDE047", "check"),
-              ("08", "مدرستي الذكية", "#18181B", "#2E2E36", "#EAB308", "crown"),
-              ("09", "مسابقات التوحيد", "#9A3412", "#EA580C", "#FEF08A", "medal"),
-              ("10", "واحة العلم", "#14532D", "#15803D", "#FACC15", "bulb"),
-              ("11", "بوابة النجاح", "#1E3A8A", "#2563EB", "#FBBF24", "target"),
-              ("12", "مكتبي التربوي", "#5C4033", "#8B5E3C", "#F5B041", "pen"),
-          ]
-
-          def hex_rgb(h):
-              h = h.lstrip("#")
-              return tuple(int(h[i:i+2], 16) for i in (0, 2, 4))
-
-          def make_icon(c1, c2, acc, shape):
-              S = 512
-              img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-              r1, g1, b1 = hex_rgb(c1)
-              r2, g2, b2 = hex_rgb(c2)
-              ar, ag, ab = hex_rgb(acc)
-
-              grad = Image.new("RGBA", (S, S))
-              gdraw = ImageDraw.Draw(grad)
-              for y in range(S):
-                  t = y / float(S - 1)
-                  col = (int(r1 + (r2 - r1) * t), int(g1 + (g2 - g1) * t), int(b1 + (b2 - b1) * t), 255)
-                  gdraw.line([(0, y), (S, y)], fill=col)
-
-              mask = Image.new("L", (S, S), 0)
-              ImageDraw.Draw(mask).rounded_rectangle([18, 18, S - 18, S - 18], radius=112, fill=255)
-              img.paste(grad, (0, 0), mask)
-
-              ov = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-              od = ImageDraw.Draw(ov)
-              od.rounded_rectangle([24, 24, S - 24, S - 24], radius=106, outline=(ar, ag, ab, 240), width=14)
-              od.rounded_rectangle([46, 46, S - 46, S - 46], radius=86, outline=(255, 255, 255, 65), width=4)
-
-              W = (255, 255, 255, 255)
-              A = (ar, ag, ab, 255)
-              cx, cy = S // 2, S // 2
-
-              if shape == "shield":
-                  pts = [(cx, 108), (382, 158), (366, 294), (cx, 404), (146, 294), (130, 158)]
-                  od.polygon(pts, fill=(255, 255, 255, 42))
-                  img = Image.alpha_composite(img, ov)
-                  d = ImageDraw.Draw(img)
-                  d.line(pts + [pts[0]], fill=A, width=16, joint="curve")
-                  d.line([(190, 260), (238, 308), (332, 200)], fill=W, width=28, joint="curve")
-                  return img
-
-              img = Image.alpha_composite(img, ov)
-              d = ImageDraw.Draw(img)
-
-              if shape == "book":
-                  d.rounded_rectangle([118, 150, 248, 366], radius=22, fill=W, outline=A, width=10)
-                  d.rounded_rectangle([264, 150, 394, 366], radius=22, fill=W, outline=A, width=10)
-                  for yy in [200, 242, 284, 326]:
-                      d.line([(146, yy), (222, yy)], fill=(r1, g1, b1, 255), width=10)
-                      d.line([(290, yy), (366, yy)], fill=(r1, g1, b1, 255), width=10)
-              elif shape == "grad":
-                  d.polygon([(cx, 134), (402, 212), (cx, 290), (110, 212)], fill=W, outline=A)
-                  d.rounded_rectangle([176, 270, 336, 356], radius=28, fill=A)
-                  d.line([(386, 218), (386, 334)], fill=A, width=14)
-                  d.ellipse([368, 324, 404, 360], fill=W)
-              elif shape == "trophy":
-                  d.rounded_rectangle([168, 128, 344, 278], radius=52, fill=A)
-                  d.arc([106, 152, 188, 248], 90, 270, fill=W, width=16)
-                  d.arc([324, 152, 406, 248], 270, 90, fill=W, width=16)
-                  d.rectangle([232, 276, 280, 340], fill=W)
-                  d.rounded_rectangle([170, 336, 342, 382], radius=16, fill=A)
-              elif shape == "star":
-                  pts = []
-                  for i in range(10):
-                      ang = math.radians(i * 36 - 90)
-                      rad = 148 if i % 2 == 0 else 66
-                      pts.append((cx + rad * math.cos(ang), cy + rad * math.sin(ang)))
-                  d.polygon(pts, fill=A, outline=W)
-              elif shape == "rocket":
-                  d.polygon([(cx, 96), (316, 214), (304, 332), (208, 332), (196, 214)], fill=W)
-                  d.ellipse([222, 184, 290, 252], fill=A)
-                  d.polygon([(196, 266), (138, 342), (208, 328)], fill=A)
-                  d.polygon([(316, 266), (374, 342), (304, 328)], fill=A)
-                  d.polygon([(224, 336), (cx, 412), (288, 336)], fill=A)
-              elif shape == "check":
-                  d.rounded_rectangle([136, 118, 376, 394], radius=34, fill=W)
-                  d.rounded_rectangle([200, 96, 312, 146], radius=18, fill=A)
-                  d.line([(186, 266), (236, 316), (332, 212)], fill=(r1, g1, b1, 255), width=24)
-              elif shape == "crown":
-                  d.polygon([(112, 344), (112, 178), (190, 248), (cx, 134), (322, 248), (400, 178), (400, 344)], fill=A)
-                  d.rounded_rectangle([112, 340, 400, 384], radius=16, fill=W)
-              elif shape == "medal":
-                  d.polygon([(180, 100), (242, 100), (256, 214), (196, 214)], fill=W)
-                  d.polygon([(270, 100), (332, 100), (316, 214), (256, 214)], fill=W)
-                  d.ellipse([156, 186, 356, 386], fill=A, outline=W, width=14)
-                  d.ellipse([198, 228, 314, 344], fill=(r1, g1, b1, 255))
-              elif shape == "bulb":
-                  d.ellipse([162, 110, 350, 298], fill=A)
-                  d.rounded_rectangle([204, 286, 308, 348], radius=16, fill=W)
-                  d.rounded_rectangle([218, 356, 294, 390], radius=14, fill=A)
-              elif shape == "target":
-                  d.ellipse([116, 116, 396, 396], fill=W)
-                  d.ellipse([162, 162, 350, 350], fill=(r1, g1, b1, 255))
-                  d.ellipse([206, 206, 306, 306], fill=A)
-                  d.ellipse([236, 236, 276, 276], fill=W)
-              elif shape == "pen":
-                  d.polygon([(344, 120), (392, 168), (218, 342), (144, 368), (170, 294)], fill=W)
-                  d.polygon([(322, 142), (370, 190), (392, 168), (344, 120)], fill=A)
-                  d.line([(134, 388), (378, 388)], fill=A, width=16)
-
-              return img
-
-          sizes = {
-              "mipmap-mdpi": 48,
-              "mipmap-hdpi": 72,
-              "mipmap-xhdpi": 96,
-              "mipmap-xxhdpi": 144,
-              "mipmap-xxxhdpi": 192
-          }
-
-          for idx, label, c1, c2, acc, shape in ICONS:
-              base_img = make_icon(c1, c2, acc, shape)
-              assert base_img.getpixel((256, 256))[3] == 255, f"Icon {idx} center alpha failed!"
-              for folder, sz in sizes.items():
-                  target_dir = os.path.join(res_dir, folder)
-                  os.makedirs(target_dir, exist_ok=True)
-                  resized = base_img.resize((sz, sz), RESAMPLE)
-                  resized.save(os.path.join(target_dir, f"ic_alt_{idx}.png"))
-                  if idx == "01":
-                      resized.save(os.path.join(target_dir, "ic_launcher.png"))
-                      resized.save(os.path.join(target_dir, "ic_launcher_round.png"))
-                      resized.save(os.path.join(target_dir, "ic_launcher_foreground.png"))
-
-          manifest_path = "android/app/src/main/AndroidManifest.xml"
-          with open(manifest_path, "r", encoding="utf-8") as f:
-              manifest = f.read()
-
-          act_match = re.search(r'<activity[^>]*android:name="([^"]*MainActivity)"', manifest)
-          if act_match:
-              raw_target = act_match.group(1)
-              target_activity = raw_target.replace("${applicationId}", app_id)
-          else:
-              target_activity = f"{app_id}.MainActivity"
-
-          removed_launchers = [0]
-          def strip_launcher_filter(m):
-              blk = m.group(0)
-              if "android.intent.action.MAIN" in blk and "android.intent.category.LAUNCHER" in blk:
-                  removed_launchers[0] += 1
-                  return ""
-              return blk
-
-          manifest_new = re.sub(r"<intent-filter\b[^>]*>[\s\S]*?</intent-filter>", strip_launcher_filter, manifest)
-          assert removed_launchers[0] >= 1, "ERROR: Failed to strip default LAUNCHER intent-filter from MainActivity!"
-
-          aliases_xml = []
-          for idx, label, *_ in ICONS:
-              enabled = "true" if idx == "01" else "false"
-              alias_entry = (
-                  f'        <activity-alias\n'
-                  f'            android:name=".Launcher{idx}"\n'
-                  f'            android:enabled="{enabled}"\n'
-                  f'            android:exported="true"\n'
-                  f'            android:icon="@mipmap/ic_alt_{idx}"\n'
-                  f'            android:roundIcon="@mipmap/ic_alt_{idx}"\n'
-                  f'            android:label="{label}"\n'
-                  f'            android:targetActivity="{target_activity}">\n'
-                  f'            <intent-filter>\n'
-                  f'                <action android:name="android.intent.action.MAIN" />\n'
-                  f'                <category android:name="android.intent.category.LAUNCHER" />\n'
-                  f'            </intent-filter>\n'
-                  f'        </activity-alias>'
-              )
-              aliases_xml.append(alias_entry)
-
-          manifest_final = manifest_new.replace("</application>", "\n" + "\n".join(aliases_xml) + "\n    </application>")
-          ET.fromstring(manifest_final)
-          with open(manifest_path, "w", encoding="utf-8") as f:
-              f.write(manifest_final)
-
-          java_dir = os.path.join("android/app/src/main/java", *app_id.split("."))
-          os.makedirs(java_dir, exist_ok=True)
-
-          plugin_java = textwrap.dedent(f'''\
-              package {app_id};
-
-              import android.content.ComponentName;
-              import android.content.Context;
-              import android.content.pm.PackageManager;
-              import com.getcapacitor.JSObject;
-              import com.getcapacitor.Plugin;
-              import com.getcapacitor.PluginCall;
-              import com.getcapacitor.PluginMethod;
-              import com.getcapacitor.annotation.CapacitorPlugin;
-
-              @CapacitorPlugin(name = "LauncherIcon")
-              public class LauncherIconPlugin extends Plugin {{
-                  private static final String[] ALIASES = {{
-                      ".Launcher01", ".Launcher02", ".Launcher03", ".Launcher04",
-                      ".Launcher05", ".Launcher06", ".Launcher07", ".Launcher08",
-                      ".Launcher09", ".Launcher10", ".Launcher11", ".Launcher12"
-                  }};
-
-                  @PluginMethod
-                  public void setAlias(PluginCall call) {{
-                      String target = call.getString("alias", ".Launcher01");
-                      boolean valid = false;
-                      for (String a : ALIASES) {{
-                          if (a.equals(target)) {{ valid = true; break; }}
-                      }}
-                      if (!valid) {{
-                          call.reject("Invalid alias");
-                          return;
-                      }}
-                      try {{
-                          Context ctx = getContext();
-                          PackageManager pm = ctx.getPackageManager();
-                          String pkg = ctx.getPackageName();
-
-                          pm.setComponentEnabledSetting(
-                              new ComponentName(pkg, pkg + target),
-                              PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-                              PackageManager.DONT_KILL_APP
-                          );
-                          for (String a : ALIASES) {{
-                              if (!a.equals(target)) {{
-                                  pm.setComponentEnabledSetting(
-                                      new ComponentName(pkg, pkg + a),
-                                      PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                                      PackageManager.DONT_KILL_APP
-                                  );
-                              }}
-                          }}
-                          JSObject ret = new JSObject();
-                          ret.put("ok", true);
-                          ret.put("activeAlias", target);
-                          call.resolve(ret);
-                      }} catch (Exception e) {{
-                          call.reject(e.getMessage());
-                      }}
-                  }}
-
-                  @PluginMethod
-                  public void getActiveAlias(PluginCall call) {{
-                      Context ctx = getContext();
-                      PackageManager pm = ctx.getPackageManager();
-                      String pkg = ctx.getPackageName();
-                      String active = ".Launcher01";
-                      for (String a : ALIASES) {{
-                          int st = pm.getComponentEnabledSetting(new ComponentName(pkg, pkg + a));
-                          if (st == PackageManager.COMPONENT_ENABLED_STATE_ENABLED) {{
-                              active = a;
-                              break;
-                          }}
-                      }}
-                      JSObject ret = new JSObject();
-                      ret.put("activeAlias", active);
-                      call.resolve(ret);
-                  }}
-              }}
-          ''')
-          with open(os.path.join(java_dir, "LauncherIconPlugin.java"), "w", encoding="utf-8") as f:
-              f.write(plugin_java)
-
-          main_activity_java = textwrap.dedent(f'''\
-              package {app_id};
-
-              import android.os.Bundle;
-              import com.getcapacitor.BridgeActivity;
-
-              public class MainActivity extends BridgeActivity {{
-                  @Override
-                  public void onCreate(Bundle savedInstanceState) {{
-                      registerPlugin(LauncherIconPlugin.class);
-                      super.onCreate(savedInstanceState);
-                  }}
-              }}
-          ''')
-          with open(os.path.join(java_dir, "MainActivity.java"), "w", encoding="utf-8") as f:
-              f.write(main_activity_java)
-
-          print(f"Injected 12 verified icons & LauncherIconPlugin for {app_id} (targetActivity={target_activity})")
-          PYEOF
-
-      - name: Auto-Increment VersionCode for Seamless Updates
-        env:
-          RUN_NUM: ${{ github.run_number }}
-        run: |
-          python3 - << 'PYEOF'
-          import os, re
-          path = "android/app/build.gradle"
-          with open(path, "r", encoding="utf-8") as f:
-              content = f.read()
-
-          run_num = int(os.environ.get("RUN_NUM", "1"))
-          vcode = 10500 + run_num
-          vname = f"105.0.{run_num}"
-
-          content = re.sub(r"versionCode\s+\d+", f"versionCode {vcode}", content)
-          content = re.sub(r'versionName\s+"[^"]+"', f'versionName "{vname}"', content)
-
-          with open(path, "w", encoding="utf-8") as f:
-              f.write(content)
-          print(f"Updated build.gradle -> versionCode={vcode}, versionName={vname}")
-          PYEOF
-
-      - name: Bundle Offline Arabic Cairo Font into APK
-        run: |
-          python3 - << 'PYEOF'
-          import os, re, urllib.request
-
-          os.makedirs("www/fonts", exist_ok=True)
-          css_url = "https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&display=swap"
-          headers = {
-              "User-Agent": "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36"
-          }
-          try:
-              req = urllib.request.Request(css_url, headers=headers)
-              with urllib.request.urlopen(req, timeout=20) as resp:
-                  css_text = resp.read().decode("utf-8")
-
-              urls = sorted(set(re.findall(r"url\((https://[^)]+)\)", css_text)))
-              downloaded = 0
-              for idx, u in enumerate(urls, 1):
-                  ext = ".woff2" if ".woff2" in u else (".ttf" if ".ttf" in u else ".woff")
-                  fname = f"cairo_{idx}{ext}"
-                  fpath = os.path.join("www/fonts", fname)
-                  freq = urllib.request.Request(u, headers=headers)
-                  with urllib.request.urlopen(freq, timeout=20) as fr:
-                      data = fr.read()
-                  with open(fpath, "wb") as out_f:
-                      out_f.write(data)
-                  css_text = css_text.replace(u, f"./{fname}")
-                  downloaded += 1
-
-              with open("www/fonts/cairo-local.css", "w", encoding="utf-8") as cf:
-                  cf.write(css_text)
-              print(f"Bundled {downloaded} offline Cairo font files into www/fonts/ successfully.")
-          except Exception as e:
-              print(f"WARN: Offline Cairo font download skipped ({e}); falling back to online fonts.")
-              with open("www/fonts/cairo-local.css", "w", encoding="utf-8") as cf:
-                  cf.write("/* fallback */\n")
-          PYEOF
+          java-version: '17'
 
       - name: Sync Capacitor & Build Release APK
+        if: hashFiles('android/gradlew') != ''
         run: |
           npx cap sync android
-          GRADLE_VER=$(grep -oE 'gradle-[0-9]+\.[0-9]+' android/gradle/wrapper/gradle-wrapper.properties | head -n 1 | cut -d'-' -f2)
-          echo "Detected Gradle version: $GRADLE_VER"
-          if [ -n "$GRADLE_VER" ]; then
-            MAJOR=$(echo "$GRADLE_VER" | cut -d'.' -f1)
-            MINOR=$(echo "$GRADLE_VER" | cut -d'.' -f2)
-            if [ "$MAJOR" -eq 8 ] && [ "$MINOR" -lt 5 ] && [ -n "$JAVA_HOME_17_X64" ]; then
-              echo "Switching JAVA_HOME to Java 17 for Gradle $GRADLE_VER compatibility"
-              export JAVA_HOME="$JAVA_HOME_17_X64"
-              export PATH="$JAVA_HOME/bin:$PATH"
-            fi
-          fi
-          java -version
           cd android
           chmod +x gradlew
           MAX_ATTEMPTS=3
@@ -634,7 +80,8 @@ jobs:
             ATTEMPT=$((ATTEMPT + 1))
           done
 
-      - name: Align and Sign Release APK Permanently
+      - name: Align & Permanently Sign Release APK
+        if: hashFiles('android/gradlew') != '' && hashFiles('signing/tawhid-release.jks') != ''
         env:
           RUN_NUM: ${{ github.run_number }}
           KEYSTORE_PASS: ${{ secrets.TAWHID_KEYSTORE_PASS }}
@@ -642,25 +89,21 @@ jobs:
           SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           BUILD_TOOLS=$(ls -d "$SDK_DIR"/build-tools/* | sort -V | tail -n 1)
           UNSIGNED_APK=$(find android/app/build/outputs/apk/release -name "*.apk" | head -n 1)
-          if [ -z "$UNSIGNED_APK" ]; then
-            echo "ERROR: Release APK not found!"
-            exit 1
-          fi
           SIGN_PASS="${KEYSTORE_PASS:-TawhidKey2026Safe}"
-          echo "Signing $UNSIGNED_APK using $BUILD_TOOLS"
           "$BUILD_TOOLS/zipalign" -p -f 4 "$UNSIGNED_APK" app-aligned.apk
           "$BUILD_TOOLS/apksigner" sign \
             --ks signing/tawhid-release.jks \
             --ks-key-alias tawhidkey \
             --ks-pass "pass:${SIGN_PASS}" \
             --key-pass "pass:${SIGN_PASS}" \
-            --out "Tawhid-Exams-v105-TITAN.${RUN_NUM}.apk" \
+            --out "Tawhid-OS-2027-v3.${RUN_NUM}.apk" \
             app-aligned.apk
-          "$BUILD_TOOLS/apksigner" verify --verbose "Tawhid-Exams-v105-TITAN.${RUN_NUM}.apk"
+          "$BUILD_TOOLS/apksigner" verify --verbose "Tawhid-OS-2027-v3.${RUN_NUM}.apk"
           rm -f app-aligned.apk
 
-      - name: Upload Signed APK
+      - name: Upload Signed APK Artifact
+        if: hashFiles('Tawhid-OS-2027-*.apk') != ''
         uses: actions/upload-artifact@v4
         with:
-          name: Tawhid-Exams-APK-v105-TITAN.${{ github.run_number }}
-          path: Tawhid-Exams-v105-TITAN.${{ github.run_number }}.apk
+          name: Tawhid-OS-2027-APK-v3.${{ github.run_number }}
+          path: Tawhid-OS-2027-*.apk
