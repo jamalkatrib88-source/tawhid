@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#060B16" />
-  <title>مدرسة التوحيد — Tawhid OS 2027 (v200)</title>
+  <title>مدرسة التوحيد — Tawhid OS 2027 (v201)</title>
   <link rel="stylesheet" href="fonts/cairo-local.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -96,7 +96,6 @@
       color: var(--text); line-height: 1.6; overflow-x: hidden;
     }
     body { padding-bottom: 136px; }
-    .hidden { display: none; }
     .ltr { direction: ltr; text-align: left; }
 
     /* Top Spatial Command Header */
@@ -443,6 +442,8 @@
     .t-dot { width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0; border: 2px solid rgba(255,255,255,0.7); }
     .empty { text-align: center; padding: 26px 12px; color: var(--muted); font-size: 0.84rem; font-weight: 700; }
 
+    .pager-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body data-theme="cobalt-2027" data-font="md">
@@ -651,7 +652,7 @@
               </div>
             </div>
 
-            <div id="st-pager" class="hidden" style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+            <div id="st-pager" class="pager-row hidden">
               <button class="btn btn-outline btn-xs" type="button" onclick="App.stepPosterSlide(-1)">السابقة</button>
               <span id="st-pager-lbl" class="muted" style="font-weight:800;">شريحة 1</span>
               <button class="btn btn-outline btn-xs" type="button" onclick="App.stepPosterSlide(1)">التالية</button>
@@ -1117,7 +1118,7 @@
               </div>
             </div>
           </div>
-          <button class="btn btn-primary btn-block btn-sm" type="button" onclick="App.saveSettings()">حفظ إعدادات الأمان</button>
+          <div class="btn-row"><button class="btn btn-primary btn-sm" type="button" onclick="App.saveSettings()">حفظ إعدادات الأمان</button><button class="btn btn-danger btn-sm" type="button" onclick="App.disableAppPin()">إلغاء قفل التطبيق</button></div>
         </div>
       </div>
 
@@ -1182,7 +1183,7 @@
         <input id="aw-note" class="input" type="text" placeholder="عبارة خاصة اختيارية للطالب..." oninput="App.renderAwardDebounced()" />
       </div>
 
-      <div id="aw-pager" class="hidden" style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+      <div id="aw-pager" class="pager-row hidden">
         <button class="btn btn-outline btn-xs" type="button" onclick="App.stepAwardPage(-1)">الصفحة السابقة</button>
         <span id="aw-pager-txt" class="muted" style="font-weight:800;">صفحة 1 من 1</span>
         <button class="btn btn-outline btn-xs" type="button" onclick="App.stepAwardPage(1)">الصفحة التالية</button>
@@ -1580,7 +1581,7 @@
           if (s && typeof s === 'object') {
             state.settings = Object.assign({}, DEFAULTS, s);
             if (!THEMES.some((t) => t.id === state.settings.theme)) state.settings.theme = 'cobalt-2027';
-            if (state.settings.appPin && !state.settings.appPinHash) {
+            if (String(state.settings.appPin || '').trim() && !state.settings.appPinHash) {
               hashPin(state.settings.appPin).then((h) => { state.settings.appPinHash = h; delete state.settings.appPin; saveSettingsOnly(); });
             }
           }
@@ -2844,6 +2845,13 @@
         const h = await hashPin($('lock-pin-in').value.trim());
         if (h === state.settings.appPinHash) { $('app-lock').classList.add('hidden'); toast('أهلاً بك.'); }
         else { toast('رمز القفل غير صحيح.'); $('lock-pin-in').value = ''; }
+      }
+      function disableAppPin() {
+        state.settings.appPinHash = '';
+        delete state.settings.appPin;
+        if ($('set-pin')) $('set-pin').value = '';
+        saveSettingsOnly();
+        toast('تم إلغاء قفل التطبيق بنجاح.');
       }
 
       async function exportResultsCSV() {
@@ -4540,7 +4548,7 @@ function buildZipUint8(filesArr) {
       else boot();
 
       return {
-        goTab, syncAll, unlockApp, closeModal, closeSheetModal,
+        goTab, syncAll, unlockApp, disableAppPin, closeModal, closeSheetModal,
         quickLaunchStudio, quickLaunchExam, openDemoAwardStudio, toggleJudgeDemoMode,
         openDiagnosticsModal, openOfflineImportModal, processOfflineImport, loadDemoPosterSample,
         setStudioArea, setStudioStep, setStudioOutMode, goStudioStep2, startNewPosterProject,
