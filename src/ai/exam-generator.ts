@@ -20,216 +20,70 @@ export interface GenerateExamParams {
 
 export function normalizeQuestion(q: Partial<Question>, idx: number, pref = 'Q'): Question {
   const validTypes: QuestionType[] = ['mcq', 'tf', 'short', 'order', 'match'];
-  const type: QuestionType = validTypes.includes(q.type as QuestionType) ? (q.type as QuestionType) : 'mcq';
-  let options = Array.isArray(q.options) ? q.options.map((x) => String(x || '')) : [];
+  const type: QuestionType = validTypes.includes(q.type as QuestionType)
+    ? (q.type as QuestionType)
+    : 'mcq';
+
+  let options = Array.isArray(q.options) ? q.options.map((x) => String(x || '').trim()) : [];
   if (type === 'tf') options = ['صح', 'خطأ'];
   if (type === 'mcq') {
+    options = options.filter(Boolean);
     while (options.length < 4) options.push('خيار ' + (options.length + 1));
     options = options.slice(0, 4);
   }
+
+  const rawAnswer = String(q.correctAnswer || '').trim();
   let correctIndex = Number(q.correctIndex);
-  if (isNaN(correctIndex) || correctIndex < 0 || correctIndex >= options.length) correctIndex = 0;
+
+  if (type === 'tf') {
+    if (isNaN(correctIndex) || correctIndex < 0 || correctIndex > 1) {
+      const lowAns = rawAnswer.toLowerCase();
+      correctIndex =
+        lowAns.includes('خطأ') || lowAns === 'false' || lowAns === 'no' || lowAns === '0' ? 1 : 0;
+    }
+  } else if (type === 'mcq') {
+    if (isNaN(correctIndex) || correctIndex < 0 || correctIndex >= options.length) {
+      const matched = rawAnswer ? options.findIndex((o) => o === rawAnswer) : -1;
+      correctIndex = matched >= 0 ? matched : 0;
+    }
+  } else {
+    correctIndex = 0;
+  }
+
+  const acceptedAnswers = Array.isArray(q.acceptedAnswers)
+    ? q.acceptedAnswers.map((a) => String(a || '').trim()).filter(Boolean)
+    : [];
+  if (type === 'short' && rawAnswer && !acceptedAnswers.includes(rawAnswer)) {
+    acceptedAnswers.unshift(rawAnswer);
+  }
 
   return {
     id: pref + '_' + (idx + 1) + '_' + Math.random().toString(36).slice(2, 6),
     type,
-    text: String(q.text || ''),
-    options: (type === 'mcq' || type === 'tf') ? options : [],
+    text: String(q.text || '').trim(),
+    options: type === 'mcq' || type === 'tf' ? options : [],
     correctIndex,
-    correctAnswer: String(q.correctAnswer || ''),
-    acceptedAnswers: Array.isArray(q.acceptedAnswers) ? q.acceptedAnswers.map(String).filter(Boolean) : [],
-    items: type === 'order' ? (Array.isArray(q.items) && q.items.length >= 2 ? q.items.map(String) : ['الخطوة 1', 'الخطوة 2', 'الخطوة 3']) : [],
-    pairs: type === 'match' ? (Array.isArray(q.pairs) && q.pairs.length >= 2 ? q.pairs.map((p) => ({ left: String(p.left || ''), right: String(p.right || '') })) : [{ left: '', right: '' }, { left: '', right: '' }]) : [],
-    points: Math.max(1, Number(q.points) || 1),
-    bloom: String(q.bloom || 'فهم'),
-    skill: String(q.skill || ''),
-    explanation: String(q.explanation || ''),
-    sourceQuote: String(q.sourceQuote || ''),
-    imageUrl: q.imageUrl || '',
-    audioUrl: q.audioUrl || ''
-  };
-}
-
-export function auditQuestionsQuality(questions: Question[], levelId?: LevelId): string[] {
-  const warnings: string[] = [];
-  questions.forEach((q, idx) => {
-    const n = idx + 1;
-    if (!q.text.trim()) warnings.push('السؤال ' + n + ': نصه فارغ.');
-    if (q.type === 'mcq') {
-      const uniq = new Set(q.options.map((x) => x.trim().toLowerCase()));
-      if (uniq.size < q.options.length) warnings.push('السؤال ' + n + ': يوجد خياران متطابقان.');
-    }
-    if (levelId === 'L1') {
-      if (/(ليس|ليست|ما عدا|باستثناء|غير صحيح)/.test(q.text)) {
-        warnings.push('السؤال ' + n + ' (براعم): يحتوي أسلوب نفي مركّب غير مناسب لعمر 5–8 سنوات.');
-      }
-      if (q.text.split(/\s+/).length > 18) {
-        warnings.push('السؤال ' + n + ' (براعم): طويل جداً على طالب البراعم (' + q.text.split(/\s+/).length + ' كلمة).');
-      }
-    }
-  });
-  return warnings;
-}
-
-function buildTypeDirective(qTypes: string): string {
-  if (qTypes === 'mcq') return 'اختيار من متعدد (mcq) بـ 4 خيارات ذكية فقط';
-  if (qTypes === 'tf') return 'صح أو خطأ (tf) فقط';
-  if (qTypes === 'full') return 'متنوع: اختيار من متعدد (mcq) + صح/خطأ (tf) + إجابة قصيرة (short مع acceptedAnswers)';
-  if (qTypes === 'interactive') return 'تفاعلي شامل: mcq + tf + ترتيب خطوات (order بحقل items) + مطابقة (match بحقل pairs)';
-  return 'متنوع (mcq + tf)';
-}
-
-export async function generateGroundedExam(params: GenerateExamParams): Promise<{
-  suggestedTitle: string;
-  suggestedSubject: string;
-  levels?: Record<LevelId, Question[]>;
-  questions?: Question[];
-  model: string;
-}> {
-  const mediaParts: GeminiPart[] = params.files.map((f) => ({ inline_data: { mime_type: f.mimeType, data: f.data } }));
-
-  // Step 1: Full-fidelity document extraction (8192 tokens! NEVER 128 tokens!)
-  let extractedSource = '';
-  if (mediaParts.length > 0 && params.isMultiLevel && !params.singleLevel) {
-    const d = await callGeminiSmart(
-      [{ text: 'استخرج كامل نص الدرس وحقائقه وتعريفاته وأمثلته بدقة حرفية ومنظمة بالعربية الفصيحة دون اختصار أي فكرة أو رقم أو مصطلح.' }, ...mediaParts],
-      { isJson: false, maxTokens: 8192, temperature: 0.1, timeoutMs: 85000, onProgress: (m) => params.onProgress?.('قراءة كاملة للمرفق (دقة عالية) — ' + m) }
-    );
-    if (d.text && d.text.length > 60) extractedSource = d.text.trim();
-  }
-
-  const groundingClause = params.strictGrounding
-    ? 'التزام صارم 100% بالمصدر: يُمنع منعاً باتاً وضع أي سؤال عن معلومة خارج النص أو المرفق المعطى. كل سؤال يجب أن يُرفق معه حقل "sourceQuote" يحوي الجملة الدقيقة من الدرس التي بُني عليها السؤال، ومشتتات ذكية متقاربة الطول غير مكشوفة.'
-    : 'اجعل صلب الأسئلة مركّزاً مباشرة في صميم الموضوع المعطى مع إرفاق حقل "sourceQuote" و"explanation" تربوي مختصر لكل سؤال.';
-
-  const contextHeader = [
-    params.title ? ('عنوان الدرس/الاختبار: ' + params.title) : '',
-    params.subject ? ('المادة: ' + params.subject) : '',
-    params.grade ? ('الصف/الفئة: ' + params.grade) : '',
-    params.passage ? ('فقرة القراءة المشتركة:\n' + params.passage) : '',
-    extractedSource ? ('النص الكامل المستخرج من المرفقات:\n' + extractedSource) : '',
-    params.sourceText ? ('نص الدرس وتوجيهات المعلم:\n' + params.sourceText) : '',
-    appState.settings.teacherStyleNotes ? ('أسلوب المعلم المفضّل:\n' + appState.settings.teacherStyleNotes) : ''
-  ].filter(Boolean).join('\n\n');
-
-  const schemaStr =
-    'أرجع JSON صالحاً فقط بهذا المخطط الدقيق:\n' +
-    '{"suggestedTitle":"","suggestedSubject":"","questions":[{"type":"mcq|tf|short|order|match","text":"","options":["أ","ب","ج","د"],"correctIndex":0,"correctAnswer":"","acceptedAnswers":[],"items":[],"pairs":[{"left":"","right":""}],"points":1,"bloom":"تذكر|فهم|تطبيق|تحليل","skill":"","explanation":"","sourceQuote":""}]}';
-
-  const typeRule = buildTypeDirective(params.qTypes);
-  const attachMedia = extractedSource ? [] : mediaParts;
-
-  if (params.isMultiLevel) {
-    const lvSpecs: Record<LevelId, string> = {
-      L1: 'المستوى الأول — براعم (5–8 سنوات): أسئلة قصيرة جداً مشكّلة بالحركات، لغة بسيطة محبّبة، بلوم: 60% تذكر + 40% فهم، يُمنع النفي المركّب.',
-      L2: 'المستوى الثاني — أشبال (9–11 سنة): أسئلة فصيحة واضحة، بلوم: 30% تذكر + 40% فهم + 30% تطبيق.',
-      L3: 'المستوى الثالث — فرسان (12+ سنة): أسئلة عميقة تقيس الاستنتاج والتحليل والربط، بلوم: 30% تطبيق + 40% تحليل + 30% استنتاج.'
-    };
-    const targets: LevelId[] = params.singleLevel ? [params.singleLevel] : ['L1', 'L2', 'L3'];
-    const resultLevels: Record<LevelId, Question[]> = { L1: [], L2: [], L3: [] };
-    const previousQuestionsSummary: string[] = Array.isArray(params.existingOtherQuestions) ? params.existingOtherQuestions.slice(0, 24) : [];
-    let suggestedTitle = params.title, suggestedSubject = params.subject, lastModel = '';
-
-    for (let i = 0; i < targets.length; i++) {
-      const lid = targets[i];
-      const antiDup = previousQuestionsSummary.length
-        ? ('\nتجنّب تكرار صياغة هذه الأسئلة التي وُضعت في مستويات سابقة (عمّق الزاوية بدلاً من التكرار):\n- ' + previousQuestionsSummary.slice(-16).join('\n- ') + '\n')
-        : '';
-      const prompt =
-        'أنت خبير قياس وتقويم تربوي.\n' + groundingClause + '\n' +
-        'صُغ ' + params.qCount + ' سؤالاً (' + typeRule + ') حصراً لـ ' + lvSpecs[lid] + '\n' +
-        antiDup + '\n' + contextHeader + '\n\n' + schemaStr;
-
-      const res = await callGeminiSmart([{ text: prompt }, ...attachMedia], {
-        isJson: true,
-        maxTokens: 16384,
-        timeoutMs: 95000,
-        onProgress: (m) => params.onProgress?.('توليد ' + lid + ' (' + (i + 1) + '/' + targets.length + ') — ' + m)
-      });
-      lastModel = res.model;
-      const parsed = safeParseAIJson<{ suggestedTitle?: string; suggestedSubject?: string; questions?: Partial<Question>[] }>(res.text);
-      if (!parsed || !Array.isArray(parsed.questions) || !parsed.questions.length) {
-        throw new Error('لم تُستخرج أسئلة صالحة لمستوى ' + lid);
-      }
-      if (!suggestedTitle && parsed.suggestedTitle) suggestedTitle = parsed.suggestedTitle;
-      if (!suggestedSubject && parsed.suggestedSubject) suggestedSubject = parsed.suggestedSubject;
-      const qs = parsed.questions.map((q, k) => normalizeQuestion(q, k, lid));
-      resultLevels[lid] = qs;
-      qs.forEach((q) => previousQuestionsSummary.push(q.text.slice(0, 80)));
-    }
-    return { suggestedTitle, suggestedSubject, levels: resultLevels, model: lastModel };
-  }
-
-  const prompt =
-    'أنت خبير قياس وتقويم تربوي.\n' + groundingClause + '\n' +
-    'صُغ ' + params.qCount + ' سؤالاً (' + typeRule + ') متوازنة حسب تصنيف بلوم.\n\n' +
-    contextHeader + '\n\n' + schemaStr;
-
-  const res = await callGeminiSmart([{ text: prompt }, ...attachMedia], {
-    isJson: true,
-    maxTokens: 16384,
-    timeoutMs: 95000,
-    onProgress: params.onProgress
-  });
-  const parsed = safeParseAIJson<{ suggestedTitle?: string; suggestedSubject?: string; questions?: Partial<Question>[] }>(res.text);
-  if (!parsed || !Array.isArray(parsed.questions) || !parsed.questions.length) {
-    throw new Error('لم تُستخرج أسئلة صالحة من الرد.');
-  }
-  return {
-    suggestedTitle: params.title || parsed.suggestedTitle || '',
-    suggestedSubject: params.subject || parsed.suggestedSubject || '',
-    questions: parsed.questions.map((q, k) => normalizeQuestion(q, k, 'S')),
-    model: res.model
-  };
-}
-
-export async function transformSingleQuestion(q: Question, mode: 'diacritize' | 'deeper' | 'simpler' | 'replace', lessonCtx: string): Promise<Question> {
-  const instructions: Record<typeof mode, string> = {
-    diacritize: 'أضف التشكيل العربي الصحيح الكامل للسؤال وخياراته بدقة دون تغيير المعنى.',
-    deeper: 'أعد صياغة هذا السؤال ليكون أعمق معرفياً (تحليل أو تطبيق) مع الحفاظ على التزامه التام بموضوع الدرس.',
-    simpler: 'بسّط هذا السؤال ليناسب الطلاب الأصغر سناً مع تشكيل واضح وجمل قصيرة.',
-    replace: 'استبدل هذا السؤال بسؤال جديد مختلف تماماً في صلب نفس الدرس وبمشتتات ذكية.'
-  };
-  const pr = instructions[mode] + '\nالسؤال الحالي:\n' + JSON.stringify(q) +
-    (lessonCtx ? ('\nسياق الدرس:\n' + lessonCtx.slice(0, 2500)) : '') +
-    '\nأرجع JSON للسؤال فقط بنفس المفاتيح.';
-  const res = await callGeminiSmart([{ text: pr }], { isJson: true, maxTokens: 2048, timeoutMs: 35000 });
-  const parsed = safeParseAIJson<Partial<Question>>(res.text);
-  if (!parsed || !parsed.text) throw new Error('تعذّر تحديث السؤال.');
-  return normalizeQuestion(parsed, 0, q.id.split('_')[0] || 'Q');
-}
-
-
-export async function extractLessonConceptMap(title: string, sourceText: string, files: UploadedFile[]): Promise<string[]> {
-  const mediaParts: GeminiPart[] = files.map((f) => ({ inline_data: { mime_type: f.mimeType, data: f.data } }));
-  const pr =
-    'استخرج أهم 5 إلى 8 مفاهيم أو محاور علمية أساسية من صلب هذا الدرس فقط ليبني عليها المعلم الاختبار.\n' +
-    (title ? ('العنوان: ' + title + '\n') : '') +
-    (sourceText ? ('النص:\n' + sourceText) : '') +
-    '\nأرجع JSON فقط: {"concepts":["مفهوم 1","مفهوم 2"]}';
-  const res = await callGeminiSmart([{ text: pr }, ...mediaParts], { isJson: true, maxTokens: 2048, timeoutMs: 45000 });
-  const parsed = safeParseAIJson<{ concepts?: string[] }>(res.text);
-  return Array.isArray(parsed?.concepts) ? parsed!.concepts.map(String).filter(Boolean).slice(0, 10) : [];
-}
-
-export async function batchDiacritizeQuestions(questions: Question[]): Promise<Question[]> {
-  if (!questions.length) return questions;
-  const slim = questions.map((q) => ({ text: q.text, options: q.options, correctAnswer: q.correctAnswer }));
-  const pr =
-    'أضف التشكيل العربي الصحيح الكامل (الفتحة والضمة والكسرة والشدة والسكون) بدقة علمية لنصوص هذه الأسئلة وخياراتها دون تغيير أي كلمة أو معنى أو ترتيب.\n' +
-    JSON.stringify({ items: slim }) +
-    '\nأرجع JSON فقط بنفس المصفوفة: {"items":[{"text":"","options":[],"correctAnswer":""}]}';
-  const res = await callGeminiSmart([{ text: pr }], { isJson: true, maxTokens: 8192, timeoutMs: 65000 });
-  const parsed = safeParseAIJson<{ items?: Array<{ text?: string; options?: string[]; correctAnswer?: string }> }>(res.text);
-  if (!parsed || !Array.isArray(parsed.items)) throw new Error('تعذّر تشكيل الأسئلة دفعة واحدة.');
-  return questions.map((q, idx) => {
-    const upd = parsed.items![idx];
-    if (!upd) return q;
-    return {
-      ...q,
-      text: upd.text || q.text,
-      options: Array.isArray(upd.options) && upd.options.length === q.options.length ? upd.options : q.options,
-      correctAnswer: upd.correctAnswer || q.correctAnswer
-    };
-  });
-}
+    correctAnswer:
+      type === 'mcq' || type === 'tf'
+        ? options[correctIndex] || rawAnswer
+        : rawAnswer,
+    acceptedAnswers,
+    items:
+      type === 'order'
+        ? Array.isArray(q.items) && q.items.length >= 2
+          ? q.items.map((x) => String(x || '').trim()).filter(Boolean)
+          : ['الخطوة 1', 'الخطوة 2', 'الخطوة 3']
+        : [],
+    pairs:
+      type === 'match'
+        ? Array.isArray(q.pairs) && q.pairs.length >= 2
+          ? q.pairs.map((p) => ({
+              left: String(p.left || '').trim(),
+              right: String(p.right || '').trim()
+            }))
+          : [
+              { left: '', right: '' },
+              { left: '', right: '' }
+            ]
+        : [],
+    points: Math
