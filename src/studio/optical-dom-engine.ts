@@ -3,6 +3,13 @@ import { appState, $, esc } from '../core/state';
 import { dimsForRatio } from './layout-engine';
 import { ensureFontsLoaded, renderPosterCanvas } from './renderer';
 import { pickConceptIconSvg } from './concept-icons';
+import {
+  buildDownArrowConnector,
+  buildExplanatorySchematicSvg,
+  buildInlineArrowBadge,
+  resolveDiagramType,
+  resolveVisualSchematic
+} from './diagram-visuals';
 import type { PosterArchId, PosterSlide } from '../core/types';
 
 let activeResizeObserver: ResizeObserver | null = null;
@@ -120,6 +127,15 @@ function buildWorldSvgArtwork(
   );
 }
 
+function getDensityClass(count: number): string {
+  if (count <= 1) return ' ab-n-1';
+  if (count === 2) return ' ab-n-2';
+  if (count === 3) return ' ab-n-3';
+  if (count === 4) return ' ab-n-4';
+  if (count <= 6) return ' ab-n-56';
+  return ' ab-n-7p ab-dense-7';
+}
+
 export function buildArtboardHtml(
   slideIdx: number,
   editable = true
@@ -141,9 +157,9 @@ export function buildArtboardHtml(
   const dynAccent = appState.customBrandAccent || appState.extractedPalette?.accent || '#F5C451';
   const vis = appState.studioElements || { showHeader: true, showStatBox: true, showTakeaway: true, showSignature: true };
 
-  const denseCls = blocks.length >= 6 ? ' ab-dense-7' : '';
-  const gridCols = blocks.length <= 3 || arch === 'visual_roadmap' ? 'c1' : 'c2';
-  const hasOddHero = (gridCols === 'c2' && blocks.length % 2 === 1) || (arch === 'bento_modern' && blocks.length >= 4);
+  const diagramMode = resolveDiagramType(sl);
+  const visualId = resolveVisualSchematic(sl);
+  const densityCls = getDensityClass(blocks.length);
   const ce = editable ? ' contenteditable="true" spellcheck="false"' : '';
 
   const bgHtml = appState.studioBgDataUrl
@@ -165,10 +181,45 @@ export function buildArtboardHtml(
     : '';
 
   const shieldSvg =
-    '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2L4 5v6c0 5.5 3.4 10.2 8 11 4.6-.8 8-5.5 8-11V5l-8-3z"/><path d="M9 12l2 2 4-4"/></svg>';
+    '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2L4 5v6c0 5.5 3.4 10.2 8 11 4.6-.8 8-5.5 8-11V5l-8-3z"/><path d="M9 12l2 2 4-4"/></svg>';
+
+  const schematicSvg = sl.layout !== 'cover' && visualId !== 'none' && blocks.length <= 6
+    ? '<div class="ab-schematic-banner">' + buildExplanatorySchematicSvg(visualId, dynPrimary, dynAccent, blocks.length) + '</div>'
+    : '';
+
+  const renderCardHtml = (bk: PosterSlide['blocks'][number], idx: number, extraCls = '') => {
+    const icoSvg = pickConceptIconSvg(bk.icon, (bk.title || '') + ' ' + (bk.text || ''), idx);
+    const numDisp = String(idx + 1).padStart(2, '0');
+    const causeArrow = diagramMode === 'cause_effect' ? buildInlineArrowBadge(dynAccent) : '';
+    const exampleHtml = bk.example
+      ? '<div class="ab-example-pill"><span class="ab-ex-tag">مثال</span><span class="ab-editable" data-bidx="' + idx + '" data-bfield="example" data-raw="' + esc(bk.example) + '"' + ce + '>' + formatSignaledText(bk.example) + '</span></div>'
+      : '';
+    return (
+      '<div class="ab-card' + extraCls + '">' +
+      '<span class="ab-bg-num" aria-hidden="true">' + numDisp + '</span>' +
+      '<div class="ab-ico-badge">' + icoSvg + '<span class="ab-num-tag">' + numDisp + '</span></div>' +
+      '<div class="ab-card-body">' +
+      '<h3 class="ab-ctitle ab-editable" data-bidx="' + idx + '" data-bfield="title" data-raw="' + esc(bk.title) + '"' + ce + '>' +
+      formatSignaledText(bk.title) +
+      '</h3>' +
+      (bk.text
+        ? '<p class="ab-ctext ab-editable" data-bidx="' + idx + '" data-bfield="text" data-raw="' + esc(bk.text) + '"' + ce + '>' +
+          causeArrow + formatSignaledText(bk.text) +
+          '</p>'
+        : '') +
+      exampleHtml +
+      '</div></div>'
+    );
+  };
 
   let bodyHtml = '';
   if (sl.layout === 'cover') {
+    const covVisual = buildExplanatorySchematicSvg(
+      visualId === 'none' ? 'spotlight' : visualId,
+      dynPrimary,
+      dynAccent,
+      3
+    );
     bodyHtml =
       '<div class="ab-cover-wrap">' +
       (sl.tag
@@ -179,30 +230,61 @@ export function buildArtboardHtml(
       (sl.subtitle
         ? '<p class="ab-sub ab-cover-sub ab-editable" data-field="subtitle"' + ce + '>' + esc(sl.subtitle) + '</p>'
         : '') +
+      '<div class="ab-schematic-banner ab-cover-visual">' + covVisual + '</div>' +
       '</div>';
   } else {
-    const cardsHtml = blocks
-      .map((bk, idx) => {
-        const isHero = hasOddHero && idx === 0;
-        const icoSvg = pickConceptIconSvg(bk.icon, (bk.title || '') + ' ' + (bk.text || ''), idx);
-        const numDisp = String(idx + 1).padStart(2, '0');
-        return (
-          '<div class="ab-card' + (isHero ? ' ab-item-hero' : '') + '">' +
-          '<span class="ab-bg-num" aria-hidden="true">' + numDisp + '</span>' +
-          '<div class="ab-ico-badge">' + icoSvg + '<span class="ab-num-tag">' + numDisp + '</span></div>' +
-          '<div class="ab-card-body">' +
-          '<h3 class="ab-ctitle ab-editable" data-bidx="' + idx + '" data-bfield="title" data-raw="' + esc(bk.title) + '"' + ce + '>' +
-          formatSignaledText(bk.title) +
-          '</h3>' +
-          (bk.text
-            ? '<p class="ab-ctext ab-editable" data-bidx="' + idx + '" data-bfield="text" data-raw="' + esc(bk.text) + '"' + ce + '>' +
-              formatSignaledText(bk.text) +
-              '</p>'
-            : '') +
-          '</div></div>'
-        );
-      })
-      .join('');
+    let innerBody = '';
+
+    if (diagramMode === 'flow_arrows' && blocks.length >= 2 && blocks.length <= 5) {
+      innerBody =
+        '<div class="ab-flow-stack">' +
+        blocks
+          .map((bk, idx) =>
+            renderCardHtml(bk, idx, ' ab-flow-node') +
+            (idx < blocks.length - 1 ? buildDownArrowConnector(dynAccent) : '')
+          )
+          .join('') +
+        '</div>';
+    } else if (diagramMode === 'compare_vs' && blocks.length >= 2 && blocks.length <= 6) {
+      innerBody =
+        '<div class="ab-compare-wrap">' +
+        '<div class="ab-vs-badge" aria-hidden="true">VS</div>' +
+        '<div class="ab-grid c2 ab-compare-grid">' +
+        blocks.map((bk, idx) => renderCardHtml(bk, idx, idx % 2 === 0 ? ' ab-cmp-r' : ' ab-cmp-l')).join('') +
+        '</div></div>';
+    } else if (diagramMode === 'mind_map' && blocks.length >= 2 && blocks.length <= 6) {
+      innerBody =
+        '<div class="ab-mindmap-wrap">' +
+        '<div class="ab-mind-hub">' +
+        '<span class="ab-mind-hub-dot"></span>' +
+        '<span>' + esc(sl.heading || 'الفكرة المركزية') + '</span>' +
+        '</div>' +
+        buildDownArrowConnector(dynPrimary) +
+        '<div class="ab-grid c2 ab-mind-branches">' +
+        blocks.map((bk, idx) => renderCardHtml(bk, idx, ' ab-mind-node')).join('') +
+        '</div></div>';
+    } else if (diagramMode === 'hierarchy_steps' && blocks.length >= 2 && blocks.length <= 6) {
+      innerBody =
+        '<div class="ab-steps-stack">' +
+        blocks
+          .map((bk, idx) =>
+            '<div class="ab-step-row" style="--step-i:' + idx + ';">' +
+            renderCardHtml(bk, idx, ' ab-step-card') +
+            '</div>'
+          )
+          .join('') +
+        '</div>';
+    } else {
+      const gridCols = blocks.length <= 3 || arch === 'visual_roadmap' || diagramMode === 'cause_effect' ? 'c1' : 'c2';
+      const hasOddHero = (gridCols === 'c2' && blocks.length % 2 === 1) || (arch === 'bento_modern' && blocks.length >= 4);
+      const cardsHtml = blocks
+        .map((bk, idx) => renderCardHtml(bk, idx, hasOddHero && idx === 0 ? ' ab-item-hero' : ''))
+        .join('');
+      innerBody =
+        '<div class="ab-grid ' + gridCols + (blocks.length >= 7 ? ' dense' : '') + '">' +
+        cardsHtml +
+        '</div>';
+    }
 
     bodyHtml =
       '<div class="ab-hero">' +
@@ -223,12 +305,10 @@ export function buildArtboardHtml(
           '</div></div>'
         : '') +
       '</div>' +
-      '<div class="ab-body"><div class="ab-grid ' +
-      gridCols +
-      (blocks.length >= 7 ? ' dense' : '') +
-      '">' +
-      cardsHtml +
-      '</div></div>';
+      schematicSvg +
+      '<div class="ab-body ab-diag-' + diagramMode + '">' +
+      innerBody +
+      '</div>';
   }
 
   const signHtml = appState.settings.signatureDataUrl
@@ -266,7 +346,7 @@ export function buildArtboardHtml(
       : '');
 
   const html =
-    '<div id="st-artboard-root" dir="rtl" class="ab-root ab-modern ab-' + arch + denseCls + '" style="' + rootStyle + '">' +
+    '<div id="st-artboard-root" dir="rtl" class="ab-root ab-modern ab-' + arch + densityCls + '" style="' + rootStyle + '">' +
     bgHtml +
     '<div class="ab-grain"></div>' +
     buildWorldSvgArtwork(arch, W, H, dynPrimary, dynAccent) +
@@ -329,6 +409,7 @@ export function mountLiveArtboard(
           if (sl.blocks[i]) {
             if (bfld === 'title') sl.blocks[i].title = val;
             else if (bfld === 'text') sl.blocks[i].text = val;
+            else if (bfld === 'example') sl.blocks[i].example = val;
           }
         }
         el.setAttribute('data-raw', val);

@@ -30,7 +30,7 @@ import {
   generatePosterWithAI, loadDemoPosterSample, loadSavedProjects, refreshStudioStage, renderPosterArchCards,
   renderStudioFileChips, resetSlideOffsets, runAIArtDirector, setSlideFontScale, saveProjectToGallery, scheduleStudioRender,
   exportStudioReel, setBrandMoodColors, setStudioArea, setStudioBackdropDataUrl, setStudioOutMode, setStudioStep, sharePosterPdf,
-  sharePosterPng, startNewPosterProject, studioRedo, studioUndo, toggleStudioDrawer, toggleStudioElement, exportPosterToExamDraft, movePosterSlide, duplicatePosterSlide, openBlockIconPicker
+  sharePosterPng, startNewPosterProject, studioRedo, studioUndo, toggleStudioDrawer, toggleStudioElement, exportPosterToExamDraft, movePosterSlide, duplicatePosterSlide, openBlockIconPicker, scanStudioFilesWithAI, toggleDetectedLesson, setStudioFocusPreset, setSlideDiagramType, setSlideVisualSchematic
 } from './studio/studio-controller';
 import { roundRect } from './studio/renderer';
 import { clearSavedSignature, clearSignaturePad, initSignaturePad, saveSignatureFromPad } from './awards/signature-pad';
@@ -1635,7 +1635,7 @@ const AppFacade = {
     toast('تم إرسال الدرس لصانع الاختبار.');
   },
   generatePosterInstant, generatePosterWithAI, runAIArtDirector, applyDirectAI3DBackdrop, copyNeonScenePrompt,
-  studioUndo, studioRedo, resetSlideOffsets, toggleStudioDrawer, toggleStudioElement, movePosterSlide, duplicatePosterSlide, openBlockIconPicker, saveProjectToGallery,
+  studioUndo, studioRedo, resetSlideOffsets, toggleStudioDrawer, toggleStudioElement, movePosterSlide, duplicatePosterSlide, openBlockIconPicker, scanStudioFilesWithAI, toggleDetectedLesson, setStudioFocusPreset, setSlideDiagramType, setSlideVisualSchematic, saveProjectToGallery,
   convertPosterToExam: () => exportPosterToExamDraft(() => { goTab('exams'); AppFacade.setExamsView('create'); AppFacade.setExamStep(1); }),
   runSystemHealthCheck: async () => {
     await AppFacade.saveSettings();
@@ -2669,12 +2669,12 @@ async function boot(): Promise<void> {
   // Bind ALL file pickers cleanly
   $<HTMLInputElement>('home-file')?.addEventListener('change', (e) => {
     const inp = e.target as HTMLInputElement;
-    void handleFilesToTarget(inp.files, appState.studioFiles, () => { renderStudioFileChips(); goTab('studio'); setStudioStep(1); });
+    void handleFilesToTarget(inp.files, appState.studioFiles, () => { renderStudioFileChips(); goTab('studio'); setStudioStep(1); void scanStudioFilesWithAI(); });
     inp.value = '';
   });
   $<HTMLInputElement>('st-file')?.addEventListener('change', (e) => {
     const inp = e.target as HTMLInputElement;
-    void handleFilesToTarget(inp.files, appState.studioFiles, renderStudioFileChips);
+    void handleFilesToTarget(inp.files, appState.studioFiles, () => { renderStudioFileChips(); void scanStudioFilesWithAI(); });
     inp.value = '';
   });
   $<HTMLInputElement>('ex-file')?.addEventListener('change', (e) => {

@@ -347,3 +347,130 @@
 .ab-dark_neon_pro .ab-recall { background: rgba(168, 85, 247, 0.14); border: 1px solid rgba(168, 85, 247, 0.45); color: #FAF5FF; }
 .ab-dark_neon_pro .ab-recall-tag { background: #22D3EE; color: #050712; }
 .ab-dark_neon_pro .ab-sign-name { color: #22D3EE; }
+
+/* ==================== STUDIO v55.0: AUTO-FIT HIGH-IMPACT TYPOGRAPHY & EXPLANATORY DIAGRAMS ==================== */
+.ab-layer { padding: 40px 46px 34px; }
+.ab-mast { padding-bottom: 12px; margin-bottom: 16px; }
+.ab-brand { font-size: 25px; }
+.ab-issue { font-size: 18px; padding: 8px 20px; }
+.ab-kicker { font-size: 20px; padding: 7px 18px; margin-bottom: 10px; }
+.ab-hero { margin-bottom: 18px; }
+.ab-h1 { font-size: calc(64px * var(--ab-fscale, 1)); line-height: 1.15; }
+.ab-sub { font-size: calc(27px * var(--ab-fscale, 1)); line-height: 1.48; }
+.ab-recall { font-size: calc(23px * var(--ab-fscale, 1)); padding: 16px 22px; }
+.ab-recall-tag { font-size: 16px; padding: 6px 16px; }
+.ab-sign-row { font-size: 20px; }
+.ab-sign-name { font-size: 28px; }
+
+/* Fill the full card area gracefully — NEVER leave 90% empty! */
+.ab-body { flex: 1; display: flex; flex-direction: column; justify-content: stretch; min-height: 0; }
+.ab-grid { flex: 1; align-content: stretch; align-items: stretch; }
+.ab-card { padding: 26px 28px; gap: 22px; }
+
+/* Explanatory SVG Schematic Banner */
+.ab-schematic-banner {
+  width: 100%; height: 118px; margin-bottom: 16px;
+  border-radius: 22px; padding: 8px 18px;
+  background: rgba(125, 211, 252, 0.07);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.ab-schematic-svg { width: 100%; height: 100%; max-height: 102px; display: block; }
+.ab-cover-visual { height: 150px; margin-top: 28px; max-width: 720px; }
+
+/* Dynamic Content-Aware Typography Scaling (1 card -> HUGE, 7+ cards -> crisp bold) */
+.ab-n-1 .ab-h1 { font-size: calc(74px * var(--ab-fscale, 1)); }
+.ab-n-1 .ab-card { flex-direction: column; text-align: center; justify-content: center; padding: 48px 46px; gap: 28px; border-radius: 36px; }
+.ab-n-1 .ab-ico-badge { width: 108px; height: 108px; border-radius: 30px; }
+.ab-n-1 .ab-ico-badge svg { width: 52px; height: 52px; }
+.ab-n-1 .ab-ctitle { font-size: calc(54px * var(--ab-fscale, 1)); line-height: 1.2; margin-bottom: 14px; }
+.ab-n-1 .ab-ctext { font-size: calc(37px * var(--ab-fscale, 1)); line-height: 1.55; }
+.ab-n-1 .ab-bg-num { font-size: 160px; }
+
+.ab-n-2 .ab-h1 { font-size: calc(68px * var(--ab-fscale, 1)); }
+.ab-n-2 .ab-card { padding: 34px 32px; gap: 24px; }
+.ab-n-2 .ab-ico-badge { width: 82px; height: 82px; border-radius: 24px; }
+.ab-n-2 .ab-ico-badge svg { width: 40px; height: 40px; }
+.ab-n-2 .ab-ctitle { font-size: calc(44px * var(--ab-fscale, 1)); line-height: 1.22; margin-bottom: 10px; }
+.ab-n-2 .ab-ctext { font-size: calc(32px * var(--ab-fscale, 1)); line-height: 1.5; }
+
+.ab-n-3 .ab-h1 { font-size: calc(64px * var(--ab-fscale, 1)); }
+.ab-n-3 .ab-card { padding: 28px 30px; gap: 22px; }
+.ab-n-3 .ab-ico-badge { width: 74px; height: 74px; border-radius: 22px; }
+.ab-n-3 .ab-ico-badge svg { width: 36px; height: 36px; }
+.ab-n-3 .ab-ctitle { font-size: calc(40px * var(--ab-fscale, 1)); line-height: 1.22; margin-bottom: 8px; }
+.ab-n-3 .ab-ctext { font-size: calc(28.5px * var(--ab-fscale, 1)); line-height: 1.48; }
+
+.ab-n-4 .ab-h1 { font-size: calc(60px * var(--ab-fscale, 1)); }
+.ab-n-4 .ab-card { padding: 24px 26px; gap: 18px; }
+.ab-n-4 .ab-ico-badge { width: 66px; height: 66px; border-radius: 20px; }
+.ab-n-4 .ab-ico-badge svg { width: 32px; height: 32px; }
+.ab-n-4 .ab-ctitle { font-size: calc(35px * var(--ab-fscale, 1)); line-height: 1.22; margin-bottom: 8px; }
+.ab-n-4 .ab-ctext { font-size: calc(25.5px * var(--ab-fscale, 1)); line-height: 1.45; }
+
+.ab-n-56 .ab-h1 { font-size: calc(56px * var(--ab-fscale, 1)); }
+.ab-n-56 .ab-card { padding: 20px 22px; gap: 16px; }
+.ab-n-56 .ab-ico-badge { width: 58px; height: 58px; border-radius: 18px; }
+.ab-n-56 .ab-ico-badge svg { width: 28px; height: 28px; }
+.ab-n-56 .ab-ctitle { font-size: calc(31px * var(--ab-fscale, 1)); line-height: 1.22; }
+.ab-n-56 .ab-ctext { font-size: calc(23px * var(--ab-fscale, 1)); line-height: 1.44; }
+
+.ab-n-7p .ab-h1 { font-size: calc(52px * var(--ab-fscale, 1)); }
+.ab-n-7p .ab-card { padding: 18px 22px; gap: 15px; }
+.ab-n-7p .ab-ctitle { font-size: calc(28.5px * var(--ab-fscale, 1)); line-height: 1.2; }
+.ab-n-7p .ab-ctext { font-size: calc(22px * var(--ab-fscale, 1)); line-height: 1.4; }
+.ab-n-7p .ab-item-hero .ab-ctitle { font-size: calc(34px * var(--ab-fscale, 1)); }
+.ab-n-7p .ab-item-hero .ab-ctext { font-size: calc(24.5px * var(--ab-fscale, 1)); }
+
+/* Concrete Example Callout Pill inside cards */
+.ab-example-pill {
+  margin-top: 10px; padding: 8px 14px; border-radius: 14px;
+  background: rgba(245, 196, 81, 0.14); border: 1px solid rgba(245, 196, 81, 0.38);
+  font-size: calc(21px * var(--ab-fscale, 1)); font-weight: 800; line-height: 1.4;
+  display: flex; align-items: center; gap: 10px;
+}
+.ab-ex-tag {
+  background: var(--ab-accent, #F5C451); color: #0F172A;
+  padding: 3px 10px; border-radius: 999px; font-size: 14px; font-weight: 900; flex-shrink: 0;
+}
+
+/* DIAGRAM 1: Flow Arrows (مسار متسلسل بأسهم حقيقية) */
+.ab-flow-stack { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+.ab-flow-node { flex: 1; border-right: 7px solid var(--ab-accent, #F5C451) !important; }
+.ab-flow-arrow { display: flex; align-items: center; justify-content: center; height: 34px; flex-shrink: 0; }
+
+/* DIAGRAM 2: Compare VS (مقارنة بصرية جنباً إلى جنب) */
+.ab-compare-wrap { position: relative; flex: 1; display: flex; flex-direction: column; }
+.ab-compare-grid { flex: 1; gap: 22px; }
+.ab-vs-badge {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  width: 72px; height: 72px; border-radius: 50%; z-index: 10;
+  background: var(--ab-accent, #F5C451); color: #0F172A;
+  font-size: 26px; font-weight: 900; letter-spacing: 1px;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+  border: 5px solid #FFFFFF; pointer-events: none;
+}
+.ab-cmp-r { border-top: 7px solid var(--ab-primary, #38BDF8) !important; }
+.ab-cmp-l { border-top: 7px solid var(--ab-accent, #F5C451) !important; }
+
+/* DIAGRAM 3: Mind Map (خريطة مفاهيم مركزية بفروع) */
+.ab-mindmap-wrap { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 8px; }
+.ab-mind-hub {
+  align-self: center; padding: 16px 34px; border-radius: 999px;
+  background: var(--ab-primary, #38BDF8); color: #0F172A;
+  font-size: calc(30px * var(--ab-fscale, 1)); font-weight: 900;
+  display: inline-flex; align-items: center; gap: 12px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.24);
+}
+.ab-mind-hub-dot { width: 14px; height: 14px; border-radius: 50%; background: #0F172A; }
+.ab-mind-branches { flex: 1; }
+.ab-mind-node { border-top: 5px solid var(--ab-primary, #38BDF8) !important; }
+
+/* DIAGRAM 4: Cause & Effect / Rule & Example */
+.ab-cause-arrow { display: inline-flex; vertical-align: middle; margin-left: 8px; }
+
+/* DIAGRAM 5: Hierarchy Stepped Ribbons (سلم متدرج) */
+.ab-steps-stack { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+.ab-step-row { flex: 1; display: flex; padding-right: calc(var(--step-i, 0) * 18px); }
+.ab-step-card { flex: 1; border-right: 8px solid var(--ab-primary, #38BDF8) !important; }

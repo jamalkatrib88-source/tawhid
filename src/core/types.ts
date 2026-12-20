@@ -163,9 +163,38 @@ export interface UploadedFile {
   sizeKB: number;
 }
 
+export type DiagramType =
+  | 'auto'
+  | 'flow_arrows'
+  | 'compare_vs'
+  | 'mind_map'
+  | 'cause_effect'
+  | 'hierarchy_steps'
+  | 'visual_cards';
+
+export type VisualSchematicId =
+  | 'auto'
+  | 'none'
+  | 'cycle'
+  | 'balance'
+  | 'pyramid'
+  | 'tree'
+  | 'timeline'
+  | 'process'
+  | 'spotlight'
+  | 'shield_warn';
+
+export interface DetectedLessonItem {
+  title: string;
+  scope: string;
+  summary: string;
+  selected: boolean;
+}
+
 export interface PosterBlock {
   title: string;
   text: string;
+  example?: string;
   metric?: string;
   icon?: string;
   col?: 'right' | 'left';
@@ -173,6 +202,8 @@ export interface PosterBlock {
 
 export interface PosterSlide {
   layout: 'single' | 'cover' | 'slide';
+  diagramType?: DiagramType;
+  visualId?: VisualSchematicId;
   tag: string;
   heading: string;
   subtitle: string;

@@ -7,10 +7,11 @@ import { buildDefault3DPrompt, generateCinematicBackdrop, suggestArtDirections }
 import { parseTextToSinglePoster, parseTextToSmartCarousel } from './layout-engine';
 import { extractPaletteFromImage } from './palette-extractor';
 import { CONCEPT_ICONS, ICON_KEYS } from './concept-icons';
+import { DIAGRAM_MODES } from './diagram-visuals';
 import { ensureFontsLoaded } from './renderer';
 import { captureArtboardToDataUrl, mountLiveArtboard } from './optical-dom-engine';
 import { exportAnimatedStoryReel } from './reel-exporter';
-import type { PosterArchId, PosterSlide, StudioProject } from '../core/types';
+import type { DetectedLessonItem, DiagramType, PosterArchId, PosterSlide, StudioProject, VisualSchematicId } from '../core/types';
 
 export function bindStudioTouchGestures(): void {
   // Gesture drag disabled on contenteditable nodes so direct tap-to-edit works cleanly without keyboard conflicts
@@ -169,53 +170,101 @@ export async function generatePosterWithAI(): Promise<void> {
   showAlert('studio-alert', '', '');
   const raw = ($<HTMLTextAreaElement>('st-text')?.value || '').trim();
   const title = ($<HTMLInputElement>('st-title')?.value || '').trim();
-  if (!appState.studioFiles.length && raw.length < 4 && !title) { toast('أدخل موضوع الدرس أو أرفق صورة أولاً.'); return; }
+  const focus = ($<HTMLTextAreaElement>('st-focus-prompt')?.value || '').trim();
+  const selectedLessons = (appState.studioDetectedLessons || []).filter((x) => x.selected);
+  if (!appState.studioFiles.length && raw.length < 4 && !title && !focus) {
+    toast('أرفق ملفاً أو صورة كتاب أو اكتب موضوع الدرس أولاً.');
+    return;
+  }
   const media = appState.studioFiles.map((f) => ({ inline_data: { mime_type: f.mimeType, data: f.data } }));
-  setBusy(true, 'جارٍ صياغة الإخراج التحريري الدقيق بـ Gemini...');
+  setBusy(true, 'جارٍ استخراج الدرس وبناء الإنفوغرافيك التعليمي بـ Gemini...');
   try {
     const isCar = appState.studioOutMode === 'carousel';
     const slidePref = $<HTMLSelectElement>('st-slide-count')?.value || 'auto';
     const slideDirective = isCar
       ? (slidePref === 'per_item'
-          ? '6) صمّم شريحة غلاف + شريحة مستقلة ومريحة لكل محور من محاور الدرس + شريحة خاتمة وتحدي تذكّر.\n'
+          ? '7) صمّم شريحة غلاف + شريحة مستقلة ومريحة لكل محور من محاور الدرس + شريحة خاتمة وتحدي تذكّر.\n'
           : (Number(slidePref) >= 4
-              ? '6) قسّم المحتوى بدقة إلى ' + slidePref + ' شرائح متوازنة (شريحة غلاف + شرائح شرح غير مزدحمة + خلاصة).\n'
-              : '6) قسّم المحتوى إلى سلسلة شرائح مريحة (غلاف + 2 إلى 3 نقاط في كل شريحة كحد أقصى حتى لا يزدحم التصميم).\n'))
+              ? '7) قسّم المحتوى بدقة إلى ' + slidePref + ' شرائح متوازنة (شريحة غلاف + شرائح شرح غير مزدحمة + خلاصة).\n'
+              : '7) قسّم المحتوى إلى سلسلة شرائح مريحة (غلاف + 2 إلى 3 نقاط في كل شريحة كحد أقصى حتى لا يزدحم التصميم).\n'))
       : '';
+
+    const selectionDirective = [
+      selectedLessons.length
+        ? 'توجيه استخراج انتقائي صارم: ركّز حصراً على هذه الدروس/الأجزاء التي اختارها المعلم من الملف المرفق وتجاهل بقية الملف تماماً:\n' +
+          selectedLessons.map((l, i) => (i + 1) + '. ' + l.title + (l.scope ? (' (' + l.scope + ')') : '')).join('\n')
+        : '',
+      focus
+        ? 'طلب المعلم الخاص حول ما يريد استخراجه تحديداً:\n' + focus
+        : ''
+    ].filter(Boolean).join('\n\n');
+
     const countRule =
       'قواعد تربوية وبصرية صارمة (مخالفتها خطأ فادح):\n' +
-      '1) حافظ على العدد الدقيق لكل العناصر دون دمج أو حذف (مثال: السبع الموبقات = 7 بطاقات منفصلة، أركان الإيمان = 6، أركان الإسلام = 5، حتى 10).\n' +
-      '2) يُمنع منعاً باتاً كتابة عناوين جوفاء مثل "الموبقة الأولى" أو "النقطة الأولى" أو "المحور الأول" — اجعل عنوان كل بطاقة هو المفهوم الحقيقي المختصر (مثال: "الشرك بالله"، "السحر"، "أكل الربا").\n' +
-      '3) اجعل الشرح مكثفاً (7–14 كلمة) وميّز الكلمة المفتاحية الأهم بوضعها بين **نجمتين**.\n' +
-      '4) اختر لكل بطاقة قيمة "icon" من القائمة: shield, warning, spark, book, scale, heart, sun, globe, compass, star, flame, leaf, award, eye, clock, target, coins, sword, users, check, brain, flask, calculator, pen, graduation, trophy, rocket, atom, chart, laptop, moon, lightbulb, layers, mic, flag, key, microscope, dna, palette, scroll, mosque, mountain, droplet, battery, magnet, puzzle, bell, gift, crown, anchor.\n' +
-      '5) اجعل حقل "takeaway" سؤال استرجاع نشط ذكي يختبر فهم الطالب للدرس في 10 ثوانٍ (وليس جملة إنشائية عامة).';
-    const ctxStr = (title ? ('عنوان الدرس: ' + title + '\n') : '') + (raw ? ('النص:\n' + raw) : '');
+      '1) استنتج تلقائياً من الملف المرفق عنوان الدرس (title) والمادة (subject) والصف (grade) بدقة إذا لم يكتبها المعلم.\n' +
+      '2) حافظ على العدد الدقيق لكل العناصر دون دمج أو حذف (مثال: السبع الموبقات = 7 بطاقات منفصلة، حتى 10).\n' +
+      '3) يُمنع منعاً باتاً كتابة عناوين جوفاء مثل "النقطة الأولى" أو "المحور الأول" — اجعل عنوان كل بطاقة هو المفهوم الحقيقي المختصر.\n' +
+      '4) اجعل الشرح مكثفاً وواضحاً (8–16 كلمة) وميّز الكلمة المفتاحية بوضعها بين **نجمتين**، وأضف لكل بطاقة حقل "example" بمثال واقعي قصير يرسّخ الفهم (أو اتركه فارغاً إن لم يلزم).\n' +
+      '5) اختر لكل شريحة أنسب مخطط بصري شارح "diagramType" من: flow_arrows (مسار خطوات بأسهم)، compare_vs (مقارنة VS)، mind_map (خريطة مفاهيم مركزية)، cause_effect (قاعدة ومثال/سبب ونتيجة بأسهم)، hierarchy_steps (سلم متدرج)، visual_cards (بطاقات بصرية). واختر أنسب رسم توضيحي "visualId" من: process, cycle, balance, pyramid, tree, timeline, spotlight, shield_warn, none.\n' +
+      '6) اختر لكل بطاقة قيمة "icon" من: shield, warning, spark, book, scale, heart, sun, globe, compass, star, flame, leaf, award, eye, clock, target, coins, sword, users, check, brain, flask, calculator, pen, graduation, trophy, rocket, atom, chart, laptop, moon, lightbulb, layers, mic, flag, key, microscope, dna, palette, scroll, mosque, mountain, droplet, battery, magnet, puzzle, bell, gift, crown, anchor.\n' +
+      '7) اجعل حقل "takeaway" سؤال استرجاع نشط ذكي يختبر فهم الطالب للدرس في 10 ثوانٍ.';
+
+    const ctxStr = [
+      selectionDirective,
+      title ? ('عنوان الدرس: ' + title) : '',
+      raw ? ('نص إضافي من المعلم:\n' + raw) : ''
+    ].filter(Boolean).join('\n\n');
+
     const pr = isCar
-      ? ('أنت مدير فني ومصمم مناهج عالمي.\n' + countRule + '\n' + slideDirective + 'أرجع JSON فقط:\n{"title":"","subject":"","slides":[{"layout":"cover","tag":"","heading":"","subtitle":"","heroStat":"","blocks":[{"title":"","text":"","icon":"shield"}],"takeaway":""}]}\n' + ctxStr)
-      : ('أنت مدير فني ومصمم مناهج عالمي.\n' + countRule + '\nأرجع JSON فقط:\n{"title":"","subject":"","tag":"","heading":"","subtitle":"","heroStat":"","blocks":[{"title":"","text":"","icon":"shield"}],"takeaway":""}\n' + ctxStr);
+      ? ('أنت مدير فني ومصمم إنفوغرافيك تعليمي عالمي.\n' + countRule + '\n' + slideDirective + 'أرجع JSON فقط:\n{"title":"","subject":"","grade":"","slides":[{"layout":"cover","diagramType":"flow_arrows","visualId":"process","tag":"","heading":"","subtitle":"","heroStat":"","blocks":[{"title":"","text":"","example":"","icon":"shield"}],"takeaway":""}]}\n' + ctxStr)
+      : ('أنت مدير فني ومصمم إنفوغرافيك تعليمي عالمي.\n' + countRule + '\nأرجع JSON فقط:\n{"title":"","subject":"","grade":"","diagramType":"flow_arrows","visualId":"process","tag":"","heading":"","subtitle":"","heroStat":"","blocks":[{"title":"","text":"","example":"","icon":"shield"}],"takeaway":""}\n' + ctxStr);
+
     const res = await callGeminiSmart([{ text: pr }, ...media], { isJson: true, maxTokens: 16384, onProgress: (m) => setBusy(true, m) });
     const p = safeParseAIJson<Record<string, unknown>>(res.text);
     if (!p) throw new Error('لم يُرجع الذكاء الاصطناعي بنية صالحة.');
+
+    // Auto-fill Title / Subject / Grade inputs cleanly from AI output!
+    const setIfBlank = (id: string, val: unknown) => {
+      const el = $<HTMLInputElement>(id);
+      const s = String(val || '').trim();
+      if (el && s && !el.value.trim()) el.value = s;
+    };
+    setIfBlank('st-title', p.title || p.heading);
+    setIfBlank('st-subject', p.subject || p.tag);
+    setIfBlank('st-grade', p.grade);
+
     pushStudioHistory();
     if (isCar && Array.isArray(p.slides) && p.slides.length) {
       appState.studioSlides = (p.slides as Partial<PosterSlide>[]).map((sl) => ({
-        layout: sl.layout || 'slide', tag: sl.tag || String(p.subject || ''), heading: sl.heading || '',
-        subtitle: sl.subtitle || '', heroStat: sl.heroStat || '',
-        blocks: Array.isArray(sl.blocks) ? sl.blocks.slice(0, 10) : [], takeaway: sl.takeaway || ''
+        layout: sl.layout || 'slide',
+        diagramType: sl.diagramType || 'auto',
+        visualId: sl.visualId || 'auto',
+        tag: sl.tag || String(p.subject || ''),
+        heading: sl.heading || '',
+        subtitle: sl.subtitle || '',
+        heroStat: sl.heroStat || '',
+        blocks: Array.isArray(sl.blocks) ? sl.blocks.slice(0, 10) : [],
+        takeaway: sl.takeaway || ''
       }));
     } else {
       const bks = Array.isArray(p.blocks) ? (p.blocks as PosterSlide['blocks']).slice(0, 10) : [];
       appState.studioSlides = [{
-        layout: 'single', tag: String(p.tag || p.subject || 'مرجع بصري'), heading: String(p.heading || p.title || title),
-        subtitle: String(p.subtitle || ''), heroStat: String(p.heroStat || (bks.length + ' محاور')),
-        blocks: bks, takeaway: String(p.takeaway || '')
+        layout: 'single',
+        diagramType: (p.diagramType as DiagramType) || 'auto',
+        visualId: (p.visualId as VisualSchematicId) || 'auto',
+        tag: String(p.tag || p.subject || 'مرجع بصري'),
+        heading: String(p.heading || p.title || title || 'ملخص الدرس'),
+        subtitle: String(p.subtitle || ''),
+        heroStat: String(p.heroStat || (bks.length + ' محاور')),
+        blocks: bks,
+        takeaway: String(p.takeaway || '')
       }];
       const rSel = $<HTMLSelectElement>('st-ratio');
       if (bks.length >= 6 && rSel && rSel.value === '1:1') rSel.value = '4:5';
     }
     appState.studioSlideIdx = 0;
     setStudioStep(3);
-    toast('اكتمل الإخراج (' + (appState.studioSlides[0].blocks || []).length + ' بطاقة) عبر ' + res.model);
+    toast('اكتمل الإخراج البصري (' + (appState.studioSlides[0].blocks || []).length + ' بطاقة) عبر ' + res.model);
   } catch (err) {
     showAlert('studio-alert', 'bad', (err as Error).message || 'تعذّر التوليد بـ AI.');
   } finally { setBusy(false); }
@@ -334,6 +383,7 @@ export async function refreshStudioStage(): Promise<void> {
 
   // Mount Live 60fps Interactive Vector/CSS/SVG Artboard (tap any text directly to edit!)
   renderQuickWorldStrip();
+  renderStudioDiagramStrip();
   mountLiveArtboard(idx, () => pushStudioHistory(), () => syncSlideEditorInputs());
   syncSlideEditorInputs();
   updateUndoRedoBtns();
@@ -355,6 +405,7 @@ export function syncSlideEditorInputs(): void {
   const setV = (id: string, v: string) => { const el = $<HTMLInputElement>(id); if (el) el.value = v; };
   setV('pe-tag', sl.tag || ''); setV('pe-stat', sl.heroStat || '');
   setV('pe-heading', sl.heading || ''); setV('pe-subtitle', sl.subtitle || ''); setV('pe-takeaway', sl.takeaway || '');
+  const vsel = $<HTMLSelectElement>('st-visual-sel'); if (vsel) vsel.value = sl.visualId || 'auto';
   const wrap = $('pe-blocks-wrap'); if (!wrap) return; wrap.innerHTML = '';
   (sl.blocks || []).forEach((bk, bi) => {
     const d = document.createElement('div'); d.className = 'q-card';
@@ -504,12 +555,15 @@ export function startNewPosterProject(): void {
   appState.studioSlides = [];
   appState.studioSlideIdx = 0;
   appState.studioFiles = [];
+  appState.studioDetectedLessons = [];
+  appState.studioFocusPrompt = '';
   appState.studioUndoStack = [];
   appState.studioRedoStack = [];
-  ['st-title', 'st-text', 'st-subject', 'st-grade'].forEach((id) => {
+  ['st-title', 'st-text', 'st-subject', 'st-grade', 'st-focus-prompt'].forEach((id) => {
     const el = $<HTMLInputElement>(id); if (el) el.value = '';
   });
   renderStudioFileChips();
+  renderDetectedLessons();
   setStudioArea('create');
   setStudioStep(1);
   toast('بدء مشروع جديد.');
@@ -669,4 +723,155 @@ export function duplicatePosterSlide(): void {
   appState.studioSlideIdx += 1;
   void refreshStudioStage();
   toast('تم نسخ الشريحة بنجاح (' + appState.studioSlides.length + ' شرائح).');
+}
+
+
+export function renderDetectedLessons(): void {
+  const box = $('st-detected-lessons');
+  const wrap = $('st-detected-wrap');
+  if (!box || !wrap) return;
+  const list = appState.studioDetectedLessons || [];
+  wrap.classList.toggle('hidden', !list.length);
+  box.innerHTML = '';
+  list.forEach((item, idx) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip-btn' + (item.selected ? ' active' : '');
+    b.style.cssText = 'text-align:right;white-space:normal;line-height:1.35;padding:7px 11px;';
+    b.textContent = (item.selected ? '✓ ' : '+ ') + item.title + (item.scope ? (' (' + item.scope + ')') : '');
+    b.onclick = () => toggleDetectedLesson(idx);
+    box.appendChild(b);
+  });
+}
+
+export function toggleDetectedLesson(idx: number): void {
+  const item = appState.studioDetectedLessons[idx];
+  if (!item) return;
+  haptic();
+  item.selected = !item.selected;
+  renderDetectedLessons();
+  const chosen = appState.studioDetectedLessons.filter((x) => x.selected);
+  const tit = $<HTMLInputElement>('st-title');
+  if (tit && chosen.length === 1) tit.value = chosen[0].title;
+}
+
+export function setStudioFocusPreset(promptText: string): void {
+  haptic();
+  const el = $<HTMLTextAreaElement>('st-focus-prompt');
+  if (!el) return;
+  const cur = el.value.trim();
+  if (!cur) el.value = promptText;
+  else if (!cur.includes(promptText)) el.value = cur + ' — ' + promptText;
+  toast('تمت إضافة توجيه الاستخراج.');
+}
+
+export async function scanStudioFilesWithAI(): Promise<void> {
+  if (!appState.studioFiles.length) {
+    toast('ارفع ملف PDF أو صورة كتاب أولاً ليقرأه الذكاء تلقائياً.');
+    return;
+  }
+  const hasKey = !!String(appState.settings.geminiKey || '').trim() || appState.settings.useServerGeminiKey;
+  if (!hasKey) {
+    toast('أدخل مفتاح Gemini في الإعدادات لتفعيل التعبئة التلقائية من الملف.');
+    return;
+  }
+  const media = appState.studioFiles.map((f) => ({ inline_data: { mime_type: f.mimeType, data: f.data } }));
+  setBusy(true, 'جارٍ قراءة الملف واكتشاف العنوان والمادة والدروس تلقائياً...');
+  try {
+    const pr =
+      'افحص الملف أو الصور المرفقة بسرعة ودقة واستخرج الفهرس والمعلومات الأساسية فقط:\n' +
+      '1) title: عنوان رئيسي مختصر للمحتوى.\n' +
+      '2) subject: المادة الدراسية.\n' +
+      '3) grade: الصف أو الفئة العمرية إن وُجدت.\n' +
+      '4) lessons: قائمة الدروس أو العناوين الفرعية الموجودة داخل الملف (من 1 إلى 10 عناصر) ليختار المعلم منها درساً محدداً فقط بدل تحويل كامل الملف.\n' +
+      'أرجع JSON صالحاً فقط:\n' +
+      '{"title":"","subject":"","grade":"","lessons":[{"title":"اسم الدرس","scope":"الصفحة أو القسم","summary":"سطر مختصر"}]}';
+
+    const res = await callGeminiSmart([{ text: pr }, ...media], {
+      isJson: true,
+      maxTokens: 4096,
+      temperature: 0.1,
+      timeoutMs: 65000,
+      onProgress: (m) => setBusy(true, 'قراءة الملف تلقائياً — ' + m)
+    });
+    const parsed = safeParseAIJson<{
+      title?: string;
+      subject?: string;
+      grade?: string;
+      lessons?: Array<{ title?: string; scope?: string; summary?: string }>;
+    }>(res.text);
+
+    if (!parsed) throw new Error('تعذّر استخراج بيانات الملف.');
+    const setV = (id: string, val?: string) => {
+      const el = $<HTMLInputElement>(id);
+      if (el && val && val.trim()) el.value = val.trim();
+    };
+    setV('st-title', parsed.title);
+    setV('st-subject', parsed.subject);
+    setV('st-grade', parsed.grade);
+
+    const rawLessons = Array.isArray(parsed.lessons) ? parsed.lessons : [];
+    appState.studioDetectedLessons = rawLessons
+      .filter((l) => l && l.title && String(l.title).trim())
+      .slice(0, 10)
+      .map((l, i): DetectedLessonItem => ({
+        title: String(l.title || '').trim(),
+        scope: String(l.scope || '').trim(),
+        summary: String(l.summary || '').trim(),
+        selected: rawLessons.length === 1 && i === 0
+      }));
+    renderDetectedLessons();
+    showAlert(
+      'studio-alert',
+      'ok',
+      'تمت قراءة الملف وتعبئة الحقول تلقائياً (' +
+        (parsed.subject || 'الدرس') +
+        '). ' +
+        (appState.studioDetectedLessons.length > 1
+          ? 'اختر الدرس المطلوب فقط من القائمة أدناه أو اكتب طلبك الخاص ثم اضغط «توليد البطاقات».'
+          : 'اضغط «توليد البطاقات بالذكاء» مباشرة!')
+    );
+    toast('تمت قراءة الملف وتعبئة البيانات تلقائياً ✓');
+  } catch (err) {
+    showAlert('studio-alert', 'warn', 'تم إرفاق الملف بنجاح، لكن تعذّر المسح التلقائي السريع: ' + (err as Error).message);
+  } finally {
+    setBusy(false);
+  }
+}
+
+export function renderStudioDiagramStrip(): void {
+  const bar = $('st-diagram-strip');
+  const sl = appState.studioSlides[appState.studioSlideIdx];
+  if (!bar || !sl) return;
+  bar.innerHTML = '';
+  const cur = sl.diagramType || 'auto';
+  DIAGRAM_MODES.forEach((m) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip-btn' + (cur === m.id ? ' active' : '');
+    b.textContent = m.label;
+    b.onclick = () => setSlideDiagramType(m.id);
+    bar.appendChild(b);
+  });
+}
+
+export function setSlideDiagramType(dt: DiagramType): void {
+  const sl = appState.studioSlides[appState.studioSlideIdx];
+  if (!sl) return;
+  haptic();
+  pushStudioHistory();
+  sl.diagramType = dt;
+  renderStudioDiagramStrip();
+  void refreshStudioStage();
+  toast('تم تغيير المخطط البصري للشريحة.');
+}
+
+export function setSlideVisualSchematic(vid: VisualSchematicId): void {
+  const sl = appState.studioSlides[appState.studioSlideIdx];
+  if (!sl) return;
+  haptic();
+  pushStudioHistory();
+  sl.visualId = vid;
+  void refreshStudioStage();
+  toast(vid === 'none' ? 'تم إخفاء الرسم العلوي لتكبير النص.' : 'تم تحديث الرسم التوضيحي للدرس.');
 }

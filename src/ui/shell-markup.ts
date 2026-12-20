@@ -126,21 +126,39 @@ export function buildShellMarkup(): string {
 
         <div id="studio-step-1" class="card">
           <div class="card-hd">
-            <h3 class="card-ttl">${ICONS.edit} موضوع البوستر والإنفوغرافيك</h3>
+            <h3 class="card-ttl">${ICONS.edit} إنشاء بطاقات وبوسترات تعليمية ذكية</h3>
             <button class="btn btn-outline btn-xs" type="button" onclick="App.loadDemoPosterSample()">مثال السبع الموبقات</button>
           </div>
-          <div class="field"><label for="st-title">عنوان الدرس أو الفكرة *</label><input id="st-title" class="input" type="text" placeholder="مثال: اجتنبوا السبع الموبقات" /></div>
-          <div class="grid-2">
-            <div class="field"><label for="st-subject">المادة</label><input id="st-subject" class="input" type="text" placeholder="التربية الإسلامية" /></div>
-            <div class="field"><label for="st-grade">الصف / الفئة</label><input id="st-grade" class="input" type="text" placeholder="جميع المستويات" /></div>
-          </div>
-          <div class="field"><label for="st-text">النص / النقاط (يدعم حتى 10 عناصر دون حذف)</label><textarea id="st-text" class="textarea" style="min-height:118px;"></textarea></div>
+
           <input id="st-file" type="file" accept="image/*,application/pdf" multiple class="hidden" />
-          <div class="btn-row" style="margin-bottom:10px;">
-            <button class="btn btn-outline btn-sm" type="button" onclick="document.getElementById('st-file').click()">إرفاق صورة كتاب / PDF</button>
-            <button class="btn btn-outline btn-sm" type="button" onclick="App.importFromExamToStudio()">استيراد من الصانع</button>
+          <div style="background:var(--surface-2);border:1.5px dashed var(--primary);border-radius:16px;padding:12px;margin-bottom:10px;">
+            <div style="font-weight:900;font-size:0.86rem;margin-bottom:4px;">1. ارفع صورة صفحة كتاب أو ملف PDF (تعبئة تلقائية بالكامل)</div>
+            <p class="muted" style="margin:0 0 8px;font-size:0.76rem;">لن تضطر لكتابة العنوان أو المادة يدوياً — سيقرأ الذكاء الملف ويكتشف الدروس بداخله تلقائياً لتختار الدرس المطلوب فقط.</p>
+            <div class="btn-row">
+              <button class="btn btn-primary btn-sm" type="button" onclick="document.getElementById('st-file').click()">📎 رفع صورة كتاب / PDF</button>
+              <button class="btn btn-gold btn-xs" type="button" onclick="App.scanStudioFilesWithAI()">✨ تحليل الملف واكتشاف الدروس</button>
+              <button class="btn btn-outline btn-xs" type="button" onclick="App.importFromExamToStudio()">استيراد من الصانع</button>
+            </div>
+            <div id="st-files-chips" class="file-chips" style="margin-top:8px;"></div>
+            <div id="st-detected-wrap" class="hidden" style="margin-top:8px;border-top:1px dashed var(--border);padding-top:8px;">
+              <div style="font-weight:800;font-size:0.78rem;margin-bottom:6px;color:var(--accent);">الدروس المكتشفة داخل الملف (اضغط لاختيار الدرس المطلوب فقط):</div>
+              <div id="st-detected-lessons" class="h-strip" style="flex-wrap:wrap;"></div>
+            </div>
           </div>
-          <div id="st-files-chips" class="file-chips"></div>
+
+          <div class="field" style="margin-bottom:8px;">
+            <label for="st-focus-prompt">2. ماذا تريد استخراجه تحديداً من الملف أو الدرس؟ (اختياري)</label>
+            <textarea id="st-focus-prompt" class="textarea" style="min-height:64px;" placeholder="مثال: استخرج فقط درس القسمة في الصفحة 14 — أو: اشرح الدرس بمقارنة واضحة وأمثلة عملية — أو: خطوات الحل فقط بدون التمارين..."></textarea>
+          </div>
+          <div class="h-strip" style="margin-bottom:10px;">
+            <button class="chip-btn" type="button" onclick="App.setStudioFocusPreset('خطوات متسلسلة بأسهم وأمثلة واضحة')">➔ خطوات بأسهم</button>
+            <button class="chip-btn" type="button" onclick="App.setStudioFocusPreset('مقارنة بصرية واضحة بين المفهومين مع أمثلة')">⇄ مقارنة VS</button>
+            <button class="chip-btn" type="button" onclick="App.setStudioFocusPreset('خريطة مفاهيم مركزية تجمع الفروع والأقسام')">🕸️ خريطة مفاهيم</button>
+            <button class="chip-btn" type="button" onclick="App.setStudioFocusPreset('أسباب ونتائج أو قاعدة ومثال تطبيقي')">⇐ قاعدة ومثال</button>
+            <button class="chip-btn" type="button" onclick="App.setStudioFocusPreset('تعريفات ومصطلحات أساسية فقط')">📖 تعريفات فقط</button>
+            <button class="chip-btn" type="button" onclick="App.setStudioFocusPreset('أمثلة تطبيقية محلولة خطوة بخطوة')">🧮 أمثلة محلولة</button>
+          </div>
+
           <div class="seg c2" style="margin-bottom:10px;">
             <button id="st-out-single" class="seg-btn active" type="button" onclick="App.setStudioOutMode('single')">بوستر شامل 4K</button>
             <button id="st-out-carousel" class="seg-btn" type="button" onclick="App.setStudioOutMode('carousel')">سلسلة شرائح ذكية</button>
@@ -148,7 +166,7 @@ export function buildShellMarkup(): string {
           <div class="field" style="margin-bottom:10px;">
             <label for="st-slide-count">عدد صفحات / شرائح السلسلة (عند اختيار سلسلة شرائح)</label>
             <select id="st-slide-count" class="select">
-              <option value="per_item" selected>صفحة مستقلة لكل محور (الأوضح والأجمل)</option>
+              <option value="per_item" selected>صفحة مستقلة لكل محور (الأوضح والأكبر خطاً)</option>
               <option value="auto">توزيع تلقائي ذكي (2–3 نقاط بكل شريحة)</option>
               <option value="4">4 شرائح مركّزة</option>
               <option value="6">6 شرائح تعليمية</option>
@@ -156,7 +174,23 @@ export function buildShellMarkup(): string {
               <option value="10">10 شرائح موسّعة</option>
             </select>
           </div>
-          <button class="btn btn-primary btn-block" style="margin-bottom:8px;" type="button" onclick="App.setStudioStep(2)">التالي: اختيار البنية الإبداعية والمخرج الفني</button>
+
+          <div class="btn-row" style="margin-bottom:10px;">
+            <button class="btn btn-gold" type="button" onclick="App.generatePosterWithAI()">${ICONS.spark} توليد البطاقات بالذكاء فوراً</button>
+            <button class="btn btn-primary" type="button" onclick="App.setStudioStep(2)">تخصيص القالب أولاً ←</button>
+          </div>
+
+          <details class="drawer" style="margin-bottom:8px;">
+            <summary><span>تعبئة أو تعديل يدوي (اختياري — يُعبّأ تلقائياً من الملف)</span><span class="badge b-primary">تلقائي</span></summary>
+            <div class="drawer-body">
+              <div class="field"><label for="st-title">عنوان الدرس (يُستخرج تلقائياً عند رفع ملف)</label><input id="st-title" class="input" type="text" placeholder="مثال: اجتنبوا السبع الموبقات" /></div>
+              <div class="grid-2">
+                <div class="field"><label for="st-subject">المادة (تلقائي)</label><input id="st-subject" class="input" type="text" placeholder="التربية الإسلامية" /></div>
+                <div class="field"><label for="st-grade">الصف / الفئة (تلقائي)</label><input id="st-grade" class="input" type="text" placeholder="جميع المستويات" /></div>
+              </div>
+              <div class="field"><label for="st-text">نص إضافي أو نقاط مكتوبة يدوياً (اختياري)</label><textarea id="st-text" class="textarea" style="min-height:90px;"></textarea></div>
+            </div>
+          </details>
           <button class="btn btn-danger btn-block btn-xs" type="button" onclick="App.startNewPosterProject()">تفريغ المشروع والبدء من جديد</button>
         </div>
 
@@ -202,7 +236,7 @@ export function buildShellMarkup(): string {
               <button class="btn btn-outline btn-xs" type="button" onclick="App.duplicatePosterSlide()">نسخ الشريحة</button>
             </div>
             <div id="st-dots" class="dots-bar hidden"></div>
-            <div id="st-quick-worlds" class="st-quick-worlds"></div><div id="st-stage-wrap" class="artboard-viewport"><div id="st-artboard-host" class="artboard-scaler"></div></div><div class="muted" style="font-size:0.72rem;text-align:center;margin-bottom:8px;">انقر على أي نص داخل التصميم لتعديله مباشرةً</div>
+            <div id="st-quick-worlds" class="st-quick-worlds"></div><div id="st-diagram-strip" class="h-strip" style="margin-bottom:8px;"></div><div id="st-stage-wrap" class="artboard-viewport"><div id="st-artboard-host" class="artboard-scaler"></div></div><div class="muted" style="font-size:0.72rem;text-align:center;margin-bottom:8px;">انقر على أي نص داخل التصميم لتعديله مباشرةً</div>
             <div class="btn-row" style="margin-bottom:8px;">
               <button class="btn btn-primary btn-sm" type="button" onclick="App.sharePosterPdf(false)">مشاركة PDF (0% ضغط)</button>
               <button class="btn btn-success btn-sm" type="button" onclick="App.sharePosterPng()">مشاركة صورة 4K</button>
@@ -270,7 +304,8 @@ export function buildShellMarkup(): string {
                 <div class="field"><label for="st-arch-sel">معمارية الرسم</label><select id="st-arch-sel" class="select" onchange="App.onSelectArchDropdown()"><option value="keynote_3d">ستيج Apple Keynote 3D</option><option value="swiss_editorial">مونوغراف سويسري (Pentagram)</option><option value="visual_explainer">إنفوغرافيك علمي (Kurzgesagt)</option><option value="arabic_editorial">إنفوغرافيك تحريري عربي</option><option value="heritage_gold">المخطوطة الذهبية التراثية</option><option value="visual_roadmap">المسار البصري والعقد</option><option value="bento_modern">شبكة Bento العصرية (Apple)</option><option value="minimal_pastel">باستيل تعليمي هادئ</option><option value="bold_typo">تايبوغرافي جريء (المجلة)</option><option value="dark_neon_pro">نيون احترافي داكن</option></select></div>
                 <div class="field"><label for="st-scrim">تعتيم الخلفية</label><select id="st-scrim" class="select" onchange="App.scheduleStudioRender()"><option value="0.55">خفيف 55%</option><option value="0.7" selected>متوازن 70%</option><option value="0.85">عميق 85%</option></select></div>
               </div>
-              <div class="field"><label for="st-fscale">حجم خطوط البوستر (<span id="st-fscale-lbl">100%</span>)</label><input id="st-fscale" type="range" min="0.82" max="1.25" step="0.03" value="1" style="width:100%;accent-color:var(--accent);" oninput="App.onStudioFontScale(this.value)" /></div>
+              <div class="field"><label for="st-fscale">حجم خطوط البوستر (<span id="st-fscale-lbl">100%</span>)</label><input id="st-fscale" type="range" min="0.80" max="1.50" step="0.04" value="1" style="width:100%;accent-color:var(--accent);" oninput="App.onStudioFontScale(this.value)" /></div>
+              <div class="field"><label for="st-visual-sel">الرسم التوضيحي الشارح للدرس (SVG)</label><select id="st-visual-sel" class="select" onchange="App.setSlideVisualSchematic(this.value)"><option value="auto" selected>رسم توضيحي تلقائي للدرس</option><option value="process">سلسلة خطوات بأسهم ➔</option><option value="cycle">دورة دائرية متصلة ↻</option><option value="balance">ميزان مقارنة وتوازن ⚖</option><option value="pyramid">هرم مراتب وتصنيف ▲</option><option value="tree">شجرة تفرّع وأقسام 🌿</option><option value="timeline">خط زمني متسلسل ⏳</option><option value="spotlight">مفهوم محوري وإشعاع 💡</option><option value="shield_warn">درع وقاية وتحذير 🛡</option><option value="none">بدون رسم علوي (تكبير النص أكثر)</option></select></div>
                             <div class="field">
                 <label>عجلة الهوية اللونية الحرّة (Brand Mood Wheel)</label>
                 <div class="mood-strip">
