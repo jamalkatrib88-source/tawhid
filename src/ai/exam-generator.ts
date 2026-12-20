@@ -19,6 +19,7 @@ export interface GenerateExamParams {
 }
 
 const POSITIONAL_OPTION_RE = /(جميع ما سبق|كل ما سبق|كل ما ذكر|لا شيء مما سبق|أ\s*و\s*ب|الأول والثاني)/;
+const META_PHILOSOPHY_RE = /(التحليل البنيوي|السطر التعريفي|الموضوع بين قوسين|ترتيب القائمة|البنود\s*\(|لو قام باحث|موقف تقويمي|العلاقة الاستنتاجية بين العنوان|عناوين وحدات الدرس)/;
 
 function shuffleArray<T>(arr: T[]): T[] {
   const copy = arr.slice();
@@ -38,13 +39,11 @@ function balanceAndShuffleMcqList(questions: Question[]): Question[] {
 
   if (!mcqIndices.length) return questions;
 
-  // Build a balanced pool of target positions (0, 1, 2, 3) so no single position dominates
   const targetPool: number[] = [];
   while (targetPool.length < mcqIndices.length) {
     targetPool.push(...shuffleArray([0, 1, 2, 3]));
   }
 
-  // Prevent 3 consecutive identical correct positions
   for (let i = 2; i < mcqIndices.length; i++) {
     if (targetPool[i] === targetPool[i - 1] && targetPool[i] === targetPool[i - 2]) {
       const swapIdx = (i + 1) % mcqIndices.length;
@@ -159,6 +158,9 @@ export function auditQuestionsQuality(questions: Question[], levelId?: LevelId):
   questions.forEach((q, idx) => {
     const n = idx + 1;
     if (!q.text.trim()) warnings.push('السؤال ' + n + ': نصه فارغ.');
+    if (META_PHILOSOPHY_RE.test(q.text)) {
+      warnings.push('السؤال ' + n + ': يحتوي صياغة أكاديمية/فلسفية حول شكل النص — يُنصح باستبداله بسؤال مباشر في صلب الدرس.');
+    }
     if (q.type === 'mcq') {
       const uniq = new Set(q.options.map((x) => x.trim().toLowerCase()));
       if (uniq.size < q.options.length) warnings.push('السؤال ' + n + ': يوجد خياران متطابقان.');
@@ -173,11 +175,11 @@ export function auditQuestionsQuality(questions: Question[], levelId?: LevelId):
       if (/(ليس|ليست|ما عدا|باستثناء|غير صحيح)/.test(q.text)) {
         warnings.push('السؤال ' + n + ' (براعم): يحتوي أسلوب نفي مركّب غير مناسب لعمر 5–8 سنوات.');
       }
-      if (q.text.split(/\s+/).length > 18) {
+      if (q.text.split(/\s+/).length > 16) {
         warnings.push(
           'السؤال ' +
             n +
-            ' (براعم): طويل جداً على طالب البراعم (' +
+            ' (براعم): طويل على طالب البراعم (' +
             q.text.split(/\s+/).length +
             ' كلمة).'
         );
@@ -188,15 +190,15 @@ export function auditQuestionsQuality(questions: Question[], levelId?: LevelId):
 }
 
 function buildTypeDirective(qTypes: string): string {
-  if (qTypes === 'mcq') return 'اختيار من متعدد (mcq) بـ 4 خيارات ذكية فقط';
-  if (qTypes === 'tf') return 'صح أو خطأ (tf) فقط';
+  if (qTypes === 'mcq') return 'اختيار من متعدد (mcq) بـ 4 خيارات متقاربة وذكية فقط';
+  if (qTypes === 'tf') return 'صح أو خطأ (tf) فقط (بصياغة واضحة ومباشرة)';
   if (qTypes === 'full') {
     return 'متنوع: اختيار من متعدد (mcq) + صح/خطأ (tf) + إجابة قصيرة (short مع acceptedAnswers)';
   }
   if (qTypes === 'interactive') {
     return 'تفاعلي شامل: mcq + tf + ترتيب خطوات (order بحقل items) + مطابقة (match بحقل pairs)';
   }
-  return 'متنوع (mcq + tf)';
+  return 'متنوع متوازن (mcq + tf)';
 }
 
 function extractQuestionsList(
@@ -213,6 +215,14 @@ function extractQuestionsList(
     list: Array.isArray(parsed.questions) ? parsed.questions : []
   };
 }
+
+const CLASSROOM_CHARTER =
+  'ميثاق المعلم الحقيقي (قواعد صارمة لا يجوز مخالفتها أبداً):\n' +
+  '1) صياغة واضحة، طبيعية، ومباشرة يفهمها الطالب فوراً من أول قراءة — ممنوع تماماً التعقيد اللغوي أو الفلسفة أو التكلف الأكاديمي.\n' +
+  '2) يُمنع منعاً باتاً وضع أسئلة عن شكل النص أو تنسيقه أو أرقام البنود (ممنوع عبارات مثل: "التحليل البنيوي"، "العنوان الرئيسي والسطر التعريفي بين قوسين"، "البنود 4 و5 و6"، "ترتيب القائمة"، "لو قام باحث بتحليل التخريج"، "إذا أراد معلم تصميم موقف تقويمي").\n' +
+  '3) يجب أن يسأل كل سؤال عن **المعنى الحقيقي والفكرة العلمية/التربوية** في صلب الدرس نفسه، أو عن **موقف حياتي واقعي بسيط** يطبّق فكرة الدرس.\n' +
+  '4) المشتتات (الخيارات الخاطئة) يجب أن تكون قصيرة، متقاربة الطول مع الإجابة الصحيحة، ومن **نفس مجال المادة الدراسية** — ممنوع وضع خيارات ساذجة أو خارج عالم المادة (مثل "الأزمات الاقتصادية العالمية" أو "التجارة الخارجية" في درس شرعي أو لغوي).\n' +
+  '5) وزّع موضع الإجابة الصحيحة (correctIndex) بالتساوي وعشوائياً بين 0 و1 و2 و3 ولا تضعها دائماً في الموضع 0.';
 
 export async function generateGroundedExam(params: GenerateExamParams): Promise<{
   suggestedTitle: string;
@@ -246,8 +256,8 @@ export async function generateGroundedExam(params: GenerateExamParams): Promise<
   }
 
   const groundingClause = params.strictGrounding
-    ? 'التزام صارم 100% بالمصدر: يُمنع منعاً باتاً وضع أي سؤال عن معلومة خارج النص أو المرفق المعطى. كل سؤال يجب أن يُرفق معه حقل "sourceQuote" يحوي الجملة الدقيقة من الدرس التي بُني عليها السؤال، ومشتتات ذكية متقاربة الطول ومن نفس المجال المعرفي (تجنّب المشتتات الساذجة أو المكشوفة)، ووزّع موضع الإجابة الصحيحة عشوائياً بين المواضع 0 و1 و2 و3.'
-    : 'اجعل صلب الأسئلة مركّزاً مباشرة في صميم الموضوع المعطى مع إرفاق حقل "sourceQuote" و"explanation" تربوي مختصر، ومشتتات ذكية متقاربة الطول، مع توزيع موضع الإجابة الصحيحة عشوائياً بين 0 و1 و2 و3.';
+    ? 'التزام صارم 100% بمحتوى الدرس المعطى: كل سؤال يرتكز على معلومة حقيقية وردت في الدرس مع إرفاق حقل "sourceQuote" يحوي الجملة الدقيقة من الدرس، وشرح "explanation" واضح في سطر واحد يفيد الطالب.'
+    : 'اجعل جميع الأسئلة في صميم موضوع الدرس المعطى مع إرفاق حقل "sourceQuote" و"explanation" تربوي واضح ومختصر لكل سؤال.';
 
   const contextHeader = [
     params.title ? 'عنوان الدرس/الاختبار: ' + params.title : '',
@@ -264,7 +274,7 @@ export async function generateGroundedExam(params: GenerateExamParams): Promise<
     .join('\n\n');
 
   const schemaStr =
-    'أرجع JSON صالحاً فقط بهذا المخطط الدقيق (مع تغيير correctIndex عشوائياً بين 0 و1 و2 و3):\n' +
+    'أرجع JSON صالحاً فقط بهذا المخطط الدقيق:\n' +
     '{"suggestedTitle":"","suggestedSubject":"","questions":[{"type":"mcq|tf|short|order|match","text":"","options":["أ","ب","ج","د"],"correctIndex":2,"correctAnswer":"","acceptedAnswers":[],"items":[],"pairs":[{"left":"","right":""}],"points":1,"bloom":"تذكر|فهم|تطبيق|تحليل","skill":"","explanation":"","sourceQuote":""}]}';
 
   const typeRule = buildTypeDirective(params.qTypes);
@@ -272,9 +282,9 @@ export async function generateGroundedExam(params: GenerateExamParams): Promise<
 
   if (params.isMultiLevel) {
     const lvSpecs: Record<LevelId, string> = {
-      L1: 'المستوى الأول — براعم (5–8 سنوات): أسئلة قصيرة جداً مشكّلة بالحركات، لغة بسيطة محبّبة، بلوم: 60% تذكر + 40% فهم، يُمنع النفي المركّب.',
-      L2: 'المستوى الثاني — أشبال (9–11 سنة): أسئلة فصيحة واضحة، بلوم: 30% تذكر + 40% فهم + 30% تطبيق.',
-      L3: 'المستوى الثالث — فرسان (12+ سنة): أسئلة عميقة تقيس الاستنتاج والتحليل والربط، بلوم: 30% تطبيق + 40% تحليل + 30% استنتاج.'
+      L1: 'المستوى الأول — براعم (5–8 سنوات): أسئلة قصيرة جداً (أقل من 14 كلمة) مشكّلة بالحركات بالكامل، لغة بسيطة دافئة ومباشرة، خيارات قصيرة من كلمة إلى 3 كلمات، يُمنع النفي المركّب.',
+      L2: 'المستوى الثاني — أشبال (9–11 سنة): أسئلة عربية فصيحة سلسة وواضحة تقيس الفهم السليم وتطبيق أفكار الدرس على أمثلة يومية قريبة من عالم الطالب.',
+      L3: 'المستوى الثالث — فرسان (12+ سنة): أسئلة ناضجة ومباشرة تقيس الفهم العميق، المقارنة بين مفاهيم الدرس، وتطبيق الأحكام أو القواعد على مواقف واقعية من الحياة — بدون أي تفلسف لغوي أو أسئلة عن تنسيق النص.'
     };
     const targets: LevelId[] = params.singleLevel ? [params.singleLevel] : ['L1', 'L2', 'L3'];
     const resultLevels: Record<LevelId, Question[]> = { L1: [], L2: [], L3: [] };
@@ -288,12 +298,14 @@ export async function generateGroundedExam(params: GenerateExamParams): Promise<
     for (let i = 0; i < targets.length; i++) {
       const lid = targets[i];
       const antiDup = previousQuestionsSummary.length
-        ? '\nتجنّب تكرار صياغة هذه الأسئلة التي وُضعت في مستويات سابقة (عمّق الزاوية بدلاً من التكرار):\n- ' +
+        ? '\nتجنّب تكرار هذه الأسئلة من المستويات السابقة (اطرح زاوية فهم أو مثالاً عملياً مختلفاً من صلب الدرس):\n- ' +
           previousQuestionsSummary.slice(-16).join('\n- ') +
           '\n'
         : '';
       const prompt =
-        'أنت خبير قياس وتقويم تربوي.\n' +
+        'أنت معلم خبير ومؤلف اختبارات مدرسية نموذجية.\n' +
+        CLASSROOM_CHARTER +
+        '\n' +
         groundingClause +
         '\n' +
         'صُغ ' +
@@ -335,14 +347,16 @@ export async function generateGroundedExam(params: GenerateExamParams): Promise<
   }
 
   const prompt =
-    'أنت خبير قياس وتقويم تربوي.\n' +
+    'أنت معلم خبير ومؤلف اختبارات مدرسية نموذجية.\n' +
+    CLASSROOM_CHARTER +
+    '\n' +
     groundingClause +
     '\n' +
     'صُغ ' +
     params.qCount +
     ' سؤالاً (' +
     typeRule +
-    ') متوازنة حسب تصنيف بلوم.\n\n' +
+    ') واضحة ومباشرة في صلب الدرس.\n\n' +
     contextHeader +
     '\n\n' +
     schemaStr;
@@ -376,11 +390,13 @@ export async function transformSingleQuestion(
 ): Promise<Question> {
   const instructions: Record<typeof mode, string> = {
     diacritize: 'أضف التشكيل العربي الصحيح الكامل للسؤال وخياراته بدقة دون تغيير المعنى.',
-    deeper: 'أعد صياغة هذا السؤال ليكون أعمق معرفياً (تحليل أو تطبيق) مع الحفاظ على التزامه التام بموضوع الدرس.',
-    simpler: 'بسّط هذا السؤال ليناسب الطلاب الأصغر سناً مع تشكيل واضح وجمل قصيرة.',
-    replace: 'استبدل هذا السؤال بسؤال جديد مختلف تماماً في صلب نفس الدرس وبمشتتات ذكية.'
+    deeper: 'أعد صياغة هذا السؤال بموقف عملي واقعي أو مقارنة ذكية في صلب الدرس، بلغة واضحة وسلسة بدون فلسفة أو تعقيد.',
+    simpler: 'بسّط هذا السؤال ليناسب الطلاب الأصغر سناً مع تشكيل كامل واضح وجمل قصيرة جداً.',
+    replace: 'استبدل هذا السؤال بسؤال جديد واضح ومباشر تماماً في صلب نفس الدرس وبمشتتات ذكية من نفس المجال.'
   };
   const pr =
+    CLASSROOM_CHARTER +
+    '\n' +
     instructions[mode] +
     '\nالسؤال الحالي:\n' +
     JSON.stringify(q) +

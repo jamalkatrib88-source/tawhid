@@ -332,7 +332,9 @@
     .footer-sign { text-align: center; font-size: 0.8rem; color: var(--muted); padding: 8px 10px 24px; font-weight: 700; }
     .footer-sign strong { color: var(--navy); }
   
-    .q-dots-bar { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 10px 0 12px; }
+    .q-dots-bar { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 8px; justify-content: flex-start; padding: 6px 4px; margin: 8px 0 12px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .q-dots-bar::-webkit-scrollbar { display: none; }
+    .q-dot { flex-shrink: 0; }
     .q-dot { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--border); background: var(--surface-alt); color: var(--muted); font-size: 0.74rem; font-weight: 900; display: inline-flex; align-items: center; justify-content: center; transition: all 0.18s; }
     .q-dot.done { background: var(--success-bg); border-color: var(--success); color: var(--success); }
     .q-dot.active { background: var(--navy); border-color: var(--gold); color: #FFFFFF; transform: scale(1.14); box-shadow: 0 4px 10px rgba(11,31,58,0.22); }
@@ -914,7 +916,12 @@
           const acSp = (state.exam && state.exam.antiCheat) || {};
           if (item.el && acSp.highlightSpoken !== false) item.el.classList.add('speaking-highlight');
           try {
-            const utter = new SpeechSynthesisUtterance(item.text);
+            const cleanTtsText = String(item.text || '')
+              .replace(/\*\*/g, '')
+              .replace(/[•▪◆🎯🔊📘🌟🥇🥈🥉🏆✅ℹ️🔒]/g, ' ')
+              .replace(/\s+/g, ' ')
+              .trim();
+            const utter = new SpeechSynthesisUtterance(cleanTtsText);
             utter.lang = 'ar-SA';
             utter.rate = curRate;
             utter.pitch = 1.0;
@@ -1348,7 +1355,7 @@
           const rawQuestions = isMulti ? (chosenLevel.questions || []) : (state.exam.questions || []);
           let prepared = rawQuestions.map((q, idx) => {
             const opts = Array.isArray(q.options) ? q.options.map((txt, origIdx) => ({ text: txt, origIdx: origIdx })) : [];
-            const shouldShuffleOpts = (ac.shuffleOptions !== false) && q.type !== 'short' && q.type !== 'order' && q.type !== 'match' && opts.length > 2;
+            const hasPositionalOpt = opts.some((o) => /(جميع ما سبق|كل ما سبق|كل ما ذكر|لا شيء مما سبق)/.test(String(o.text || ''))); const shouldShuffleOpts = (ac.shuffleOptions !== false) && !hasPositionalOpt && q.type !== 'short' && q.type !== 'order' && q.type !== 'match' && opts.length > 2;
             return {
               id: String(q.id || (idx + 1)), type: q.type || 'mcq', text: q.text,
               points: Number(q.points) || 1, bloom: q.bloom || '', skill: q.skill || '',
@@ -1551,6 +1558,7 @@
           }
           bar.appendChild(dot);
         });
+              try { const actDot = bar.querySelector('.q-dot.active'); if (actDot && actDot.scrollIntoView) actDot.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch (_) {}
       }
 
       function handlePrevClick() {
@@ -1589,12 +1597,10 @@
         $('q-points-tag').textContent = q.points === 1 ? 'درجة واحدة' : (q.points === 2 ? 'درجتان' : q.points + ' درجات');
 
         const bloomTag = $('q-bloom-tag');
-        if (q.bloom && showPts) { bloomTag.textContent = 'المستوى: ' + q.bloom; bloomTag.classList.remove('hidden'); }
-        else { bloomTag.classList.add('hidden'); }
+        if (bloomTag) bloomTag.classList.add('hidden');
 
         const skillTag = $('q-skill-tag');
-        if (q.skill && showPts) { skillTag.textContent = '🎯 ' + q.skill; skillTag.classList.remove('hidden'); }
-        else { skillTag.classList.add('hidden'); }
+        if (skillTag) skillTag.classList.add('hidden');
         $('q-tags-wrap').classList.toggle('hidden', !showPts);
 
         // صوت المعلم المسجّل أو القراءة الآلية

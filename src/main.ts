@@ -128,7 +128,7 @@ function applyThemeAndHeader(): void {
   const ht = $('hdr-teacher'); if (ht) ht.textContent = (appState.settings.signature || DEFAULTS.signature) + ' • 2027';
   const hm = $('home-model-badge'); if (hm) hm.textContent = appState.settings.lastWorkingModel || appState.settings.geminiModel;
   const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.setAttribute('content', th.status);
-  syncStatusBar(th.status, th.id === 'harvard-ivory' || th.id === 'daylight-pure');
+  syncStatusBar(th.status, th.id === 'harvard-ivory' || th.id === 'daylight-pure' || th.id === 'sage-academic');
 
   $('warn-api')?.classList.toggle('hidden', !!String(appState.settings.geminiKey || '').trim() || appState.settings.useServerGeminiKey);
   $('warn-admin')?.classList.toggle('hidden', !!String(appState.settings.adminKey || '').trim());
@@ -179,6 +179,18 @@ function populateSettingsForm(): void {
   setC('set-use-srv-key', Boolean(appState.settings.useServerGeminiKey));
   setC('set-hijri', appState.settings.dualHijriDate !== false);
   setC('set-qr-cert', appState.settings.showQrVerifyOnCert !== false);
+  setV('set-def-dur', String(appState.settings.defaultDurationMin || 15));
+  setV('set-def-qcount', String(appState.settings.defaultQCount || 8));
+  setV('set-def-qtypes', appState.settings.defaultQTypes || 'mixed');
+  setV('set-def-slides', appState.settings.defaultSlideCount || 'per_item');
+  setC('set-def-show-card', appState.settings.defaultShowCard !== false);
+  setC('set-def-strict', appState.settings.strictGroundingDefault !== false);
+  // Apply master defaults to fresh forms
+  setV('ex-duration', String(appState.settings.defaultDurationMin || 15));
+  setV('ex-qcount', String(appState.settings.defaultQCount || 8));
+  setV('ex-qtypes', appState.settings.defaultQTypes || 'mixed');
+  setV('st-slide-count', appState.settings.defaultSlideCount || 'per_item');
+  setC('ac-show-card', appState.settings.defaultShowCard !== false);
 }
 
 function goTab(tabId: string): void {
@@ -1416,6 +1428,12 @@ const AppFacade = {
     appState.settings.fontSize = (($<HTMLSelectElement>('set-font-sz')?.value) as 'sm' | 'md' | 'lg') || 'md';
     appState.settings.dualHijriDate = Boolean($<HTMLInputElement>('set-hijri')?.checked);
     appState.settings.showQrVerifyOnCert = Boolean($<HTMLInputElement>('set-qr-cert')?.checked);
+    appState.settings.defaultDurationMin = Math.max(3, Number($<HTMLInputElement>('set-def-dur')?.value || 15));
+    appState.settings.defaultQCount = Math.max(3, Number($<HTMLSelectElement>('set-def-qcount')?.value || 8));
+    appState.settings.defaultQTypes = $<HTMLSelectElement>('set-def-qtypes')?.value || 'mixed';
+    appState.settings.defaultSlideCount = $<HTMLSelectElement>('set-def-slides')?.value || 'per_item';
+    appState.settings.defaultShowCard = Boolean($<HTMLInputElement>('set-def-show-card')?.checked);
+    appState.settings.strictGroundingDefault = Boolean($<HTMLInputElement>('set-def-strict')?.checked);
     const p = ($<HTMLInputElement>('set-pin')?.value || '').trim();
     if (p) appState.settings.appPinHash = await hashPin(p);
     saveSettingsOnly(); applyThemeAndHeader(); toast('تم حفظ الإعدادات بنجاح.');

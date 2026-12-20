@@ -6,7 +6,7 @@ html, body {
   background: var(--bg); background-image: var(--bg-grad); background-attachment: fixed;
   color: var(--text); line-height: 1.6; overflow-x: hidden;
 }
-body { padding-bottom: 152px; }
+body { padding-bottom: 176px; }
 .ltr { direction: ltr; text-align: left; }
 
 .top-progress {
@@ -46,7 +46,7 @@ body { padding-bottom: 152px; }
 .status-dot.off { background: var(--danger); }
 
 .top-actions { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
-.shell { max-width: 640px; margin: 0 auto; padding: 14px 13px 40px; }
+.shell { max-width: 640px; margin: 0 auto; padding: 14px 13px 136px; }
 .page { display: none; animation: springIn 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
 .page.active { display: block; }
 

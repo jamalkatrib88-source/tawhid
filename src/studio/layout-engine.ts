@@ -68,27 +68,60 @@ export function parseTextToSinglePoster(raw: string, title: string, subject: str
   };
 }
 
-export function parseTextToSmartCarousel(raw: string, title: string, subject: string): PosterSlide[] {
+export function parseTextToSmartCarousel(
+  raw: string,
+  title: string,
+  subject: string,
+  desiredPages: string = 'auto'
+): PosterSlide[] {
   const parsed = parseTextToSinglePoster(raw, title, subject);
   const items = parsed.blocks;
+  const baseTitle = title || parsed.heading;
+  const baseTag = subject || 'سلسلة تعليمية';
+
   const slides: PosterSlide[] = [{
     layout: 'cover',
-    tag: subject || 'سلسلة تعليمية',
-    heading: title || parsed.heading,
-    subtitle: 'سلسلة بصرية مركّزة في ' + items.length + ' محاور رئيسية',
+    tag: baseTag,
+    heading: baseTitle,
+    subtitle: 'سلسلة بصرية شاملة ومنظّمة في ' + items.length + ' محاور رئيسية',
     heroStat: '2027',
     blocks: [],
     takeaway: ''
   }];
-  const perSlide = items.length <= 4 ? 2 : 3;
+
+  if (desiredPages === 'per_item') {
+    items.forEach((it, idx) => {
+      slides.push({
+        layout: 'slide',
+        tag: baseTag + ' • المحور ' + (idx + 1),
+        heading: it.title || (baseTitle + ' (' + (idx + 1) + ')'),
+        subtitle: '',
+        heroStat: (idx + 1) + ' / ' + items.length,
+        blocks: [it],
+        takeaway: idx === items.length - 1 ? parsed.takeaway : ''
+      });
+    });
+    return slides;
+  }
+
+  let perSlide = items.length <= 4 ? 2 : 3;
+  const targetNum = Number(desiredPages);
+  if (!isNaN(targetNum) && targetNum >= 3) {
+    const contentSlots = Math.max(1, targetNum - 1);
+    perSlide = Math.max(1, Math.ceil(items.length / contentSlots));
+  }
+
   for (let i = 0; i < items.length; i += perSlide) {
     const chunk = items.slice(i, i + perSlide);
     slides.push({
       layout: 'slide',
-      tag: subject || 'شرح مبسّط',
-      heading: (title || parsed.heading) + ' (' + (i + 1) + ' – ' + (i + chunk.length) + ')',
+      tag: baseTag,
+      heading:
+        chunk.length === 1 && chunk[0].title
+          ? chunk[0].title
+          : baseTitle + ' (' + (i + 1) + ' – ' + (i + chunk.length) + ')',
       subtitle: '',
-      heroStat: chunk.length + ' نقاط',
+      heroStat: chunk.length === 1 ? (i + 1) + ' / ' + items.length : chunk.length + ' نقاط',
       blocks: chunk,
       takeaway: i + perSlide >= items.length ? parsed.takeaway : ''
     });

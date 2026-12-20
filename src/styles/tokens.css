@@ -74,3 +74,21 @@
 [data-font="sm"] { --font-scale: 0.92; }
 [data-font="md"] { --font-scale: 1; }
 [data-font="lg"] { --font-scale: 1.08; }
+
+[data-theme="oxford-royal"] {
+  --bg: #0B162C; --bg-grad: radial-gradient(circle at 82% 0%, #172B54 0%, #0B162C 60%);
+  --surface: #11203F; --surface-2: #182C54; --surface-3: #20396B;
+  --text: #F8FAFC; --muted: #9CB0CE; --border: #264073;
+  --primary: #C9A227; --primary-2: #9E7C14; --primary-txt: #071022;
+  --accent: #F5C451; --accent-2: #B8841E; --accent-soft: rgba(201, 162, 39, 0.16);
+  --horizon: #38BDF8; --nav-bg: #0D1933; --shadow: 0 16px 38px rgba(0, 0, 0, 0.48);
+}
+
+[data-theme="sage-academic"] {
+  --bg: #F4F7F4; --bg-grad: linear-gradient(180deg, #F9FBF9 0%, #EBF1EC 100%);
+  --surface: #FFFFFF; --surface-2: #F3F7F4; --surface-3: #E6EFE8;
+  --text: #112119; --muted: #4E6659; --border: #D2E0D6;
+  --primary: #15803D; --primary-2: #166534; --primary-txt: #FFFFFF;
+  --accent: #B47F1E; --accent-2: #8A5E10; --accent-soft: rgba(180, 127, 30, 0.14);
+  --horizon: #10B981; --nav-bg: #FFFFFF; --shadow: 0 10px 26px rgba(17, 33, 25, 0.07);
+}

@@ -221,4 +221,10 @@ export interface Settings {
   strictGroundingDefault: boolean;
   dualHijriDate: boolean;
   showQrVerifyOnCert: boolean;
+  defaultDurationMin?: number;
+  defaultQCount?: number;
+  defaultQTypes?: string;
+  defaultShowCard?: boolean;
+  defaultSlideCount?: string;
+  defaultPosterArch?: PosterArchId;
 }

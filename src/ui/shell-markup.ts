@@ -138,6 +138,17 @@ export function buildShellMarkup(): string {
             <button id="st-out-single" class="seg-btn active" type="button" onclick="App.setStudioOutMode('single')">بوستر شامل 4K</button>
             <button id="st-out-carousel" class="seg-btn" type="button" onclick="App.setStudioOutMode('carousel')">سلسلة شرائح ذكية</button>
           </div>
+          <div class="field" style="margin-bottom:10px;">
+            <label for="st-slide-count">عدد صفحات / شرائح السلسلة (عند اختيار سلسلة شرائح)</label>
+            <select id="st-slide-count" class="select">
+              <option value="per_item" selected>صفحة مستقلة لكل محور (الأوضح والأجمل)</option>
+              <option value="auto">توزيع تلقائي ذكي (2–3 نقاط بكل شريحة)</option>
+              <option value="4">4 شرائح مركّزة</option>
+              <option value="6">6 شرائح تعليمية</option>
+              <option value="8">8 شرائح تفصيلية</option>
+              <option value="10">10 شرائح موسّعة</option>
+            </select>
+          </div>
           <button class="btn btn-primary btn-block" style="margin-bottom:8px;" type="button" onclick="App.setStudioStep(2)">التالي: اختيار البنية الإبداعية والمخرج الفني</button>
           <button class="btn btn-danger btn-block btn-xs" type="button" onclick="App.startNewPosterProject()">تفريغ المشروع والبدء من جديد</button>
         </div>
@@ -375,7 +386,7 @@ export function buildShellMarkup(): string {
             <div class="field"><label for="ac-reject-over">رفض التأخير (دقيقة، 0=لا)</label><input id="ac-reject-over" class="input" type="number" value="0" min="0" /></div>
           </div>
           <div class="toggle-row"><div><span class="t-lbl">إظهار النتيجة للطالب فور التسليم</span></div><label class="switch"><input id="ac-show-score" type="checkbox" checked /><span class="slider"></span></label></div>
-          <div class="toggle-row"><div><span class="t-lbl">إظهار البطاقة داخل صفحة الطالب</span></div><label class="switch"><input id="ac-show-card" type="checkbox" /><span class="slider"></span></label></div>
+          <div class="toggle-row"><div><span class="t-lbl">إظهار البطاقة داخل صفحة الطالب</span></div><label class="switch"><input id="ac-show-card" type="checkbox" checked /><span class="slider"></span></label></div>
           <div class="toggle-row"><div><span class="t-lbl">سؤال تهيئة تجريبي غير محسوب للأطفال</span></div><label class="switch"><input id="ac-warmup" type="checkbox" /><span class="slider"></span></label></div>
           <div class="toggle-row"><div><span class="t-lbl">طلب الشعبة/الصف من الطالب</span></div><label class="switch"><input id="ac-ask-sec" type="checkbox" /><span class="slider"></span></label></div>
           <div class="toggle-row"><div><span class="t-lbl">رصد التخمين السريع (أقل من 3 ثوانٍ/سؤال)</span></div><label class="switch"><input id="ac-fast-guess" type="checkbox" checked /><span class="slider"></span></label></div>
@@ -609,6 +620,21 @@ export function buildShellMarkup(): string {
           <div class="toggle-row"><div><span class="t-lbl">تاريخ هجري وميلادي مزدوج على الشهادات</span></div><label class="switch"><input id="set-hijri" type="checkbox" checked onchange="App.saveSettings()" /><span class="slider"></span></label></div>
           <div class="toggle-row" style="margin-bottom:10px;"><div><span class="t-lbl">ختم تحقق رقمي QR على الشهادات</span></div><label class="switch"><input id="set-qr-cert" type="checkbox" checked onchange="App.saveSettings()" /><span class="slider"></span></label></div>
           <div id="theme-grid" class="theme-grid"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-hd"><h3 class="card-ttl">مركز التحكم الشامل (الإعدادات الافتراضية للاختبارات والاستوديو)</h3></div>
+          <div class="grid-2">
+            <div class="field"><label for="set-def-dur">مدة الاختبار الافتراضية (دقيقة)</label><input id="set-def-dur" class="input" type="number" min="3" max="180" value="15" /></div>
+            <div class="field"><label for="set-def-qcount">عدد الأسئلة الافتراضي</label><select id="set-def-qcount" class="select"><option value="5">5 أسئلة</option><option value="8" selected>8 أسئلة</option><option value="10">10 أسئلة</option><option value="12">12 سؤالاً</option><option value="15">15 سؤالاً</option></select></div>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label for="set-def-qtypes">نمط الأسئلة الافتراضي</label><select id="set-def-qtypes" class="select"><option value="mixed" selected>متنوع (اختيار + صح/خطأ)</option><option value="mcq">اختيار من متعدد فقط</option><option value="tf">صح أو خطأ فقط</option><option value="full">شامل (+ إجابة قصيرة)</option><option value="interactive">تفاعلي (+ ترتيب ومطابقة)</option></select></div>
+            <div class="field"><label for="set-def-slides">عدد صفحات البوستر الافتراضي</label><select id="set-def-slides" class="select"><option value="per_item" selected>صفحة لكل محور</option><option value="auto">تلقائي ذكي</option><option value="6">6 شرائح</option><option value="8">8 شرائح</option><option value="10">10 شرائح</option></select></div>
+          </div>
+          <div class="toggle-row"><div><span class="t-lbl">إظهار البطاقة التشجيعية للطالب افتراضياً</span></div><label class="switch"><input id="set-def-show-card" type="checkbox" checked /><span class="slider"></span></label></div>
+          <div class="toggle-row" style="margin-bottom:10px;"><div><span class="t-lbl">الالتزام الصارم بمصدر الدرس (منع الأسئلة الخارجية)</span></div><label class="switch"><input id="set-def-strict" type="checkbox" checked /><span class="slider"></span></label></div>
+          <button class="btn btn-primary btn-block btn-sm" type="button" onclick="App.saveSettings()">حفظ وتطبيق مركز التحكم الشامل</button>
         </div>
 
         <div class="card">

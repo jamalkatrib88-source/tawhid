@@ -153,7 +153,7 @@ export function generatePosterInstant(): void {
   if (!raw && !title) { toast('اكتب عنوان الدرس أو نصه أولاً.'); return; }
   pushStudioHistory();
   appState.studioSlides = appState.studioOutMode === 'carousel'
-    ? parseTextToSmartCarousel(raw || title, title, subj)
+    ? parseTextToSmartCarousel(raw || title, title, subj, $<HTMLSelectElement>('st-slide-count')?.value || 'auto')
     : [parseTextToSinglePoster(raw || title, title, subj)];
   const rSel = $<HTMLSelectElement>('st-ratio');
   if (appState.studioOutMode === 'single' && appState.studioSlides[0].blocks.length >= 6 && rSel && rSel.value === '1:1') {
@@ -173,16 +173,24 @@ export async function generatePosterWithAI(): Promise<void> {
   setBusy(true, 'جارٍ صياغة الإخراج التحريري الدقيق بـ Gemini...');
   try {
     const isCar = appState.studioOutMode === 'carousel';
+    const slidePref = $<HTMLSelectElement>('st-slide-count')?.value || 'auto';
+    const slideDirective = isCar
+      ? (slidePref === 'per_item'
+          ? '6) صمّم شريحة غلاف + شريحة مستقلة ومريحة لكل محور من محاور الدرس + شريحة خاتمة وتحدي تذكّر.\n'
+          : (Number(slidePref) >= 4
+              ? '6) قسّم المحتوى بدقة إلى ' + slidePref + ' شرائح متوازنة (شريحة غلاف + شرائح شرح غير مزدحمة + خلاصة).\n'
+              : '6) قسّم المحتوى إلى سلسلة شرائح مريحة (غلاف + 2 إلى 3 نقاط في كل شريحة كحد أقصى حتى لا يزدحم التصميم).\n'))
+      : '';
     const countRule =
       'قواعد تربوية وبصرية صارمة (مخالفتها خطأ فادح):\n' +
       '1) حافظ على العدد الدقيق لكل العناصر دون دمج أو حذف (مثال: السبع الموبقات = 7 بطاقات منفصلة، أركان الإيمان = 6، أركان الإسلام = 5، حتى 10).\n' +
       '2) يُمنع منعاً باتاً كتابة عناوين جوفاء مثل "الموبقة الأولى" أو "النقطة الأولى" أو "المحور الأول" — اجعل عنوان كل بطاقة هو المفهوم الحقيقي المختصر (مثال: "الشرك بالله"، "السحر"، "أكل الربا").\n' +
       '3) اجعل الشرح مكثفاً (7–14 كلمة) وميّز الكلمة المفتاحية الأهم بوضعها بين **نجمتين**.\n' +
-      '4) اختر لكل بطاقة قيمة "icon" من القائمة: shield, warning, spark, book, scale, heart, sun, globe, compass, star, flame, leaf, award, eye, clock, target, coins, sword, users, check.\n' +
+      '4) اختر لكل بطاقة قيمة "icon" من القائمة: shield, warning, spark, book, scale, heart, sun, globe, compass, star, flame, leaf, award, eye, clock, target, coins, sword, users, check, brain, flask, calculator, pen, graduation, trophy, rocket, atom, chart, laptop, moon, lightbulb, layers, mic, flag, key.\n' +
       '5) اجعل حقل "takeaway" سؤال استرجاع نشط ذكي يختبر فهم الطالب للدرس في 10 ثوانٍ (وليس جملة إنشائية عامة).';
     const ctxStr = (title ? ('عنوان الدرس: ' + title + '\n') : '') + (raw ? ('النص:\n' + raw) : '');
     const pr = isCar
-      ? ('أنت مدير فني ومصمم مناهج عالمي.\n' + countRule + '\nأرجع JSON فقط:\n{"title":"","subject":"","slides":[{"layout":"cover","tag":"","heading":"","subtitle":"","heroStat":"","blocks":[{"title":"","text":"","icon":"shield"}],"takeaway":""}]}\n' + ctxStr)
+      ? ('أنت مدير فني ومصمم مناهج عالمي.\n' + countRule + '\n' + slideDirective + 'أرجع JSON فقط:\n{"title":"","subject":"","slides":[{"layout":"cover","tag":"","heading":"","subtitle":"","heroStat":"","blocks":[{"title":"","text":"","icon":"shield"}],"takeaway":""}]}\n' + ctxStr)
       : ('أنت مدير فني ومصمم مناهج عالمي.\n' + countRule + '\nأرجع JSON فقط:\n{"title":"","subject":"","tag":"","heading":"","subtitle":"","heroStat":"","blocks":[{"title":"","text":"","icon":"shield"}],"takeaway":""}\n' + ctxStr);
     const res = await callGeminiSmart([{ text: pr }, ...media], { isJson: true, maxTokens: 16384, onProgress: (m) => setBusy(true, m) });
     const p = safeParseAIJson<Record<string, unknown>>(res.text);
@@ -267,7 +275,7 @@ export async function applyDirectAI3DBackdrop(customPrompt?: string, layoutHint?
       const raw = ($<HTMLTextAreaElement>('st-text')?.value || '').trim();
       const subj = ($<HTMLInputElement>('st-subject')?.value || '').trim() || 'مرجع بصري';
       appState.studioSlides = appState.studioOutMode === 'carousel'
-        ? parseTextToSmartCarousel(raw || topic, topic, subj)
+        ? parseTextToSmartCarousel(raw || topic, topic, subj, $<HTMLSelectElement>('st-slide-count')?.value || 'auto')
         : [parseTextToSinglePoster(raw || topic, topic, subj)];
       appState.studioSlideIdx = 0;
     }

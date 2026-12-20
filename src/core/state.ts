@@ -33,7 +33,13 @@ export const DEFAULTS: Settings = {
   teacherStyleNotes: '',
   strictGroundingDefault: true,
   dualHijriDate: true,
-  showQrVerifyOnCert: true
+  showQrVerifyOnCert: true,
+  defaultDurationMin: 15,
+  defaultQCount: 8,
+  defaultQTypes: 'mixed',
+  defaultShowCard: true,
+  defaultSlideCount: 'per_item',
+  defaultPosterArch: 'swiss_editorial'
 };
 
 export const FALLBACK_MODELS = [
@@ -49,7 +55,9 @@ export const THEMES = [
   { id: 'obsidian-gold',  name: 'أوبسيديان والذهب',    dot: '#F5C451', status: '#070709' },
   { id: 'daylight-pure',  name: 'النهار الصافي',       dot: '#0B1F3A', status: '#F2F5FA' },
   { id: 'emerald-slate',  name: 'الزمرد المعماري',     dot: '#34D399', status: '#041310' },
-  { id: 'midnight-royal', name: 'الكحلي الملكي',       dot: '#60A5FA', status: '#090E1E' }
+  { id: 'midnight-royal', name: 'الكحلي الملكي',       dot: '#60A5FA', status: '#090E1E' },
+  { id: 'oxford-royal',   name: 'أكسفورد الملكي',      dot: '#C9A227', status: '#0B162C' },
+  { id: 'sage-academic',  name: 'الزيتوني الأكاديمي',  dot: '#15803D', status: '#F4F7F4' }
 ];
 
 export const LEVEL_META: Array<{ id: LevelId; label: string; ageRange: string }> = [
