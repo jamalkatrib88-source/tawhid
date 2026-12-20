@@ -48,6 +48,8 @@ export interface Question {
   imageUrl?: string;
   audioUrl?: string;
   subject?: string;
+  unit?: string;
+  levelTag?: string;
 }
 
 export interface ExamLevel {
@@ -96,6 +98,7 @@ export interface AntiCheatConfig {
   enableSfx: boolean;
   allowBackNav?: boolean;
   passMark?: number;
+  perQuestionSec?: number;
 }
 
 export interface ExamRecord {
@@ -259,4 +262,16 @@ export interface Settings {
   defaultScrim?: string;
   perLevelCounts?: Record<LevelId, number>;
   customGradeLabels?: { g90: string; g80: string; g70: string; g60: string; gLow: string };
+  studioPresets?: StudioBrandPreset[];
+}
+
+export interface StudioBrandPreset {
+  id: string;
+  name: string;
+  arch: PosterArchId;
+  primary: string;
+  accent: string;
+  font: string;
+  ratio: string;
+  scrim: string;
 }

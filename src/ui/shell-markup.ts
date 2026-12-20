@@ -298,6 +298,13 @@ export function buildShellMarkup(): string {
                 <div class="toggle-row"><div><span class="t-lbl">إظهار شريط تحدّي التذكّر السفلي</span></div><label class="switch"><input id="st-vis-takeaway" type="checkbox" checked onchange="App.toggleStudioElement('showTakeaway', this.checked)" /><span class="slider"></span></label></div>
                 <div class="toggle-row"><div><span class="t-lbl">إظهار سطر التوقيع والمادة</span></div><label class="switch"><input id="st-vis-sign" type="checkbox" checked onchange="App.toggleStudioElement('showSignature', this.checked)" /><span class="slider"></span></label></div>
               </div>
+              <div style="border-top:1px solid var(--border);padding-top:8px;margin:8px 0;">
+                <div class="card-hd" style="margin-bottom:6px;">
+                  <span style="font-weight:800;font-size:0.8rem;">قوالب الهوية المحفوظة (Brand Presets):</span>
+                  <button class="btn btn-primary btn-xs" type="button" onclick="App.saveCurrentStudioPreset()">+ حفظ التنسيق الحالي</button>
+                </div>
+                <div id="st-presets-strip" class="h-strip"></div>
+              </div>
               <input id="st-bg-picker" type="file" accept="image/*" class="hidden" />
               <div class="btn-row">
                 <button class="btn btn-gold btn-xs" type="button" onclick="App.applyDirectAI3DBackdrop()">توليد 3D بالذكاء</button>
@@ -541,7 +548,10 @@ export function buildShellMarkup(): string {
           <div class="toggle-row"><div><span class="t-lbl">رصد التخمين السريع (أقل من 3 ثوانٍ/سؤال)</span></div><label class="switch"><input id="ac-fast-guess" type="checkbox" checked /><span class="slider"></span></label></div>
           <div class="toggle-row"><div><span class="t-lbl">زر استماع منفرد لكل خيار + تظليل + تبطيء للبراعم</span></div><label class="switch"><input id="ac-kids-audio" type="checkbox" checked /><span class="slider"></span></label></div>
           <div class="toggle-row"><div><span class="t-lbl">السماح للطالب بالرجوع للسؤال السابق أثناء الحل</span><span class="t-sub">عند إطفائه يكون الانتقال للأمام فقط</span></div><label class="switch"><input id="ac-allow-back" type="checkbox" /><span class="slider"></span></label></div>
-          <div class="field" style="margin-bottom:10px;"><label for="ac-pass-mark">درجة النجاح المطلوبة (%)</label><select id="ac-pass-mark" class="select"><option value="50">50%</option><option value="60" selected>60%</option><option value="70">70%</option><option value="75">75%</option><option value="80">80%</option></select></div>
+          <div class="grid-2" style="margin-bottom:10px;">
+            <div class="field"><label for="ac-pass-mark">درجة النجاح المطلوبة (%)</label><select id="ac-pass-mark" class="select"><option value="50">50%</option><option value="60" selected>60%</option><option value="70">70%</option><option value="75">75%</option><option value="80">80%</option></select></div>
+            <div class="field"><label for="ac-per-q-sec">مؤقت مستقل لكل سؤال (مسابقات)</label><select id="ac-per-q-sec" class="select"><option value="0" selected>معطّل (مؤقت للاختبار كامل)</option><option value="20">20 ثانية لكل سؤال</option><option value="30">30 ثانية لكل سؤال</option><option value="45">45 ثانية لكل سؤال</option><option value="60">60 ثانية لكل سؤال</option><option value="90">90 ثانية لكل سؤال</option></select></div>
+          </div>
 
           <details class="drawer" style="margin-bottom:14px;">
             <summary><span>إعدادات النزاهة والجدولة المتقدمة</span><span class="badge b-ok">مضبوطة</span></summary>
@@ -590,7 +600,24 @@ export function buildShellMarkup(): string {
       </div>
 
       <div id="ex-view-qbank" class="hidden">
-        <div class="card"><input id="qb-search" class="input" type="text" placeholder="بحث في بنك الأسئلة..." oninput="App.renderQBank()" /></div>
+        <div class="card">
+          <div class="field" style="margin-bottom:8px;"><input id="qb-search" class="input" type="search" placeholder="🔍 بحث في بنك الأسئلة المصنّف..." oninput="App.renderQBank()" /></div>
+          <div class="grid-2" style="margin-bottom:8px;">
+            <select id="qb-subj-sel" class="select" onchange="App.renderQBank()"><option value="">جميع المواد</option></select>
+            <select id="qb-type-sel" class="select" onchange="App.renderQBank()">
+              <option value="all">جميع الأنواع</option>
+              <option value="mcq">اختيار من متعدد</option>
+              <option value="tf">صح أو خطأ</option>
+              <option value="short">إجابة قصيرة</option>
+              <option value="order">ترتيب</option>
+              <option value="match">مطابقة</option>
+            </select>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary btn-xs" type="button" onclick="App.insertFilteredQBank(5)">+ إدراج 5 من المطابق</button>
+            <button class="btn btn-gold btn-xs" type="button" onclick="App.insertFilteredQBank(15)">+ إدراج 15 من المطابق</button>
+          </div>
+        </div>
         <div id="qb-list"></div>
       </div>
     </section>
@@ -642,6 +669,7 @@ export function buildShellMarkup(): string {
               <button class="btn btn-outline btn-xs" type="button" onclick="App.openAbsentModal()">كشف الغائبين</button>
               <button class="btn btn-outline btn-xs" type="button" onclick="App.openLiveRadarFromResults()">رادار القاعة الحي</button>
               <button class="btn btn-outline btn-xs" type="button" onclick="App.exportResultsCSV()">تصدير إكسل CSV</button>
+              <button class="btn btn-primary btn-xs" type="button" onclick="App.exportGradebookA4()">كشف علامات A4</button>
             </div>
             <div class="btn-row">
               <button class="btn btn-primary btn-xs" type="button" onclick="App.shareTopStudentsBatchCards()">بطاقات المتفوقين 85%+</button>

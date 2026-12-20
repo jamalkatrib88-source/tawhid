@@ -15,7 +15,7 @@ const CONFIG = {
   SESSIONS_SHEET: 'الجلسات',
   AUDIT_SHEET: 'سجل_التدقيق',
   MEDIA_FOLDER_NAME: 'Tawhid_Exams_Media',
-  VERSION: '50.0.0'
+  VERSION: '54.0.0'
 };
 
 /**
@@ -572,6 +572,7 @@ function handleGetExam_(examId) {
         practiceMode: rawAnti.practiceMode === true,
         allowBackNav: rawAnti.allowBackNav === true,
         passMark: rawAnti.passMark !== undefined ? Number(rawAnti.passMark) : 60,
+        perQuestionSec: Number(rawAnti.perQuestionSec) || 0,
         showWarmup: rawAnti.showWarmup === true,
         shuffleQuestions: rawAnti.shuffleQuestions !== false,
         shuffleOptions: rawAnti.shuffleOptions !== false,

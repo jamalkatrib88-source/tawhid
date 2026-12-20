@@ -72,7 +72,12 @@ export const DEFAULTS: Settings = {
     g70: 'جيد جداً',
     g60: 'جيد',
     gLow: 'يحتاج متابعة'
-  }
+  },
+  studioPresets: [
+    { id: 'pre_islamic', name: 'شرعيات وتراث ذهبي', arch: 'heritage_gold', primary: '#D4A037', accent: '#FDE68A', font: 'Amiri', ratio: '4:5', scrim: '0.7' },
+    { id: 'pre_sci', name: 'علوم ورياضيات عصري', arch: 'bento_modern', primary: '#2563EB', accent: '#38BDF8', font: 'IBM Plex Sans Arabic', ratio: '4:5', scrim: '0.7' },
+    { id: 'pre_kids', name: 'براعم باستيل مبهج', arch: 'minimal_pastel', primary: '#0F766E', accent: '#F59E0B', font: 'Cairo', ratio: '1:1', scrim: '0.55' }
+  ]
 };
 
 export function resolveGradeLabel(pct: number, fallback?: string): string {

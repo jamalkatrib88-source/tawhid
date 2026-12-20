@@ -10,7 +10,7 @@ import './styles/components.css';
 import './styles/artboard.css';
 
 import {
-  appState, AWARD_ARCHS, DEFAULTS, LEVEL_META, LEVEL_NAMING_PRESETS, getActiveLevelMeta, THEMES, $, esc, normAr, debounce,
+  appState, AWARD_ARCHS, DEFAULTS, LEVEL_META, LEVEL_NAMING_PRESETS, getActiveLevelMeta, resolveGradeLabel, THEMES, $, esc, normAr, debounce,
   loadAllLocal, saveExamsCache, saveModelsOnly, saveQBankOnly, saveResultsCache, saveRostersOnly, saveSettingsOnly
 } from './core/state';
 import {
@@ -36,14 +36,14 @@ import { roundRect } from './studio/renderer';
 import { clearSavedSignature, clearSignaturePad, initSignaturePad, saveSignatureFromPad } from './awards/signature-pad';
 import { captureOpticalCertificate, mountLiveCertificate } from './awards/optical-certificate';
 import { toggleTeacherVoiceRecording, uploadQuestionImageToDrive } from './exams/media-uploader';
-import { exportPrintablePaperExam } from './exams/paper-exporter';
+import { exportGradebookSheet, exportPrintablePaperExam } from './exams/paper-exporter';
 import { buildSkillsHeatmap, computePsychometrics, describePsychometricForTeacher, detectAtRiskStudents, detectCollusionPairs } from './analytics/psychometrics';
 import { exportSpacedFlashcardsHtml } from './lms/flashcards';
 import { exportTawhidLessonBundle, recordMeritPoint } from './lms/attendance';
 import { buildShellMarkup } from './ui/shell-markup';
 import { bindKeyboardShortcuts, openClassroomProjector, openCommandPalette, openOnboardingWizard, renderHomeSkeleton, setTopProgress } from './ui/modals';
 import { exportAnimatedStoryReel } from './studio/reel-exporter';
-import type { AwardArchId, ExamRecord, LevelId, PosterArchId, StudentResult, UploadedFile } from './core/types';
+import type { AwardArchId, ExamRecord, LevelId, PosterArchId, StudentResult, StudioBrandPreset, UploadedFile } from './core/types';
 
 function makeBtn(label: string, cls: string, fn: () => void): HTMLButtonElement {
   const b = document.createElement('button');
@@ -473,6 +473,7 @@ function buildResultCard(r: StudentResult, compact: boolean): HTMLElement {
     row.append(
       makeBtn('الورقة', 'btn-outline btn-xs', () => openPaperModal(r)),
       makeBtn('تقرير ولي الأمر', 'btn-success btn-xs', () => shareParentReport(r)),
+      makeBtn('تقرير مصوّر', 'btn-primary btn-xs', () => void shareParentVisualReport(r)),
       makeBtn('إعادة', 'btn-danger btn-xs', () => deleteResult(r))
     );
   }
@@ -505,6 +506,173 @@ function shareParentReport(r: StudentResult): void {
   const note = wrongs.length ? ('\nنقطة للمراجعة المنزلية: ' + String(wrongs[0].text || '').slice(0, 70)) : '\nأداء متكامل بلا أي خطأ، بارك الله فيه.';
   const msg = 'السلام عليكم ورحمة الله وبركاته\n*تقرير متابعة — ' + appState.settings.schoolName + '*\nالطالب: *' + r.studentName + '*\nالاختبار: ' + r.examTitle + '\nالنتيجة: *' + r.score + '/' + r.totalPoints + ' (' + r.percentage + '% — ' + (r.gradeLabel || '') + ')*' + note + '\n\nإشراف: ' + appState.settings.signature;
   void sharePlainText('تقرير: ' + r.studentName, msg);
+}
+
+function wrapCanvasLines(ctx: CanvasRenderingContext2D, text: string, maxW: number, maxLines: number): string[] {
+  const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+  const lines: string[] = [];
+  let cur = '';
+  for (const w of words) {
+    const test = cur ? (cur + ' ' + w) : w;
+    if (ctx.measureText(test).width > maxW && cur) {
+      lines.push(cur);
+      cur = w;
+      if (lines.length >= maxLines) break;
+    } else {
+      cur = test;
+    }
+  }
+  if (cur && lines.length < maxLines) lines.push(cur);
+  return lines;
+}
+
+async function shareParentVisualReport(r: StudentResult): Promise<void> {
+  setBusy(true, 'جارٍ تصميم بطاقة تقرير الأخطاء المصوّر لولي الأمر...');
+  try {
+    const W = 1080, H = 1350;
+    const cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d')!;
+
+    // Clean luxury navy-ivory background
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#0B1F3A');
+    bg.addColorStop(0.27, '#12305A');
+    bg.addColorStop(0.271, '#F8FAFC');
+    bg.addColorStop(1, '#EFF4F9');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.direction = 'rtl';
+    ctx.textAlign = 'center';
+
+    // Top Header
+    ctx.fillStyle = '#F5C451';
+    ctx.font = '800 30px Cairo, sans-serif';
+    ctx.fillText(appState.settings.schoolName || DEFAULTS.schoolName, W / 2, 74);
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '900 44px Cairo, sans-serif';
+    ctx.fillText('بطاقة متابعة الأداء والأخطاء لولي الأمر', W / 2, 138);
+
+    ctx.fillStyle = '#CBD5E1';
+    ctx.font = '700 26px Cairo, sans-serif';
+    ctx.fillText('الاختبار: ' + String(r.examTitle || '').slice(0, 48), W / 2, 194);
+
+    // Floating Student Summary Plaque
+    ctx.fillStyle = '#FFFFFF';
+    roundRect(ctx, 56, 236, W - 112, 224, 28);
+    ctx.fill();
+    ctx.strokeStyle = '#CBD5E1';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    const pct = Number(r.percentage) || 0;
+    const badgeCol = pct >= 85 ? '#059669' : pct >= 60 ? '#2563EB' : '#DC2626';
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#64748B';
+    ctx.font = '700 24px Cairo, sans-serif';
+    ctx.fillText('الطالب:', W - 96, 294);
+    ctx.fillStyle = '#0F172A';
+    ctx.font = '900 40px Cairo, sans-serif';
+    ctx.fillText(String(r.studentName || '').slice(0, 32), W - 96, 352);
+
+    ctx.fillStyle = '#475569';
+    ctx.font = '700 24px Cairo, sans-serif';
+    const mm = Math.floor((Number(r.timeSpentSec) || 0) / 60);
+    const ss = (Number(r.timeSpentSec) || 0) % 60;
+    ctx.fillText('التقدير: ' + resolveGradeLabel(pct, r.gradeLabel) + '  •  الزمن: ' + mm + 'د ' + ss + 'ث', W - 96, 412);
+
+    // Score Pill on Left
+    ctx.fillStyle = badgeCol;
+    roundRect(ctx, 88, 274, 230, 148, 22);
+    ctx.fill();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '900 54px Cairo, sans-serif';
+    ctx.fillText(pct + '%', 203, 344);
+    ctx.font = '800 26px Cairo, sans-serif';
+    ctx.fillText(r.score + ' / ' + r.totalPoints, 203, 392);
+
+    // Section Title: Top 3 Mistakes
+    const wrongs = (Array.isArray(r.review) ? r.review : []).filter((it) => !it.isCorrect);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#0B1F3A';
+    ctx.font = '900 32px Cairo, sans-serif';
+    ctx.fillText(
+      wrongs.length ? ('أهم نقاط المراجعة المنزلية (' + Math.min(3, wrongs.length) + ' من ' + wrongs.length + ' أخطاء):') : 'تقرير الإتقان الكامل:',
+      W - 64,
+      526
+    );
+
+    let y = 556;
+    if (!wrongs.length) {
+      ctx.fillStyle = '#ECFDF5';
+      roundRect(ctx, 56, y, W - 112, 240, 24);
+      ctx.fill();
+      ctx.strokeStyle = '#10B981';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#065F46';
+      ctx.font = '900 40px Cairo, sans-serif';
+      ctx.fillText('🌟 أداء متكامل بلا أي خطأ (100%)', W / 2, y + 106);
+      ctx.font = '700 28px Cairo, sans-serif';
+      ctx.fillText('بارك الله في اجتهاد الطالب واهتمام الأسرة الكريمة.', W / 2, y + 168);
+    } else {
+      wrongs.slice(0, 3).forEach((w, idx) => {
+        ctx.fillStyle = '#FFFFFF';
+        roundRect(ctx, 56, y, W - 112, 198, 22);
+        ctx.fill();
+        ctx.strokeStyle = '#FECACA';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#0F172A';
+        ctx.font = '800 25px Cairo, sans-serif';
+        const qLines = wrapCanvasLines(ctx, (idx + 1) + '. ' + String(w.text || ''), W - 170, 2);
+        qLines.forEach((ln, li) => ctx.fillText(ln, W - 86, y + 44 + li * 34));
+
+        ctx.fillStyle = '#DC2626';
+        ctx.font = '700 22px Cairo, sans-serif';
+        ctx.fillText('إجابة الطالب: ' + String(w.studentAnswer || 'لم يُجب').slice(0, 52), W - 86, y + 126);
+
+        ctx.fillStyle = '#059669';
+        ctx.font = '800 23px Cairo, sans-serif';
+        ctx.fillText('الإجابة الصحيحة: ' + String(w.correctAnswer || '—').slice(0, 52), W - 86, y + 168);
+
+        y += 218;
+      });
+    }
+
+    // Footer Signature Bar
+    ctx.fillStyle = '#0B1F3A';
+    roundRect(ctx, 56, H - 120, W - 112, 74, 18);
+    ctx.fill();
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#F5C451';
+    ctx.font = '800 24px Cairo, sans-serif';
+    ctx.fillText('إشراف المعلم: ' + (appState.settings.signature || DEFAULTS.signature), W - 86, H - 74);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#CBD5E1';
+    ctx.font = '700 22px Cairo, sans-serif';
+    ctx.fillText(new Date().toLocaleDateString('ar-SY'), 86, H - 74);
+
+    const dataUrl = cv.toDataURL('image/png');
+    setBusy(false);
+    await shareBase64File(
+      'تقرير_' + String(r.studentName || 'طالب').slice(0, 18).replace(/\s+/g, '_') + '.png',
+      dataUrl.split(',')[1],
+      'image/png',
+      'تقرير متابعة: ' + r.studentName,
+      'بطاقة متابعة الأداء والأخطاء — ' + r.studentName
+    );
+  } catch (_) {
+    setBusy(false);
+    toast('تعذّر إنشاء بطاقة التقرير المصوّر.');
+  }
 }
 
 function deleteResult(r: StudentResult): void {
@@ -786,24 +954,63 @@ function loadExamForEdit(ex: ExamRecord, dup = false): void {
   setV('ex-duration', String(ex.durationMin || 15)); setV('ex-passage', ex.passage || '');
   const abEl = $<HTMLInputElement>('ac-allow-back'); if (abEl) abEl.checked = Boolean(ex.antiCheat?.allowBackNav);
   const pmEl = $<HTMLSelectElement>('ac-pass-mark'); if (pmEl) pmEl.value = String(ex.antiCheat?.passMark || 60);
+  const pqEl = $<HTMLSelectElement>('ac-per-q-sec'); if (pqEl) pqEl.value = String(ex.antiCheat?.perQuestionSec || 0);
   const eb = $('ex-edit-banner'), eid = $('ex-edit-id'), bpt = $('btn-pub-txt');
   eb?.classList.toggle('hidden', dup); if (!dup && eid) eid.textContent = ex.examId;
   if (bpt) bpt.textContent = dup ? 'نشر النسخة الجديدة' : 'حفظ التعديلات على نفس الرابط';
   AppFacade.onToggleMultiLevel(); AppFacade.setExamsView('create'); AppFacade.setExamStep(2);
 }
 
+function getFilteredQBank() {
+  const q = normAr($<HTMLInputElement>('qb-search')?.value || '');
+  const subj = $<HTMLSelectElement>('qb-subj-sel')?.value || '';
+  const qtype = $<HTMLSelectElement>('qb-type-sel')?.value || 'all';
+  return appState.qBank.filter((it) => {
+    if (subj && (it.subject || 'عام') !== subj) return false;
+    if (qtype !== 'all' && it.type !== qtype) return false;
+    if (q && !normAr(it.text + ' ' + (it.subject || '') + ' ' + (it.unit || '')).includes(q)) return false;
+    return true;
+  });
+}
+
 function renderQBank(): void {
-  const q = ($<HTMLInputElement>('qb-search')?.value || '').trim().toLowerCase();
+  const subjSel = $<HTMLSelectElement>('qb-subj-sel');
+  if (subjSel) {
+    const prev = subjSel.value;
+    const subjs = Array.from(new Set(appState.qBank.map((x) => (x.subject || 'عام').trim()).filter(Boolean))).sort();
+    subjSel.innerHTML = '<option value="">جميع المواد (' + appState.qBank.length + ')</option>';
+    subjs.forEach((s) => {
+      const o = document.createElement('option');
+      o.value = s;
+      o.textContent = s + ' (' + appState.qBank.filter((x) => (x.subject || 'عام').trim() === s).length + ')';
+      subjSel.appendChild(o);
+    });
+    if (subjs.includes(prev)) subjSel.value = prev;
+  }
+
   const wrap = $('qb-list'); if (!wrap) return; wrap.innerHTML = '';
-  const list = appState.qBank.filter((it) => !q || String(it.text).toLowerCase().includes(q));
-  if (!list.length) { wrap.innerHTML = '<div class="card empty">بنك الأسئلة فارغ — اضغط «للبنك» فوق أي سؤال لحفظه.</div>'; return; }
-  list.slice(0, 40).forEach((it, idx) => {
+  const list = getFilteredQBank();
+  if (!list.length) { wrap.innerHTML = '<div class="card empty">لا توجد أسئلة مطابقة في بنك الأسئلة — اضغط «للبنك» فوق أي سؤال لحفظه.</div>'; return; }
+  const typeNames: Record<string, string> = { mcq: 'اختيار', tf: 'صح/خطأ', short: 'قصير', order: 'ترتيب', match: 'مطابقة' };
+  list.slice(0, 60).forEach((it) => {
     const d = document.createElement('div'); d.className = 'item-card';
-    d.innerHTML = '<div style="font-weight:800;margin-bottom:8px;font-size:0.84rem;">' + esc(it.text) + '</div>';
+    d.innerHTML =
+      '<div class="meta-row" style="margin-bottom:6px;">' +
+      '<span class="meta-pill">' + esc(it.subject || 'عام') + '</span>' +
+      '<span class="meta-pill">' + esc(typeNames[it.type] || it.type) + '</span>' +
+      (it.unit ? '<span class="meta-pill">' + esc(it.unit.slice(0, 22)) + '</span>' : '') +
+      '<span class="meta-pill">' + (it.points || 1) + ' د</span>' +
+      '</div>' +
+      '<div style="font-weight:800;margin-bottom:8px;font-size:0.84rem;">' + esc(it.text) + '</div>';
     const r = document.createElement('div'); r.className = 'btn-row';
     r.append(
       makeBtn('إدراج في الصانع', 'btn-primary btn-xs', () => { activeQRef().push(normalizeQuestion(it, activeQRef().length, 'QB')); AppFacade.setExamsView('create'); AppFacade.setExamStep(2); renderQuestionsEditor(); toast('تم الإدراج.'); }),
-      makeBtn('حذف', 'btn-danger btn-xs', () => { appState.qBank.splice(idx, 1); saveQBankOnly(); renderQBank(); const c = $('qb-cnt'); if (c) c.textContent = String(appState.qBank.length); })
+      makeBtn('حذف', 'btn-danger btn-xs', () => {
+        const realIdx = appState.qBank.indexOf(it);
+        if (realIdx >= 0) appState.qBank.splice(realIdx, 1);
+        saveQBankOnly(); renderQBank();
+        const c = $('qb-cnt'); if (c) c.textContent = String(appState.qBank.length);
+      })
     );
     d.appendChild(r); wrap.appendChild(d);
   });
@@ -968,7 +1175,7 @@ function renderQuestionsEditor(): void {
       }),
       makeBtn('تشكيل', 'btn-outline btn-xs', () => void runTransformQ(idx, 'diacritize')),
       makeBtn('استبدال', 'btn-outline btn-xs', () => void runTransformQ(idx, 'replace')),
-      makeBtn('للبنك', 'btn-outline btn-xs', () => { appState.qBank.unshift({ ...JSON.parse(JSON.stringify(q)), subject: $<HTMLInputElement>('ex-subject')?.value || 'عام' }); saveQBankOnly(); const c = $('qb-cnt'); if (c) c.textContent = String(appState.qBank.length); toast('حُفظ السؤال في بنك الأسئلة.'); }),
+      makeBtn('للبنك', 'btn-outline btn-xs', () => { appState.qBank.unshift({ ...JSON.parse(JSON.stringify(q)), subject: ($<HTMLInputElement>('ex-subject')?.value || '').trim() || 'عام', unit: ($<HTMLInputElement>('ex-title')?.value || '').trim(), levelTag: appState.isMultiLevel ? appState.activeLevel : '' }); saveQBankOnly(); const c = $('qb-cnt'); if (c) c.textContent = String(appState.qBank.length); toast('حُفظ السؤال في بنك الأسئلة.'); }),
       makeBtn('صورة', 'btn-outline btn-xs', () => {
         const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
         inp.onchange = async () => { if (inp.files?.[0]) { q.imageUrl = await uploadQuestionImageToDrive(inp.files[0]); renderQuestionsEditor(); } };
@@ -1203,6 +1410,37 @@ function renderExamFileChips(): void {
   });
 }
 
+
+
+function renderStudioPresets(): void {
+  const strip = $('st-presets-strip');
+  if (!strip) return;
+  strip.innerHTML = '';
+  const list: StudioBrandPreset[] =
+    Array.isArray(appState.settings.studioPresets) && appState.settings.studioPresets.length
+      ? appState.settings.studioPresets
+      : (DEFAULTS.studioPresets || []);
+  list.forEach((pr) => {
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'display:inline-flex;align-items:center;gap:3px;flex-shrink:0;';
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip-btn';
+    b.textContent = pr.name;
+    b.onclick = () => AppFacade.applyStudioPreset(pr.id);
+    wrap.appendChild(b);
+    if (!pr.id.startsWith('pre_')) {
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'btn btn-danger btn-xs';
+      del.style.cssText = 'padding:2px 6px;font-size:0.68rem;';
+      del.textContent = '×';
+      del.onclick = () => AppFacade.deleteStudioPreset(pr.id);
+      wrap.appendChild(del);
+    }
+    strip.appendChild(wrap);
+  });
+}
 
 function parseCsvLines(rawText: string): string[][] {
   const clean = rawText.replace(/^\uFEFF/, '');
@@ -1900,7 +2138,8 @@ const AppFacade = {
       allowedNames: rawAl ? rawAl.split(/\r?\n/).map((s) => s.trim()).filter(Boolean) : [],
       maxWarnings: Number($<HTMLSelectElement>('ac-maxwarn')?.value || 2),
       allowBackNav: Boolean($<HTMLInputElement>('ac-allow-back')?.checked),
-      passMark: Number($<HTMLSelectElement>('ac-pass-mark')?.value || 60)
+      passMark: Number($<HTMLSelectElement>('ac-pass-mark')?.value || 60),
+      perQuestionSec: Number($<HTMLSelectElement>('ac-per-q-sec')?.value || 0)
     };
     const activeMetas = getActiveLevelMeta();
     const reqCnt = Math.max(1, Number($<HTMLInputElement>('ex-qcount')?.value || 8));
@@ -2317,6 +2556,64 @@ const AppFacade = {
   saveSignaturePad: () => saveSignatureFromPad(),
   clearSignaturePad: () => clearSignaturePad(),
   clearSavedSignature: () => clearSavedSignature(),
+  exportGradebookA4: () => {
+    const list = getFilteredResults();
+    const exId = $<HTMLSelectElement>('res-exam-sel')?.value || '';
+    const exObj = appState.exams.find((e) => e.examId === exId);
+    exportGradebookSheet(exObj ? exObj.title : 'كشف العلامات الشامل', list);
+  },
+  insertFilteredQBank: (limit = 5) => {
+    const list = getFilteredQBank().slice(0, limit);
+    if (!list.length) { toast('لا توجد أسئلة مطابقة للإدراج.'); return; }
+    const arr = activeQRef();
+    list.forEach((it) => arr.push(normalizeQuestion(JSON.parse(JSON.stringify(it)), arr.length, 'QB')));
+    AppFacade.setExamsView('create');
+    AppFacade.setExamStep(2);
+    renderQuestionsEditor();
+    toast('تم إدراج ' + list.length + ' سؤالاً من بنك الأسئلة المصنّف.');
+  },
+  saveCurrentStudioPreset: () => {
+    const name = window.prompt('اكتب اسماً لهذا القالب (مثال: قالب الرياضيات أو قالب البراعم):', '');
+    if (!name || !name.trim()) return;
+    const preset: StudioBrandPreset = {
+      id: 'usr_' + Date.now().toString(36),
+      name: name.trim().slice(0, 28),
+      arch: appState.studioArch || 'swiss_editorial',
+      primary: appState.customBrandPrimary || '#38BDF8',
+      accent: appState.customBrandAccent || '#F5C451',
+      font: $<HTMLSelectElement>('st-font')?.value || 'Cairo',
+      ratio: $<HTMLSelectElement>('st-ratio')?.value || '4:5',
+      scrim: $<HTMLSelectElement>('st-scrim')?.value || '0.7'
+    };
+    const cur = Array.isArray(appState.settings.studioPresets) ? appState.settings.studioPresets.slice() : (DEFAULTS.studioPresets || []).slice();
+    cur.push(preset);
+    appState.settings.studioPresets = cur;
+    saveSettingsOnly();
+    renderStudioPresets();
+    toast('تم حفظ قالب الهوية «' + preset.name + '» بنجاح!');
+  },
+  applyStudioPreset: (id: string) => {
+    haptic();
+    const list = Array.isArray(appState.settings.studioPresets) ? appState.settings.studioPresets : (DEFAULTS.studioPresets || []);
+    const pr = list.find((x) => x.id === id);
+    if (!pr) return;
+    appState.studioArch = pr.arch;
+    const setV = (elId: string, v: string) => { const el = $<HTMLSelectElement>(elId); if (el) el.value = v; };
+    setV('st-arch-sel', pr.arch);
+    setV('st-font', pr.font);
+    setV('st-ratio', pr.ratio);
+    setV('st-scrim', pr.scrim);
+    setBrandMoodColors(pr.primary, pr.accent);
+    scheduleStudioRender();
+    toast('تم تطبيق قالب الهوية: ' + pr.name);
+  },
+  deleteStudioPreset: (id: string) => {
+    const cur = Array.isArray(appState.settings.studioPresets) ? appState.settings.studioPresets : [];
+    appState.settings.studioPresets = cur.filter((x) => x.id !== id);
+    saveSettingsOnly();
+    renderStudioPresets();
+    toast('تم حذف القالب.');
+  },
   exportResultsCSV: async () => {
     const list = getFilteredResults(); if (!list.length) { toast('لا توجد نتائج.'); return; }
     const safe = (v: unknown) => { let s = String(v == null ? '' : v); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
@@ -2357,6 +2654,7 @@ async function boot(): Promise<void> {
   initSignaturePad();
   bindStudioTouchGestures();
   renderPosterArchCards();
+  renderStudioPresets();
   renderAllData();
   await loadSavedProjects();
 

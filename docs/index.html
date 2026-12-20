@@ -581,7 +581,7 @@
       <div class="exam-hud">
         <span class="q-counter" id="q-counter">السؤال 1 من 10</span>
         <span class="lv-active-pill hidden" id="exam-level-pill"></span>
-        <span class="timer-pill" id="timer-pill">⏱ 15:00</span>
+        <span class="timer-pill" id="timer-pill">⏱ 15:00</span><div id="q-timer-pill" class="timer-pill hidden" style="background:#D97706;">⏳ --ث</div>
       </div>
 
       <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:10%;"></div></div>
@@ -750,7 +750,7 @@
         timerHandle: null, isSubmitting: false, lastViolationTs: 0,
         lastResult: null, certDataUrl: '',
         isSpeaking: false, speakRunId: 0, speakTimer: null, speedIdx: 1,
-        sfxEnabled: true, pendingAutoRetry: false, qStartTs: 0, teacherPreview: false
+        sfxEnabled: true, pendingAutoRetry: false, qStartTs: 0, teacherPreview: false, qTimerHandle: null
       };
 
       const $ = (id) => document.getElementById(id);
@@ -1573,6 +1573,7 @@
       }
 
       function handlePrevClick() {
+        clearPerQuestionTimer();
         const s = state.session, ac = (state.exam && state.exam.antiCheat) || {};
         if (!s || (!ac.practiceMode && !ac.allowBackNav && !state.teacherPreview) || s.currentIndex <= 0) return;
         stopAudioRead(); recordCurrentQuestionTime();
@@ -1580,9 +1581,48 @@
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
 
+      function clearPerQuestionTimer() {
+        if (state.qTimerHandle) { clearInterval(state.qTimerHandle); state.qTimerHandle = null; }
+        const qp = $('q-timer-pill');
+        if (qp) qp.classList.add('hidden');
+      }
+
+      function startPerQuestionTimer() {
+        clearPerQuestionTimer();
+        const s = state.session, ac = (state.exam && state.exam.antiCheat) || {};
+        const secLimit = Number(ac.perQuestionSec) || 0;
+        if (!s || s.submitted || secLimit <= 0 || ac.practiceMode === true || state.teacherPreview) return;
+        const qp = $('q-timer-pill');
+        if (!qp) return;
+        let left = secLimit;
+        qp.classList.remove('hidden', 'danger');
+        qp.textContent = '⏳ ' + left + 'ث';
+        state.qTimerHandle = setInterval(() => {
+          if (!state.session || state.session.submitted || state.isSubmitting) { clearPerQuestionTimer(); return; }
+          left -= 1;
+          qp.textContent = '⏳ ' + Math.max(0, left) + 'ث';
+          qp.classList.toggle('danger', left <= 7);
+          if (left <= 0) {
+            clearPerQuestionTimer();
+            recordCurrentQuestionTime();
+            if (state.session.currentIndex < state.session.questions.length - 1) {
+              showToast('انتهى وقت السؤال — جرى الانتقال تلقائياً للسؤال التالي.');
+              state.session.currentIndex += 1;
+              persistSession();
+              renderCurrentQuestion();
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else {
+              showToast('انتهى وقت السؤال الأخير — جارٍ التسليم التلقائي...');
+              submitExam('auto_q_timeout');
+            }
+          }
+        }, 1000);
+      }
+
       function renderCurrentQuestion() {
         stopAudioRead();
         state.qStartTs = Date.now();
+        startPerQuestionTimer();
         const s = state.session, ac = (state.exam && state.exam.antiCheat) || {};
         const total = s.questions.length, idx = s.currentIndex, q = s.questions[idx];
 
@@ -1765,6 +1805,7 @@
       }
 
       function handleNextClick() {
+        clearPerQuestionTimer();
         stopAudioRead();
         recordCurrentQuestionTime();
         const s = state.session; if (!s || state.isSubmitting) return;
