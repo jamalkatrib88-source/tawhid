@@ -1550,10 +1550,8 @@ const AppFacade = {
       const emptyLvs = counts.filter((x) => x.n === 0);
       if (emptyLvs.length || shortLvs.length) {
         const msg =
-          (emptyLvs.length ? 'تنبيه: توجد مستويات فارغة (' + emptyLvs.map((x) => x.name).join('، ') + ').
-' : '') +
-          (shortLvs.length ? 'تنبيه: توجد مستويات بعدد أسئلة قليل جداً (' + shortLvs.map((x) => x.name + ': ' + x.n).join('، ') + ').
-' : '') +
+          (emptyLvs.length ? 'تنبيه: توجد مستويات فارغة (' + emptyLvs.map((x) => x.name).join('، ') + ').\n' : '') +
+          (shortLvs.length ? 'تنبيه: توجد مستويات بعدد أسئلة قليل جداً (' + shortLvs.map((x) => x.name + ': ' + x.n).join('، ') + ').\n' : '') +
           'هل تريد المتابعة والنشر رغم ذلك؟ (اختر إلغاء لإكمال النقص أولاً)';
         if (!window.confirm(msg)) return;
       }
