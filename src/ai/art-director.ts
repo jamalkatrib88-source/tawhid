@@ -9,14 +9,10 @@ export interface ArtConcept {
 
 export async function suggestArtDirections(topic: string, subject: string, ratio: string): Promise<ArtConcept[]> {
   const prompt =
-    'You are an award-winning Cannes & Behance 3D Art Director for an elite Arabic academy.
-' +
-    'For the lesson topic: "' + topic + '" (Subject: ' + (subject || 'Education') + '), propose 3 distinct, museum-grade 3D cinematic visual background concepts.
-' +
-    'Every imagePrompt MUST strictly specify: ZERO text, ZERO letters, ZERO numbers, ZERO human faces/statues, deep atmospheric studio lighting, clean negative space for Arabic typography, aspect ratio ' + ratio + '.
-' +
-    'Return valid JSON ONLY:
-' +
+    'You are an award-winning Cannes & Behance 3D Art Director for an elite Arabic academy.\n' +
+    'For the lesson topic: "' + topic + '" (Subject: ' + (subject || 'Education') + '), propose 3 distinct, museum-grade 3D cinematic visual background concepts.\n' +
+    'Every imagePrompt MUST strictly specify: ZERO text, ZERO letters, ZERO numbers, ZERO human faces/statues, deep atmospheric studio lighting, clean negative space for Arabic typography, aspect ratio ' + ratio + '.\n' +
+    'Return valid JSON ONLY:\n' +
     '{"concepts":[{"title":"عنوان عربي قصير للفكرة","metaphor":"شرح بصري بالعربية في سطر واحد","recommendedLayout":"cobalt_2027|editorial_bento|mindmap_radial|pyramid_hierarchy|prism_pillars|harvard_folio","imagePrompt":"Detailed 60-word English 3D render prompt..."}]}';
 
   const res = await callGeminiSmart([{ text: prompt }], { isJson: true, maxTokens: 4096, timeoutMs: 40000 });

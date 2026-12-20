@@ -88,7 +88,7 @@ export async function shareBase64File(filename: string, b64Data: string, mime: s
       return true;
     }
     const u8 = Uint8Array.from(atob(b64Data), (c) => c.charCodeAt(0));
-    const blob = new Blob([u8], { type: mime });
+    const blob = new Blob([u8 as BlobPart], { type: mime });
     if (navigator.canShare) {
       const f = new File([blob], filename, { type: mime });
       if (navigator.canShare({ files: [f] })) { await navigator.share({ title, text: caption, files: [f] }); return true; }

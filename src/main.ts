@@ -357,8 +357,7 @@ const AppFacade = {
   addManualQuestion: () => { activeQRef().push(normalizeQuestion({ type: 'mcq', text: '', options: ['', '', '', ''] }, activeQRef().length)); renderQuestionsEditor(); },
   runQualityAudit: () => {
     const w = auditQuestionsQuality(activeQRef(), appState.isMultiLevel ? appState.activeLevel : undefined);
-    showAlert('ex-alert', w.length ? 'warn' : 'ok', w.length ? w.join('
-') : 'جميع الأسئلة اجتازت فحص الصياغة والتشكيل بنجاح 100%.');
+    showAlert('ex-alert', w.length ? 'warn' : 'ok', w.length ? w.join('\n') : 'جميع الأسئلة اجتازت فحص الصياغة والتشكيل بنجاح 100%.');
   },
   generateExamQuestions: async () => {
     showAlert('ex-alert', '', '');
@@ -500,6 +499,36 @@ async function boot(): Promise<void> {
 
   const sb = await idbGet<{ key: string; dataUrl: string }>('kv', 'studio_bg');
   if (sb?.dataUrl) await setStudioBackdropDataUrl(sb.dataUrl);
+
+
+  $<HTMLInputElement>('ex-file')?.addEventListener('change', async (e) => {
+    const files = Array.from((e.target as HTMLInputElement).files || []);
+    if (!files.length) return;
+    setBusy(true, 'جارٍ تجهيز المرفقات للاختبار...');
+    try {
+      for (const f of files) {
+        const b64 = await new Promise<string>((res, rej) => {
+          const r = new FileReader();
+          r.onload = () => res(String(r.result || '').split(',')[1] || '');
+          r.onerror = rej;
+          r.readAsDataURL(f);
+        });
+        appState.examFiles.push({ name: f.name, mimeType: f.type || 'image/jpeg', data: b64, sizeKB: Math.round(f.size / 1024) });
+      }
+      const box = $('ex-files-chips');
+      if (box) {
+        box.innerHTML = '';
+        appState.examFiles.forEach((f, idx) => {
+          const d = document.createElement('div'); d.className = 'file-chip';
+          d.innerHTML = '<span>' + esc(f.name) + ' (' + f.sizeKB + ' KB)</span>';
+          const rm = document.createElement('button'); rm.type = 'button'; rm.className = 'btn btn-danger btn-xs'; rm.textContent = 'حذف';
+          rm.onclick = () => { appState.examFiles.splice(idx, 1); d.remove(); };
+          d.appendChild(rm); box.appendChild(d);
+        });
+      }
+      toast('تم تجهيز ' + appState.examFiles.length + ' ملف للاختبار.');
+    } finally { setBusy(false); (e.target as HTMLInputElement).value = ''; }
+  });
 
   $<HTMLInputElement>('st-bg-picker')?.addEventListener('change', (e) => {
     const f = (e.target as HTMLInputElement).files?.[0];

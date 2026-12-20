@@ -49,9 +49,6 @@ export function normalizeQuestion(q: Partial<Question>, idx: number, pref = 'Q')
   };
 }
 
-/**
- * Arabic readability check for L1 (Ages 5-8): warns if question uses negative traps or overly long words
- */
 export function auditQuestionsQuality(questions: Question[], levelId?: LevelId): string[] {
   const warnings: string[] = [];
   questions.forEach((q, idx) => {
@@ -108,21 +105,14 @@ export async function generateGroundedExam(params: GenerateExamParams): Promise<
     params.title ? ('عنوان الدرس/الاختبار: ' + params.title) : '',
     params.subject ? ('المادة: ' + params.subject) : '',
     params.grade ? ('الصف/الفئة: ' + params.grade) : '',
-    params.passage ? ('فقرة القراءة المشتركة:
-' + params.passage) : '',
-    extractedSource ? ('النص الكامل المستخرج من المرفقات:
-' + extractedSource) : '',
-    params.sourceText ? ('نص الدرس وتوجيهات المعلم:
-' + params.sourceText) : '',
-    appState.settings.teacherStyleNotes ? ('أسلوب المعلم المفضّل:
-' + appState.settings.teacherStyleNotes) : ''
-  ].filter(Boolean).join('
-
-');
+    params.passage ? ('فقرة القراءة المشتركة:\n' + params.passage) : '',
+    extractedSource ? ('النص الكامل المستخرج من المرفقات:\n' + extractedSource) : '',
+    params.sourceText ? ('نص الدرس وتوجيهات المعلم:\n' + params.sourceText) : '',
+    appState.settings.teacherStyleNotes ? ('أسلوب المعلم المفضّل:\n' + appState.settings.teacherStyleNotes) : ''
+  ].filter(Boolean).join('\n\n');
 
   const schemaStr =
-    'أرجع JSON صالحاً فقط بهذا المخطط الدقيق:
-' +
+    'أرجع JSON صالحاً فقط بهذا المخطط الدقيق:\n' +
     '{"suggestedTitle":"","suggestedSubject":"","questions":[{"type":"mcq|tf|short|order|match","text":"","options":["أ","ب","ج","د"],"correctIndex":0,"correctAnswer":"","acceptedAnswers":[],"items":[],"pairs":[{"left":"","right":""}],"points":1,"bloom":"تذكر|فهم|تطبيق|تحليل","skill":"","explanation":"","sourceQuote":""}]}';
 
   const typeRule = buildTypeDirective(params.qTypes);
@@ -142,22 +132,12 @@ export async function generateGroundedExam(params: GenerateExamParams): Promise<
     for (let i = 0; i < targets.length; i++) {
       const lid = targets[i];
       const antiDup = previousQuestionsSummary.length
-        ? ('
-تجنّب تكرار صياغة هذه الأسئلة التي وُضعت في مستويات سابقة (عمّق الزاوية بدلاً من التكرار):
-- ' + previousQuestionsSummary.slice(-16).join('
-- ') + '
-')
+        ? ('\nتجنّب تكرار صياغة هذه الأسئلة التي وُضعت في مستويات سابقة (عمّق الزاوية بدلاً من التكرار):\n- ' + previousQuestionsSummary.slice(-16).join('\n- ') + '\n')
         : '';
       const prompt =
-        'أنت خبير قياس وتقويم تربوي.
-' + groundingClause + '
-' +
-        'صُغ ' + params.qCount + ' سؤالاً (' + typeRule + ') حصراً لـ ' + lvSpecs[lid] + '
-' +
-        antiDup + '
-' + contextHeader + '
-
-' + schemaStr;
+        'أنت خبير قياس وتقويم تربوي.\n' + groundingClause + '\n' +
+        'صُغ ' + params.qCount + ' سؤالاً (' + typeRule + ') حصراً لـ ' + lvSpecs[lid] + '\n' +
+        antiDup + '\n' + contextHeader + '\n\n' + schemaStr;
 
       const res = await callGeminiSmart([{ text: prompt }, ...attachMedia], {
         isJson: true,
@@ -180,15 +160,9 @@ export async function generateGroundedExam(params: GenerateExamParams): Promise<
   }
 
   const prompt =
-    'أنت خبير قياس وتقويم تربوي.
-' + groundingClause + '
-' +
-    'صُغ ' + params.qCount + ' سؤالاً (' + typeRule + ') متوازنة حسب تصنيف بلوم.
-
-' +
-    contextHeader + '
-
-' + schemaStr;
+    'أنت خبير قياس وتقويم تربوي.\n' + groundingClause + '\n' +
+    'صُغ ' + params.qCount + ' سؤالاً (' + typeRule + ') متوازنة حسب تصنيف بلوم.\n\n' +
+    contextHeader + '\n\n' + schemaStr;
 
   const res = await callGeminiSmart([{ text: prompt }, ...attachMedia], {
     isJson: true,
@@ -215,14 +189,9 @@ export async function transformSingleQuestion(q: Question, mode: 'diacritize' | 
     simpler: 'بسّط هذا السؤال ليناسب الطلاب الأصغر سناً مع تشكيل واضح وجمل قصيرة.',
     replace: 'استبدل هذا السؤال بسؤال جديد مختلف تماماً في صلب نفس الدرس وبمشتتات ذكية.'
   };
-  const pr = instructions[mode] + '
-السؤال الحالي:
-' + JSON.stringify(q) +
-    (lessonCtx ? ('
-سياق الدرس:
-' + lessonCtx.slice(0, 2500)) : '') +
-    '
-أرجع JSON للسؤال فقط بنفس المفاتيح.';
+  const pr = instructions[mode] + '\nالسؤال الحالي:\n' + JSON.stringify(q) +
+    (lessonCtx ? ('\nسياق الدرس:\n' + lessonCtx.slice(0, 2500)) : '') +
+    '\nأرجع JSON للسؤال فقط بنفس المفاتيح.';
   const res = await callGeminiSmart([{ text: pr }], { isJson: true, maxTokens: 2048, timeoutMs: 35000 });
   const parsed = safeParseAIJson<Partial<Question>>(res.text);
   if (!parsed || !parsed.text) throw new Error('تعذّر تحديث السؤال.');

@@ -15,7 +15,7 @@ export function utf8ToBase64(str: string): string {
   const bytes = new TextEncoder().encode(str);
   let bin = '';
   for (let i = 0; i < bytes.length; i += 0x8000) {
-    bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    bin += String.fromCharCode(...Array.from(bytes.subarray(i, i + 0x8000)));
   }
   return btoa(bin);
 }
@@ -30,7 +30,7 @@ export function dataUrlToUint8(dataUrl: string): Uint8Array {
 export function uint8ToBase64Chunked(u8: Uint8Array): string {
   let bin = '';
   for (let i = 0; i < u8.length; i += 0x8000) {
-    bin += String.fromCharCode(...u8.subarray(i, i + 0x8000));
+    bin += String.fromCharCode(...Array.from(u8.subarray(i, i + 0x8000)));
   }
   return btoa(bin);
 }
@@ -182,69 +182,34 @@ export function buildPdfUint8FromJpegPages(pages: Array<{ bytes: Uint8Array; w: 
   };
   const pushBytes = (u8: Uint8Array) => { chunks.push(u8); pos += u8.length; };
 
-  pushStr('%PDF-1.4
-%âãÏÓ
-');
+  pushStr('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
   const n = pages.length, totalObjs = 2 + n * 3;
-  offsets.push(pos); pushStr('1 0 obj
-<< /Type /Catalog /Pages 2 0 R >>
-endobj
-');
+  offsets.push(pos); pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
   const kids = pages.map((_, i) => (3 + i * 3) + ' 0 R');
-  offsets.push(pos); pushStr('2 0 obj
-<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + n + ' >>
-endobj
-');
+  offsets.push(pos); pushStr('2 0 obj\n<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + n + ' >>\nendobj\n');
 
   for (let i = 0; i < n; i++) {
     const pg = pages[i], pId = 3 + i * 3, cId = 4 + i * 3, imId = 5 + i * 3;
     const sc = 842.0 / Math.max(pg.w, pg.h);
     const ptW = (pg.w * sc).toFixed(2), ptH = (pg.h * sc).toFixed(2);
     offsets.push(pos);
-    pushStr(pId + ' 0 obj
-<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + ptW + ' ' + ptH + '] /Resources << /XObject << /Im0 ' + imId + ' 0 R >> >> /Contents ' + cId + ' 0 R >>
-endobj
-');
-    const st = 'q
-' + ptW + ' 0 0 ' + ptH + ' 0 0 cm
-/Im0 Do
-Q
-';
+    pushStr(pId + ' 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + ptW + ' ' + ptH + '] /Resources << /XObject << /Im0 ' + imId + ' 0 R >> >> /Contents ' + cId + ' 0 R >>\nendobj\n');
+    const st = 'q\n' + ptW + ' 0 0 ' + ptH + ' 0 0 cm\n/Im0 Do\nQ\n';
     offsets.push(pos);
-    pushStr(cId + ' 0 obj
-<< /Length ' + st.length + ' >>
-stream
-' + st + 'endstream
-endobj
-');
+    pushStr(cId + ' 0 obj\n<< /Length ' + st.length + ' >>\nstream\n' + st + 'endstream\nendobj\n');
     offsets.push(pos);
-    pushStr(imId + ' 0 obj
-<< /Type /XObject /Subtype /Image /Width ' + pg.w + ' /Height ' + pg.h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + pg.bytes.length + ' >>
-stream
-');
+    pushStr(imId + ' 0 obj\n<< /Type /XObject /Subtype /Image /Width ' + pg.w + ' /Height ' + pg.h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + pg.bytes.length + ' >>\nstream\n');
     pushBytes(pg.bytes);
-    pushStr('
-endstream
-endobj
-');
+    pushStr('\nendstream\nendobj\n');
   }
 
   const xrefPos = pos;
-  pushStr('xref
-0 ' + (totalObjs + 1) + '
-0000000000 65535 f 
-');
+  pushStr('xref\n0 ' + (totalObjs + 1) + '\n0000000000 65535 f \n');
   for (const off of offsets) {
     const s = String(off);
-    pushStr('0'.repeat(Math.max(0, 10 - s.length)) + s + ' 00000 n 
-');
+    pushStr('0'.repeat(Math.max(0, 10 - s.length)) + s + ' 00000 n \n');
   }
-  pushStr('trailer
-<< /Size ' + (totalObjs + 1) + ' /Root 1 0 R >>
-startxref
-' + xrefPos + '
-%%EOF
-');
+  pushStr('trailer\n<< /Size ' + (totalObjs + 1) + ' /Root 1 0 R >>\nstartxref\n' + xrefPos + '\n%%EOF\n');
 
   const out = new Uint8Array(pos);
   let p = 0;

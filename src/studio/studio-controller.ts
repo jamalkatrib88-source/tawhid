@@ -115,18 +115,12 @@ export function loadDemoPosterSample(): void {
   if (sub) sub.value = 'التربية الإسلامية • الحديث الشريف';
   if (txt) {
     txt.value =
-      '1. الشرك بالله: أعظم الذنوب وأخطرها، وهو صرف شيء من العبادة لغير الله.
-' +
-      '2. السحر: الاستعانة بالشياطين لإيذاء الناس وهو كفر مخرج من الملة.
-' +
-      '3. قتل النفس التي حرم الله: الاعتداء على الأرواح المعصومة بغير حق شرعي.
-' +
-      '4. أكل الربا: التعامل بالزيادة المحرّمة في القروض والبيوع.
-' +
-      '5. أكل مال اليتيم: التعدّي على أموال اليتامى وأكلها ظلماً وعدواناً.
-' +
-      '6. التولي يوم الزحف: الفرار من ساحة القتال عند التقاء الصفوف.
-' +
+      '1. الشرك بالله: أعظم الذنوب وأخطرها، وهو صرف شيء من العبادة لغير الله.\n' +
+      '2. السحر: الاستعانة بالشياطين لإيذاء الناس وهو كفر مخرج من الملة.\n' +
+      '3. قتل النفس التي حرم الله: الاعتداء على الأرواح المعصومة بغير حق شرعي.\n' +
+      '4. أكل الربا: التعامل بالزيادة المحرّمة في القروض والبيوع.\n' +
+      '5. أكل مال اليتيم: التعدّي على أموال اليتامى وأكلها ظلماً وعدواناً.\n' +
+      '6. التولي يوم الزحف: الفرار من ساحة القتال عند التقاء الصفوف.\n' +
       '7. قذف المحصنات: رمي العفيفات المؤمنات الغافلات بالبهتان والزور.';
   }
   generatePosterInstant();
@@ -161,16 +155,10 @@ export async function generatePosterWithAI(): Promise<void> {
     const isCar = appState.studioOutMode === 'carousel';
     const countRule =
       'قاعدة صارمة: حافظ على العدد الدقيق لكل العناصر دون دمج أو اختصار (مثال: السبع الموبقات = 7 بطاقات منفصلة تماماً؛ أركان الإيمان = 6؛ أركان الإسلام = 5؛ حتى 10 بطاقات).';
-    const ctxStr = (title ? ('عنوان الدرس: ' + title + '
-') : '') + (raw ? ('النص:
-' + raw) : '');
+    const ctxStr = (title ? ('عنوان الدرس: ' + title + '\n') : '') + (raw ? ('النص:\n' + raw) : '');
     const pr = isCar
-      ? ('أنت مدير فني لمجلة تعليمية عربية. ' + countRule + ' أرجع JSON فقط:
-{"title":"","subject":"","slides":[{"layout":"cover","tag":"","heading":"","subtitle":"","heroStat":"","blocks":[{"title":"","text":""}],"takeaway":""}]}
-' + ctxStr)
-      : ('أنت مدير فني لمجلة تعليمية عربية. ' + countRule + ' أرجع JSON فقط:
-{"title":"","subject":"","tag":"","heading":"","subtitle":"","heroStat":"","blocks":[{"title":"","text":""}],"takeaway":""}
-' + ctxStr);
+      ? ('أنت مدير فني لمجلة تعليمية عربية. ' + countRule + ' أرجع JSON فقط:\n{"title":"","subject":"","slides":[{"layout":"cover","tag":"","heading":"","subtitle":"","heroStat":"","blocks":[{"title":"","text":""}],"takeaway":""}]}\n' + ctxStr)
+      : ('أنت مدير فني لمجلة تعليمية عربية. ' + countRule + ' أرجع JSON فقط:\n{"title":"","subject":"","tag":"","heading":"","subtitle":"","heroStat":"","blocks":[{"title":"","text":""}],"takeaway":""}\n' + ctxStr);
 
     const res = await callGeminiSmart([{ text: pr }, ...media], { isJson: true, maxTokens: 16384, onProgress: (m) => setBusy(true, m) });
     const p = safeParseAIJson<Record<string, unknown>>(res.text);
@@ -403,7 +391,7 @@ export async function sharePosterPng(): Promise<void> {
 export async function downloadPosterPng(): Promise<void> {
   await ensureFontsLoaded();
   const out = renderPosterCanvas(appState.studioSlideIdx, 2.0, 'image/png');
-  triggerBlobDownload(new Blob([dataUrlToUint8(out.dataUrl)], { type: 'image/png' }), 'Tawhid_Poster_4K.png');
+  triggerBlobDownload(new Blob([dataUrlToUint8(out.dataUrl) as BlobPart], { type: 'image/png' }), 'Tawhid_Poster_4K.png');
   toast('تم حفظ الصورة بدقة 4K.');
 }
 
@@ -426,7 +414,7 @@ export async function downloadPosterZip(): Promise<void> {
     const files = appState.studioSlides.map((_, i) => ({ name: 'slide_' + (i + 1) + '.png', bytes: dataUrlToUint8(renderPosterCanvas(i, 2.0, 'image/png').dataUrl) }));
     const zip = buildZipUint8(files);
     setBusy(false);
-    triggerBlobDownload(new Blob([zip], { type: 'application/zip' }), 'Tawhid_Slides_2027.zip');
+    triggerBlobDownload(new Blob([zip as BlobPart], { type: 'application/zip' }), 'Tawhid_Slides_2027.zip');
     toast('تم تصدير ملف ZIP.');
   } catch (_) { setBusy(false); toast('تعذّر إنشاء ZIP.'); }
 }
