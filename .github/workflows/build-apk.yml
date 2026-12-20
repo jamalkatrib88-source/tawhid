@@ -38,8 +38,10 @@ jobs:
       - name: Build Modular Vite Bundle -> www/
         run: npm run build
 
-      - name: Run Automated Unit Tests
-        run: npm run test:unit
+      - name: Run Automated Unit Tests + Student Portal Runtime Check
+        run: |
+          npm run test:unit
+          node -e "const fs=require('fs'),vm=require('vm');const h=fs.readFileSync('docs/index.html','utf8');const m=h.match(/<script>([\s\S]*?)<\/script>/);if(!m)throw new Error('Missing docs script');const noop=()=>{};const el={style:{},classList:{add:noop,remove:noop,toggle:noop,contains:()=>false},addEventListener:noop,setAttribute:noop,removeAttribute:noop,appendChild:noop,append:noop,querySelector:()=>null,querySelectorAll:()=>[],scrollIntoView:noop,focus:noop,click:noop,getContext:()=>({fillRect:noop,clearRect:noop,beginPath:noop,arc:noop,fill:noop,stroke:noop,moveTo:noop,lineTo:noop,quadraticCurveTo:noop,closePath:noop,save:noop,restore:noop,fillText:noop,measureText:()=>({width:10}),createLinearGradient:()=>({addColorStop:noop})}),value:'',checked:false,innerHTML:'',textContent:'',options:[]};vm.runInNewContext(m[1],{console,Math,Date,JSON,Array,Object,String,Number,Boolean,Set,Map,RegExp,Error,Promise,URLSearchParams,setTimeout:()=>1,clearTimeout:noop,setInterval:()=>1,clearInterval:noop,encodeURIComponent,decodeURIComponent,parseInt,parseFloat,isNaN,navigator:{onLine:true,userAgent:'QA'},localStorage:{getItem:()=>null,setItem:noop,removeItem:noop},window:{location:{search:'?id=DEMO',pathname:'/tawhid/'},history:{replaceState:noop,pushState:noop},addEventListener:noop,scrollTo:noop,speechSynthesis:null},document:{readyState:'complete',body:el,addEventListener:noop,getElementById:()=>el,querySelector:()=>el,querySelectorAll:()=>[],createElement:()=>el}});console.log('DOCS PORTAL RUNTIME QA PASSED');"
 
       - name: Install Playwright Chromium & Run Real-Browser E2E Tests
         run: |
@@ -61,16 +63,23 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Generate Android Project, Sync Capacitor & Build Release APK
+      - name: Generate Android Project, Auto-Bump versionCode, Permissions & Build Release APK
+        env:
+          RUN_NUM: ${{ github.run_number }}
         run: |
           if [ ! -d "android" ]; then
             npx cap add android
           fi
           npx cap sync android
           MANIFEST="android/app/src/main/AndroidManifest.xml"
-          if ! grep -q "RECORD_AUDIO" "$MANIFEST"; then
-            sed -i 's|<uses-permission android:name="android.permission.INTERNET" />|<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />|' "$MANIFEST"
-          fi
+          for PERM in RECORD_AUDIO CAMERA READ_MEDIA_IMAGES; do
+            if ! grep -q "$PERM" "$MANIFEST"; then
+              sed -i "s|<uses-permission android:name=\"android.permission.INTERNET\" />|<uses-permission android:name=\"android.permission.INTERNET\" />\n    <uses-permission android:name=\"android.permission.${PERM}\" />|" "$MANIFEST"
+            fi
+          done
+          BUILD_GRADLE="android/app/build.gradle"
+          sed -i "s/versionCode [0-9]\+/versionCode ${RUN_NUM}/" "$BUILD_GRADLE"
+          sed -i "s/versionName \"[^\"]*\"/versionName \"4.1.${RUN_NUM}\"/" "$BUILD_GRADLE"
           cd android
           chmod +x gradlew
           MAX_ATTEMPTS=3
@@ -104,13 +113,13 @@ jobs:
             --ks-key-alias tawhidkey \
             --ks-pass "pass:${SIGN_PASS}" \
             --key-pass "pass:${SIGN_PASS}" \
-            --out "Tawhid-OS-2027-v3.${RUN_NUM}.apk" \
+            --out "Tawhid-OS-2027-v4.1.${RUN_NUM}.apk" \
             app-aligned.apk
-          "$BUILD_TOOLS/apksigner" verify --verbose "Tawhid-OS-2027-v3.${RUN_NUM}.apk"
+          "$BUILD_TOOLS/apksigner" verify --verbose "Tawhid-OS-2027-v4.1.${RUN_NUM}.apk"
           rm -f app-aligned.apk
 
       - name: Upload Signed APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Tawhid-OS-2027-APK-v3.${{ github.run_number }}
+          name: Tawhid-OS-2027-APK-v4.1.${{ github.run_number }}
           path: Tawhid-OS-2027-*.apk
