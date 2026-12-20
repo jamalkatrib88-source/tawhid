@@ -71,6 +71,16 @@ jobs:
             npx cap add android
           fi
           npx cap sync android
+          if [ -f "assets/icon-512.png" ]; then
+            for DIR in android/app/src/main/res/mipmap-*; do
+              if [ -d "$DIR" ]; then
+                cp assets/icon-512.png "$DIR/ic_launcher.png"
+                cp assets/icon-512.png "$DIR/ic_launcher_round.png"
+                cp assets/icon-512.png "$DIR/ic_launcher_foreground.png"
+              fi
+            done
+            rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          fi
           MANIFEST="android/app/src/main/AndroidManifest.xml"
           for PERM in RECORD_AUDIO CAMERA READ_MEDIA_IMAGES; do
             if ! grep -q "$PERM" "$MANIFEST"; then
