@@ -425,6 +425,18 @@
     .rst-val { display: block; font-size: 0.96rem; font-weight: 900; color: var(--navy); }
     body.night-mode .rst-val { color: #FDE68A; }
     .rst-lbl { display: block; font-size: 0.68rem; font-weight: 700; color: var(--muted); margin-top: 2px; }
+
+    /* [2027 Responsive Polish & 320px-360px Protection] */
+    @media (max-width: 390px) {
+      .stats-grid, .res-stats { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+      .a11y-btn { padding: 4px 7px; font-size: 0.70rem; }
+      .brand-title { font-size: 1.2rem; }
+    }
+    .header::after {
+      content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2.5px;
+      background: linear-gradient(90deg, transparent 0%, #38BDF8 30%, #E879F9 70%, transparent 100%);
+      opacity: 0.78;
+    }
   </style>
 </head>
 <body>
@@ -443,7 +455,7 @@
         </svg>
       </div>
       <h1 class="brand-title">مدرسة التوحيد</h1>
-      <p class="brand-sub">بوابة الاختبارات التفاعلية الذكية • ATELIER</p>
+      <p class="brand-sub">بوابة الاختبارات التفاعلية الذكية • Tawhid OS 2027</p>
     </div>
   </header>
 
@@ -852,6 +864,12 @@
           showToast('عذراً، هذا المتصفح لا يدعم القراءة الصوتية. افتح الرابط في Google Chrome.');
           return;
         }
+        try {
+          const vs = window.speechSynthesis.getVoices() || [];
+          if (vs.length > 0 && !vs.some((v) => /^ar/i.test(v.lang || ''))) {
+            showToast('ℹ️ فعّل حزمة الصوت العربي (Google TTS) أو افتح في Chrome لنطق أوضح.');
+          }
+        } catch (_) {}
         const hadActive = !!(window.speechSynthesis.speaking || window.speechSynthesis.pending);
         stopAudioRead();
         const myRunId = state.speakRunId;
@@ -1364,14 +1382,43 @@
       }
 
       function persistSession() { if (state.session) safeSet(sessionKey(state.examId), JSON.stringify(state.session)); }
-      function activateExamLock() { document.body.classList.add('exam-locked'); try { history.pushState({ tawhidLock: true }, '', window.location.href); } catch (_) {} }
-      function deactivateExamLock() { document.body.classList.remove('exam-locked'); clearInterval(state.timerHandle); stopAudioRead(); }
+      let __baseViewportH = window.innerHeight || 700;
+      let __baseViewportW = window.innerWidth || 380;
+      function activateExamLock() {
+        document.body.classList.add('exam-locked');
+        __baseViewportH = window.innerHeight || 700;
+        __baseViewportW = window.innerWidth || 380;
+        try {
+          history.pushState({ tawhidLock: 1 }, '', window.location.href);
+          history.pushState({ tawhidLock: 2 }, '', window.location.href);
+        } catch (_) {}
+        const ac = (state.exam && state.exam.antiCheat) || {};
+        if (ac.practiceMode !== true && document.documentElement && document.documentElement.requestFullscreen) {
+          try { document.documentElement.requestFullscreen().catch(() => {}); } catch (_) {}
+        }
+      }
+      function deactivateExamLock() {
+        document.body.classList.remove('exam-locked');
+        clearInterval(state.timerHandle);
+        stopAudioRead();
+        if (document.fullscreenElement && document.exitFullscreen) {
+          try { document.exitFullscreen().catch(() => {}); } catch (_) {}
+        }
+      }
 
       window.addEventListener('popstate', () => {
         if (state.session && !state.session.submitted) {
-          try { history.pushState({ tawhidLock: true }, '', window.location.href); } catch (_) {}
-          showToast('🔒 لا يمكن الرجوع للسؤال السابق أثناء الاختبار.');
+          try { history.pushState({ tawhidLock: Date.now() }, '', window.location.href); } catch (_) {}
+          showToast('🔒 لا يمكن الرجوع أو مغادرة صفحة الاختبار قبل التسليم.');
         }
+      });
+      // منع لصق إجابات منسوخة من تطبيقات خارجية أثناء الاختبار (Integrity Shield 2027)
+      document.addEventListener('paste', (e) => {
+        if (!state.session || state.session.submitted || state.isSubmitting) return;
+        const ac = (state.exam && state.exam.antiCheat) || {};
+        if (ac.practiceMode === true) return;
+        e.preventDefault();
+        showToast('🛡️ يُمنع لصق النصوص المنسوخة أثناء الاختبار — اكتب إجابتك بنفسك.');
       });
       document.addEventListener('contextmenu', (e) => { if (state.session && !state.session.submitted) e.preventDefault(); });
       document.addEventListener('copy', (e) => { if (state.session && !state.session.submitted) e.preventDefault(); });
@@ -1384,30 +1431,50 @@
         }
       });
 
-      document.addEventListener('visibilitychange', () => {
-        if (!document.hidden || !state.session || state.session.submitted || state.isSubmitting) return;
+      function recordIntegrityViolation(reasonLabel) {
+        if (!state.session || state.session.submitted || state.isSubmitting) return;
         stopAudioRead();
         const ac = (state.exam && state.exam.antiCheat) || {};
         if (ac.practiceMode === true) return;
-        const now = Date.now(); if (now - state.lastViolationTs < 1800) return;
+        const now = Date.now(); if (now - state.lastViolationTs < 2200) return;
         state.lastViolationTs = now;
         state.session.violations = (state.session.violations || 0) + 1;
         persistSession();
 
         const maxW = ac.maxWarnings !== undefined ? Number(ac.maxWarnings) : 2;
         if (maxW > 0 && state.session.violations >= maxW) {
-          submitCurrentExam('تم إغلاق الاختبار وتسليمه تلقائياً بسبب تجاوز الحد المسموح لمغادرة الصفحة.');
+          submitCurrentExam('تم إغلاق الاختبار وتسليمه تلقائياً بسبب تجاوز الحد المسموح (' + reasonLabel + ').');
           return;
         }
         if (maxW > 0) {
           const warnBar = $('exam-warn-bar');
-          warnBar.textContent = '⚠️ تنبيه نزاهة (' + state.session.violations + ' من ' + maxW + '): يُرجى عدم مغادرة صفحة الاختبار.';
+          warnBar.textContent = '⚠️ تنبيه نزاهة (' + state.session.violations + ' من ' + maxW + '): ' + reasonLabel + '.';
           warnBar.classList.remove('hidden');
           openModal({
             icon: '🛡️', title: 'تنبيه نزاهة الاختبار',
-            text: 'تم رصد مغادرتك لصفحة الاختبار (' + state.session.violations + ' من ' + maxW + '). تكرار الخروج سيؤدي للتسليم التلقائي.',
+            text: 'تم رصد ' + reasonLabel + ' (' + state.session.violations + ' من ' + maxW + '). تكرار ذلك سيؤدي للتسليم التلقائي.',
             buttons: [{ label: 'فهمت، العودة للاختبار', cls: 'btn-primary' }]
           });
+        }
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) recordIntegrityViolation('مغادرة صفحة الاختبار');
+      });
+      // رصد النوافذ العائمة (PiP) وفقدان التركيز (Split-Screen / ChatGPT)
+      window.addEventListener('blur', () => {
+        if (!state.session || state.session.submitted || state.isSubmitting) return;
+        setTimeout(() => {
+          if (!document.hasFocus() && !document.hidden) recordIntegrityViolation('الانتقال إلى نافذة عائمة أو تطبيق آخر');
+        }, 450);
+      });
+      window.addEventListener('resize', () => {
+        if (!state.session || state.session.submitted || state.isSubmitting) return;
+        const tag = (document.activeElement && document.activeElement.tagName || '').toUpperCase();
+        if (tag === 'INPUT' || tag === 'TEXTAREA') return; // تجاهل ظهور لوحة المفاتيح
+        const curH = window.innerHeight || 0, curW = window.innerWidth || 0;
+        if ((__baseViewportH > 500 && curH < __baseViewportH * 0.62) || (__baseViewportW > 320 && curW < __baseViewportW * 0.65)) {
+          recordIntegrityViolation('تفعيل تقسيم الشاشة أثناء الاختبار');
         }
       });
 
@@ -2157,13 +2224,26 @@
       $('btn-a11y-contrast').onclick = () => {
         const on = document.body.classList.toggle('high-contrast');
         $('btn-a11y-contrast').textContent = on ? '👁 عرض عادي' : '👁 A+ خط كبير';
+        try { localStorage.setItem('tawhid_pref_contrast', on ? '1' : '0'); } catch (_) {}
       };
       if ($('btn-night-mode')) {
         $('btn-night-mode').onclick = () => {
           const on = document.body.classList.toggle('night-mode');
           $('btn-night-mode').textContent = on ? '☀️ نهاري' : '🌙 ليلي';
+          try { localStorage.setItem('tawhid_pref_night', on ? '1' : '0'); } catch (_) {}
         };
       }
+      // استعادة تفضيلات القراءة والوضع الليلي المحفوظة تلقائياً (2027 UX)
+      try {
+        if (localStorage.getItem('tawhid_pref_night') === '1') {
+          document.body.classList.add('night-mode');
+          if ($('btn-night-mode')) $('btn-night-mode').textContent = '☀️ نهاري';
+        }
+        if (localStorage.getItem('tawhid_pref_contrast') === '1') {
+          document.body.classList.add('high-contrast');
+          if ($('btn-a11y-contrast')) $('btn-a11y-contrast').textContent = '👁 عرض عادي';
+        }
+      } catch (_) {}
       $('btn-sfx-toggle').onclick = () => {
         state.sfxEnabled = !state.sfxEnabled;
         $('btn-sfx-toggle').textContent = state.sfxEnabled ? '🔔 الصوت: يعمل' : '🔕 الصوت: صامت';
@@ -2280,8 +2360,8 @@
               await navigator.share({ title: 'شهادة مدرسة التوحيد', text: '📄 شهادة تقدير (نسخة PDF بلا ضغط)', files: [pdfFile] });
               return;
             }
-            const a = document.createElement('a'); a.href = URL.createObjectURL(pdfBlob); a.download = fname;
-            document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            const __pdfUrl = URL.createObjectURL(pdfBlob); const a = document.createElement('a'); a.href = __pdfUrl; a.download = fname;
+            document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(() => { try { URL.revokeObjectURL(__pdfUrl); } catch (_) {} }, 15000);
             showToast('✅ تم حفظ الشهادة بصيغة PDF بلا ضغط.');
           } catch (err) {
             if (String(err).toLowerCase().indexOf('cancel') === -1) showToast('⚠️ تعذّر تصدير PDF.');
