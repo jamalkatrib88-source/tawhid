@@ -423,7 +423,7 @@ export function renderProjectsGallery(): void {
 async function openSavedProject(p: StudioProject): Promise<void> {
   const tit = $<HTMLInputElement>('st-title'), sub = $<HTMLInputElement>('st-subject'), rat = $<HTMLSelectElement>('st-ratio');
   if (tit) tit.value = p.title; if (sub) sub.value = p.subject; if (rat) rat.value = p.ratio || '4:5';
-  appState.studioArch = p.arch || 'keynote_3d'; appState.studioOutMode = p.outMode || 'single';
+  appState.studioArch = p.arch || 'swiss_editorial'; appState.studioOutMode = p.outMode || 'single';
   appState.studioSlides = JSON.parse(JSON.stringify(p.slides || [])); appState.studioSlideIdx = 0;
   if (p.bgDataUrl) await setStudioBackdropDataUrl(p.bgDataUrl);
   else { appState.studioBgImg = null; appState.studioBgDataUrl = ''; }

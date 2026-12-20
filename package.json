@@ -1,9 +1,9 @@
 {
   "name": "tawhid-os-2027",
-  "version": "5.0.0",
+  "version": "5.1.0",
   "private": true,
   "type": "module",
-  "description": "Tawhid OS 2027 v5.0 Apex Studio — Unified Optical DOM Engine, Reels Video Exporter, Skills Heatmap & Modular Controllers",
+  "description": "مدرسة التوحيد — Tawhid OS 2027 v5.1 (Swiss Editorial Default + Unified Optical Studio + Psychometrics + Reels)",
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",

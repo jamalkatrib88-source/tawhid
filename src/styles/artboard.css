@@ -162,36 +162,41 @@
 .ab-keynote_3d .ab-recall { background: rgba(245,196,81,0.16); border: 1.5px solid var(--ab-accent, #F5C451); color: #FFFBEB; }
 .ab-keynote_3d .ab-sign-name { color: var(--ab-accent, #F5C451); }
 
-/* ==================== WORLD 2: SWISS EDITORIAL MONOGRAPH (ZERO-BOX PENTAGRAM) ==================== */
+/* ==================== WORLD 2: SWISS EDITORIAL MONOGRAPH (APPROVED IVORY DESIGN) ==================== */
 .ab-swiss_editorial {
-  background: linear-gradient(180deg, #FCF9F2 0%, #F3EBDC 100%);
-  color: #1A1511;
+  background: linear-gradient(180deg, #FCF9F2 0%, #F4ECDD 100%);
+  color: #1B1410;
+  border: 2px solid #7A1220;
+  box-shadow: inset 0 0 0 8px #FCF9F2, inset 0 0 0 9px rgba(180,127,30,0.45);
 }
-.ab-swiss_editorial .ab-mast { border-bottom: 3.5px solid #6B0F1A; padding-bottom: 12px; }
-.ab-swiss_editorial .ab-brand-badge { background: #6B0F1A; color: #FCF9F2; border-color: #6B0F1A; }
-.ab-swiss_editorial .ab-issue { background: #1A1511; color: #FCF9F2; border-radius: 4px; }
-.ab-swiss_editorial .ab-kicker { background: transparent; color: #8A5E10; padding: 0; border-radius: 0; }
-.ab-swiss_editorial .ab-h1 { font-family: 'Amiri', 'Cairo', serif; font-size: calc(60px * var(--ab-fscale, 1)); color: #1A1511; }
+.ab-swiss_editorial .ab-mast { border-bottom: 3.5px solid #7A1220; padding-bottom: 14px; }
+.ab-swiss_editorial .ab-brand-badge { background: #7A1220; color: #FCF9F2; border-color: #7A1220; border-radius: 10px; }
+.ab-swiss_editorial .ab-issue { background: #1B1410; color: #FCF9F2; border-radius: 4px; }
+.ab-swiss_editorial .ab-kicker { background: transparent; color: #7A1220; padding: 0; border-radius: 0; }
+.ab-swiss_editorial .ab-h1 { font-family: 'Amiri', 'Cairo', serif; font-size: calc(64px * var(--ab-fscale, 1)); color: #1B1410; }
 .ab-swiss_editorial .ab-sub { color: #5C4F44; }
-.ab-swiss_editorial .ab-stat-box { border: 2.5px solid #6B0F1A; border-radius: 6px; background: #FFFFFF; }
-.ab-swiss_editorial .ab-stat-num { color: #6B0F1A; font-family: 'Amiri', serif; }
+.ab-swiss_editorial .ab-stat-box { border: none; border-right: 3px solid #B47F1E; border-radius: 0; background: transparent; padding-right: 18px; }
+.ab-swiss_editorial .ab-stat-num { color: #7A1220; font-family: 'Amiri', serif; font-size: 62px; }
+.ab-swiss_editorial .ab-stat-lbl { color: #8C6214; }
 .ab-swiss_editorial .ab-card {
-  padding: 14px 4px 12px 10px;
-  border-top: 1.5px solid #CBB999;
+  padding: 16px 4px 14px 12px;
+  border-top: 1.5px solid #D5C5AA;
   background: transparent;
   display: flex; align-items: flex-start; gap: 15px;
 }
 .ab-swiss_editorial .ab-card.ab-item-hero {
-  border-top: 3.5px solid #6B0F1A; border-bottom: 1.5px solid #CBB999;
-  background: rgba(255,255,255,0.75); padding: 18px 20px; border-radius: 4px;
+  border-top: 4px solid #7A1220; border-bottom: 1.5px solid #D5C5AA;
+  background: #FFFFFF; padding: 20px 24px; border-radius: 4px;
 }
-.ab-swiss_editorial .ab-ico-badge { background: rgba(107,15,26,0.08); border: 1.5px solid #CBB999; color: #6B0F1A; border-radius: 8px; }
-.ab-swiss_editorial .ab-num-tag { background: #6B0F1A; color: #FFFFFF; border-radius: 4px; }
-.ab-swiss_editorial .ab-ctitle { color: #1A1511; }
-.ab-swiss_editorial .ab-ctext { color: #4A3F35; }
-.ab-swiss_editorial .ab-hl { color: #6B0F1A; }
-.ab-swiss_editorial .ab-recall { background: #6B0F1A; color: #FFFDF8; border-radius: 6px; }
-.ab-swiss_editorial .ab-sign-name { color: #6B0F1A; font-family: 'Amiri', serif; font-size: 30px; }
+.ab-swiss_editorial .ab-ico-badge { background: #F9EAEA; border: 1.5px solid #D5C5AA; color: #7A1220; border-radius: 10px; }
+.ab-swiss_editorial .ab-num-tag { background: #B47F1E; color: #FFFFFF; border-radius: 4px; }
+.ab-swiss_editorial .ab-item-hero .ab-num-tag { background: #7A1220; }
+.ab-swiss_editorial .ab-ctitle { color: #1B1410; }
+.ab-swiss_editorial .ab-ctext { color: #4A3E35; }
+.ab-swiss_editorial .ab-hl { color: #7A1220; }
+.ab-swiss_editorial .ab-recall { background: #7A1220; color: #FFFDF8; border-radius: 8px; }
+.ab-swiss_editorial .ab-recall-tag { background: #B47F1E; color: #FFFDF8; border-radius: 4px; }
+.ab-swiss_editorial .ab-sign-name { color: #7A1220; font-family: 'Amiri', serif; font-size: 30px; }
 
 /* ==================== WORLD 3: VISUAL EXPLAINER (DUAL CODING) ==================== */
 .ab-visual_explainer {

@@ -136,7 +136,7 @@ export const appState = {
   studioArea: 'create' as 'create' | 'gallery',
   studioStep: 1,
   studioOutMode: 'single' as 'single' | 'carousel',
-  studioArch: 'keynote_3d' as PosterArchId,
+  studioArch: 'swiss_editorial' as PosterArchId,
   studioDrawer: '' as '' | 'edit' | 'style' | 'director',
   studioFiles: [] as UploadedFile[],
   studioSlides: [] as PosterSlide[],
