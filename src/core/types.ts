@@ -258,4 +258,5 @@ export interface Settings {
   defaultFont?: string;
   defaultScrim?: string;
   perLevelCounts?: Record<LevelId, number>;
+  customGradeLabels?: { g90: string; g80: string; g70: string; g60: string; gLow: string };
 }

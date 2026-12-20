@@ -1,5 +1,5 @@
 import { toPng, toJpeg } from 'html-to-image';
-import { appState, $, esc } from '../core/state';
+import { appState, $, esc, resolveGradeLabel } from '../core/state';
 import { buildQrMatrix } from '../core/crypto-qr';
 import type { AwardArchId, StudentResult } from '../core/types';
 import {
@@ -321,8 +321,8 @@ export function buildOpticalCertificateHtml(
     '</svg>' +
     '<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">' +
     '<div style="font-size:' + (appState.awardHideScore ? '26px' : '44px') + ';font-weight:900;line-height:1;">' +
-    (appState.awardHideScore ? esc(r.gradeLabel || 'متميّز') : pct + '%') + '</div>' +
-    (!appState.awardHideScore ? '<div style="font-size:15px;font-weight:800;color:' + goldCol + ';margin-top:4px;">' + esc(r.gradeLabel || '') + '</div>' : '') +
+    (appState.awardHideScore ? esc(resolveGradeLabel(pct, r.gradeLabel)) : pct + '%') + '</div>' +
+    (!appState.awardHideScore ? '<div style="font-size:15px;font-weight:800;color:' + goldCol + ';margin-top:4px;">' + esc(resolveGradeLabel(pct, r.gradeLabel)) + '</div>' : '') +
     '</div></div>' +
     buildLaurelStarsSvg(pct, goldCol, isLight ? 'rgba(15,23,42,0.12)' : 'rgba(255,255,255,0.14)') +
     '<div style="font-size:19px;font-weight:700;color:' + subCol + ';margin-bottom:6px;">' +
@@ -332,7 +332,7 @@ export function buildOpticalCertificateHtml(
     '<div class="ab-editable"' + ce + ' style="font-size:24px;font-weight:800;margin-bottom:14px;">' + esc(r.examTitle) + '</div>' +
     '<div style="display:inline-flex;align-items:center;gap:12px;padding:9px 26px;border-radius:999px;background:' +
     (isLight ? 'rgba(15,23,42,0.06)' : 'rgba(255,255,255,0.09)') + ';font-size:20px;font-weight:800;margin-bottom:16px;">' +
-    (appState.awardHideScore ? '' : 'الدرجة: ' + r.score + ' / ' + r.totalPoints + '  •  ') + esc(r.gradeLabel || 'متميّز') + '</div>' +
+    (appState.awardHideScore ? '' : 'الدرجة: ' + r.score + ' / ' + r.totalPoints + '  •  ') + esc(resolveGradeLabel(pct, r.gradeLabel)) + '</div>' +
     '<p class="ab-editable"' + ce + ' style="margin:0 auto;max-width:780px;font-size:22px;font-weight:700;color:' + subCol + ';line-height:1.58;">' + esc(praise) + '</p>' +
     '</div>' +
 

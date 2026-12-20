@@ -30,7 +30,7 @@ import {
   generatePosterWithAI, loadDemoPosterSample, loadSavedProjects, refreshStudioStage, renderPosterArchCards,
   renderStudioFileChips, resetSlideOffsets, runAIArtDirector, setSlideFontScale, saveProjectToGallery, scheduleStudioRender,
   exportStudioReel, setBrandMoodColors, setStudioArea, setStudioBackdropDataUrl, setStudioOutMode, setStudioStep, sharePosterPdf,
-  sharePosterPng, startNewPosterProject, studioRedo, studioUndo, toggleStudioDrawer, toggleStudioElement, exportPosterToExamDraft
+  sharePosterPng, startNewPosterProject, studioRedo, studioUndo, toggleStudioDrawer, toggleStudioElement, exportPosterToExamDraft, movePosterSlide, duplicatePosterSlide, openBlockIconPicker
 } from './studio/studio-controller';
 import { roundRect } from './studio/renderer';
 import { clearSavedSignature, clearSignaturePad, initSignaturePad, saveSignatureFromPad } from './awards/signature-pad';
@@ -377,6 +377,14 @@ function populateSettingsForm(): void {
   setV('set-cert-l1', appState.settings.defaultCertL1 || 'sprout_garden');
   setV('set-cert-l2', appState.settings.defaultCertL2 || 'crystal_slab');
   setV('set-cert-l3', appState.settings.defaultCertL3 || 'royal_laurel');
+  const gr = appState.settings.customGradeLabels;
+  if (gr) {
+    setV('set-gr-90', gr.g90 || 'ممتاز بامتياز');
+    setV('set-gr-80', gr.g80 || 'ممتاز');
+    setV('set-gr-70', gr.g70 || 'جيد جداً');
+    setV('set-gr-60', gr.g60 || 'جيد');
+    setV('set-gr-low', gr.gLow || 'يحتاج متابعة');
+  }
   setV('set-ui-mode', appState.settings.uiMode === 'expert' ? 'expert' : 'simple');
   if (appState.settings.perLevelCounts) {
     setV('ex-qcnt-l1', String(appState.settings.perLevelCounts.L1 || 8));
@@ -1341,7 +1349,7 @@ const AppFacade = {
     toast('تم إرسال الدرس لصانع الاختبار.');
   },
   generatePosterInstant, generatePosterWithAI, runAIArtDirector, applyDirectAI3DBackdrop, copyNeonScenePrompt,
-  studioUndo, studioRedo, resetSlideOffsets, toggleStudioDrawer, toggleStudioElement, saveProjectToGallery,
+  studioUndo, studioRedo, resetSlideOffsets, toggleStudioDrawer, toggleStudioElement, movePosterSlide, duplicatePosterSlide, openBlockIconPicker, saveProjectToGallery,
   convertPosterToExam: () => exportPosterToExamDraft(() => { goTab('exams'); AppFacade.setExamsView('create'); AppFacade.setExamStep(1); }),
   runSystemHealthCheck: async () => {
     await AppFacade.saveSettings();
@@ -1836,18 +1844,36 @@ const AppFacade = {
     if (ok) await syncAll(false);
   },
   shareTopStudentsBatchCards: async () => {
-    const tops = getFilteredResults().filter((r) => (Number(r.percentage) || 0) >= 85).slice(0, 12);
+    const tops = getFilteredResults().filter((r) => (Number(r.percentage) || 0) >= 85).slice(0, 20);
     if (!tops.length) { toast('لا يوجد متفوقون (85%+) في التصفية الحالية.'); return; }
     setBusy(true, 'جارٍ إصدار ' + tops.length + ' بطاقة تفوّق في ملف PDF واحد...');
     try {
       const pages: Array<{ bytes: Uint8Array; w: number; h: number }> = [];
       for (const r of tops) {
-        const o = await captureOpticalCertificate('single', r, r.levelId === 'L1' ? 'sprout_garden' : 'crystal_slab', '1:1', 0, 'image/jpeg', 2);
+        const arch = r.levelId === 'L1' ? (appState.settings.defaultCertL1 || 'sprout_garden') : r.levelId === 'L2' ? (appState.settings.defaultCertL2 || 'crystal_slab') : (appState.settings.defaultCertL3 || 'royal_laurel');
+        const o = await captureOpticalCertificate('single', r, arch, '1:1', 0, 'image/jpeg', 2);
         pages.push({ bytes: dataUrlToUint8(o.dataUrl), w: o.W, h: o.H });
       }
       const pdf = buildPdfUint8FromJpegPages(pages);
       setBusy(false);
       await shareBase64File('Tawhid_Top_Students.pdf', uint8ToBase64Chunked(pdf), 'application/pdf', 'بطاقات المتفوقين', 'بطاقات المتفوقين (' + tops.length + ')');
+    } catch (_) { setBusy(false); toast('تعذّر التصدير.'); }
+  },
+  sharePassingStudentsBatchCards: async () => {
+    const passMark = Number(appState.settings.defaultPassMark || 60);
+    const passed = getFilteredResults().filter((r) => (Number(r.percentage) || 0) >= passMark).slice(0, 25);
+    if (!passed.length) { toast('لا يوجد ناجحون (' + passMark + '%+) في التصفية الحالية.'); return; }
+    setBusy(true, 'جارٍ إصدار ' + passed.length + ' بطاقة لجميع الناجحين في ملف PDF واحد...');
+    try {
+      const pages: Array<{ bytes: Uint8Array; w: number; h: number }> = [];
+      for (const r of passed) {
+        const arch = r.levelId === 'L1' ? (appState.settings.defaultCertL1 || 'sprout_garden') : r.levelId === 'L2' ? (appState.settings.defaultCertL2 || 'crystal_slab') : (appState.settings.defaultCertL3 || 'royal_laurel');
+        const o = await captureOpticalCertificate('single', r, arch, '1:1', 0, 'image/jpeg', 2);
+        pages.push({ bytes: dataUrlToUint8(o.dataUrl), w: o.W, h: o.H });
+      }
+      const pdf = buildPdfUint8FromJpegPages(pages);
+      setBusy(false);
+      await shareBase64File('Tawhid_Passing_Students.pdf', uint8ToBase64Chunked(pdf), 'application/pdf', 'بطاقات الناجحين', 'بطاقات جميع الناجحين (' + passed.length + ')');
     } catch (_) { setBusy(false); toast('تعذّر التصدير.'); }
   },
   // Awards (Unified Optical DOM/SVG Engine v5.0)
@@ -1956,6 +1982,13 @@ const AppFacade = {
     appState.settings.defaultCertL1 = ($<HTMLSelectElement>('set-cert-l1')?.value as AwardArchId) || 'sprout_garden';
     appState.settings.defaultCertL2 = ($<HTMLSelectElement>('set-cert-l2')?.value as AwardArchId) || 'crystal_slab';
     appState.settings.defaultCertL3 = ($<HTMLSelectElement>('set-cert-l3')?.value as AwardArchId) || 'royal_laurel';
+    appState.settings.customGradeLabels = {
+      g90: ($<HTMLInputElement>('set-gr-90')?.value || '').trim() || 'ممتاز بامتياز',
+      g80: ($<HTMLInputElement>('set-gr-80')?.value || '').trim() || 'ممتاز',
+      g70: ($<HTMLInputElement>('set-gr-70')?.value || '').trim() || 'جيد جداً',
+      g60: ($<HTMLInputElement>('set-gr-60')?.value || '').trim() || 'جيد',
+      gLow: ($<HTMLInputElement>('set-gr-low')?.value || '').trim() || 'يحتاج متابعة'
+    };
     appState.settings.uiMode = ($<HTMLSelectElement>('set-ui-mode')?.value === 'expert' ? 'expert' : 'simple');
     appState.studioArch = appState.settings.defaultPosterArch;
     syncLevelTabsUI();

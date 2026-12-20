@@ -196,6 +196,11 @@ export function buildShellMarkup(): string {
               <span id="st-pager-lbl" class="muted">شريحة 1</span>
               <button class="btn btn-outline btn-xs" type="button" onclick="App.stepPosterSlide(1)">التالية</button>
             </div>
+            <div class="btn-row" style="margin-bottom:8px;">
+              <button class="btn btn-outline btn-xs" type="button" onclick="App.movePosterSlide(-1)">◀ تقديم الشريحة</button>
+              <button class="btn btn-outline btn-xs" type="button" onclick="App.movePosterSlide(1)">تأخير الشريحة ▶</button>
+              <button class="btn btn-outline btn-xs" type="button" onclick="App.duplicatePosterSlide()">نسخ الشريحة</button>
+            </div>
             <div id="st-dots" class="dots-bar hidden"></div>
             <div id="st-quick-worlds" class="st-quick-worlds"></div><div id="st-stage-wrap" class="artboard-viewport"><div id="st-artboard-host" class="artboard-scaler"></div></div><div class="muted" style="font-size:0.72rem;text-align:center;margin-bottom:8px;">انقر على أي نص داخل التصميم لتعديله مباشرةً</div>
             <div class="btn-row" style="margin-bottom:8px;">
@@ -622,6 +627,7 @@ export function buildShellMarkup(): string {
             </div>
             <div class="btn-row">
               <button class="btn btn-primary btn-xs" type="button" onclick="App.shareTopStudentsBatchCards()">بطاقات المتفوقين 85%+</button>
+              <button class="btn btn-gold btn-xs" type="button" onclick="App.sharePassingStudentsBatchCards()">بطاقات جميع الناجحين</button>
               <button class="btn btn-outline btn-xs" type="button" onclick="App.openOfflineImportModal()">استيراد إنقاذ ميداني</button>
             </div>
           </div>
@@ -802,6 +808,18 @@ export function buildShellMarkup(): string {
           <div class="field"><label for="set-cert-l3">قالب شهادة المستوى 3 (12+)</label><select id="set-cert-l3" class="select"><option value="royal_laurel" selected>إكليل الغار الملكي</option><option value="harvard_diploma">دبلوم هارفارد العاجي</option><option value="harvard_a4_landscape">شهادة طباعة A4 أفقية</option><option value="crystal_slab">لوح الكريستال 2027</option><option value="titanium_medallion">وسام التيتانيوم</option><option value="neon_champion">وسام البطل الرقمي</option><option value="minimal_nordic">المينيمال الأوروبي</option></select></div>
           <div class="toggle-row"><div><span class="t-lbl">تاريخ هجري وميلادي مزدوج على الشهادات</span></div><label class="switch"><input id="set-hijri" type="checkbox" checked onchange="App.saveSettings()" /><span class="slider"></span></label></div>
           <div class="toggle-row" style="margin-bottom:10px;"><div><span class="t-lbl">ختم تحقق رقمي QR على الشهادات</span></div><label class="switch"><input id="set-qr-cert" type="checkbox" checked onchange="App.saveSettings()" /><span class="slider"></span></label></div>
+          <div style="border-top:1px solid var(--border);padding-top:10px;margin:10px 0;">
+            <div style="font-weight:900;font-size:0.84rem;margin-bottom:6px;">تخصيص سلم التقديرات اللفظية (يظهر على الشهادات):</div>
+            <div class="grid-2">
+              <div class="field"><label for="set-gr-90">تقدير 90% فأعلى</label><input id="set-gr-90" class="input" type="text" value="ممتاز بامتياز" /></div>
+              <div class="field"><label for="set-gr-80">تقدير 80% – 89%</label><input id="set-gr-80" class="input" type="text" value="ممتاز" /></div>
+            </div>
+            <div class="grid-2">
+              <div class="field"><label for="set-gr-70">تقدير 70% – 79%</label><input id="set-gr-70" class="input" type="text" value="جيد جداً" /></div>
+              <div class="field"><label for="set-gr-60">تقدير النجاح (60%+)</label><input id="set-gr-60" class="input" type="text" value="جيد" /></div>
+            </div>
+            <div class="field"><label for="set-gr-low">دون درجة النجاح</label><input id="set-gr-low" class="input" type="text" value="يحتاج متابعة" /></div>
+          </div>
           <button class="btn btn-primary btn-block btn-sm" type="button" onclick="App.saveSettings()">حفظ إعدادات الشهادات</button>
         </div>
       </div>

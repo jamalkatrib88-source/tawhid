@@ -65,8 +65,27 @@ export const DEFAULTS: Settings = {
   defaultRatio: '4:5',
   defaultFont: 'Cairo',
   defaultScrim: '0.7',
-  perLevelCounts: { L1: 8, L2: 10, L3: 12 }
+  perLevelCounts: { L1: 8, L2: 10, L3: 12 },
+  customGradeLabels: {
+    g90: 'ممتاز بامتياز',
+    g80: 'ممتاز',
+    g70: 'جيد جداً',
+    g60: 'جيد',
+    gLow: 'يحتاج متابعة'
+  }
 };
+
+export function resolveGradeLabel(pct: number, fallback?: string): string {
+  const g = appState.settings.customGradeLabels;
+  if (g) {
+    if (pct >= 90 && g.g90?.trim()) return g.g90.trim();
+    if (pct >= 80 && g.g80?.trim()) return g.g80.trim();
+    if (pct >= 70 && g.g70?.trim()) return g.g70.trim();
+    if (pct >= (appState.settings.defaultPassMark || 60) && g.g60?.trim()) return g.g60.trim();
+    if (g.gLow?.trim()) return g.gLow.trim();
+  }
+  return fallback || (pct >= 90 ? 'ممتاز' : pct >= 75 ? 'جيد جداً' : pct >= 60 ? 'جيد' : 'متابعة');
+}
 
 export const FALLBACK_MODELS = [
   'gemini-3.5-flash-lite',

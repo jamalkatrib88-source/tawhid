@@ -6,6 +6,7 @@ import { callGeminiSmart, safeParseAIJson } from '../ai/gemini-engine';
 import { buildDefault3DPrompt, generateCinematicBackdrop, suggestArtDirections } from '../ai/art-director';
 import { parseTextToSinglePoster, parseTextToSmartCarousel } from './layout-engine';
 import { extractPaletteFromImage } from './palette-extractor';
+import { CONCEPT_ICONS, ICON_KEYS } from './concept-icons';
 import { ensureFontsLoaded } from './renderer';
 import { captureArtboardToDataUrl, mountLiveArtboard } from './optical-dom-engine';
 import { exportAnimatedStoryReel } from './reel-exporter';
@@ -361,7 +362,12 @@ export function syncSlideEditorInputs(): void {
     hd.innerHTML = '<span class="badge b-accent">بطاقة ' + (bi + 1) + '</span>';
     const del = document.createElement('button'); del.type = 'button'; del.className = 'btn btn-danger btn-xs'; del.textContent = 'حذف';
     del.onclick = () => { pushStudioHistory(); sl.blocks.splice(bi, 1); void refreshStudioStage(); };
-    hd.appendChild(del);
+    const actGrp = document.createElement('div'); actGrp.style.cssText = 'display:flex;gap:4px;';
+    const icoBtn = document.createElement('button'); icoBtn.type = 'button'; icoBtn.className = 'btn btn-outline btn-xs';
+    icoBtn.textContent = bk.icon ? ('أيقونة: ' + bk.icon) : 'تغيير الأيقونة (50)';
+    icoBtn.onclick = () => openBlockIconPicker(bi);
+    actGrp.append(icoBtn, del);
+    hd.appendChild(actGrp);
     const tIn = document.createElement('input'); tIn.className = 'input'; tIn.style.marginBottom = '6px'; tIn.value = bk.title || '';
     tIn.oninput = () => { bk.title = tIn.value; scheduleStudioRender(); };
     const bIn = document.createElement('textarea'); bIn.className = 'textarea'; bIn.style.minHeight = '52px'; bIn.value = bk.text || '';
@@ -607,4 +613,60 @@ export function exportPosterToExamDraft(onReady?: () => void): void {
 
   onReady?.();
   toast('تم نقل محتوى البوستر إلى صانع الاختبارات بنجاح! اضغط «توليد أسئلة» الآن.');
+}
+
+
+export function openBlockIconPicker(blockIdx: number): void {
+  const sl = appState.studioSlides[appState.studioSlideIdx];
+  if (!sl || !sl.blocks || !sl.blocks[blockIdx]) return;
+  const t = $('ms-title'), b = $('ms-body');
+  if (!t || !b) return;
+  t.textContent = 'اختر أيقونة للبطاقة ' + (blockIdx + 1) + ' (50 أيقونة تعليمية)';
+  b.innerHTML = '';
+  const grid = document.createElement('div');
+  grid.style.cssText = 'display:grid;grid-template-columns:repeat(5,1fr);gap:8px;';
+  ICON_KEYS.forEach((key) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn ' + (sl.blocks[blockIdx].icon === key ? 'btn-primary' : 'btn-outline');
+    btn.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:10px 4px;border-radius:14px;';
+    btn.innerHTML = (CONCEPT_ICONS[key] || '') + '<span style="font-size:0.65rem;opacity:0.85;">' + key + '</span>';
+    btn.onclick = () => {
+      pushStudioHistory();
+      sl.blocks[blockIdx].icon = key;
+      $('modal-sheet')?.classList.add('hidden');
+      void refreshStudioStage();
+      toast('تم تعيين الأيقونة: ' + key);
+    };
+    grid.appendChild(btn);
+  });
+  b.appendChild(grid);
+  $('modal-sheet')?.classList.remove('hidden');
+}
+
+export function movePosterSlide(dir: -1 | 1): void {
+  const idx = appState.studioSlideIdx;
+  const target = idx + dir;
+  if (target < 0 || target >= appState.studioSlides.length) {
+    toast(dir < 0 ? 'هذه هي الشريحة الأولى بالفعل.' : 'هذه هي الشريحة الأخيرة بالفعل.');
+    return;
+  }
+  pushStudioHistory();
+  const tmp = appState.studioSlides[idx];
+  appState.studioSlides[idx] = appState.studioSlides[target];
+  appState.studioSlides[target] = tmp;
+  appState.studioSlideIdx = target;
+  void refreshStudioStage();
+  toast('تم نقل الشريحة إلى الموضع ' + (target + 1) + '.');
+}
+
+export function duplicatePosterSlide(): void {
+  const cur = appState.studioSlides[appState.studioSlideIdx];
+  if (!cur) return;
+  pushStudioHistory();
+  const clone = JSON.parse(JSON.stringify(cur)) as PosterSlide;
+  appState.studioSlides.splice(appState.studioSlideIdx + 1, 0, clone);
+  appState.studioSlideIdx += 1;
+  void refreshStudioStage();
+  toast('تم نسخ الشريحة بنجاح (' + appState.studioSlides.length + ' شرائح).');
 }
