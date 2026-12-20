@@ -18,6 +18,64 @@ export interface GenerateExamParams {
   onProgress?: (msg: string) => void;
 }
 
+const POSITIONAL_OPTION_RE = /(جميع ما سبق|كل ما سبق|كل ما ذكر|لا شيء مما سبق|أ\s*و\s*ب|الأول والثاني)/;
+
+function shuffleArray<T>(arr: T[]): T[] {
+  const copy = arr.slice();
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = copy[i];
+    copy[i] = copy[j];
+    copy[j] = tmp;
+  }
+  return copy;
+}
+
+function balanceAndShuffleMcqList(questions: Question[]): Question[] {
+  const mcqIndices = questions
+    .map((q, i) => (q.type === 'mcq' && q.options.length === 4 ? i : -1))
+    .filter((i) => i >= 0);
+
+  if (!mcqIndices.length) return questions;
+
+  // Build a balanced pool of target positions (0, 1, 2, 3) so no single position dominates
+  const targetPool: number[] = [];
+  while (targetPool.length < mcqIndices.length) {
+    targetPool.push(...shuffleArray([0, 1, 2, 3]));
+  }
+
+  // Prevent 3 consecutive identical correct positions
+  for (let i = 2; i < mcqIndices.length; i++) {
+    if (targetPool[i] === targetPool[i - 1] && targetPool[i] === targetPool[i - 2]) {
+      const swapIdx = (i + 1) % mcqIndices.length;
+      const tmp = targetPool[i];
+      targetPool[i] = targetPool[swapIdx];
+      targetPool[swapIdx] = tmp;
+    }
+  }
+
+  const out = questions.slice();
+  mcqIndices.forEach((qIdx, k) => {
+    const q = out[qIdx];
+    if (q.options.some((opt) => POSITIONAL_OPTION_RE.test(opt))) return;
+
+    const correctOpt = q.options[q.correctIndex] ?? q.options[0];
+    const distractors = shuffleArray(q.options.filter((_, idx) => idx !== q.correctIndex));
+    const newIndex = targetPool[k];
+    const newOptions = distractors.slice(0, 3);
+    newOptions.splice(newIndex, 0, correctOpt);
+
+    out[qIdx] = {
+      ...q,
+      options: newOptions,
+      correctIndex: newIndex,
+      correctAnswer: correctOpt
+    };
+  });
+
+  return out;
+}
+
 export function normalizeQuestion(q: Partial<Question>, idx: number, pref = 'Q'): Question {
   const validTypes: QuestionType[] = ['mcq', 'tf', 'short', 'order', 'match'];
   const type: QuestionType = validTypes.includes(q.type as QuestionType)
@@ -188,8 +246,8 @@ export async function generateGroundedExam(params: GenerateExamParams): Promise<
   }
 
   const groundingClause = params.strictGrounding
-    ? 'التزام صارم 100% بالمصدر: يُمنع منعاً باتاً وضع أي سؤال عن معلومة خارج النص أو المرفق المعطى. كل سؤال يجب أن يُرفق معه حقل "sourceQuote" يحوي الجملة الدقيقة من الدرس التي بُني عليها السؤال، ومشتتات ذكية متقاربة الطول غير مكشوفة.'
-    : 'اجعل صلب الأسئلة مركّزاً مباشرة في صميم الموضوع المعطى مع إرفاق حقل "sourceQuote" و"explanation" تربوي مختصر لكل سؤال.';
+    ? 'التزام صارم 100% بالمصدر: يُمنع منعاً باتاً وضع أي سؤال عن معلومة خارج النص أو المرفق المعطى. كل سؤال يجب أن يُرفق معه حقل "sourceQuote" يحوي الجملة الدقيقة من الدرس التي بُني عليها السؤال، ومشتتات ذكية متقاربة الطول ومن نفس المجال المعرفي (تجنّب المشتتات الساذجة أو المكشوفة)، ووزّع موضع الإجابة الصحيحة عشوائياً بين المواضع 0 و1 و2 و3.'
+    : 'اجعل صلب الأسئلة مركّزاً مباشرة في صميم الموضوع المعطى مع إرفاق حقل "sourceQuote" و"explanation" تربوي مختصر، ومشتتات ذكية متقاربة الطول، مع توزيع موضع الإجابة الصحيحة عشوائياً بين 0 و1 و2 و3.';
 
   const contextHeader = [
     params.title ? 'عنوان الدرس/الاختبار: ' + params.title : '',
@@ -206,8 +264,8 @@ export async function generateGroundedExam(params: GenerateExamParams): Promise<
     .join('\n\n');
 
   const schemaStr =
-    'أرجع JSON صالحاً فقط بهذا المخطط الدقيق:\n' +
-    '{"suggestedTitle":"","suggestedSubject":"","questions":[{"type":"mcq|tf|short|order|match","text":"","options":["أ","ب","ج","د"],"correctIndex":0,"correctAnswer":"","acceptedAnswers":[],"items":[],"pairs":[{"left":"","right":""}],"points":1,"bloom":"تذكر|فهم|تطبيق|تحليل","skill":"","explanation":"","sourceQuote":""}]}';
+    'أرجع JSON صالحاً فقط بهذا المخطط الدقيق (مع تغيير correctIndex عشوائياً بين 0 و1 و2 و3):\n' +
+    '{"suggestedTitle":"","suggestedSubject":"","questions":[{"type":"mcq|tf|short|order|match","text":"","options":["أ","ب","ج","د"],"correctIndex":2,"correctAnswer":"","acceptedAnswers":[],"items":[],"pairs":[{"left":"","right":""}],"points":1,"bloom":"تذكر|فهم|تطبيق|تحليل","skill":"","explanation":"","sourceQuote":""}]}';
 
   const typeRule = buildTypeDirective(params.qTypes);
   const attachMedia = extractedSource ? [] : mediaParts;
@@ -268,7 +326,8 @@ export async function generateGroundedExam(params: GenerateExamParams): Promise<
       }
       if (!suggestedTitle && st) suggestedTitle = st;
       if (!suggestedSubject && ss) suggestedSubject = ss;
-      const qs = list.slice(0, params.qCount).map((q, k) => normalizeQuestion(q, k, lid));
+      const normalized = list.slice(0, params.qCount).map((q, k) => normalizeQuestion(q, k, lid));
+      const qs = balanceAndShuffleMcqList(normalized);
       resultLevels[lid] = qs;
       qs.forEach((q) => previousQuestionsSummary.push(q.text.slice(0, 80)));
     }
@@ -301,10 +360,11 @@ export async function generateGroundedExam(params: GenerateExamParams): Promise<
   if (!list.length) {
     throw new Error('لم تُستخرج أسئلة صالحة من الرد.');
   }
+  const normalized = list.slice(0, params.qCount).map((q, k) => normalizeQuestion(q, k, 'S'));
   return {
     suggestedTitle: params.title || st || '',
     suggestedSubject: params.subject || ss || '',
-    questions: list.slice(0, params.qCount).map((q, k) => normalizeQuestion(q, k, 'S')),
+    questions: balanceAndShuffleMcqList(normalized),
     model: res.model
   };
 }
@@ -333,7 +393,8 @@ export async function transformSingleQuestion(
   });
   const parsed = safeParseAIJson<Partial<Question>>(res.text);
   if (!parsed || !parsed.text) throw new Error('تعذّر تحديث السؤال.');
-  return normalizeQuestion(parsed, 0, q.id.split('_')[0] || 'Q');
+  const updated = normalizeQuestion(parsed, 0, q.id.split('_')[0] || 'Q');
+  return mode === 'diacritize' ? updated : balanceAndShuffleMcqList([updated])[0];
 }
 
 export async function extractLessonConceptMap(

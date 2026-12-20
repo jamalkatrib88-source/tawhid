@@ -197,9 +197,6 @@ export async function callGeminiSmart(
     : new Error('تعذّر الاتصال بنماذج Gemini حالياً.');
 }
 
-/**
- * Direct in-app 3D Cinematic Backdrop Generation via Gemini Native Image Output
- */
 export async function generateImageWithGemini(
   promptText: string,
   onProgress?: (m: string) => void,
@@ -251,7 +248,6 @@ export async function generateImageWithGemini(
     }
   }
 
-  // Automatic FREE 3D Studio Fallback (Pollinations)
   if (onProgress) {
     onProgress(
       'مفتاح Gemini لا يدعم توليد الصور مجاناً — جارٍ التوليد عبر المحرك ثلاثي الأبعاد المجاني...'
