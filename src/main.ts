@@ -1,6 +1,13 @@
 import './styles/tokens.css';
 import './styles/layout.css';
+import '@fontsource/cairo/600.css';
+import '@fontsource/cairo/700.css';
+import '@fontsource/cairo/900.css';
+import '@fontsource/amiri/700.css';
+import '@fontsource/ibm-plex-sans-arabic/600.css';
+import '@fontsource/ibm-plex-sans-arabic/700.css';
 import './styles/components.css';
+import './styles/artboard.css';
 
 import {
   appState, AWARD_ARCHS, DEFAULTS, LEVEL_META, THEMES, $, esc, normAr, debounce,
@@ -18,7 +25,7 @@ import {
 import { callGeminiSmart, cleanApiKey } from './ai/gemini-engine';
 import { auditQuestionsQuality, generateGroundedExam, normalizeQuestion, transformSingleQuestion } from './ai/exam-generator';
 import {
-  addPosterBlock, addPosterSlide, applyDirectAI3DBackdrop, bindStudioTouchGestures, clearStudioBgImage,
+  addPosterBlock, addPosterSlide, applyDirectAI3DBackdrop, bindStudioTouchGestures, captureCurrentZoomUrl, clearStudioBgImage,
   copyNeonScenePrompt, deletePosterSlide, downloadPosterPng, downloadPosterZip, generatePosterInstant,
   generatePosterWithAI, loadDemoPosterSample, loadSavedProjects, refreshStudioStage, renderPosterArchCards,
   renderStudioFileChips, resetSlideOffsets, runAIArtDirector, saveProjectToGallery, scheduleStudioRender,
@@ -859,7 +866,7 @@ const AppFacade = {
   generatePosterInstant, generatePosterWithAI, runAIArtDirector, applyDirectAI3DBackdrop, copyNeonScenePrompt,
   studioUndo, studioRedo, resetSlideOffsets, toggleStudioDrawer, saveProjectToGallery, scheduleStudioRender,
   clearStudioBgImage, sharePosterPng, downloadPosterPng, sharePosterPdf, downloadPosterZip,
-  openZoomModal: () => { if (!appState.studioPreviewUrl) return; const z = $<HTMLImageElement>('zoom-img'); if (z) { z.src = appState.studioPreviewUrl; z.style.width = '100%'; } $('modal-zoom')?.classList.remove('hidden'); },
+  openZoomModal: async () => { setBusy(true, 'جارٍ تجهيز معاينة التكبير 300%...'); try { const url = await captureCurrentZoomUrl(); const z = $<HTMLImageElement>('zoom-img'); if (z) { z.src = url; z.style.width = '100%'; } $('modal-zoom')?.classList.remove('hidden'); } finally { setBusy(false); } },
   setZoomPct: (p: number) => { const z = $<HTMLImageElement>('zoom-img'); if (z) z.style.width = p + '%'; },
   stepPosterSlide: (d: number) => { const n = appState.studioSlideIdx + d; if (n >= 0 && n < appState.studioSlides.length) { appState.studioSlideIdx = n; void refreshStudioStage(); } },
   onSelectArchDropdown: () => { const v = $<HTMLSelectElement>('st-arch-sel')?.value as PosterArchId | undefined; if (v) appState.studioArch = v; scheduleStudioRender(); },

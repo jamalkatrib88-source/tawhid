@@ -23,7 +23,7 @@ export const DEFAULTS: Settings = {
   useServerGeminiKey: false,
   connectionMode: 'relay',
   geminiModel: 'gemini-3.5-flash-lite',
-  imageModel: 'gemini-2.5-flash-image-preview',
+  imageModel: 'gemini-2.5-flash-image',
   lastWorkingModel: '',
   theme: 'cobalt-2027',
   fontSize: 'md',
@@ -58,15 +58,37 @@ export const LEVEL_META: Array<{ id: LevelId; label: string; ageRange: string }>
   { id: 'L3', label: 'المستوى الثالث (فرسان)', ageRange: '12 سنة فما فوق' }
 ];
 
-export const POSTER_ARCHS: Array<{ id: PosterArchId; tag: string; name: string; desc: string; g: string; light: boolean }> = [
-  { id: 'cobalt_2027',       tag: '20 / 27',    name: 'كوبالت نيون 2027',        desc: 'إضاءة كوبالت سينمائية + خط أفق نيون',  g: 'linear-gradient(135deg,#081530 0%,#143269 75%,#E879F9 165%)', light: false },
-  { id: 'editorial_bento',   tag: 'BENTO',      name: 'مجلة Bento التحريرية',     desc: 'شبكة غير متناظرة + بطاقة محورية',       g: 'linear-gradient(135deg,#0A1326 0%,#1B3464 75%,#F5C451 165%)', light: false },
-  { id: 'mindmap_radial',    tag: 'MINDMAP',    name: 'خريطة ذهنية شعاعية',       desc: 'عقدة مركزية متصلة بجميع الفروع',        g: 'linear-gradient(135deg,#0C1834 0%,#1E3A8A 75%,#38BDF8 165%)', light: false },
-  { id: 'comparison_pro',    tag: 'COMPARE',    name: 'مقارنة وجدول ثنائي',       desc: 'عمودان متقابلان للموازنة والتمييز',     g: 'linear-gradient(135deg,#111827 0%,#312E81 75%,#10B981 165%)', light: false },
-  { id: 'pyramid_hierarchy', tag: 'PYRAMID',    name: 'الهرم التدريجي المعماري',  desc: 'تدرّج مفاهيمي من القاعدة للقمة',        g: 'linear-gradient(135deg,#18122B 0%,#393053 75%,#F5C451 165%)', light: false },
-  { id: 'prism_pillars',     tag: '3D PRISM',   name: 'المنشور الضوئي 3D',        desc: 'أعمدة ضوئية متوهجة للمفاهيم الكبرى',    g: 'linear-gradient(135deg,#060E1F 0%,#0E4E6E 75%,#38BDF8 165%)', light: false },
-  { id: 'harvard_folio',     tag: 'ACADEMIC',   name: 'المرجع العاجي الأكاديمي',  desc: 'ورق عاجي دافئ + قرمزي وذهب',            g: 'linear-gradient(135deg,#FBF6EC 0%,#EFE3CE 75%,#6B0F1A 165%)', light: true },
-  { id: 'timeline_arc',      tag: 'TIMELINE',   name: 'المسار الزمني المعماري',   desc: 'محطات مرقّمة متصلة بسلسلة ضوئية',       g: 'linear-gradient(135deg,#0B1424 0%,#1E293B 75%,#10B981 165%)', light: false }
+export const POSTER_ARCHS: Array<{ id: PosterArchId; tag: string; name: string; desc: string; g: string; light: boolean; previewSvg: string }> = [
+  {
+    id: 'keynote_3d', tag: 'APPLE / 3D', name: 'ستيج Apple Keynote 3D', desc: 'مشهد 3D علوي + زجاج معتم حقيقي + تباين بصري',
+    g: 'linear-gradient(145deg,#050B18 0%,#0E234E 65%,#2563EB 155%)', light: false,
+    previewSvg: '<svg viewBox="0 0 120 52" width="100%" height="44"><defs><radialGradient id="g1" cx="28%" cy="35%" r="60%"><stop offset="0%" stop-color="#38BDF8" stop-opacity="0.7"/><stop offset="100%" stop-color="#050B18" stop-opacity="0"/></radialGradient></defs><rect width="120" height="52" rx="6" fill="url(#g1)"/><circle cx="30" cy="17" r="10" fill="#F5C451" opacity="0.82"/><rect x="52" y="8" width="60" height="7" rx="3" fill="#FFF"/><rect x="66" y="19" width="46" height="4" rx="2" fill="#94A3B8"/><rect x="6" y="31" width="52" height="16" rx="5" fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.28)"/><rect x="62" y="31" width="52" height="16" rx="5" fill="rgba(255,255,255,0.12)" stroke="rgba(245,196,81,0.5)"/></svg>'
+  },
+  {
+    id: 'swiss_editorial', tag: 'SWISS GRID', name: 'مونوغراف سويسري (Pentagram)', desc: 'ورق عاجي + فراغ تنفّس 38% + أرقام مجلات ضخمة',
+    g: 'linear-gradient(145deg,#FBF8F1 0%,#F0E7D5 100%)', light: true,
+    previewSvg: '<svg viewBox="0 0 120 52" width="100%" height="44"><rect x="6" y="5" width="108" height="4" fill="#6B0F1A"/><text x="112" y="21" font-size="10" font-weight="900" fill="#1B1612" text-anchor="end">عنوان تحريري</text><line x1="6" y1="26" x2="114" y2="26" stroke="#B88628" stroke-width="1"/><text x="112" y="38" font-size="9" font-weight="900" fill="#6B0F1A" text-anchor="end">01</text><line x1="64" y1="35" x2="96" y2="35" stroke="#1B1612" stroke-width="2"/><text x="54" y="38" font-size="9" font-weight="900" fill="#B88628" text-anchor="end">02</text><line x1="8" y1="35" x2="38" y2="35" stroke="#1B1612" stroke-width="2"/><line x1="6" y1="45" x2="114" y2="45" stroke="#D5C7AD"/></svg>'
+  },
+  {
+    id: 'visual_explainer', tag: 'DUAL CODING', name: 'إنفوغرافيك علمي (Kurzgesagt)', desc: 'ترميز بصري مزدوج + أيقونات متجهة + إبراز ذكي',
+    g: 'linear-gradient(145deg,#0B1026 0%,#1E1B4B 65%,#7C3AED 160%)', light: false,
+    previewSvg: '<svg viewBox="0 0 120 52" width="100%" height="44"><circle cx="20" cy="14" r="14" fill="#38BDF8" opacity="0.22"/><circle cx="102" cy="40" r="16" fill="#E879F9" opacity="0.22"/><rect x="10" y="8" width="100" height="8" rx="4" fill="#FDE68A" opacity="0.9"/><circle cx="96" cy="30" r="6" fill="#38BDF8"/><rect x="64" y="27" width="24" height="5" rx="2.5" fill="#FFF"/><circle cx="48" cy="30" r="6" fill="#34D399"/><rect x="16" y="27" width="24" height="5" rx="2.5" fill="#FFF"/><rect x="16" y="42" width="88" height="4" rx="2" fill="rgba(255,255,255,0.28)"/></svg>'
+  },
+  {
+    id: 'arabic_editorial', tag: 'NEWSROOM', name: 'إنفوغرافيك تحريري عربي', desc: 'أسلوب غرف الأخبار الوثائقية + شريط هوية جريء',
+    g: 'linear-gradient(145deg,#0F172A 0%,#1E293B 70%,#E11D48 165%)', light: false,
+    previewSvg: '<svg viewBox="0 0 120 52" width="100%" height="44"><rect x="111" y="6" width="4" height="40" rx="2" fill="#F43F5E"/><rect x="44" y="7" width="62" height="7" rx="2" fill="#FFF"/><rect x="8" y="7" width="28" height="14" rx="4" fill="#F43F5E"/><rect x="8" y="26" width="98" height="9" rx="3" fill="rgba(255,255,255,0.12)"/><rect x="8" y="38" width="98" height="8" rx="3" fill="rgba(255,255,255,0.08)"/></svg>'
+  },
+  {
+    id: 'heritage_gold', tag: 'MUSEUM ART', name: 'المخطوطة الذهبية التراثية', desc: 'أرابيسك متجه دقيق + خط Amiri المشكّل بكمال HarfBuzz',
+    g: 'linear-gradient(145deg,#120C06 0%,#2E1F0D 70%,#D4A037 165%)', light: false,
+    previewSvg: '<svg viewBox="0 0 120 52" width="100%" height="44"><rect x="4" y="4" width="112" height="44" rx="4" fill="none" stroke="#F5C451" stroke-width="1.5"/><rect x="8" y="8" width="104" height="36" rx="2" fill="none" stroke="rgba(245,196,81,0.35)"/><polygon points="60,11 64,19 72,19 66,24 68,32 60,27 52,32 54,24 48,19 56,19" fill="#F5C451" opacity="0.45"/><line x1="22" y1="38" x2="98" y2="38" stroke="#FDE68A" stroke-width="2"/></svg>'
+  },
+  {
+    id: 'visual_roadmap', tag: 'FLOW / MAP', name: 'المسار البصري والعقد المضيئة', desc: 'خطوات متصلة بصرياً للمسارات والمقارنات والترتيب',
+    g: 'linear-gradient(145deg,#041A17 0%,#0B3B33 70%,#10B981 165%)', light: false,
+    previewSvg: '<svg viewBox="0 0 120 52" width="100%" height="44"><path d="M98 11 C60 11, 60 26, 22 26 C60 26, 60 41, 98 41" fill="none" stroke="#34D399" stroke-width="2.5"/><circle cx="98" cy="11" r="5" fill="#F5C451"/><circle cx="22" cy="26" r="5" fill="#38BDF8"/><circle cx="98" cy="41" r="5" fill="#34D399"/><rect x="34" y="7" width="54" height="8" rx="4" fill="rgba(255,255,255,0.14)"/><rect x="34" y="37" width="54" height="8" rx="4" fill="rgba(255,255,255,0.14)"/></svg>'
+  }
 ];
 
 export const AWARD_ARCHS: Array<{ id: AwardArchId; name: string }> = [
@@ -113,7 +135,7 @@ export const appState = {
   studioArea: 'create' as 'create' | 'gallery',
   studioStep: 1,
   studioOutMode: 'single' as 'single' | 'carousel',
-  studioArch: 'cobalt_2027' as PosterArchId,
+  studioArch: 'keynote_3d' as PosterArchId,
   studioDrawer: '' as '' | 'edit' | 'style' | 'director',
   studioFiles: [] as UploadedFile[],
   studioSlides: [] as PosterSlide[],

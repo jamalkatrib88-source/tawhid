@@ -123,43 +123,73 @@ export async function callGeminiSmart(
 /**
  * Direct in-app 3D Cinematic Backdrop Generation via Gemini Native Image Output
  */
-export async function generateImageWithGemini(promptText: string, onProgress?: (m: string) => void): Promise<string> {
+export async function generateImageWithGemini(
+  promptText: string,
+  onProgress?: (m: string) => void,
+  ratio = '4:5'
+): Promise<{ dataUrl: string; provider: string }> {
   const apiKey = cleanApiKey(appState.settings.geminiKey);
-  if (!apiKey && !appState.settings.useServerGeminiKey) {
-    throw new Error('أدخل مفتاح Gemini API في الإعدادات أولاً أو استخدم جسر Gemini Neon.');
-  }
   const imgModels = [
-    appState.settings.imageModel || 'gemini-2.5-flash-image-preview',
-    'gemini-2.0-flash-preview-image-generation'
+    appState.settings.imageModel || 'gemini-2.5-flash-image',
+    'gemini-2.0-flash-exp-image-generation',
+    'gemini-2.5-flash-image-preview'
   ];
-  let lastErr: unknown = null;
+  let geminiErr = '';
 
-  for (const model of imgModels) {
-    if (onProgress) onProgress('جارٍ توليد المشهد ثلاثي الأبعاد عبر ' + model + '...');
-    const body = {
-      contents: [{ role: 'user', parts: [{ text: promptText }] }],
-      generationConfig: { responseModalities: ['IMAGE', 'TEXT'] }
-    };
-    try {
-      const out = await transportGemini(apiKey, model, body, 90000);
-      if (out.httpStatus >= 200 && out.httpStatus < 300) {
-        const cands = (out.data.candidates as Array<{ content?: { parts?: Array<{ inlineData?: { mimeType?: string; data?: string }; inline_data?: { mime_type?: string; data?: string } }> } }>) || [];
-        const parts = cands[0]?.content?.parts || [];
-        for (const p of parts) {
-          const inl = p.inlineData || p.inline_data;
-          const b64 = inl?.data;
-          const mime = (inl as { mimeType?: string; mime_type?: string } | undefined)?.mimeType ||
-                       (inl as { mimeType?: string; mime_type?: string } | undefined)?.mime_type || 'image/png';
-          if (b64) return 'data:' + mime + ';base64,' + b64;
+  if (apiKey || appState.settings.useServerGeminiKey) {
+    for (const model of imgModels) {
+      if (onProgress) onProgress('جارٍ توليد المشهد ثلاثي الأبعاد عبر ' + model + '...');
+      const body = {
+        contents: [{ role: 'user', parts: [{ text: promptText }] }],
+        generationConfig: { responseModalities: ['IMAGE', 'TEXT'] }
+      };
+      try {
+        const out = await transportGemini(apiKey, model, body, 65000);
+        if (out.httpStatus >= 200 && out.httpStatus < 300) {
+          const cands = (out.data.candidates as Array<{ content?: { parts?: Array<{ inlineData?: { mimeType?: string; data?: string }; inline_data?: { mime_type?: string; data?: string } }> } }>) || [];
+          const parts = cands[0]?.content?.parts || [];
+          for (const p of parts) {
+            const inl = p.inlineData || p.inline_data;
+            const b64 = inl?.data;
+            const mime = (inl as { mimeType?: string; mime_type?: string } | undefined)?.mimeType ||
+                         (inl as { mimeType?: string; mime_type?: string } | undefined)?.mime_type || 'image/png';
+            if (b64) return { dataUrl: 'data:' + mime + ';base64,' + b64, provider: model };
+          }
         }
+        const errObj = out.data.error as { message?: string } | undefined;
+        geminiErr = errObj?.message || ('HTTP ' + out.httpStatus);
+      } catch (e) {
+        geminiErr = (e as Error).message || '';
       }
-      const errObj = out.data.error as { message?: string } | undefined;
-      lastErr = new Error(errObj?.message || ('HTTP ' + out.httpStatus));
-    } catch (e) {
-      lastErr = e;
     }
   }
-  throw (lastErr instanceof Error ? lastErr : new Error('توليد الصور المباشر غير مفعّل لهذا المفتاح — استخدم زر «نسخ وصف المشهد لـ Gemini Neon».'));
+
+  // Automatic FREE 3D Studio Fallback (Flux / Pollinations) so teachers on free Gemini keys STILL get real 3D scenes!
+  if (onProgress) onProgress('مفتاح Gemini لا يدعم توليد الصور مجاناً — جارٍ التوليد عبر المحرك ثلاثي الأبعاد المجاني...');
+  const dims = ratio === '1:1' ? { w: 1024, h: 1024 } : (ratio === '16:9' ? { w: 1280, h: 720 } : { w: 960, h: 1200 });
+  const seed = Math.floor(Math.random() * 999999);
+  const url = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(promptText.slice(0, 480)) +
+    '?width=' + dims.w + '&height=' + dims.h + '&nologo=true&enhance=true&seed=' + seed;
+
+  try {
+    const res = await fetchTimeout(url, { method: 'GET' }, 45000);
+    if (res.ok) {
+      const blob = await res.blob();
+      if (blob.size > 4000) {
+        const dataUrl = await new Promise<string>((resolve, reject) => {
+          const r = new FileReader();
+          r.onload = () => resolve(String(r.result || ''));
+          r.onerror = reject;
+          r.readAsDataURL(blob);
+        });
+        return { dataUrl, provider: 'محرك 3D السحابي المجاني' };
+      }
+    }
+  } catch (_) {}
+
+  throw new Error(
+    'تعذّر توليد الصورة مباشرة (' + (geminiErr || 'الخدمة مشغولة') + '). يمكنك استخدام زر «نسخ لـ Gemini Neon» وإدراج الصورة من هاتفك.'
+  );
 }
 
 export function safeParseAIJson<T = Record<string, unknown>>(raw: string): T | null {

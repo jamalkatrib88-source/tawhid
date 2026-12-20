@@ -1,14 +1,12 @@
 export type LevelId = 'L1' | 'L2' | 'L3';
 export type QuestionType = 'mcq' | 'tf' | 'short' | 'order' | 'match';
 export type PosterArchId =
-  | 'cobalt_2027'
-  | 'editorial_bento'
-  | 'mindmap_radial'
-  | 'comparison_pro'
-  | 'pyramid_hierarchy'
-  | 'prism_pillars'
-  | 'harvard_folio'
-  | 'timeline_arc'
+  | 'keynote_3d'
+  | 'swiss_editorial'
+  | 'visual_explainer'
+  | 'arabic_editorial'
+  | 'heritage_gold'
+  | 'visual_roadmap'
   | 'carousel_smart';
 
 export type AwardArchId =

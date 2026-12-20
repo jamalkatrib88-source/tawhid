@@ -6,7 +6,8 @@ import { callGeminiSmart, safeParseAIJson } from '../ai/gemini-engine';
 import { buildDefault3DPrompt, generateCinematicBackdrop, suggestArtDirections } from '../ai/art-director';
 import { parseTextToSinglePoster, parseTextToSmartCarousel } from './layout-engine';
 import { extractPaletteFromImage } from './palette-extractor';
-import { ensureFontsLoaded, renderPosterCanvas } from './renderer';
+import { ensureFontsLoaded } from './renderer';
+import { captureArtboardToDataUrl, mountLiveArtboard } from './optical-dom-engine';
 import type { PosterArchId, PosterSlide, StudioProject } from '../core/types';
 
 export function bindStudioTouchGestures(): void {
@@ -68,14 +69,17 @@ export function renderPosterArchCards(): void {
     const b = document.createElement('button'); b.type = 'button';
     b.className = 'arch-card' + (a.light ? ' light' : '') + (appState.studioArch === a.id ? ' active' : '');
     b.style.background = a.g;
-    b.innerHTML = '<span class="arch-tag">' + a.tag + '</span><div><div class="arch-name">' + a.name + '</div><div class="arch-desc">' + a.desc + '</div></div>';
+    b.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><span class="arch-tag">' + a.tag + '</span></div>' +
+      '<div style="margin:2px 0 6px;border-radius:8px;overflow:hidden;">' + a.previewSvg + '</div>' +
+      '<div><div class="arch-name">' + a.name + '</div><div class="arch-desc">' + a.desc + '</div></div>';
     b.onclick = () => {
       haptic();
       appState.studioArch = a.id;
       const dd = $<HTMLSelectElement>('st-arch-sel');
       if (dd) dd.value = a.id;
       renderPosterArchCards();
-      toast('تم اختيار الهوية: ' + a.name);
+      toast('تم اختيار الأسلوب: ' + a.name);
     };
     g.appendChild(b);
   });
@@ -195,44 +199,63 @@ export async function runAIArtDirector(): Promise<void> {
   const topic = ($<HTMLInputElement>('st-title')?.value || '').trim() || 'درس تعليمي';
   const subj = ($<HTMLInputElement>('st-subject')?.value || '').trim();
   const ratio = ($<HTMLSelectElement>('st-ratio')?.value) || '4:5';
-  const box = $('st-director-box');
-  setBusy(true, 'وكيل المخرج الفني يقترح 3 تصورات سينمائية 3D...');
+  const titleEl = $('ms-title'), bodyEl = $('ms-body');
+  setBusy(true, 'وكيل المخرج الفني يقترح 3 تصورات سينمائية 3D لدرسك...');
   try {
     const concepts = await suggestArtDirections(topic, subj, ratio);
-    if (box) {
-      box.innerHTML = '';
+    if (titleEl && bodyEl) {
+      titleEl.textContent = 'وكيل المخرج الفني — 3 تصورات 3D لـ: ' + topic.slice(0, 26);
+      bodyEl.innerHTML = '<p class="muted" style="margin-bottom:10px;">اختر فكرة سينمائية لتوليد مشهدها ثلاثي الأبعاد ودمجه مع البوستر فوراً:</p>';
       concepts.forEach((c) => {
         const card = document.createElement('div'); card.className = 'q-card';
-        card.innerHTML = '<div style="font-weight:900;color:var(--accent);margin-bottom:3px;">' + esc(c.title) + '</div>' +
-          '<div class="muted" style="margin-bottom:8px;">' + esc(c.metaphor) + '</div>';
+        card.innerHTML = '<div style="font-weight:900;color:var(--accent);margin-bottom:4px;font-size:0.9rem;">' + esc(c.title) + '</div>' +
+          '<div class="muted" style="margin-bottom:9px;">' + esc(c.metaphor) + '</div>';
         const row = document.createElement('div'); row.className = 'btn-row';
         const bGen = document.createElement('button'); bGen.type = 'button'; bGen.className = 'btn btn-gold btn-xs';
-        bGen.textContent = 'توليد 3D مباشر داخل التطبيق';
-        bGen.onclick = () => void applyDirectAI3DBackdrop(c.imagePrompt, c.recommendedLayout as PosterArchId);
+        bGen.textContent = 'توليد المشهد 3D وإخراج البوستر';
+        bGen.onclick = () => {
+          $('modal-sheet')?.classList.add('hidden');
+          void applyDirectAI3DBackdrop(c.imagePrompt, c.recommendedLayout);
+        };
         const bCopy = document.createElement('button'); bCopy.type = 'button'; bCopy.className = 'btn btn-outline btn-xs';
         bCopy.textContent = 'نسخ الوصف لـ Gemini Neon';
-        bCopy.onclick = () => void copyText(c.imagePrompt, 'تم نسخ وصف المشهد — الصقه في تطبيق Gemini المدفوع!');
-        row.append(bGen, bCopy); card.appendChild(row); box.appendChild(card);
+        bCopy.onclick = () => void copyText(c.imagePrompt, 'تم نسخ الوصف الاحترافي — الصقه في تطبيق Gemini المدفوع!');
+        row.append(bGen, bCopy); card.appendChild(row); bodyEl.appendChild(card);
       });
+      $('modal-sheet')?.classList.remove('hidden');
     }
-    toggleStudioDrawer('director');
   } catch (err) {
-    toast((err as Error).message);
+    showAlert('studio-alert', 'bad', (err as Error).message);
   } finally { setBusy(false); }
 }
 
 export async function applyDirectAI3DBackdrop(customPrompt?: string, layoutHint?: PosterArchId): Promise<void> {
+  showAlert('studio-alert', '', '');
   const topic = ($<HTMLInputElement>('st-title')?.value || '').trim() || 'درس تعليمي';
   const ratio = ($<HTMLSelectElement>('st-ratio')?.value) || '4:5';
   const prompt = customPrompt || buildDefault3DPrompt(topic, ratio);
   setBusy(true, 'جارٍ توليد المشهد السينمائي 3D بالذكاء الاصطناعي...');
   try {
-    const dataUrl = await generateCinematicBackdrop(prompt, (m) => setBusy(true, m));
+    const { dataUrl, provider } = await generateCinematicBackdrop(prompt, ratio, (m) => setBusy(true, m));
     await setStudioBackdropDataUrl(dataUrl);
     if (layoutHint && POSTER_ARCHS.some((a) => a.id === layoutHint)) appState.studioArch = layoutHint;
-    if (appState.studioSlides.length) await refreshStudioStage();
-    toast('تم توليد المشهد السينمائي 3D واستخراج ألوانه تلقائياً!');
+    else appState.studioArch = 'keynote_3d';
+    const dd = $<HTMLSelectElement>('st-arch-sel'); if (dd) dd.value = appState.studioArch;
+
+    // Auto-build slides if we were on Step 2 so the user IMMEDIATELY sees their new 3D poster on Step 3!
+    if (!appState.studioSlides.length) {
+      const raw = ($<HTMLTextAreaElement>('st-text')?.value || '').trim();
+      const subj = ($<HTMLInputElement>('st-subject')?.value || '').trim() || 'مرجع بصري';
+      appState.studioSlides = appState.studioOutMode === 'carousel'
+        ? parseTextToSmartCarousel(raw || topic, topic, subj)
+        : [parseTextToSinglePoster(raw || topic, topic, subj)];
+      appState.studioSlideIdx = 0;
+    }
+    setStudioStep(3);
+    await refreshStudioStage();
+    toast('تم توليد المشهد السينمائي 3D (' + provider + ') واستخراج ألوانه تلقائياً!');
   } catch (err) {
+    showAlert('studio-alert', 'bad', (err as Error).message);
     toast((err as Error).message);
   } finally { setBusy(false); }
 }
@@ -280,9 +303,8 @@ export async function refreshStudioStage(): Promise<void> {
     }
   }
 
-  const out = renderPosterCanvas(idx, 1.35, 'image/png');
-  appState.studioPreviewUrl = out.dataUrl;
-  const img = $<HTMLImageElement>('st-preview-img'); if (img) img.src = out.dataUrl;
+  // Mount Live 60fps Interactive Vector/CSS/SVG Artboard (tap any text directly to edit!)
+  mountLiveArtboard(idx, () => syncSlideEditorInputs());
   syncSlideEditorInputs();
   updateUndoRedoBtns();
 }
@@ -328,21 +350,26 @@ export function resetSlideOffsets(): void {
 
 export async function saveProjectToGallery(): Promise<void> {
   if (!appState.studioSlides.length) return;
-  const proj: StudioProject = {
-    id: 'P_' + Date.now().toString(36),
-    title: ($<HTMLInputElement>('st-title')?.value || '').trim() || appState.studioSlides[0].heading || 'مشروع بدون عنوان',
-    subject: ($<HTMLInputElement>('st-subject')?.value || '').trim(),
-    arch: appState.studioArch,
-    ratio: ($<HTMLSelectElement>('st-ratio')?.value) || '4:5',
-    outMode: appState.studioOutMode,
-    slides: JSON.parse(JSON.stringify(appState.studioSlides)),
-    bgDataUrl: appState.studioBgDataUrl || '',
-    thumb: appState.studioPreviewUrl || '',
-    savedAt: new Date().toLocaleDateString('ar-SY')
-  };
-  await idbPut('projects', proj);
-  await loadSavedProjects();
-  toast('تم حفظ المشروع في معرضك الدائم (IndexedDB).');
+  setBusy(true, 'جارٍ حفظ المشروع وصورته المصغّرة...');
+  try {
+    const cap = await captureArtboardToDataUrl(appState.studioSlideIdx, 'image/jpeg', 0.6);
+    appState.studioPreviewUrl = cap.dataUrl;
+    const proj: StudioProject = {
+      id: 'P_' + Date.now().toString(36),
+      title: ($<HTMLInputElement>('st-title')?.value || '').trim() || appState.studioSlides[0].heading || 'مشروع بدون عنوان',
+      subject: ($<HTMLInputElement>('st-subject')?.value || '').trim(),
+      arch: appState.studioArch,
+      ratio: ($<HTMLSelectElement>('st-ratio')?.value) || '4:5',
+      outMode: appState.studioOutMode,
+      slides: JSON.parse(JSON.stringify(appState.studioSlides)),
+      bgDataUrl: appState.studioBgDataUrl || '',
+      thumb: cap.dataUrl,
+      savedAt: new Date().toLocaleDateString('ar-SY')
+    };
+    await idbPut('projects', proj);
+    await loadSavedProjects();
+    toast('تم حفظ المشروع في معرضك الدائم (IndexedDB).');
+  } finally { setBusy(false); }
 }
 
 export async function loadSavedProjects(): Promise<void> {
@@ -375,7 +402,7 @@ export function renderProjectsGallery(): void {
 async function openSavedProject(p: StudioProject): Promise<void> {
   const tit = $<HTMLInputElement>('st-title'), sub = $<HTMLInputElement>('st-subject'), rat = $<HTMLSelectElement>('st-ratio');
   if (tit) tit.value = p.title; if (sub) sub.value = p.subject; if (rat) rat.value = p.ratio || '4:5';
-  appState.studioArch = p.arch || 'cobalt_2027'; appState.studioOutMode = p.outMode || 'single';
+  appState.studioArch = p.arch || 'keynote_3d'; appState.studioOutMode = p.outMode || 'single';
   appState.studioSlides = JSON.parse(JSON.stringify(p.slides || [])); appState.studioSlideIdx = 0;
   if (p.bgDataUrl) await setStudioBackdropDataUrl(p.bgDataUrl);
   else { appState.studioBgImg = null; appState.studioBgDataUrl = ''; }
@@ -383,24 +410,34 @@ async function openSavedProject(p: StudioProject): Promise<void> {
 }
 
 export async function sharePosterPng(): Promise<void> {
-  await ensureFontsLoaded();
-  const out = renderPosterCanvas(appState.studioSlideIdx, 2.0, 'image/png');
-  await shareBase64File('Tawhid_Poster_' + Date.now() + '.png', out.dataUrl.split(',')[1], 'image/png', appState.settings.schoolName, ($<HTMLInputElement>('st-title')?.value) || appState.settings.schoolName);
+  setBusy(true, 'جارٍ تصدير الصورة بدقة 4K حقيقية (Optical Engine)...');
+  try {
+    const out = await captureArtboardToDataUrl(appState.studioSlideIdx, 'image/png', 2);
+    appState.studioPreviewUrl = out.dataUrl;
+    setBusy(false);
+    await shareBase64File('Tawhid_Poster_4K_' + Date.now() + '.png', out.dataUrl.split(',')[1], 'image/png', appState.settings.schoolName, ($<HTMLInputElement>('st-title')?.value) || appState.settings.schoolName);
+  } catch (_) { setBusy(false); toast('تعذّرت مشاركة الصورة.'); }
 }
 
 export async function downloadPosterPng(): Promise<void> {
-  await ensureFontsLoaded();
-  const out = renderPosterCanvas(appState.studioSlideIdx, 2.0, 'image/png');
-  triggerBlobDownload(new Blob([dataUrlToUint8(out.dataUrl) as BlobPart], { type: 'image/png' }), 'Tawhid_Poster_4K.png');
-  toast('تم حفظ الصورة بدقة 4K.');
+  setBusy(true, 'جارٍ تصيير الصورة بدقة 4K...');
+  try {
+    const out = await captureArtboardToDataUrl(appState.studioSlideIdx, 'image/png', 2);
+    appState.studioPreviewUrl = out.dataUrl;
+    triggerBlobDownload(new Blob([dataUrlToUint8(out.dataUrl) as BlobPart], { type: 'image/png' }), 'Tawhid_Poster_4K.png');
+    toast('تم حفظ الصورة بدقة 4K.');
+  } finally { setBusy(false); }
 }
 
 export async function sharePosterPdf(allSlides: boolean): Promise<void> {
   setBusy(true, 'جارٍ بناء ملف PDF فائق الوضوح (0% ضغط)...');
   try {
-    await ensureFontsLoaded();
     const idxs = allSlides ? appState.studioSlides.map((_, i) => i) : [appState.studioSlideIdx];
-    const pages = idxs.map((i) => { const o = renderPosterCanvas(i, 2.0, 'image/jpeg', 0.96); return { bytes: dataUrlToUint8(o.dataUrl), w: o.W, h: o.H }; });
+    const pages: Array<{ bytes: Uint8Array; w: number; h: number }> = [];
+    for (const i of idxs) {
+      const o = await captureArtboardToDataUrl(i, 'image/jpeg', 2);
+      pages.push({ bytes: dataUrlToUint8(o.dataUrl), w: o.W, h: o.H });
+    }
     const pdf = buildPdfUint8FromJpegPages(pages);
     setBusy(false);
     await shareBase64File('Tawhid_Poster_2027.pdf', uint8ToBase64Chunked(pdf), 'application/pdf', appState.settings.schoolName, 'ملف PDF فائق الوضوح');
@@ -408,17 +445,25 @@ export async function sharePosterPdf(allSlides: boolean): Promise<void> {
 }
 
 export async function downloadPosterZip(): Promise<void> {
-  setBusy(true, 'جارٍ ضغط الشرائح في ملف ZIP...');
+  setBusy(true, 'جارٍ تصيير وضغط جميع الشرائح بدقة 4K...');
   try {
-    await ensureFontsLoaded();
-    const files = appState.studioSlides.map((_, i) => ({ name: 'slide_' + (i + 1) + '.png', bytes: dataUrlToUint8(renderPosterCanvas(i, 2.0, 'image/png').dataUrl) }));
+    const files: Array<{ name: string; bytes: Uint8Array }> = [];
+    for (let i = 0; i < appState.studioSlides.length; i++) {
+      const o = await captureArtboardToDataUrl(i, 'image/png', 2);
+      files.push({ name: 'slide_' + (i + 1) + '.png', bytes: dataUrlToUint8(o.dataUrl) });
+    }
     const zip = buildZipUint8(files);
     setBusy(false);
-    triggerBlobDownload(new Blob([zip as BlobPart], { type: 'application/zip' }), 'Tawhid_Slides_2027.zip');
-    toast('تم تصدير ملف ZIP.');
+    triggerBlobDownload(new Blob([zip as BlobPart], { type: 'application/zip' }), 'Tawhid_Slides_4K_2027.zip');
+    toast('تم تصدير ملف ZIP بدقة 4K.');
   } catch (_) { setBusy(false); toast('تعذّر إنشاء ZIP.'); }
 }
 
+export async function captureCurrentZoomUrl(): Promise<string> {
+  const o = await captureArtboardToDataUrl(appState.studioSlideIdx, 'image/png', 1.6);
+  appState.studioPreviewUrl = o.dataUrl;
+  return o.dataUrl;
+}
 
 export function startNewPosterProject(): void {
   appState.studioSlides = [];

@@ -76,7 +76,7 @@ export function buildShellMarkup(): string {
       </div>
 
       <details class="drawer">
-        <summary><span>أدوات المسابقة والإنقاذ والتشخيص</span><span class="badge b-accent">v3.1 Complete</span></summary>
+        <summary><span>أدوات المسابقة والإنقاذ والتشخيص</span><span class="badge b-accent">v4.0 Optical Studio</span></summary>
         <div class="drawer-body">
           <div class="btn-row" style="margin-bottom:8px;">
             <button class="btn btn-outline btn-xs" type="button" onclick="App.toggleJudgeDemoMode()">تفعيل / إيقاف وضع التحكيم</button>
@@ -142,7 +142,7 @@ export function buildShellMarkup(): string {
 
         <div id="studio-step-2" class="hidden">
           <div class="card">
-            <div class="card-hd"><h3 class="card-ttl">${ICONS.palette} 8 معماريات إنفوغرافيك حقيقية</h3><span class="badge b-accent">1–10 عناصر</span></div>
+            <div class="card-hd"><h3 class="card-ttl">${ICONS.palette} 6 أنظمة تصميم عالمية (Optical DOM/CSS/SVG -> 4K)</h3><span class="badge b-accent">1–10 عناصر</span></div>
             <div id="st-arch-grid" class="arch-grid"></div>
             <div class="btn-row" style="margin-bottom:8px;">
               <button class="btn btn-gold" type="button" onclick="App.generatePosterWithAI()">${ICONS.spark} إخراج ذكي بـ Gemini</button>
@@ -174,7 +174,7 @@ export function buildShellMarkup(): string {
               <button class="btn btn-outline btn-xs" type="button" onclick="App.stepPosterSlide(1)">التالية</button>
             </div>
             <div id="st-dots" class="dots-bar hidden"></div>
-            <div id="st-stage-wrap" class="stage-wrap" title="اسحب بالإصبع لضبط موضع التكوين"><img id="st-preview-img" alt="معاينة التصميم" /></div>
+            <div class="muted" style="font-size:0.73rem;margin-bottom:6px;">اضغط على أي عنوان أو بطاقة داخل التصميم للتعديل المباشر (WYSIWYG)</div><div id="st-stage-wrap" class="artboard-viewport"><div id="st-artboard-host" class="artboard-scaler"></div></div>
             <div class="btn-row" style="margin-bottom:8px;">
               <button class="btn btn-primary btn-sm" type="button" onclick="App.sharePosterPdf(false)">مشاركة PDF (0% ضغط)</button>
               <button class="btn btn-success btn-sm" type="button" onclick="App.sharePosterPng()">مشاركة صورة 4K</button>
@@ -236,7 +236,7 @@ export function buildShellMarkup(): string {
                 <div class="field"><label for="st-font">الخط العربي</label><select id="st-font" class="select" onchange="App.scheduleStudioRender()"><option value="Cairo" selected>Cairo</option><option value="IBM Plex Sans Arabic">IBM Plex Arabic</option><option value="Tajawal">Tajawal</option><option value="Amiri">Amiri</option><option value="Reem Kufi">Reem Kufi</option></select></div>
               </div>
               <div class="grid-2">
-                <div class="field"><label for="st-arch-sel">معمارية الرسم</label><select id="st-arch-sel" class="select" onchange="App.onSelectArchDropdown()"><option value="cobalt_2027">كوبالت نيون 2027</option><option value="editorial_bento">مجلة Bento</option><option value="mindmap_radial">خريطة ذهنية شعاعية</option><option value="comparison_pro">مقارنة ثنائية</option><option value="pyramid_hierarchy">هرم تدريجي</option><option value="prism_pillars">منشور ضوئي 3D</option><option value="harvard_folio">مرجع عاجي هارفارد</option><option value="timeline_arc">مسار زمني</option></select></div>
+                <div class="field"><label for="st-arch-sel">معمارية الرسم</label><select id="st-arch-sel" class="select" onchange="App.onSelectArchDropdown()"><option value="keynote_3d">ستيج Apple Keynote 3D</option><option value="swiss_editorial">مونوغراف سويسري (Pentagram)</option><option value="visual_explainer">إنفوغرافيك علمي (Kurzgesagt)</option><option value="arabic_editorial">إنفوغرافيك تحريري عربي</option><option value="heritage_gold">المخطوطة الذهبية التراثية</option><option value="visual_roadmap">المسار البصري والعقد</option></select></div>
                 <div class="field"><label for="st-scrim">تعتيم الخلفية</label><select id="st-scrim" class="select" onchange="App.scheduleStudioRender()"><option value="0.55">خفيف 55%</option><option value="0.7" selected>متوازن 70%</option><option value="0.85">عميق 85%</option></select></div>
               </div>
               <input id="st-bg-picker" type="file" accept="image/*" class="hidden" />
