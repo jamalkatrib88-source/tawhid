@@ -474,7 +474,7 @@ export function buildShellMarkup(): string {
             <h3 class="card-ttl">مراجعة الأسئلة (<span id="draft-pts">0</span> درجة)</h3>
             <div style="display:flex;gap:5px;">
               <button class="btn btn-outline btn-xs" type="button" onclick="App.openStudentPreviewModal()">معاينة الطالب</button>
-              <button class="btn btn-outline btn-xs" type="button" onclick="App.exportPaperExam()">طباعة A4</button>
+              <button class="btn btn-outline btn-xs" type="button" onclick="App.openPaperExportMenu()">طباعة A4</button>
             </div>
           </div>
           <div id="ex-lv-tabs" class="lv-tabs">
@@ -497,7 +497,19 @@ export function buildShellMarkup(): string {
             <button id="btn-ex-undo" class="btn btn-outline btn-xs hidden" type="button" onclick="App.undoDeletedQuestion()">تراجع عن آخر حذف</button>
           </div>
           <div id="ex-audit-bar" class="alert alert-ok" style="margin-bottom:8px;font-size:0.78rem;">توزيع الإجابات: جاهز</div>
-          <div id="ex-size-bar" class="muted" style="margin-bottom:10px;font-size:0.74rem;">الحجم السحابي: 0 / 48,000 حرف</div><div id="ex-q-list"></div>
+          <div id="ex-size-bar" class="muted" style="margin-bottom:8px;font-size:0.74rem;">الحجم السحابي: 0 / 48,000 حرف</div>
+          <div class="grid-2" style="margin-bottom:10px;">
+            <input id="ex-q-search" class="input" type="search" placeholder="🔍 ابحث في أسئلة هذا المستوى..." oninput="App.filterEditorQuestions()" />
+            <select id="ex-q-type-flt" class="select" onchange="App.filterEditorQuestions()">
+              <option value="all">جميع الأنواع</option>
+              <option value="mcq">اختيار من متعدد فقط</option>
+              <option value="tf">صح أو خطأ فقط</option>
+              <option value="short">إجابة قصيرة فقط</option>
+              <option value="order">ترتيب فقط</option>
+              <option value="match">مطابقة فقط</option>
+            </select>
+          </div>
+          <div id="ex-q-list"></div>
           <div class="btn-row" style="margin-top:12px;">
             <button class="btn btn-outline btn-sm" type="button" onclick="App.setExamStep(1)">رجوع</button>
             <button class="btn btn-primary btn-sm" type="button" onclick="App.setExamStep(3)">التالي: النزاهة والنشر</button>
@@ -534,7 +546,7 @@ export function buildShellMarkup(): string {
               <div class="toggle-row"><div><span class="t-lbl">إظهار المؤقت الزمني للطالب</span></div><label class="switch"><input id="ac-show-timer" type="checkbox" checked /><span class="slider"></span></label></div>
               <div class="toggle-row"><div><span class="t-lbl">إظهار درجات كل سؤال للطالب</span></div><label class="switch"><input id="ac-show-points" type="checkbox" checked /><span class="slider"></span></label></div>
               <div class="toggle-row"><div><span class="t-lbl">إظهار الشرح التربوي بعد التسليم</span></div><label class="switch"><input id="ac-show-exp" type="checkbox" checked /><span class="slider"></span></label></div>
-              <div class="toggle-row"><div><span class="t-lbl">إظهار مراجعة الإجابات بعد التسليم</span></div><label class="switch"><input id="ac-feedback" type="checkbox" /><span class="slider"></span></label></div>
+              <div class="toggle-row"><div><span class="t-lbl">إظهار الأسئلة التي أخطأ فيها الطالب فور التسليم مع الصحيح والتعليل</span></div><label class="switch"><input id="ac-feedback" type="checkbox" checked /><span class="slider"></span></label></div>
               <div class="toggle-row"><div><span class="t-lbl">وضع التدريب الحر (بلا قفل أو وقت)</span></div><label class="switch"><input id="ac-practice" type="checkbox" /><span class="slider"></span></label></div>
               <div class="grid-2" style="margin-top:8px;">
                 <div class="field"><label for="ac-maxwarn">الحد الأقصى للخروج</label><select id="ac-maxwarn" class="select"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="0">رصد فقط</option></select></div>
@@ -549,6 +561,7 @@ export function buildShellMarkup(): string {
             </div>
           </details>
 
+          <button class="btn btn-outline btn-block btn-sm" style="margin-bottom:8px;" type="button" onclick="App.openPreFlightModal()">🔍 فحص جاهزية الاختبار قبل النشر (Pre-Flight Check)</button>
           <button class="btn btn-success btn-block" style="margin-bottom:8px;" type="button" onclick="App.publishExam()"><span id="btn-pub-txt">اعتماد ونشر الاختبار وتوليد الرابط والـ QR</span></button>
           <button class="btn btn-outline btn-block btn-sm" type="button" onclick="App.setExamStep(2)">رجوع لمراجعة الأسئلة</button>
         </div>
@@ -759,6 +772,7 @@ export function buildShellMarkup(): string {
           <div class="toggle-row"><div><span class="t-lbl">السماح للطالب بالرجوع للسؤال السابق افتراضياً</span></div><label class="switch"><input id="set-def-back" type="checkbox" /><span class="slider"></span></label></div>
           <div class="toggle-row"><div><span class="t-lbl">إظهار المؤقت الزمني للطالب</span></div><label class="switch"><input id="set-def-timer" type="checkbox" checked /><span class="slider"></span></label></div>
           <div class="toggle-row"><div><span class="t-lbl">إظهار الدرجات والشرح التربوي للطالب</span></div><label class="switch"><input id="set-def-pts" type="checkbox" checked /><span class="slider"></span></label></div>
+          <div class="toggle-row"><div><span class="t-lbl">إظهار الأسئلة التي أخطأ فيها الطالب فور التسليم افتراضياً</span></div><label class="switch"><input id="set-def-feedback" type="checkbox" checked /><span class="slider"></span></label></div>
           <div class="toggle-row" style="margin-bottom:10px;"><div><span class="t-lbl">إظهار البطاقة التشجيعية للطالب افتراضياً</span></div><label class="switch"><input id="set-def-show-card" type="checkbox" checked /><span class="slider"></span></label></div>
           <button class="btn btn-primary btn-block btn-sm" type="button" onclick="App.saveSettings()">حفظ وتطبيق إعدادات الاختبارات</button>
         </div>

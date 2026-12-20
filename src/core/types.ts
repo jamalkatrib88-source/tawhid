@@ -248,6 +248,7 @@ export interface Settings {
   defaultShowTimer?: boolean;
   defaultShowPoints?: boolean;
   defaultShowExplanation?: boolean;
+  defaultShowFeedback?: boolean;
   defaultShuffleQuestions?: boolean;
   defaultShuffleOptions?: boolean;
   defaultCertL1?: AwardArchId;

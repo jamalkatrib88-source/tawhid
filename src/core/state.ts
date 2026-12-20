@@ -56,6 +56,7 @@ export const DEFAULTS: Settings = {
   defaultShowTimer: true,
   defaultShowPoints: true,
   defaultShowExplanation: true,
+  defaultShowFeedback: true,
   defaultShuffleQuestions: true,
   defaultShuffleOptions: true,
   defaultCertL1: 'sprout_garden',

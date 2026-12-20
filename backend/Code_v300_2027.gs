@@ -15,7 +15,7 @@ const CONFIG = {
   SESSIONS_SHEET: 'الجلسات',
   AUDIT_SHEET: 'سجل_التدقيق',
   MEDIA_FOLDER_NAME: 'Tawhid_Exams_Media',
-  VERSION: '100.1.0'
+  VERSION: '50.0.0'
 };
 
 /**
@@ -587,7 +587,7 @@ function handleGetExam_(examId) {
         hasAllowedList: Array.isArray(rawAnti.allowedNames) && rawAnti.allowedNames.length > 0,
         showScoreToStudent: rawAnti.showScoreToStudent !== false,
         showCardToStudent: rawAnti.showCardToStudent === true,
-        showFeedbackAfterSubmit: rawAnti.showFeedbackAfterSubmit === true,
+        showFeedbackAfterSubmit: rawAnti.showFeedbackAfterSubmit !== false,
         showExplanation: rawAnti.showExplanation !== false,
         customEndMessage: rawAnti.customEndMessage || '',
         sanitizeMathSpeech: rawAnti.sanitizeMathSpeech !== false,
@@ -1022,7 +1022,7 @@ function handleSubmitExam_(payload) {
 
     const showScore = (antiCheat.practiceMode === true) || (antiCheat.showScoreToStudent !== false);
     const showCard = showScore && (antiCheat.showCardToStudent === true);
-    const showFeedback = (antiCheat.practiceMode === true) || (showScore && (antiCheat.showFeedbackAfterSubmit === true));
+    const showFeedback = (antiCheat.practiceMode === true) || (showScore && (antiCheat.showFeedbackAfterSubmit !== false));
     const showExp = antiCheat.showExplanation !== false;
 
     const studentReview = showFeedback
@@ -1097,7 +1097,7 @@ function handleCreateExam_(payload) {
       JSON.stringify(payload.antiCheat || {
         maxStudentsPerDevice: 10, allowSharedDevice: true, requireTripleName: true,
         allowRetake: false, maxWarnings: 2, shuffleQuestions: true, shuffleOptions: true,
-        enableAudioRead: true, showScoreToStudent: true, showCardToStudent: false, showFeedbackAfterSubmit: false
+        enableAudioRead: true, showScoreToStudent: true, showCardToStudent: true, showFeedbackAfterSubmit: true
       }),
       serializedExamContent, createdAt
     ]);

@@ -366,6 +366,8 @@ function populateSettingsForm(): void {
   setC('ac-show-timer', appState.settings.defaultShowTimer !== false);
   setC('ac-show-points', appState.settings.defaultShowPoints !== false);
   setC('ac-show-exp', appState.settings.defaultShowExplanation !== false);
+  setC('set-def-feedback', appState.settings.defaultShowFeedback !== false);
+  setC('ac-feedback', appState.settings.defaultShowFeedback !== false);
   setV('set-def-ratio', appState.settings.defaultRatio || '4:5');
   setV('set-def-font', appState.settings.defaultFont || 'Cairo');
   setV('set-def-arch', appState.settings.defaultPosterArch || 'swiss_editorial');
@@ -918,7 +920,7 @@ function renderQuestionsEditor(): void {
   if (!arr.length) { wrap.innerHTML = '<div class="empty">لا توجد أسئلة بعد — ولّد بـ Gemini أو أضف سؤالاً يدوياً.</div>'; return; }
 
   arr.forEach((q, idx) => {
-    const card = document.createElement('div'); card.className = 'q-card';
+    const card = document.createElement('div'); card.className = 'q-card'; card.setAttribute('data-qtype', q.type); card.setAttribute('data-qtext', normAr(q.text + ' ' + (q.options || []).join(' ')));
     if (q.sourceQuote) {
       const qp = document.createElement('div'); qp.className = 'quote-pill';
       qp.textContent = 'الدليل من نص الدرس: ' + q.sourceQuote;
@@ -931,6 +933,12 @@ function renderQuestionsEditor(): void {
       makeBtn('▲', 'btn-outline btn-xs', () => { if (idx > 0) { const t = arr[idx - 1]; arr[idx - 1] = arr[idx]; arr[idx] = t; renderQuestionsEditor(); } }),
       makeBtn('▼', 'btn-outline btn-xs', () => { if (idx < arr.length - 1) { const t = arr[idx + 1]; arr[idx + 1] = arr[idx]; arr[idx] = t; renderQuestionsEditor(); } }),
       makeBtn('🔊', 'btn-outline btn-xs', () => speakQuestionPreview(q)),
+      makeBtn('نسخ', 'btn-outline btn-xs', () => {
+        const clone = normalizeQuestion(JSON.parse(JSON.stringify(q)), arr.length, q.id.split('_')[0] || 'Q', q.options?.length || 4);
+        arr.splice(idx + 1, 0, clone);
+        renderQuestionsEditor();
+        toast('تم نسخ السؤال بنجاح.');
+      }),
       makeBtn('تشكيل', 'btn-outline btn-xs', () => void runTransformQ(idx, 'diacritize')),
       makeBtn('استبدال', 'btn-outline btn-xs', () => void runTransformQ(idx, 'replace')),
       makeBtn('للبنك', 'btn-outline btn-xs', () => { appState.qBank.unshift({ ...JSON.parse(JSON.stringify(q)), subject: $<HTMLInputElement>('ex-subject')?.value || 'عام' }); saveQBankOnly(); const c = $('qb-cnt'); if (c) c.textContent = String(appState.qBank.length); toast('حُفظ السؤال في بنك الأسئلة.'); }),
@@ -1352,8 +1360,8 @@ const AppFacade = {
         }
       }
       try {
-        const ms = await pingCloudLatency();
-        report.push('✅ خادم Google Sheets: متصل (' + ms + ' ms).');
+        const p = await pingCloudLatency();
+        report.push(p.ok ? ('✅ خادم Google Sheets: متصل (' + p.latencyMs + ' ms • v' + p.version + ').') : '⚠️ خادم Google Sheets: تعذّر الاتصال بالخادم.');
       } catch (e) {
         report.push('⚠️ خادم Google Sheets: تعذّر الاتصال (' + (e as Error).message + ').');
       }
@@ -1606,7 +1614,71 @@ const AppFacade = {
       showAlert('ex-alert', 'ok', 'تم التوليد بالتزام كامل بنص الدرس عبر (' + out.model + ') مع إرفاق الدليل النصي لكل سؤال.');
     } catch (err) { showAlert('ex-alert', 'bad', (err as Error).message); } finally { setBusy(false); }
   },
-  exportPaperExam: () => exportPrintablePaperExam($<HTMLInputElement>('ex-title')?.value || 'اختبار', $<HTMLInputElement>('ex-subject')?.value || 'عام', Number($<HTMLInputElement>('ex-duration')?.value || 15), activeQRef()),
+  exportPaperExam: (mode: 'both' | 'student' | 'teacher' = 'both') => exportPrintablePaperExam($<HTMLInputElement>('ex-title')?.value || 'اختبار', $<HTMLInputElement>('ex-subject')?.value || 'عام', Number($<HTMLInputElement>('ex-duration')?.value || 15), activeQRef(), mode),
+  openPaperExportMenu: () => {
+    const t = $('ms-title'), b = $('ms-body'); if (!t || !b) return;
+    t.textContent = 'تصدير ورقة الطباعة A4';
+    b.innerHTML = '<p class="muted" style="margin-bottom:10px;">اختر نوع الورقة المطلوب طباعتها للمستوى النشط حالياً:</p>';
+    const col = document.createElement('div'); col.style.cssText = 'display:flex;flex-direction:column;gap:8px;';
+    col.append(
+      makeBtn('📄 نسخة الطالب فقط (بدون حل)', 'btn-primary btn-block', () => { closeModal('modal-sheet'); AppFacade.exportPaperExam('student'); }),
+      makeBtn('🔑 نموذج الإجابة الرسمي للمعلم (مع الحل والتعليل)', 'btn-gold btn-block', () => { closeModal('modal-sheet'); AppFacade.exportPaperExam('teacher'); }),
+      makeBtn('📚 الحزمة الكاملة (نموذج أ + نموذج ب + نموذج المعلم)', 'btn-outline btn-block', () => { closeModal('modal-sheet'); AppFacade.exportPaperExam('both'); })
+    );
+    b.appendChild(col);
+    $('modal-sheet')?.classList.remove('hidden');
+  },
+  filterEditorQuestions: () => {
+    const q = normAr($<HTMLInputElement>('ex-q-search')?.value || '');
+    const tf = $<HTMLSelectElement>('ex-q-type-flt')?.value || 'all';
+    document.querySelectorAll<HTMLElement>('#ex-q-list .q-card').forEach((card) => {
+      const cType = card.getAttribute('data-qtype') || '';
+      const cTxt = card.getAttribute('data-qtext') || '';
+      const matchType = tf === 'all' || cType === tf;
+      const matchTxt = !q || cTxt.includes(q);
+      card.classList.toggle('hidden', !(matchType && matchTxt));
+    });
+  },
+  openPreFlightModal: () => {
+    const t = $('ms-title'), b = $('ms-body'); if (!t || !b) return;
+    t.textContent = '🔍 تقرير الجاهزية الشامل قبل النشر';
+    b.innerHTML = '';
+    const title = ($<HTMLInputElement>('ex-title')?.value || '').trim();
+    const metas = getActiveLevelMeta();
+    const sections = appState.isMultiLevel
+      ? metas.map((m) => ({ id: m.id, label: m.label, qs: appState.draftLevels[m.id] || [] }))
+      : [{ id: undefined as LevelId | undefined, label: title || 'الاختبار الموحد', qs: appState.draftQuestions }];
+
+    const rows: string[] = [];
+    rows.push('<div class="st-row"><span>عنوان الاختبار</span><span class="badge ' + (title ? 'b-ok' : 'b-bad') + '">' + (title ? esc(title) : 'مفقود!') + '</span></div>');
+    let totalAllQ = 0, totalWarns = 0;
+    sections.forEach((sec) => {
+      totalAllQ += sec.qs.length;
+      const pts = sec.qs.reduce((s, q) => s + (Number(q.points) || 1), 0);
+      const warns = auditQuestionsQuality(sec.qs, sec.id);
+      totalWarns += warns.length;
+      rows.push(
+        '<div class="st-row"><span>' + esc(sec.label) + '</span><span class="badge ' +
+        (sec.qs.length === 0 ? 'b-bad' : warns.length ? 'b-warn' : 'b-ok') + '">' +
+        sec.qs.length + ' سؤال • ' + pts + ' درجة' + (warns.length ? (' • ' + warns.length + ' تنبيه') : ' ✓') + '</span></div>'
+      );
+    });
+    const showFb = Boolean($<HTMLInputElement>('ac-feedback')?.checked);
+    const allowBk = Boolean($<HTMLInputElement>('ac-allow-back')?.checked);
+    rows.push('<div class="st-row"><span>إظهار أخطاء الطالب فور التسليم</span><span class="badge ' + (showFb ? 'b-ok' : 'b-warn') + '">' + (showFb ? 'مُفعّل ✓' : 'مُطفأ') + '</span></div>');
+    rows.push('<div class="st-row"><span>السماح بالرجوع للسؤال السابق</span><span class="badge b-primary">' + (allowBk ? 'مسموح' : 'للأمام فقط') + '</span></div>');
+
+    const statusHtml = '<div class="alert ' + (totalAllQ === 0 || !title ? 'alert-bad' : totalWarns ? 'alert-warn' : 'alert-ok') + '">' +
+      (totalAllQ === 0 || !title ? '⚠️ الاختبار غير جاهز بعد — أكمل العنوان والأسئلة.' : totalWarns ? ('ℹ️ الاختبار جاهز مع ' + totalWarns + ' ملاحظة جودة اختيارية.') : '✅ الاختبار جاهز 100% ومطابق لمعايير الجودة!') +
+      '</div>';
+    b.innerHTML = statusHtml + rows.join('');
+    if (totalAllQ > 0 && title) {
+      const pubBtn = makeBtn('اعتماد ونشر الاختبار الآن 🚀', 'btn-primary btn-block', () => { closeModal('modal-sheet'); void AppFacade.publishExam(); });
+      pubBtn.style.marginTop = '12px';
+      b.appendChild(pubBtn);
+    }
+    $('modal-sheet')?.classList.remove('hidden');
+  },
   publishExam: async () => {
     const title = ($<HTMLInputElement>('ex-title')?.value || '').trim();
     if (!title) { toast('اكتب عنوان الاختبار.'); return; }
@@ -1853,7 +1925,6 @@ const AppFacade = {
     appState.settings.dualHijriDate = Boolean($<HTMLInputElement>('set-hijri')?.checked);
     appState.settings.showQrVerifyOnCert = Boolean($<HTMLInputElement>('set-qr-cert')?.checked);
     appState.settings.defaultDurationMin = Math.max(3, Number($<HTMLInputElement>('set-def-dur')?.value || 15));
-    appState.settings.defaultQCount = Math.max(3, Number($<HTMLSelectElement>('set-def-qcount')?.value || 8));
     appState.settings.defaultQTypes = $<HTMLSelectElement>('set-def-qtypes')?.value || 'mixed';
     appState.settings.defaultSlideCount = $<HTMLSelectElement>('set-def-slides')?.value || 'per_item';
     appState.settings.defaultShowCard = Boolean($<HTMLInputElement>('set-def-show-card')?.checked);
@@ -1878,6 +1949,7 @@ const AppFacade = {
     appState.settings.defaultShowTimer = Boolean($<HTMLInputElement>('set-def-timer')?.checked ?? true);
     appState.settings.defaultShowPoints = Boolean($<HTMLInputElement>('set-def-pts')?.checked ?? true);
     appState.settings.defaultShowExplanation = Boolean($<HTMLInputElement>('set-def-pts')?.checked ?? true);
+    appState.settings.defaultShowFeedback = Boolean($<HTMLInputElement>('set-def-feedback')?.checked ?? true);
     appState.settings.defaultRatio = $<HTMLSelectElement>('set-def-ratio')?.value || '4:5';
     appState.settings.defaultFont = $<HTMLSelectElement>('set-def-font')?.value || 'Cairo';
     appState.settings.defaultPosterArch = ($<HTMLSelectElement>('set-def-arch')?.value as PosterArchId) || 'swiss_editorial';

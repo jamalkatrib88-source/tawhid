@@ -28,6 +28,9 @@
     }
 
     body.kids-mode { --font-scale: 1.15; }
+    body.font-xl { font-size: 1.24rem; }
+    body.font-xl .q-text { font-size: 1.38rem; line-height: 1.75; }
+    body.font-xl .option-btn { font-size: 1.15rem; padding: 15px 14px; }
     body.high-contrast { --bg: #000000; --surface: #FFFFFF; --surface-alt: #FFFDF0; --text: #000000; --muted: #1E293B; --border: #000000; --font-scale: 1.14; }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -1768,9 +1771,18 @@
         if (s.currentIndex < s.questions.length - 1) {
           playTransitionSfx(); s.currentIndex += 1; persistSession(); renderCurrentQuestion(); window.scrollTo({ top: 0, behavior: 'smooth' });
         } else {
+          const totalQ = s.questions.length;
+          const answeredQ = s.questions.filter((qq) => {
+            const v = s.answers[qq.id];
+            return v !== undefined && v !== null && String(v).trim() !== '';
+          }).length;
+          const missedQ = Math.max(0, totalQ - answeredQ);
+          const summaryMsg = missedQ > 0
+            ? ('أجبت على ' + answeredQ + ' من أصل ' + totalQ + ' سؤالاً (تبقّى ' + missedQ + ' بدون إجابة). هل تريد التسليم الآن أم المراجعة؟')
+            : ('أحسنت! أجبت على جميع الأسئلة (' + answeredQ + ' من ' + totalQ + '). هل أنت مستعد للتسليم النهائي؟');
           openModal({
-            icon: '📨', title: 'تأكيد تسليم الاختبار',
-            text: 'هل أنت مستعد لإنهاء الاختبار وإرسال إجاباتك إلى المعلم؟ لن تتمكن من تعديلها بعد التسليم.',
+            icon: missedQ > 0 ? '⚠️' : '📨', title: 'تأكيد تسليم الاختبار',
+            text: summaryMsg,
             buttons: [
               { label: 'مراجعة هذا السؤال', cls: 'btn-outline' },
               { label: 'نعم، سلّم الآن', cls: 'btn-success', onClick: () => submitCurrentExam('') }
@@ -1955,29 +1967,167 @@
             : '✅ تم تسجيل نتيجتك وإرسالها إلى الأستاذ ' + (res.signature || 'جمال خالد قطريب') + ' لإرسال بطاقتك على المجموعة.');
 
         if (Array.isArray(res.review) && res.review.length > 0) {
-          const wrongsOnly = res.review.filter((x) => !x.isCorrect);
-          if (wrongsOnly.length > 0) {
-            const sumBox = document.createElement('div');
-            sumBox.className = 'alert alert-warn';
-            sumBox.innerHTML = '<strong>ملخص نقاط المراجعة السريعة (' + wrongsOnly.length + '):</strong><br>' +
-              wrongsOnly.slice(0, 5).map((w, wi) => (wi + 1) + '. ' + escapeHtml(w.text).slice(0, 75) + (w.correctAnswer ? (' ← الصحيح: <strong>' + escapeHtml(w.correctAnswer) + '</strong>') : '')).join('<br>');
-            revList.appendChild(sumBox);
-          }
-          res.review.forEach((item, idx) => {
-            const box = document.createElement('div'); box.className = 'review-item ' + (item.isCorrect ? 'ok' : 'bad');
-            const qEl = document.createElement('p'); qEl.className = 'review-q'; qEl.innerHTML = (idx + 1) + '. ' + formatMathHtml(item.text); box.appendChild(qEl);
-            const stEl = document.createElement('div'); stEl.className = 'review-line'; stEl.style.color = item.isCorrect ? '#0F8A5F' : '#C92A2A';
-            stEl.innerHTML = (item.isCorrect ? '✅ إجابتك: ' : '❌ إجابتك: ') + formatMathHtml(item.studentAnswer); box.appendChild(stEl);
-            if (!item.isCorrect && item.correctAnswer) {
-              const corEl = document.createElement('div'); corEl.className = 'review-line'; corEl.style.color = '#0B1F3A';
-              corEl.innerHTML = '✔️ الإجابة الصحيحة: ' + formatMathHtml(item.correctAnswer); box.appendChild(corEl);
+          const indexedReview = res.review.map((it, i) => ({ ...it, _num: i + 1 }));
+          const wrongsOnly = indexedReview.filter((x) => !x.isCorrect);
+          let revMode = wrongsOnly.length > 0 ? 'wrongs' : 'all';
+
+          const renderReviewCards = () => {
+            revList.innerHTML = '';
+            if (wrongsOnly.length === 0) {
+              const okBanner = document.createElement('div');
+              okBanner.className = 'alert alert-ok';
+              okBanner.style.fontWeight = '900';
+              okBanner.textContent = '🌟 رائع جداً! أجبت على جميع الأسئلة بشكل صحيح دون أي خطأ.';
+              revList.appendChild(okBanner);
+            } else {
+              const warnBanner = document.createElement('div');
+              warnBanner.className = 'alert alert-warn';
+              warnBanner.innerHTML = '<strong>📌 الأسئلة التي أخطأت فيها (' + wrongsOnly.length + ' من ' + indexedReview.length + '):</strong> راجع الإجابة الصحيحة والتوضيح لتتقنها في المرة القادمة.';
+              revList.appendChild(warnBanner);
             }
-            if (item.explanation) {
-              const expEl = document.createElement('div'); expEl.className = 'review-exp';
-              expEl.textContent = '💡 التوضيح: ' + item.explanation; box.appendChild(expEl);
+
+            const tabBar = document.createElement('div');
+            tabBar.style.cssText = 'display:flex;gap:8px;margin-bottom:12px;';
+            const btnW = document.createElement('button');
+            btnW.type = 'button';
+            btnW.className = 'btn ' + (revMode === 'wrongs' ? 'btn-primary' : 'btn-outline');
+            btnW.style.cssText = 'flex:1;padding:9px 10px;font-size:0.84rem;';
+            btnW.textContent = '❌ الأخطاء فقط (' + wrongsOnly.length + ')';
+            btnW.onclick = () => { revMode = 'wrongs'; renderReviewCards(); };
+
+            const btnA = document.createElement('button');
+            btnA.type = 'button';
+            btnA.className = 'btn ' + (revMode === 'all' ? 'btn-primary' : 'btn-outline');
+            btnA.style.cssText = 'flex:1;padding:9px 10px;font-size:0.84rem;';
+            btnA.textContent = '📋 كل الأسئلة (' + indexedReview.length + ')';
+            btnA.onclick = () => { revMode = 'all'; renderReviewCards(); };
+
+            tabBar.append(btnW, btnA);
+            revList.appendChild(tabBar);
+
+            if (wrongsOnly.length > 0) {
+              const toolsRow = document.createElement('div');
+              toolsRow.style.cssText = 'display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;';
+
+              const drillBtn = document.createElement('button');
+              drillBtn.type = 'button';
+              drillBtn.className = 'btn btn-gold';
+              drillBtn.style.cssText = 'flex:1;padding:9px 12px;font-size:0.84rem;min-width:170px;';
+              drillBtn.textContent = '🎯 تدرّب الآن على أخطائك (' + wrongsOnly.length + ')';
+              drillBtn.onclick = () => {
+                let dIdx = 0, revealed = false;
+                const showDrillCard = () => {
+                  const it = wrongsOnly[dIdx];
+                  if (!it) {
+                    openModal({
+                      icon: '🏆', title: 'أحسنت يا بطل!',
+                      text: 'راجعت جميع أخطائك (' + wrongsOnly.length + ') بنجاح! أنت الآن مستعد تماماً للاختبار القادم.',
+                      buttons: [{ label: 'إغلاق', cls: 'btn-primary' }]
+                    });
+                    return;
+                  }
+                  const bodyTxt = 'السؤال (' + (dIdx + 1) + ' من ' + wrongsOnly.length + '):\n' + String(it.text || '') +
+                    (revealed
+                      ? ('\n\n✔️ الإجابة الصحيحة: ' + String(it.correctAnswer || '—') + (it.explanation ? ('\n💡 التوضيح: ' + it.explanation) : ''))
+                      : '\n\nفكّر بالإجابة الصحيحة أولاً، ثم اضغط «اكشف الإجابة» للتأكد.');
+                  openModal({
+                    icon: revealed ? '💡' : '🎯',
+                    title: 'تدريب إتقان الأخطاء (لا يغيّر درجتك الرسمية)',
+                    text: bodyTxt,
+                    buttons: revealed
+                      ? [
+                          { label: dIdx + 1 < wrongsOnly.length ? 'السؤال التالي ←' : 'إنهاء التدريب ✓', cls: 'btn-primary', onClick: () => { dIdx += 1; revealed = false; setTimeout(showDrillCard, 40); } }
+                        ]
+                      : [
+                          { label: 'اكشف الإجابة الصحيحة', cls: 'btn-primary', onClick: () => { revealed = true; setTimeout(showDrillCard, 40); } },
+                          { label: 'إغلاق', cls: 'btn-outline' }
+                        ]
+                  });
+                };
+                showDrillCard();
+              };
+
+              const copyWBtn = document.createElement('button');
+              copyWBtn.type = 'button';
+              copyWBtn.className = 'btn btn-outline';
+              copyWBtn.style.cssText = 'flex:1;padding:9px 12px;font-size:0.84rem;min-width:150px;';
+              copyWBtn.textContent = '📋 نسخ ملخص الأخطاء';
+              copyWBtn.onclick = () => {
+                const lines = ['ملخص مراجعة أخطائي — ' + (res.examTitle || 'الاختبار')];
+                wrongsOnly.forEach((w, wi) => {
+                  lines.push((wi + 1) + '. ' + String(w.text || '') + ' | الصحيح: ' + String(w.correctAnswer || '—'));
+                });
+                const txt = lines.join('\n');
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                  navigator.clipboard.writeText(txt).then(() => showToast('✅ تم نسخ ملخص الأخطاء للمراجعة.')).catch(() => showToast('انسخ من البطاقات أدناه.'));
+                } else {
+                  showToast('انسخ من البطاقات أدناه.');
+                }
+              };
+
+              toolsRow.append(drillBtn, copyWBtn);
+              revList.appendChild(toolsRow);
             }
-            revList.appendChild(box);
-          });
+
+            const toShow = revMode === 'wrongs' ? wrongsOnly : indexedReview;
+            if (!toShow.length) {
+              const emptyW = document.createElement('div');
+              emptyW.style.cssText = 'text-align:center;padding:16px;color:#0F8A5F;font-weight:800;';
+              emptyW.textContent = 'لا توجد أي أخطاء — إتقان كامل 100%! 🏆';
+              revList.appendChild(emptyW);
+              return;
+            }
+
+            toShow.forEach((item) => {
+              const box = document.createElement('div');
+              box.className = 'review-item ' + (item.isCorrect ? 'ok' : 'bad');
+
+              const headRow = document.createElement('div');
+              headRow.style.cssText = 'display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px;';
+              const qEl = document.createElement('p');
+              qEl.className = 'review-q';
+              qEl.style.margin = '0';
+              qEl.innerHTML = 'سؤال ' + item._num + ': ' + formatMathHtml(item.text);
+              headRow.appendChild(qEl);
+
+              if (supportsSpeech()) {
+                const spkBtn = document.createElement('button');
+                spkBtn.type = 'button';
+                spkBtn.className = 'btn btn-outline';
+                spkBtn.style.cssText = 'flex-shrink:0;width:auto;padding:4px 10px;font-size:0.76rem;border-radius:999px;';
+                spkBtn.textContent = '🔊 استمع';
+                spkBtn.onclick = () => {
+                  const spoken = 'السؤال: ' + String(item.text || '') + (item.correctAnswer ? ('. الإجابة الصحيحة هي: ' + String(item.correctAnswer)) : '');
+                  speakChunksList([{ text: spoken, el: box }]);
+                };
+                headRow.appendChild(spkBtn);
+              }
+              box.appendChild(headRow);
+
+              const stEl = document.createElement('div');
+              stEl.className = 'review-line';
+              stEl.style.color = item.isCorrect ? '#0F8A5F' : '#C92A2A';
+              stEl.innerHTML = (item.isCorrect ? '✅ إجابتك: ' : '❌ إجابتك: ') + formatMathHtml(item.studentAnswer || 'لم يُجب');
+              box.appendChild(stEl);
+
+              if (!item.isCorrect && item.correctAnswer) {
+                const corEl = document.createElement('div');
+                corEl.className = 'review-line';
+                corEl.style.cssText = 'color:#0F8A5F;background:rgba(15,138,95,0.09);padding:6px 10px;border-radius:10px;margin-top:5px;font-weight:900;';
+                corEl.innerHTML = '✔️ الإجابة الصحيحة: ' + formatMathHtml(item.correctAnswer);
+                box.appendChild(corEl);
+              }
+              if (item.explanation) {
+                const expEl = document.createElement('div');
+                expEl.className = 'review-exp';
+                expEl.textContent = '💡 التوضيح: ' + item.explanation;
+                box.appendChild(expEl);
+              }
+              revList.appendChild(box);
+            });
+          };
+
+          renderReviewCards();
           revSec.classList.remove('hidden');
         } else { revSec.classList.add('hidden'); }
 
@@ -2286,9 +2436,21 @@
 
       // أحداث الأزرار
       $('btn-a11y-contrast').onclick = () => {
-        const on = document.body.classList.toggle('high-contrast');
-        $('btn-a11y-contrast').textContent = on ? '👁 عرض عادي' : '👁 A+ خط كبير';
-        try { localStorage.setItem('tawhid_pref_contrast', on ? '1' : '0'); } catch (_) {}
+        const isHC = document.body.classList.contains('high-contrast');
+        const isXL = document.body.classList.contains('font-xl');
+        if (!isHC && !isXL) {
+          document.body.classList.add('high-contrast');
+          $('btn-a11y-contrast').textContent = '👁 A++ خط ضخم';
+          try { localStorage.setItem('tawhid_pref_contrast', '1'); } catch (_) {}
+        } else if (isHC && !isXL) {
+          document.body.classList.add('font-xl');
+          $('btn-a11y-contrast').textContent = '👁 عرض عادي';
+          try { localStorage.setItem('tawhid_pref_contrast', '2'); } catch (_) {}
+        } else {
+          document.body.classList.remove('high-contrast', 'font-xl');
+          $('btn-a11y-contrast').textContent = '👁 A+ خط كبير';
+          try { localStorage.setItem('tawhid_pref_contrast', '0'); } catch (_) {}
+        }
       };
       if ($('btn-night-mode')) {
         $('btn-night-mode').onclick = () => {
