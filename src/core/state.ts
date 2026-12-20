@@ -39,7 +39,16 @@ export const DEFAULTS: Settings = {
   defaultQTypes: 'mixed',
   defaultShowCard: true,
   defaultSlideCount: 'per_item',
-  defaultPosterArch: 'swiss_editorial'
+  defaultPosterArch: 'swiss_editorial',
+  defaultOptionCount: 4,
+  defaultQuestionStyle: 'direct',
+  defaultAllowBackNav: false,
+  defaultPassMark: 60,
+  customLevels: {
+    L1: { label: 'المستوى الأول (براعم)', ageRange: '5 – 8 سنوات' },
+    L2: { label: 'المستوى الثاني (أشبال)', ageRange: '9 – 11 سنة' },
+    L3: { label: 'المستوى الثالث (فرسان)', ageRange: '12 سنة فما فوق' }
+  }
 };
 
 export const FALLBACK_MODELS = [
@@ -65,6 +74,18 @@ export const LEVEL_META: Array<{ id: LevelId; label: string; ageRange: string }>
   { id: 'L2', label: 'المستوى الثاني (أشبال)', ageRange: '9 – 11 سنة' },
   { id: 'L3', label: 'المستوى الثالث (فرسان)', ageRange: '12 سنة فما فوق' }
 ];
+
+export function getActiveLevelMeta(): Array<{ id: LevelId; label: string; ageRange: string }> {
+  const custom = appState.settings.customLevels;
+  return LEVEL_META.map((base) => {
+    const c = custom?.[base.id];
+    return {
+      id: base.id,
+      label: (c?.label || '').trim() || base.label,
+      ageRange: (c?.ageRange || '').trim() || base.ageRange
+    };
+  });
+}
 
 export const POSTER_ARCHS: Array<{ id: PosterArchId; tag: string; name: string; desc: string; g: string; light: boolean; previewSvg: string }> = [
   {

@@ -337,9 +337,64 @@ export function buildShellMarkup(): string {
           </div>
 
           <div class="grid-2">
-            <div class="field"><label for="ex-qcount">أسئلة لكل مستوى</label><select id="ex-qcount" class="select"><option value="5">5</option><option value="6">6</option><option value="8" selected>8</option><option value="10">10</option><option value="12">12</option></select></div>
+            <div class="field">
+              <label for="ex-qcount">عدد الأسئلة (من 1 إلى 100)</label>
+              <input id="ex-qcount" class="input" type="number" min="1" max="100" value="10" />
+            </div>
             <div class="field"><label for="ex-qtypes">أنماط الأسئلة</label><select id="ex-qtypes" class="select"><option value="mixed" selected>متنوع (mcq + tf)</option><option value="mcq">اختيار من متعدد</option><option value="tf">صح أو خطأ</option><option value="full">شامل (+ إجابة قصيرة)</option><option value="interactive">تفاعلي (+ ترتيب ومطابقة)</option></select></div>
           </div>
+          <div class="h-strip" style="margin-bottom:10px;">
+            <button class="chip-btn" type="button" onclick="App.setQuickQCount(5)">5</button>
+            <button class="chip-btn" type="button" onclick="App.setQuickQCount(10)">10</button>
+            <button class="chip-btn" type="button" onclick="App.setQuickQCount(12)">12</button>
+            <button class="chip-btn" type="button" onclick="App.setQuickQCount(15)">15</button>
+            <button class="chip-btn" type="button" onclick="App.setQuickQCount(20)">20</button>
+            <button class="chip-btn" type="button" onclick="App.setQuickQCount(25)">25</button>
+            <button class="chip-btn" type="button" onclick="App.setQuickQCount(50)">50</button>
+            <button class="chip-btn" type="button" onclick="App.setQuickQCount(100)">100</button>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="ex-opt-count">عدد خيارات (اختيار من متعدد)</label>
+              <select id="ex-opt-count" class="select">
+                <option value="3">3 خيارات (للصغار)</option>
+                <option value="4" selected>4 خيارات (قياسي)</option>
+                <option value="5">5 خيارات (متقدم)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="ex-qstyle">أسلوب صياغة الأسئلة</label>
+              <select id="ex-qstyle" class="select">
+                <option value="direct" selected>مباشر مدرسي واضح</option>
+                <option value="life">مواقف حياتية واقعية</option>
+                <option value="memorize">حفظ ونصوص وتعريفات</option>
+                <option value="comprehension">فهم واستيعاب وربط</option>
+                <option value="applied">مسائل وتمارين تطبيقية</option>
+              </select>
+            </div>
+          </div>
+          <details class="drawer" style="margin-bottom:10px;">
+            <summary><span>تخصيص أسماء المستويات والأعمار (اضغط للتعديل)</span><span class="badge b-primary">مفتوح</span></summary>
+            <div class="drawer-body">
+              <div class="h-strip" style="margin-bottom:8px;">
+                <button class="chip-btn" type="button" onclick="App.applyLevelPreset('tawhid')">براعم / أشبال / فرسان</button>
+                <button class="chip-btn" type="button" onclick="App.applyLevelPreset('academic')">تمهيدي / متوسط / متقدم</button>
+                <button class="chip-btn" type="button" onclick="App.applyLevelPreset('sections')">شعبة أ / شعبة ب / شعبة ج</button>
+              </div>
+              <div class="grid-2">
+                <div class="field"><label for="ex-lv1-name">اسم المستوى 1</label><input id="ex-lv1-name" class="input" type="text" oninput="App.syncLevelLabelsFromExam()" /></div>
+                <div class="field"><label for="ex-lv1-age">وصف / عمر 1</label><input id="ex-lv1-age" class="input" type="text" oninput="App.syncLevelLabelsFromExam()" /></div>
+              </div>
+              <div class="grid-2">
+                <div class="field"><label for="ex-lv2-name">اسم المستوى 2</label><input id="ex-lv2-name" class="input" type="text" oninput="App.syncLevelLabelsFromExam()" /></div>
+                <div class="field"><label for="ex-lv2-age">وصف / عمر 2</label><input id="ex-lv2-age" class="input" type="text" oninput="App.syncLevelLabelsFromExam()" /></div>
+              </div>
+              <div class="grid-2">
+                <div class="field"><label for="ex-lv3-name">اسم المستوى 3</label><input id="ex-lv3-name" class="input" type="text" oninput="App.syncLevelLabelsFromExam()" /></div>
+                <div class="field"><label for="ex-lv3-age">وصف / عمر 3</label><input id="ex-lv3-age" class="input" type="text" oninput="App.syncLevelLabelsFromExam()" /></div>
+              </div>
+            </div>
+          </details>
           <button class="btn btn-gold btn-block" style="margin-bottom:8px;" type="button" onclick="App.generateExamQuestions()">${ICONS.spark} توليد أسئلة في صلب الدرس بـ Gemini</button>
           <div class="btn-row">
             <button class="btn btn-outline btn-xs" type="button" onclick="App.extractExamConcepts()">خريطة مفاهيم الدرس</button>
@@ -358,16 +413,26 @@ export function buildShellMarkup(): string {
             </div>
           </div>
           <div id="ex-lv-tabs" class="lv-tabs">
-            <button type="button" class="lv-btn active" data-lv="L1" onclick="App.switchExamLevel('L1')">براعم 5–8<br><span id="cnt-L1">0</span></button>
-            <button type="button" class="lv-btn" data-lv="L2" onclick="App.switchExamLevel('L2')">أشبال 9–11<br><span id="cnt-L2">0</span></button>
-            <button type="button" class="lv-btn" data-lv="L3" onclick="App.switchExamLevel('L3')">فرسان 12+<br><span id="cnt-L3">0</span></button>
+            <button type="button" class="lv-btn active" data-lv="L1" onclick="App.switchExamLevel('L1')"><span id="lbl-L1">براعم 5–8</span><br><span id="cnt-L1">0</span></button>
+            <button type="button" class="lv-btn" data-lv="L2" onclick="App.switchExamLevel('L2')"><span id="lbl-L2">أشبال 9–11</span><br><span id="cnt-L2">0</span></button>
+            <button type="button" class="lv-btn" data-lv="L3" onclick="App.switchExamLevel('L3')"><span id="lbl-L3">فرسان 12+</span><br><span id="cnt-L3">0</span></button>
           </div>
-          <div class="btn-row" style="margin-bottom:10px;">
+          <div class="btn-row" style="margin-bottom:8px;">
             <button class="btn btn-outline btn-xs" type="button" onclick="App.addManualQuestion()">+ سؤال يدوي</button>
+            <button class="btn btn-primary btn-xs" type="button" onclick="App.generateMoreQuestions(5)">+ توليد 5 إضافية</button>
             <button id="btn-regen-lv" class="btn btn-gold btn-xs" type="button" onclick="App.regenerateActiveLevel()">إعادة توليد المستوى</button>
-            <button class="btn btn-outline btn-xs" type="button" onclick="App.runQualityAudit()">فحص التشكيل</button>
           </div>
-          <div class="btn-row" style="margin-bottom:8px;"><button class="btn btn-outline btn-xs" type="button" onclick="App.batchDiacritizeLevel()">تشكيل كامل المستوى دفعة واحدة</button><button id="btn-ex-undo" class="btn btn-outline btn-xs hidden" type="button" onclick="App.undoDeletedQuestion()">تراجع عن آخر حذف</button></div><div id="ex-size-bar" class="muted" style="margin-bottom:10px;font-size:0.74rem;">الحجم السحابي: 0 / 48,000 حرف</div><div id="ex-q-list"></div>
+          <div class="btn-row" style="margin-bottom:8px;">
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.rebalanceActiveLevel()">خلط الإجابات متوازناً</button>
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.bulkSetQuestionPoints()">توحيد الدرجة</button>
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.runQualityAudit()">فحص شامل</button>
+          </div>
+          <div class="btn-row" style="margin-bottom:8px;">
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.batchDiacritizeLevel()">تشكيل كامل المستوى دفعة واحدة</button>
+            <button id="btn-ex-undo" class="btn btn-outline btn-xs hidden" type="button" onclick="App.undoDeletedQuestion()">تراجع عن آخر حذف</button>
+          </div>
+          <div id="ex-audit-bar" class="alert alert-ok" style="margin-bottom:8px;font-size:0.78rem;">توزيع الإجابات: جاهز</div>
+          <div id="ex-size-bar" class="muted" style="margin-bottom:10px;font-size:0.74rem;">الحجم السحابي: 0 / 48,000 حرف</div><div id="ex-q-list"></div>
           <div class="btn-row" style="margin-top:12px;">
             <button class="btn btn-outline btn-sm" type="button" onclick="App.setExamStep(1)">رجوع</button>
             <button class="btn btn-primary btn-sm" type="button" onclick="App.setExamStep(3)">التالي: النزاهة والنشر</button>
@@ -391,6 +456,8 @@ export function buildShellMarkup(): string {
           <div class="toggle-row"><div><span class="t-lbl">طلب الشعبة/الصف من الطالب</span></div><label class="switch"><input id="ac-ask-sec" type="checkbox" /><span class="slider"></span></label></div>
           <div class="toggle-row"><div><span class="t-lbl">رصد التخمين السريع (أقل من 3 ثوانٍ/سؤال)</span></div><label class="switch"><input id="ac-fast-guess" type="checkbox" checked /><span class="slider"></span></label></div>
           <div class="toggle-row"><div><span class="t-lbl">زر استماع منفرد لكل خيار + تظليل + تبطيء للبراعم</span></div><label class="switch"><input id="ac-kids-audio" type="checkbox" checked /><span class="slider"></span></label></div>
+          <div class="toggle-row"><div><span class="t-lbl">السماح للطالب بالرجوع للسؤال السابق أثناء الحل</span><span class="t-sub">عند إطفائه يكون الانتقال للأمام فقط</span></div><label class="switch"><input id="ac-allow-back" type="checkbox" /><span class="slider"></span></label></div>
+          <div class="field" style="margin-bottom:10px;"><label for="ac-pass-mark">درجة النجاح المطلوبة (%)</label><select id="ac-pass-mark" class="select"><option value="50">50%</option><option value="60" selected>60%</option><option value="70">70%</option><option value="75">75%</option><option value="80">80%</option></select></div>
 
           <details class="drawer" style="margin-bottom:14px;">
             <summary><span>إعدادات النزاهة والجدولة المتقدمة</span><span class="badge b-ok">مضبوطة</span></summary>
@@ -626,14 +693,30 @@ export function buildShellMarkup(): string {
           <div class="card-hd"><h3 class="card-ttl">مركز التحكم الشامل (الإعدادات الافتراضية للاختبارات والاستوديو)</h3></div>
           <div class="grid-2">
             <div class="field"><label for="set-def-dur">مدة الاختبار الافتراضية (دقيقة)</label><input id="set-def-dur" class="input" type="number" min="3" max="180" value="15" /></div>
-            <div class="field"><label for="set-def-qcount">عدد الأسئلة الافتراضي</label><select id="set-def-qcount" class="select"><option value="5">5 أسئلة</option><option value="8" selected>8 أسئلة</option><option value="10">10 أسئلة</option><option value="12">12 سؤالاً</option><option value="15">15 سؤالاً</option></select></div>
+            <div class="field"><label for="set-def-qcount">عدد الأسئلة الافتراضي (1–100)</label><input id="set-def-qcount" class="input" type="number" min="1" max="100" value="10" /></div>
           </div>
           <div class="grid-2">
             <div class="field"><label for="set-def-qtypes">نمط الأسئلة الافتراضي</label><select id="set-def-qtypes" class="select"><option value="mixed" selected>متنوع (اختيار + صح/خطأ)</option><option value="mcq">اختيار من متعدد فقط</option><option value="tf">صح أو خطأ فقط</option><option value="full">شامل (+ إجابة قصيرة)</option><option value="interactive">تفاعلي (+ ترتيب ومطابقة)</option></select></div>
+            <div class="field"><label for="set-def-optcount">عدد خيارات MCQ الافتراضي</label><select id="set-def-optcount" class="select"><option value="3">3 خيارات</option><option value="4" selected>4 خيارات</option><option value="5">5 خيارات</option></select></div>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label for="set-def-qstyle">أسلوب صياغة الأسئلة الافتراضي</label><select id="set-def-qstyle" class="select"><option value="direct" selected>مباشر مدرسي واضح</option><option value="life">مواقف حياتية واقعية</option><option value="memorize">حفظ ونصوص وتعريفات</option><option value="comprehension">فهم واستيعاب وربط</option><option value="applied">مسائل وتمارين تطبيقية</option></select></div>
             <div class="field"><label for="set-def-slides">عدد صفحات البوستر الافتراضي</label><select id="set-def-slides" class="select"><option value="per_item" selected>صفحة لكل محور</option><option value="auto">تلقائي ذكي</option><option value="6">6 شرائح</option><option value="8">8 شرائح</option><option value="10">10 شرائح</option></select></div>
           </div>
           <div class="toggle-row"><div><span class="t-lbl">إظهار البطاقة التشجيعية للطالب افتراضياً</span></div><label class="switch"><input id="set-def-show-card" type="checkbox" checked /><span class="slider"></span></label></div>
+          <div class="toggle-row"><div><span class="t-lbl">السماح للطالب بالرجوع للسؤال السابق افتراضياً</span></div><label class="switch"><input id="set-def-back" type="checkbox" /><span class="slider"></span></label></div>
           <div class="toggle-row" style="margin-bottom:10px;"><div><span class="t-lbl">الالتزام الصارم بمصدر الدرس (منع الأسئلة الخارجية)</span></div><label class="switch"><input id="set-def-strict" type="checkbox" checked /><span class="slider"></span></label></div>
+          <div style="border-top:1px solid var(--border);padding-top:10px;margin:10px 0;">
+            <div style="font-weight:900;font-size:0.84rem;margin-bottom:6px;">أسماء المستويات الافتراضية (تنعكس على كامل التطبيق):</div>
+            <div class="h-strip" style="margin-bottom:8px;">
+              <button class="chip-btn" type="button" onclick="App.applyLevelPreset('tawhid')">براعم / أشبال / فرسان</button>
+              <button class="chip-btn" type="button" onclick="App.applyLevelPreset('academic')">تمهيدي / متوسط / متقدم</button>
+              <button class="chip-btn" type="button" onclick="App.applyLevelPreset('sections')">شعبة أ / ب / ج</button>
+            </div>
+            <div class="grid-2"><div class="field"><label for="set-lv1-name">المستوى 1</label><input id="set-lv1-name" class="input" type="text" /></div><div class="field"><label for="set-lv1-age">العمر / الوصف 1</label><input id="set-lv1-age" class="input" type="text" /></div></div>
+            <div class="grid-2"><div class="field"><label for="set-lv2-name">المستوى 2</label><input id="set-lv2-name" class="input" type="text" /></div><div class="field"><label for="set-lv2-age">العمر / الوصف 2</label><input id="set-lv2-age" class="input" type="text" /></div></div>
+            <div class="grid-2"><div class="field"><label for="set-lv3-name">المستوى 3</label><input id="set-lv3-name" class="input" type="text" /></div><div class="field"><label for="set-lv3-age">العمر / الوصف 3</label><input id="set-lv3-age" class="input" type="text" /></div></div>
+          </div>
           <button class="btn btn-primary btn-block btn-sm" type="button" onclick="App.saveSettings()">حفظ وتطبيق مركز التحكم الشامل</button>
         </div>
 

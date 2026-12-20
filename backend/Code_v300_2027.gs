@@ -570,6 +570,8 @@ function handleGetExam_(examId) {
         requireTripleName: rawAnti.requireTripleName !== false,
         allowRetake: rawAnti.allowRetake === true,
         practiceMode: rawAnti.practiceMode === true,
+        allowBackNav: rawAnti.allowBackNav === true,
+        passMark: rawAnti.passMark !== undefined ? Number(rawAnti.passMark) : 60,
         showWarmup: rawAnti.showWarmup === true,
         shuffleQuestions: rawAnti.shuffleQuestions !== false,
         shuffleOptions: rawAnti.shuffleOptions !== false,

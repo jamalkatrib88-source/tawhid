@@ -87,6 +87,8 @@ export interface AntiCheatConfig {
   colorKidsBadges: boolean;
   warnInAppBrowser: boolean;
   enableSfx: boolean;
+  allowBackNav?: boolean;
+  passMark?: number;
 }
 
 export interface ExamRecord {
@@ -227,4 +229,9 @@ export interface Settings {
   defaultShowCard?: boolean;
   defaultSlideCount?: string;
   defaultPosterArch?: PosterArchId;
+  defaultOptionCount?: number;
+  defaultQuestionStyle?: string;
+  defaultAllowBackNav?: boolean;
+  defaultPassMark?: number;
+  customLevels?: Record<LevelId, { label: string; ageRange: string }>;
 }

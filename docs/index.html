@@ -747,7 +747,7 @@
         timerHandle: null, isSubmitting: false, lastViolationTs: 0,
         lastResult: null, certDataUrl: '',
         isSpeaking: false, speakRunId: 0, speakTimer: null, speedIdx: 1,
-        sfxEnabled: true, pendingAutoRetry: false, qStartTs: 0
+        sfxEnabled: true, pendingAutoRetry: false, qStartTs: 0, teacherPreview: false
       };
 
       const $ = (id) => document.getElementById(id);
@@ -1049,6 +1049,14 @@
         detectInAppBrowser();
         const params = new URLSearchParams(window.location.search);
         const id = (params.get('id') || params.get('exam') || '').trim().toUpperCase();
+        state.teacherPreview = params.get('preview') === 'teacher' || params.get('preview') === '1';
+        if (state.teacherPreview) {
+          const bnr = document.createElement('div');
+          bnr.id = 'teacher-preview-banner';
+          bnr.style.cssText = 'position:sticky;top:0;z-index:999;background:linear-gradient(90deg,#B45309,#D97706);color:#FFF;text-align:center;padding:9px 14px;font-weight:900;font-size:0.86rem;box-shadow:0 4px 14px rgba(0,0,0,0.2);';
+          bnr.textContent = '👁️ وضع معاينة المعلم الحية — يمكنك تجربة جميع المستويات والأسئلة والرجوع بحرية ولن يُسجّل أي شيء في النتائج';
+          if (document.body.insertBefore && document.body.firstChild) document.body.insertBefore(bnr, document.body.firstChild); else document.body.appendChild(bnr);
+        }
         if (!id) { showView('view-code'); return; }
         await loadExam(id);
       }
@@ -1294,25 +1302,25 @@
           }
         }
 
-        if (ac.requireTripleName !== false) {
+        if (!state.teacherPreview && ac.requireTripleName !== false) {
           if (studentName.split(' ').filter(Boolean).length < 3) {
             alertBox.textContent = 'يرجى كتابة الاسم الثلاثي الكامل (الاسم الأول + اسم الأب + الكنية) مثل: خالد جمال قطريب.';
             alertBox.classList.remove('hidden'); nameInput.focus(); return;
           }
-        } else if (studentName.length < 3) {
+        } else if (!state.teacherPreview && studentName.length < 3) {
           alertBox.textContent = 'يرجى كتابة اسمك بشكل واضح قبل البدء.';
           alertBox.classList.remove('hidden'); nameInput.focus(); return;
         }
 
-        if (ac.requiresPin === true && !studentPin) {
+        if (!state.teacherPreview && ac.requiresPin === true && !studentPin) {
           alertBox.textContent = '🔐 يرجى إدخال رمز الحصة السري (PIN) الذي أعطاه المعلم.';
           alertBox.classList.remove('hidden'); pinInput.focus(); return;
         }
 
         btn.disabled = true; btn.textContent = 'جارٍ توثيق الجلسة والوقت على الخادم...';
         try {
-          let sessResp = (state.examId === 'DEMO')
-            ? { ok: true, resumed: false, sessionToken: 'DEMO_SES', levelId: chosenLevel ? chosenLevel.id : 'L1', remainingSec: 600 }
+          let sessResp = (state.examId === 'DEMO' || state.teacherPreview)
+            ? { ok: true, resumed: false, sessionToken: state.teacherPreview ? 'PREVIEW_SES' : 'DEMO_SES', levelId: chosenLevel ? chosenLevel.id : 'L1', remainingSec: Math.max(600, Number(state.exam.durationMin || 15) * 60) }
             : await apiPost({
                 action: 'startSession', examId: state.examId, studentName: studentName,
                 deviceToken: getDeviceToken(), levelId: chosenLevel ? chosenLevel.id : '', pin: studentPin
@@ -1543,14 +1551,14 @@
         if (!bar || !s || !Array.isArray(s.questions)) return;
         const ac = (state.exam && state.exam.antiCheat) || {};
         bar.innerHTML = '';
-        if (s.questions.length > 20) { bar.classList.add('hidden'); return; }
+        if (s.questions.length > 100) { bar.classList.add('hidden'); return; }
         bar.classList.remove('hidden');
         s.questions.forEach((qItem, i) => {
           const dot = document.createElement('span');
           const answered = s.answers[qItem.id] !== undefined && s.answers[qItem.id] !== '';
-          dot.className = 'q-dot' + (i === s.currentIndex ? ' active' : (answered ? ' done' : '')) + (ac.practiceMode === true ? ' clickable' : '');
+          dot.className = 'q-dot' + (i === s.currentIndex ? ' active' : (answered ? ' done' : '')) + ((ac.practiceMode === true || ac.allowBackNav === true || state.teacherPreview) ? ' clickable' : '');
           dot.textContent = (i < s.currentIndex && answered) ? '✓' : String(i + 1);
-          if (ac.practiceMode === true) {
+          if (ac.practiceMode === true || ac.allowBackNav === true || state.teacherPreview) {
             dot.onclick = () => {
               stopAudioRead(); recordCurrentQuestionTime();
               s.currentIndex = i; persistSession(); renderCurrentQuestion();
@@ -1563,7 +1571,7 @@
 
       function handlePrevClick() {
         const s = state.session, ac = (state.exam && state.exam.antiCheat) || {};
-        if (!s || !ac.practiceMode || s.currentIndex <= 0) return;
+        if (!s || (!ac.practiceMode && !ac.allowBackNav && !state.teacherPreview) || s.currentIndex <= 0) return;
         stopAudioRead(); recordCurrentQuestionTime();
         s.currentIndex -= 1; persistSession(); renderCurrentQuestion();
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1579,7 +1587,7 @@
         $('progress-fill').style.width = Math.round(((idx + 1) / total) * 100) + '%';
         renderQuestionDots();
         const prevBtn = $('btn-prev');
-        if (prevBtn) prevBtn.classList.toggle('hidden', !(ac.practiceMode === true && idx > 0));
+        if (prevBtn) prevBtn.classList.toggle('hidden', !((ac.practiceMode === true || ac.allowBackNav === true || state.teacherPreview) && idx > 0));
 
         const lvPill = $('exam-level-pill');
         if (s.levelLabel) { lvPill.textContent = s.levelLabel; lvPill.classList.remove('hidden'); }
@@ -1637,9 +1645,13 @@
         const isLast = (idx === total - 1);
         nextBtn.textContent = isLast ? 'إنهاء وتسليم الاختبار ✓' : 'تأكيد والانتقال للسؤال التالي ←';
         nextBtn.className = 'btn ' + (isLast ? 'btn-success' : 'btn-primary');
-        $('exam-lock-note').textContent = ac.practiceMode
-          ? '🌱 وضع التدريب: اختر إجابتك وتابع التعلم بهدوء'
-          : '🔒 الانتقال للأمام فقط — لا يمكن الرجوع بعد التأكيد';
+        $('exam-lock-note').textContent = state.teacherPreview
+          ? '👁️ وضع معاينة المعلم: تنقّل بحرية بين جميع الأسئلة دون حفظ نتيجة'
+          : (ac.practiceMode
+            ? '🌱 وضع التدريب: اختر إجابتك وتابع التعلم بهدوء'
+            : (ac.allowBackNav
+              ? '↔️ يمكنك التنقل والمراجعة بين الأسئلة قبل التسليم النهائي'
+              : '🔒 الانتقال للأمام فقط — لا يمكن الرجوع بعد التأكيد'));
 
         const existingVal = s.answers[q.id];
 
@@ -1819,6 +1831,23 @@
             school:state.exam.school, signature:state.exam.signature, scoreHidden:false, showCard:true,
             customEndMessage:state.exam.antiCheat.customEndMessage, allowAnotherOnDevice:true,
             score:sc, totalPoints:tot, percentage:pct, gradeLabel:gl, review:rev
+          });
+          return;
+        }
+
+        if (state.teacherPreview) {
+          const answeredCnt = Object.keys(s.answers || {}).length;
+          const totCnt = (s.questions || []).length;
+          state.isSubmitting = false;
+          safeRemove(sessionKey(state.examId));
+          renderResultScreen({
+            studentName: s.studentName || 'معاينة المعلم',
+            levelId: s.levelId, levelLabel: s.levelLabel,
+            submittedAt: new Date().toLocaleDateString('ar-SY'),
+            school: state.exam.school, signature: state.exam.signature,
+            scoreHidden: true, showCard: false,
+            customEndMessage: '✅ انتهت المعاينة الحية بنجاح! استعرضت ' + answeredCnt + ' من أصل ' + totCnt + ' سؤالاً دون تسجيل أي بيانات في جدول النتائج.',
+            allowAnotherOnDevice: true, score: answeredCnt, totalPoints: totCnt, percentage: 100, gradeLabel: 'معاينة مكتملة'
           });
           return;
         }

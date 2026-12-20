@@ -10,7 +10,7 @@ import './styles/components.css';
 import './styles/artboard.css';
 
 import {
-  appState, AWARD_ARCHS, DEFAULTS, LEVEL_META, THEMES, $, esc, normAr, debounce,
+  appState, AWARD_ARCHS, DEFAULTS, LEVEL_META, getActiveLevelMeta, THEMES, $, esc, normAr, debounce,
   loadAllLocal, saveExamsCache, saveModelsOnly, saveQBankOnly, saveResultsCache, saveRostersOnly, saveSettingsOnly
 } from './core/state';
 import {
@@ -23,7 +23,7 @@ import {
   sharePlainText, showAlert, syncStatusBar, toast, triggerBlobDownload
 } from './core/native-bridge';
 import { callGeminiSmart, cleanApiKey } from './ai/gemini-engine';
-import { auditQuestionsQuality, batchDiacritizeQuestions, extractLessonConceptMap, generateGroundedExam, normalizeQuestion, transformSingleQuestion } from './ai/exam-generator';
+import { auditQuestionsQuality, batchDiacritizeQuestions, extractLessonConceptMap, balanceAndShuffleMcqList, generateGroundedExam, normalizeQuestion, transformSingleQuestion } from './ai/exam-generator';
 import {
   addPosterBlock, addPosterSlide, applyDirectAI3DBackdrop, bindStudioTouchGestures, captureCurrentZoomUrl, clearStudioBgImage,
   copyNeonScenePrompt, deletePosterSlide, downloadPosterPng, downloadPosterZip, generatePosterInstant,
@@ -162,6 +162,131 @@ function populateModelDropdown(): void {
   sel.value = Array.from(sel.options).some((o) => o.value === cur) ? cur : base[0].id;
 }
 
+
+function readCustomLevelsFromExamInputs(): Record<LevelId, { label: string; ageRange: string }> {
+  const active = getActiveLevelMeta();
+  const getM = (id: LevelId) => active.find((m) => m.id === id) || { id, label: id, ageRange: '' };
+  const val = (elId: string, fb: string) => {
+    const v = ($<HTMLInputElement>(elId)?.value || '').trim();
+    return v || fb;
+  };
+  return {
+    L1: { label: val('ex-lv1-name', getM('L1').label), ageRange: val('ex-lv1-age', getM('L1').ageRange) },
+    L2: { label: val('ex-lv2-name', getM('L2').label), ageRange: val('ex-lv2-age', getM('L2').ageRange) },
+    L3: { label: val('ex-lv3-name', getM('L3').label), ageRange: val('ex-lv3-age', getM('L3').ageRange) }
+  };
+}
+
+function syncLevelTabsUI(): void {
+  const metas = getActiveLevelMeta();
+  const shortLbl = (label: string, age: string) => {
+    const clean = label.replace(/^المستوى\s+(الأول|الثاني|الثالث)\s*/, '').replace(/[()]/g, '').trim() || label;
+    return clean + (age ? ' • ' + age.slice(0, 12) : '');
+  };
+  metas.forEach((m, i) => {
+    const tabSpan = $('lbl-' + m.id);
+    if (tabSpan) tabSpan.textContent = shortLbl(m.label, m.ageRange);
+    const n = i + 1;
+    const exN = $<HTMLInputElement>('ex-lv' + n + '-name');
+    const exA = $<HTMLInputElement>('ex-lv' + n + '-age');
+    const setN = $<HTMLInputElement>('set-lv' + n + '-name');
+    const setA = $<HTMLInputElement>('set-lv' + n + '-age');
+    if (exN && !exN.matches(':focus')) exN.value = m.label;
+    if (exA && !exA.matches(':focus')) exA.value = m.ageRange;
+    if (setN && !setN.matches(':focus')) setN.value = m.label;
+    if (setA && !setA.matches(':focus')) setA.value = m.ageRange;
+  });
+}
+
+function speakQuestionPreview(q: { text: string; options?: string[] }): void {
+  try {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      toast('القراءة الصوتية غير مدعومة في هذا المتصفح.');
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const parts = [q.text, ...(q.options || [])]
+      .map((s) => String(s || '').replace(/\*\*/g, '').trim())
+      .filter(Boolean)
+      .join(' ... ');
+    const u = new SpeechSynthesisUtterance(parts);
+    u.lang = 'ar-SA';
+    u.rate = 0.9;
+    window.speechSynthesis.speak(u);
+    toast('🔊 جارٍ اختبار قراءة السؤال...');
+  } catch (_) {
+    toast('تعذّر تشغيل القراءة الصوتية.');
+  }
+}
+
+function renderExamOverviewSheet(title: string, sections: Array<{ heading: string; list: import('./core/types').Question[] }>, livePreviewUrl?: string): void {
+  const t = $('ms-title'), b = $('ms-body'); if (!t || !b) return;
+  t.textContent = title;
+  let showAns = true;
+
+  const draw = () => {
+    b.innerHTML = '';
+    const bar = document.createElement('div');
+    bar.className = 'btn-row';
+    bar.style.marginBottom = '10px';
+    bar.appendChild(
+      makeBtn(showAns ? 'إخفاء الإجابات الصحيحة' : 'إظهار الإجابات الصحيحة', 'btn-outline btn-xs', () => {
+        showAns = !showAns;
+        draw();
+      })
+    );
+    if (livePreviewUrl) {
+      bar.appendChild(
+        makeBtn('تجربة حية كطالب (بدون حفظ)', 'btn-primary btn-xs', () => {
+          window.open(livePreviewUrl, '_blank', 'noopener');
+        })
+      );
+    }
+    b.appendChild(bar);
+
+    const totalQ = sections.reduce((s, sec) => s + sec.list.length, 0);
+    if (!totalQ) {
+      b.innerHTML += '<div class="empty">لا توجد أسئلة للمعاينة.</div>';
+      return;
+    }
+
+    const letters = ['أ', 'ب', 'ج', 'د', 'هـ'];
+    sections.forEach((sec) => {
+      if (!sec.list.length) return;
+      const sh = document.createElement('div');
+      sh.style.cssText = 'font-weight:900;color:var(--accent);margin:10px 0 6px;padding:6px 10px;border-radius:10px;background:var(--surface-2);';
+      sh.textContent = sec.heading + ' (' + sec.list.length + ' سؤال)';
+      b.appendChild(sh);
+
+      sec.list.forEach((q, i) => {
+        const d = document.createElement('div'); d.className = 'q-card';
+        let optsHtml = '';
+        if (q.type === 'mcq' || q.type === 'tf') {
+          optsHtml = (q.options || []).map((o, k) => {
+            const isOk = showAns && k === q.correctIndex;
+            return '<div class="muted" style="margin-bottom:3px;font-weight:' + (isOk ? '900' : '600') + ';color:' + (isOk ? 'var(--success)' : 'var(--muted)') + ';">' +
+              (letters[k] || String(k + 1)) + ') ' + esc(o) + (isOk ? ' ✓' : '') + '</div>';
+          }).join('');
+        } else if (q.type === 'short') {
+          optsHtml = showAns ? '<div style="color:var(--success);font-weight:800;">الإجابة: ' + esc(q.correctAnswer || (q.acceptedAnswers || []).join(' / ')) + '</div>' : '<div class="muted">إجابة قصيرة يكتبها الطالب</div>';
+        } else if (q.type === 'order') {
+          optsHtml = '<div class="muted">الترتيب الصحيح: ' + esc((q.items || []).join(' ← ')) + '</div>';
+        } else if (q.type === 'match') {
+          optsHtml = (q.pairs || []).map((p) => '<div class="muted">' + esc(p.left) + ' ⇄ ' + esc(p.right) + '</div>').join('');
+        }
+        d.innerHTML =
+          '<div style="font-weight:900;margin-bottom:6px;">' + (i + 1) + '. ' + esc(q.text) + ' <span class="badge b-primary" style="font-size:0.68rem;">' + (q.points || 1) + ' د</span></div>' +
+          optsHtml +
+          (showAns && q.explanation ? '<div class="muted" style="margin-top:5px;font-size:0.78rem;border-top:1px dashed var(--border);padding-top:4px;">التعليل: ' + esc(q.explanation) + '</div>' : '');
+        b.appendChild(d);
+      });
+    });
+  };
+
+  draw();
+  $('modal-sheet')?.classList.remove('hidden');
+}
+
 function populateSettingsForm(): void {
   populateModelDropdown();
   const setV = (id: string, v: string) => { const el = $<HTMLInputElement>(id); if (el) el.value = v; };
@@ -191,6 +316,14 @@ function populateSettingsForm(): void {
   setV('ex-qtypes', appState.settings.defaultQTypes || 'mixed');
   setV('st-slide-count', appState.settings.defaultSlideCount || 'per_item');
   setC('ac-show-card', appState.settings.defaultShowCard !== false);
+  setV('set-def-optcount', String(appState.settings.defaultOptionCount || 4));
+  setV('set-def-qstyle', appState.settings.defaultQuestionStyle || 'direct');
+  setC('set-def-back', Boolean(appState.settings.defaultAllowBackNav));
+  setV('ex-opt-count', String(appState.settings.defaultOptionCount || 4));
+  setV('ex-qstyle', appState.settings.defaultQuestionStyle || 'direct');
+  setC('ac-allow-back', Boolean(appState.settings.defaultAllowBackNav));
+  setV('ac-pass-mark', String(appState.settings.defaultPassMark || 60));
+  syncLevelTabsUI();
 }
 
 function goTab(tabId: string): void {
@@ -478,6 +611,13 @@ function renderBank(): void {
     const row = document.createElement('div'); row.className = 'btn-row';
     row.append(
       makeBtn('دعوة واتساب', 'btn-success btn-xs', () => void sharePlainText(ex.title, buildInviteMsg(ex))),
+      makeBtn('معاينة الأسئلة', 'btn-outline btn-xs', () => {
+        const secs = ex.isMultiLevel && Array.isArray(ex.levels) && ex.levels.length
+          ? ex.levels.map((lv) => ({ heading: lv.label + (lv.ageRange ? ' (' + lv.ageRange + ')' : ''), list: lv.questions || [] }))
+          : [{ heading: ex.title, list: ex.questions || [] }];
+        renderExamOverviewSheet('مراجعة: ' + ex.title, secs, url + '&preview=teacher');
+      }),
+      makeBtn('تجربة كطالب', 'btn-primary btn-xs', () => window.open(url + '&preview=teacher', '_blank', 'noopener')),
       makeBtn('QR', 'btn-outline btn-xs', () => openQrModal(ex.title, url, ex)),
       makeBtn('النتائج', 'btn-gold btn-xs', () => { const s = $<HTMLSelectElement>('res-exam-sel'); if (s) s.value = ex.examId; goTab('results'); renderResults(); }),
       makeBtn('رادار حي', 'btn-primary btn-xs', () => openLiveRadar(ex.examId, ex.title)),
@@ -539,11 +679,19 @@ function loadExamForEdit(ex: ExamRecord, dup = false): void {
   const em = $<HTMLInputElement>('ex-multi'); if (em) em.checked = appState.isMultiLevel;
   if (appState.isMultiLevel && ex.levels) {
     appState.draftLevels = { L1: [], L2: [], L3: [] };
-    ex.levels.forEach((lv) => { if (appState.draftLevels[lv.id]) appState.draftLevels[lv.id] = JSON.parse(JSON.stringify(lv.questions || [])); });
+    ex.levels.forEach((lv) => {
+      if (appState.draftLevels[lv.id]) appState.draftLevels[lv.id] = JSON.parse(JSON.stringify(lv.questions || []));
+      if (appState.settings.customLevels && appState.settings.customLevels[lv.id] && lv.label) {
+        appState.settings.customLevels[lv.id] = { label: lv.label, ageRange: lv.ageRange || '' };
+      }
+    });
+    syncLevelTabsUI();
   } else appState.draftQuestions = JSON.parse(JSON.stringify(ex.questions || []));
   const setV = (id: string, v: string) => { const el = $<HTMLInputElement>(id); if (el) el.value = v; };
   setV('ex-title', dup ? (ex.title + ' (نسخة)') : (ex.title || '')); setV('ex-subject', ex.subject || ''); setV('ex-grade', ex.grade || '');
   setV('ex-duration', String(ex.durationMin || 15)); setV('ex-passage', ex.passage || '');
+  const abEl = $<HTMLInputElement>('ac-allow-back'); if (abEl) abEl.checked = Boolean(ex.antiCheat?.allowBackNav);
+  const pmEl = $<HTMLSelectElement>('ac-pass-mark'); if (pmEl) pmEl.value = String(ex.antiCheat?.passMark || 60);
   const eb = $('ex-edit-banner'), eid = $('ex-edit-id'), bpt = $('btn-pub-txt');
   eb?.classList.toggle('hidden', dup); if (!dup && eid) eid.textContent = ex.examId;
   if (bpt) bpt.textContent = dup ? 'نشر النسخة الجديدة' : 'حفظ التعديلات على نفس الرابط';
@@ -684,10 +832,22 @@ function renderQuestionsEditor(): void {
   $('btn-ex-undo')?.classList.toggle('hidden', !lastDeletedQuestion);
 
   const contentObj = appState.isMultiLevel
-    ? { multiLevel: true, passage: $<HTMLTextAreaElement>('ex-passage')?.value || '', levels: LEVEL_META.map((m) => ({ ...m, questions: appState.draftLevels[m.id] })) }
+    ? { multiLevel: true, passage: $<HTMLTextAreaElement>('ex-passage')?.value || '', levels: getActiveLevelMeta().map((m) => ({ ...m, questions: appState.draftLevels[m.id] })) }
     : { passage: $<HTMLTextAreaElement>('ex-passage')?.value || '', questions: appState.draftQuestions };
   const sz = JSON.stringify(contentObj).length;
   setT('ex-size-bar', 'الحجم السحابي: ' + sz.toLocaleString('en-US') + ' / 48,000 حرف' + (sz > 44000 ? ' (سيُحفظ تلقائياً كملف Drive JSON!)' : ''));
+  syncLevelTabsUI();
+  const auditBar = $('ex-audit-bar');
+  if (auditBar) {
+    const mcqs = arr.filter((q) => q.type === 'mcq');
+    const dist = [0, 0, 0, 0, 0];
+    mcqs.forEach((q) => { if (q.correctIndex >= 0 && q.correctIndex < 5) dist[q.correctIndex]++; });
+    const wList = auditQuestionsQuality(arr, appState.isMultiLevel ? appState.activeLevel : undefined);
+    const maxOpt = mcqs.reduce((mx, q) => Math.max(mx, q.options.length), 4);
+    const distTxt = ['أ', 'ب', 'ج', 'د', 'هـ'].slice(0, maxOpt).map((l, i) => l + ':' + dist[i]).join(' | ');
+    auditBar.className = 'alert ' + (wList.length ? 'alert-warn' : 'alert-ok');
+    auditBar.textContent = 'توزيع الإجابات (' + distTxt + ') • ' + (wList.length ? (wList.length + ' تنبيه جودة') : 'الجودة متوازنة ✓');
+  }
 
   const wrap = $('ex-q-list'); if (!wrap) return; wrap.innerHTML = '';
   if (!arr.length) { wrap.innerHTML = '<div class="empty">لا توجد أسئلة بعد — ولّد بـ Gemini أو أضف سؤالاً يدوياً.</div>'; return; }
@@ -703,6 +863,9 @@ function renderQuestionsEditor(): void {
     hd.innerHTML = '<span class="badge b-primary">سؤال ' + (idx + 1) + ' • ' + esc(q.bloom) + '</span>';
     const ops = document.createElement('div'); ops.style.cssText = 'display:flex;gap:4px;flex-wrap:wrap;';
     ops.append(
+      makeBtn('▲', 'btn-outline btn-xs', () => { if (idx > 0) { const t = arr[idx - 1]; arr[idx - 1] = arr[idx]; arr[idx] = t; renderQuestionsEditor(); } }),
+      makeBtn('▼', 'btn-outline btn-xs', () => { if (idx < arr.length - 1) { const t = arr[idx + 1]; arr[idx + 1] = arr[idx]; arr[idx] = t; renderQuestionsEditor(); } }),
+      makeBtn('🔊', 'btn-outline btn-xs', () => speakQuestionPreview(q)),
       makeBtn('تشكيل', 'btn-outline btn-xs', () => void runTransformQ(idx, 'diacritize')),
       makeBtn('استبدال', 'btn-outline btn-xs', () => void runTransformQ(idx, 'replace')),
       makeBtn('للبنك', 'btn-outline btn-xs', () => { appState.qBank.unshift({ ...JSON.parse(JSON.stringify(q)), subject: $<HTMLInputElement>('ex-subject')?.value || 'عام' }); saveQBankOnly(); const c = $('qb-cnt'); if (c) c.textContent = String(appState.qBank.length); toast('حُفظ السؤال في بنك الأسئلة.'); }),
@@ -1137,7 +1300,7 @@ const AppFacade = {
   },
   onToggleMultiLevel: () => { appState.isMultiLevel = Boolean($<HTMLInputElement>('ex-multi')?.checked); $('ex-lv-tabs')?.classList.toggle('hidden', !appState.isMultiLevel); $('btn-regen-lv')?.classList.toggle('hidden', !appState.isMultiLevel); renderQuestionsEditor(); },
   switchExamLevel: (lv: LevelId) => { appState.activeLevel = lv; document.querySelectorAll('.lv-btn').forEach((b) => b.classList.toggle('active', b.getAttribute('data-lv') === lv)); renderQuestionsEditor(); },
-  addManualQuestion: () => { activeQRef().push(normalizeQuestion({ type: 'mcq', text: '', options: ['', '', '', ''] }, activeQRef().length)); renderQuestionsEditor(); },
+  addManualQuestion: () => { activeQRef().push(normalizeQuestion({ type: 'mcq', text: '', options: ['', '', '', ''] }, activeQRef().length, 'Q', Number($<HTMLSelectElement>('ex-opt-count')?.value || 4))); renderQuestionsEditor(); },
   regenerateActiveLevel: () => void AppFacade.generateExamQuestions(appState.activeLevel),
   runQualityAudit: () => {
     const w = auditQuestionsQuality(activeQRef(), appState.isMultiLevel ? appState.activeLevel : undefined);
@@ -1159,18 +1322,109 @@ const AppFacade = {
     });
     closeModal('modal-bulk'); renderQuestionsEditor(); AppFacade.setExamStep(2); toast('تم استيراد ' + n + ' سؤال.');
   },
+  setQuickQCount: (n: number) => {
+    haptic();
+    const el = $<HTMLInputElement>('ex-qcount');
+    if (el) el.value = String(Math.max(1, Math.min(100, n)));
+    toast('تم ضبط العدد إلى ' + n + ' سؤالاً.');
+  },
+  applyLevelPreset: (preset: 'tawhid' | 'academic' | 'sections') => {
+    haptic();
+    const map: Record<string, Record<LevelId, { label: string; ageRange: string }>> = {
+      tawhid: {
+        L1: { label: 'المستوى الأول (براعم)', ageRange: '5 – 8 سنوات' },
+        L2: { label: 'المستوى الثاني (أشبال)', ageRange: '9 – 11 سنة' },
+        L3: { label: 'المستوى الثالث (فرسان)', ageRange: '12 سنة فما فوق' }
+      },
+      academic: {
+        L1: { label: 'المستوى التمهيدي', ageRange: 'مبتدئ' },
+        L2: { label: 'المستوى المتوسط', ageRange: 'متوسط' },
+        L3: { label: 'المستوى المتقدم', ageRange: 'متقدم' }
+      },
+      sections: {
+        L1: { label: 'الشعبة أ', ageRange: 'المجموعة الأولى' },
+        L2: { label: 'الشعبة ب', ageRange: 'المجموعة الثانية' },
+        L3: { label: 'الشعبة ج', ageRange: 'المجموعة الثالثة' }
+      }
+    };
+    appState.settings.customLevels = map[preset] || map.tawhid;
+    saveSettingsOnly();
+    syncLevelTabsUI();
+    toast('تم تحديث أسماء المستويات.');
+  },
+  syncLevelLabelsFromExam: () => {
+    appState.settings.customLevels = readCustomLevelsFromExamInputs();
+    saveSettingsOnly();
+    syncLevelTabsUI();
+  },
+  rebalanceActiveLevel: () => {
+    haptic();
+    const arr = activeQRef();
+    if (!arr.length) { toast('لا توجد أسئلة للخلط.'); return; }
+    const balanced = balanceAndShuffleMcqList(arr);
+    if (appState.isMultiLevel) appState.draftLevels[appState.activeLevel] = balanced;
+    else appState.draftQuestions = balanced;
+    renderQuestionsEditor();
+    toast('تم خلط وتوزيع الإجابات الصحيحة بالتساوي على جميع الخيارات.');
+  },
+  bulkSetQuestionPoints: () => {
+    const raw = window.prompt('أدخل الدرجة الموحّدة لجميع أسئلة هذا المستوى (مثال: 1 أو 2 أو 5):', '1');
+    if (raw === null) return;
+    const pts = Math.max(1, Math.min(100, Number(raw) || 1));
+    activeQRef().forEach((q) => { q.points = pts; });
+    renderQuestionsEditor();
+    toast('تم توحيد درجة كل سؤال إلى ' + pts + '.');
+  },
+  generateMoreQuestions: async (extraCount = 5) => {
+    showAlert('ex-alert', '', '');
+    const src = ($<HTMLTextAreaElement>('ex-source')?.value || '').trim();
+    if (!appState.examFiles.length && src.length < 10) { toast('أرفق ملفاً أو اكتب نص الدرس أولاً.'); return; }
+    const curArr = activeQRef();
+    const lvTarget = appState.isMultiLevel ? appState.activeLevel : undefined;
+    setBusy(true, 'جارٍ توليد ' + extraCount + ' أسئلة إضافية بدون تكرار...');
+    try {
+      const existingTexts = appState.isMultiLevel
+        ? (['L1', 'L2', 'L3'] as LevelId[]).flatMap((l) => appState.draftLevels[l].map((q) => q.text.slice(0, 80)))
+        : curArr.map((q) => q.text.slice(0, 80));
+      const out = await generateGroundedExam({
+        title: ($<HTMLInputElement>('ex-title')?.value || '').trim(),
+        subject: ($<HTMLInputElement>('ex-subject')?.value || '').trim(),
+        grade: ($<HTMLInputElement>('ex-grade')?.value || '').trim(),
+        sourceText: src,
+        passage: ($<HTMLTextAreaElement>('ex-passage')?.value || '').trim(),
+        files: appState.examFiles,
+        isMultiLevel: appState.isMultiLevel,
+        singleLevel: lvTarget,
+        existingOtherQuestions: existingTexts,
+        qCount: extraCount,
+        qTypes: $<HTMLSelectElement>('ex-qtypes')?.value || 'mixed',
+        optionCount: Number($<HTMLSelectElement>('ex-opt-count')?.value || 4),
+        questionStyle: $<HTMLSelectElement>('ex-qstyle')?.value || 'direct',
+        customLevels: readCustomLevelsFromExamInputs(),
+        strictGrounding: Boolean($<HTMLInputElement>('ex-strict')?.checked),
+        onProgress: (m) => setBusy(true, m)
+      });
+      const added = lvTarget ? (out.levels?.[lvTarget] || []) : (out.questions || []);
+      if (added.length) {
+        const merged = balanceAndShuffleMcqList([...curArr, ...added]);
+        if (appState.isMultiLevel) appState.draftLevels[appState.activeLevel] = merged;
+        else appState.draftQuestions = merged;
+        renderQuestionsEditor();
+        toast('تمت إضافة ' + added.length + ' أسئلة جديدة (المجموع الآن: ' + merged.length + ').');
+      }
+    } catch (err) {
+      showAlert('ex-alert', 'bad', (err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  },
   openStudentPreviewModal: () => {
-    const t = $('ms-title'), b = $('ms-body'); if (!t || !b) return;
-    t.textContent = 'معاينة الاختبار'; b.innerHTML = '';
-    const list = activeQRef();
-    if (!list.length) b.innerHTML = '<div class="empty">لا توجد أسئلة للمعاينة.</div>';
-    else list.forEach((q, i) => {
-      const d = document.createElement('div'); d.className = 'q-card';
-      d.innerHTML = '<div style="font-weight:900;margin-bottom:6px;">' + (i + 1) + '. ' + esc(q.text) + '</div>' +
-        (q.options || []).map((o, k) => '<div class="muted" style="margin-bottom:3px;color:' + (k === q.correctIndex ? 'var(--success)' : 'var(--muted)') + ';">' + ['أ', 'ب', 'ج', 'د'][k] + ') ' + esc(o) + (k === q.correctIndex ? ' [صحيح]' : '') + '</div>').join('');
-      b.appendChild(d);
-    });
-    $('modal-sheet')?.classList.remove('hidden');
+    const metas = getActiveLevelMeta();
+    const sections = appState.isMultiLevel
+      ? metas.map((m) => ({ heading: m.label + ' (' + m.ageRange + ')', list: appState.draftLevels[m.id] || [] }))
+      : [{ heading: ($<HTMLInputElement>('ex-title')?.value || 'الاختبار الموحد').trim(), list: appState.draftQuestions }];
+    const liveUrl = appState.editingExamId ? buildExamLink(appState.editingExamId) + '&preview=teacher' : undefined;
+    renderExamOverviewSheet('استعراض كامل الأسئلة ومفتاح الحل', sections, liveUrl);
   },
   confirmClearExamDraft: () => askConfirm('مسح المسودة', 'مسح مسودة الاختبار الحالية؟', 'مسح', () => {
     appState.editingExamId = null; appState.draftQuestions = []; appState.draftLevels = { L1: [], L2: [], L3: [] }; appState.examFiles = [];
@@ -1196,8 +1450,11 @@ const AppFacade = {
         isMultiLevel: appState.isMultiLevel,
         singleLevel: singleLv,
         existingOtherQuestions: singleLv ? (['L1', 'L2', 'L3'] as LevelId[]).filter((l) => l !== singleLv).flatMap((l) => appState.draftLevels[l].map((q) => q.text.slice(0, 80))) : [],
-        qCount: Number($<HTMLSelectElement>('ex-qcount')?.value || 8),
+        qCount: Math.max(1, Math.min(100, Number($<HTMLInputElement>('ex-qcount')?.value || 10))),
         qTypes: $<HTMLSelectElement>('ex-qtypes')?.value || 'mixed',
+        optionCount: Number($<HTMLSelectElement>('ex-opt-count')?.value || 4),
+        questionStyle: $<HTMLSelectElement>('ex-qstyle')?.value || 'direct',
+        customLevels: readCustomLevelsFromExamInputs(),
         strictGrounding: Boolean($<HTMLInputElement>('ex-strict')?.checked),
         onProgress: (m) => setBusy(true, m)
       });
@@ -1245,8 +1502,30 @@ const AppFacade = {
       closeAt: $<HTMLInputElement>('ac-close')?.value || '',
       customEndMessage: ($<HTMLInputElement>('ac-end-msg')?.value || '').trim(),
       allowedNames: rawAl ? rawAl.split(/\r?\n/).map((s) => s.trim()).filter(Boolean) : [],
-      maxWarnings: Number($<HTMLSelectElement>('ac-maxwarn')?.value || 2)
+      maxWarnings: Number($<HTMLSelectElement>('ac-maxwarn')?.value || 2),
+      allowBackNav: Boolean($<HTMLInputElement>('ac-allow-back')?.checked),
+      passMark: Number($<HTMLSelectElement>('ac-pass-mark')?.value || 60)
     };
+    const activeMetas = getActiveLevelMeta();
+    const reqCnt = Math.max(1, Number($<HTMLInputElement>('ex-qcount')?.value || 8));
+    if (appState.isMultiLevel) {
+      const counts = activeMetas.map((m) => ({ name: m.label, n: (appState.draftLevels[m.id] || []).length }));
+      const totalAll = counts.reduce((s, x) => s + x.n, 0);
+      if (totalAll === 0) { toast('أضف أسئلة أولاً قبل النشر.'); return; }
+      const shortLvs = counts.filter((x) => x.n > 0 && x.n < Math.min(3, reqCnt));
+      const emptyLvs = counts.filter((x) => x.n === 0);
+      if (emptyLvs.length || shortLvs.length) {
+        const msg =
+          (emptyLvs.length ? 'تنبيه: توجد مستويات فارغة (' + emptyLvs.map((x) => x.name).join('، ') + ').
+' : '') +
+          (shortLvs.length ? 'تنبيه: توجد مستويات بعدد أسئلة قليل جداً (' + shortLvs.map((x) => x.name + ': ' + x.n).join('، ') + ').
+' : '') +
+          'هل تريد المتابعة والنشر رغم ذلك؟ (اختر إلغاء لإكمال النقص أولاً)';
+        if (!window.confirm(msg)) return;
+      }
+    } else if (!appState.draftQuestions.length) {
+      toast('أضف أسئلة أولاً قبل النشر.'); return;
+    }
     const payload = {
       action: appState.editingExamId ? 'updateExam' : 'createExam',
       examId: appState.editingExamId || undefined,
@@ -1254,7 +1533,7 @@ const AppFacade = {
       grade: $<HTMLInputElement>('ex-grade')?.value || '', durationMin: Number($<HTMLInputElement>('ex-duration')?.value || 15),
       passage: $<HTMLTextAreaElement>('ex-passage')?.value || '', antiCheat: ac,
       isMultiLevel: appState.isMultiLevel,
-      levels: appState.isMultiLevel ? LEVEL_META.map((m) => ({ ...m, questions: appState.draftLevels[m.id] })).filter((l) => l.questions.length > 0) : [],
+      levels: appState.isMultiLevel ? activeMetas.map((m) => ({ ...m, questions: appState.draftLevels[m.id] })).filter((l) => l.questions.length > 0) : [],
       questions: appState.isMultiLevel ? [] : appState.draftQuestions
     };
     setBusy(true, 'جارٍ النشر وتوليد الرابط والـ QR...');
@@ -1434,6 +1713,18 @@ const AppFacade = {
     appState.settings.defaultSlideCount = $<HTMLSelectElement>('set-def-slides')?.value || 'per_item';
     appState.settings.defaultShowCard = Boolean($<HTMLInputElement>('set-def-show-card')?.checked);
     appState.settings.strictGroundingDefault = Boolean($<HTMLInputElement>('set-def-strict')?.checked);
+    appState.settings.defaultOptionCount = Math.max(3, Math.min(5, Number($<HTMLSelectElement>('set-def-optcount')?.value || 4)));
+    appState.settings.defaultQuestionStyle = $<HTMLSelectElement>('set-def-qstyle')?.value || 'direct';
+    appState.settings.defaultAllowBackNav = Boolean($<HTMLInputElement>('set-def-back')?.checked);
+    appState.settings.defaultQCount = Math.max(1, Math.min(100, Number($<HTMLInputElement>('set-def-qcount')?.value || 10)));
+    const curL = getActiveLevelMeta();
+    const rdS = (id: string, fb: string) => ($<HTMLInputElement>(id)?.value || '').trim() || fb;
+    appState.settings.customLevels = {
+      L1: { label: rdS('set-lv1-name', curL[0].label), ageRange: rdS('set-lv1-age', curL[0].ageRange) },
+      L2: { label: rdS('set-lv2-name', curL[1].label), ageRange: rdS('set-lv2-age', curL[1].ageRange) },
+      L3: { label: rdS('set-lv3-name', curL[2].label), ageRange: rdS('set-lv3-age', curL[2].ageRange) }
+    };
+    syncLevelTabsUI();
     const p = ($<HTMLInputElement>('set-pin')?.value || '').trim();
     if (p) appState.settings.appPinHash = await hashPin(p);
     saveSettingsOnly(); applyThemeAndHeader(); toast('تم حفظ الإعدادات بنجاح.');
