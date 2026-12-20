@@ -1,0 +1,24 @@
+name: Auto Unpack Tawhid v3.0 ZIP
+
+on:
+  push:
+    paths:
+      - 'Tawhid_OS_2027_Modular.zip'
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack ZIP into folders
+        run: |
+          unzip -o Tawhid_OS_2027_Modular.zip -x ".github/*"
+          rm -f Tawhid_OS_2027_Modular.zip
+          git config user.name "Tawhid Auto Unpack"
+          git config user.email "actions@github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "Unpack Tawhid OS 2027 v3.0 Modular"
+          git push
