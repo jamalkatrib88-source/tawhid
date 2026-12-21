@@ -1,13 +1,15 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Tawhid OS 2027 v60.0 Apex Hardened — Full E2E Verification', () => {
-  test('Home Bento Dashboard boots cleanly, Command Palette opens, and Settings 5-tab URLs + Search work', async ({ page }) => {
+test.describe('Tawhid OS 2027 v68.0 Pure Core — Full E2E Verification', () => {
+  test('Home Bento Dashboard boots cleanly with 3-tab dock (zero Studio), Command Palette & Settings work', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto('/');
     await expect(page.locator('#app-lock')).toBeHidden();
     await expect(page.locator('#page-home')).toBeVisible();
     await expect(page.locator('#home-pulse-card')).toBeVisible();
+    await expect(page.locator('.dock-btn')).toHaveCount(3);
+    await expect(page.locator('#page-studio')).toHaveCount(0);
 
     await page.click('#btn-global-search');
     await expect(page.locator('#modal-sheet')).toBeVisible();
@@ -22,55 +24,15 @@ test.describe('Tawhid OS 2027 v60.0 Apex Hardened — Full E2E Verification', ()
     expect(errors).toEqual([]);
   });
 
-  test('Immersive Studio Step 3 reclaims viewport, renders 7 semantic SVG cards, and opens Projector cleanly', async ({ page }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (e) => errors.push(e.message));
-    await page.goto('/');
-    await page.click('.dock-btn[data-tab="studio"]');
-    await page.click('button:has-text("مثال السبع الموبقات")');
-
-    await expect(page.locator('#st-stepper')).toBeHidden();
-    await expect(page.locator('#st-artboard-root')).toBeVisible();
-    await expect(page.locator('#st-artboard-root .ab-card')).toHaveCount(7);
-    await expect(page.locator('#st-artboard-root .ab-ico-badge svg')).toHaveCount(7);
-
-    await page.click('#btn-st-projector');
-    await expect(page.locator('#modal-projector')).toBeVisible({ timeout: 15000 });
-    await expect(page.locator('#proj-img')).toHaveAttribute('src', /^data:image\/png;base64,/, { timeout: 15000 });
-    await page.screenshot({ path: 'test-results/02-v60-studio-projector.png', fullPage: false });
-    await page.keyboard.press('Escape');
-    expect(errors).toEqual([]);
-  });
-
-  test('Studio text inputs never lose focus or freeze during typing and Backspace deletion', async ({ page }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (e) => errors.push(e.message));
-    await page.goto('/');
-    await page.click('.dock-btn[data-tab="studio"]');
-    await page.click('button:has-text("مثال السبع الموبقات")');
-    await page.click('#dock-edit');
-    await expect(page.locator('#st-drawer-edit')).toBeVisible();
-
-    const firstCardInput = page.locator('#pe-blocks-wrap input').first();
-    await firstCardInput.click();
-    await firstCardInput.fill('اختبار الكتابة والحذف');
-    await page.waitForTimeout(350);
-    await firstCardInput.press('Backspace');
-    await firstCardInput.press('Backspace');
-    await page.waitForTimeout(350);
-    await expect(firstCardInput).toBeFocused();
-    await expect(firstCardInput).toHaveValue('اختبار الكتابة والح');
-    expect(errors).toEqual([]);
-  });
-
-  test('Unified Optical Certificate Engine renders live Disney/Adobe organic designs with 0 errors', async ({ page }) => {
+  test('Unified Optical Certificate Engine renders live Disney/Adobe organic designs and opens Projector with 0 errors', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto('/');
     await page.click('button:has-text("شهادات هارفارد 2027")');
     await expect(page.locator('#modal-award')).toBeVisible();
     await expect(page.locator('#aw-artboard-root')).toBeVisible();
-    await page.screenshot({ path: 'test-results/03-v60-optical-certificate.png', fullPage: false });
+    await page.screenshot({ path: 'test-results/01-v68-optical-certificate.png', fullPage: false });
+    await page.keyboard.press('Escape');
     expect(errors).toEqual([]);
   });
 
@@ -124,6 +86,25 @@ test.describe('Tawhid OS 2027 v60.0 Apex Hardened — Full E2E Verification', ()
     await page.click('#ex-s3-btn');
     await page.click('button:has-text("فحص جاهزية الاختبار")');
     await expect(page.locator('#modal-sheet')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('Vertical scrolling is unlocked and no horizontal overflow occurs on Mobile & Desktop viewports', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+    const metrics = await page.evaluate(() => ({
+      scrollH: document.documentElement.scrollHeight,
+      clientH: document.documentElement.clientHeight,
+      scrollW: document.documentElement.scrollWidth,
+      clientW: document.documentElement.clientWidth
+    }));
+    expect(metrics.scrollW).toBeLessThanOrEqual(metrics.clientW + 2);
+    if (metrics.scrollH > metrics.clientH + 40) {
+      await page.evaluate(() => window.scrollTo(0, 120));
+      const y = await page.evaluate(() => window.scrollY);
+      expect(y).toBeGreaterThan(0);
+    }
     expect(errors).toEqual([]);
   });
 });

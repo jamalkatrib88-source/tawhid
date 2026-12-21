@@ -9,36 +9,6 @@ import '@fontsource/ibm-plex-sans-arabic/700.css';
 import './styles/components.css';
 import './styles/artboard.css';
 
-import {
-  appState, AWARD_ARCHS, DEFAULTS, LEVEL_META, LEVEL_NAMING_PRESETS, getActiveLevelMeta, getPreferredExportQuality, resolveExportPixelRatio, resolveGradeLabel, THEMES, $, esc, normAr, debounce,
-  hydrateAllFromIDB, loadAllLocal, saveExamsCache, saveAttendanceOnly, saveLevelOverridesOnly, saveModelsOnly, saveStudentProfilesOnly, saveWaDispatchedOnly, saveQBankOnly, saveQueueOnly, saveResultsCache, saveRostersOnly, saveSettingsOnly
-} from './core/state';
-import { getStorageUsageSummary, loadCollectionWithMigration, persistCollectionAsync, purgeExpiredAiCache } from './core/storage-idb';
-import { formatErrorReportText, getRecentErrors, installGlobalErrorLogger, recordAppError } from './core/error-log';
-import { clearAllAiDocCache } from './ai/doc-cache';
-import { askConfirm, askConfirmAsync, askPrompt } from './ui/dialogs';
-import { cleanWhatsAppPhone, openCustomWhatsAppReportModal, openWhatsAppDispatchQueue, shareParentReport, shareParentVisualReport, shareStudentMistakesCard } from './analytics/parent-report';
-import { openCsvImportModal } from './exams/csv-importer';
-import { exportVectorAwardPrintPdf, exportVectorPosterPrintPdf } from './studio/vector-pdf-exporter';
-import {
-  csvSafeCell, hashPin, verifyPinHash, sanitizeMediaUrl, buildQrMatrix, buildPdfUint8FromJpegPages, buildZipUint8, dataUrlToUint8, uint8ToBase64Chunked, utf8ToBase64
-} from './core/crypto-qr';
-import { idbDelete, idbGet, idbPut, isIDBReady } from './core/idb';
-import { cloudPost, fetchTimeout, flushOfflineQueue, isValidScriptUrl, parseJsonSafe, pingCloudLatency } from './core/cloud-adapter';
-import {
-  acquireScreenWakeLock, bindAndroidBackButton, copyText, exitAndroidApp, installKeyboardViewportGuard, releaseScreenWakeLock, haptic, setBusy, shareBase64File,
-  sharePlainText, showAlert, syncStatusBar, toast, triggerBlobDownload
-} from './core/native-bridge';
-import { callGeminiSmart, cleanApiKey, hydrateDeadModels } from './ai/gemini-engine';
-import { adaptLevelQuestions, auditQuestionsQuality, batchDiacritizeQuestions, estimateIdealExamMinutes, extractLessonConceptMap, balanceAndShuffleMcqList, generateGroundedExam, normalizeQuestion, transformSingleQuestion } from './ai/exam-generator';
-import {
-  addPosterBlock, addPosterSlide, applyDirectAI3DBackdrop, bindStudioTouchGestures, captureCurrentZoomUrl, clearStudioBgImage,
-  copyNeonScenePrompt, deletePosterSlide, downloadPosterPng, downloadPosterZip, generatePosterInstant,
-  generatePosterWithAI, loadDemoPosterSample, loadSavedProjects, refreshStudioStage, renderPosterArchCards,
-  renderStudioFileChips, resetSlideOffsets, runAIArtDirector, setSlideFontScale, saveProjectToGallery, scheduleStudioArtboardOnly, scheduleStudioRender,
-  exportStudioReel, setBrandMoodColors, setStudioArea, setStudioBackdropDataUrl, setStudioOutMode, setStudioStep, sharePosterPdf,
-  sharePosterPng, startNewPosterProject, studioRedo, studioUndo, toggleStudioDrawer, toggleStudioElement, exportPosterToExamDraft, movePosterSlide, duplicatePosterSlide, openBlockIconPicker, scanStudioFilesWithAI, toggleDetectedLesson, setStudioFocusPreset, setSlideDiagramType, setSlideVisualSchematic, setSlideCreativeProp, toggleStudioSafeGuides, remixPosterDesignDNA, addFreePosterLayer, clearFreePosterLayers, openAI4GridStudio, exportPosterWhatsAppSticker, exportPosterMultiRatioPack
-} from './studio/studio-controller';
 import { roundRect } from './studio/renderer';
 import { clearSavedSignature, clearSignaturePad, initSignaturePad, saveSignatureFromPad } from './awards/signature-pad';
 import { captureOpticalCertificate, mountLiveCertificate } from './awards/optical-certificate';
@@ -47,12 +17,11 @@ import { exportGradebookSheet, exportPrintablePaperExam } from './exams/paper-ex
 import { buildSkillsHeatmap, computePsychometrics, describePsychometricForTeacher, detectAtRiskStudents, detectCollusionPairs } from './analytics/psychometrics';
 import { buildCumulativeDirectory, buildLevelPromotionSuggestions, computeLevelComparisonStats, detectNearDuplicateStudents, exportCumulativeGradebookImage, exportCumulativeGradebookPdf, exportStudentTranscriptImage } from './analytics/student-directory';
 import { dimsForRatio } from './studio/layout-engine';
-import { exportSpacedFlashcardsHtml } from './lms/flashcards';
-import { exportAttendanceCsvFile, exportTawhidLessonBundle, getOrCreateAttendance, getStudentAttendanceStatus, recordMeritPoint, setStudentAttendanceStatus, shareAttendanceReportWhatsApp, type AttendanceStatus } from './lms/attendance';
+import { exportAttendanceCsvFile, getOrCreateAttendance, getStudentAttendanceStatus, recordMeritPoint, setStudentAttendanceStatus, shareAttendanceReportWhatsApp, type AttendanceStatus } from './lms/attendance';
 import { buildShellMarkup } from './ui/shell-markup';
 import { bindKeyboardShortcuts, openClassroomProjector, openCommandPalette, openOnboardingWizard, renderHomeSkeleton, setTopProgress } from './ui/modals';
 import { exportAnimatedStoryReel } from './studio/reel-exporter';
-import type { AwardArchId, ExamRecord, LevelId, PosterArchId, StudentResult, StudioBrandPreset, UploadedFile } from './core/types';
+import type { AwardArchId, ExamRecord, LevelId, StudentResult, UploadedFile } from './core/types';
 
 function makeBtn(label: string, cls: string, fn: () => void): HTMLButtonElement {
   const b = document.createElement('button');
@@ -136,7 +105,7 @@ function applyThemeAndHeader(): void {
   document.body.setAttribute('data-font', appState.settings.fontSize || 'md');
 
   const hs = $('hdr-school'); if (hs) hs.textContent = appState.settings.schoolName || DEFAULTS.schoolName;
-  const ht = $('hdr-teacher'); if (ht) ht.textContent = (appState.settings.signature || DEFAULTS.signature) + ' • v67.1';
+  const ht = $('hdr-teacher'); if (ht) ht.textContent = (appState.settings.signature || DEFAULTS.signature) + ' • v68.1';
   const hm = $('home-model-badge'); if (hm) hm.textContent = appState.settings.lastWorkingModel || appState.settings.geminiModel;
   const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.setAttribute('content', th.status);
   syncStatusBar(th.status, th.id === 'harvard-ivory' || th.id === 'daylight-pure' || th.id === 'sage-academic' || th.id === 'warm-sand');
@@ -157,7 +126,6 @@ function updateContextCrumb(tabId?: string): void {
   const activeTab = tabId || (document.querySelector('.page.active')?.id || 'page-home').replace('page-', '');
   const names: Record<string, string> = {
     home: 'الرئيسية',
-    studio: 'استوديو البوستات (خطوة ' + appState.studioStep + ' من 3)',
     exams: 'الاختبارات (' + (appState.examsView === 'create' ? ('صانع الاختبار — خطوة ' + appState.examStep) : (appState.examsView === 'bank' ? 'المنشورة' : 'بنك الأسئلة')) + ')',
     results: 'النتائج والتحليلات',
     settings: 'مركز الإعدادات الشامل'
@@ -352,7 +320,6 @@ function populateSettingsForm(): void {
   setV('ex-duration', String(appState.settings.defaultDurationMin || 15));
   setV('ex-qcount', String(appState.settings.defaultQCount || 8));
   setV('ex-qtypes', appState.settings.defaultQTypes || 'mixed');
-  setV('st-slide-count', appState.settings.defaultSlideCount || 'per_item');
   setC('ac-show-card', appState.settings.defaultShowCard !== false);
   setV('set-def-optcount', String(appState.settings.defaultOptionCount || 4));
   setV('set-def-qstyle', appState.settings.defaultQuestionStyle || 'direct');
@@ -381,13 +348,8 @@ function populateSettingsForm(): void {
   setC('ac-feedback', appState.settings.defaultShowFeedback !== false);
   setV('set-def-ratio', appState.settings.defaultRatio || '4:5');
   setV('set-def-font', appState.settings.defaultFont || 'Cairo');
-  setV('set-def-arch', appState.settings.defaultPosterArch || 'swiss_editorial');
-  setV('st-ratio', appState.settings.defaultRatio || '4:5');
-  setV('st-font', appState.settings.defaultFont || 'Cairo');
-  setV('st-arch-sel', appState.settings.defaultPosterArch || 'swiss_editorial');
   const eq = appState.settings.exportQuality || '8k';
   setV('set-export-res', eq);
-  setV('st-export-res', eq);
   setV('aw-export-res', eq);
   setV('set-cert-l1', appState.settings.defaultCertL1 || 'sprout_garden');
   setV('set-cert-l2', appState.settings.defaultCertL2 || 'crystal_slab');
@@ -1081,7 +1043,7 @@ function renderAnalyticsView(): void {
   const rem = $('an-remedial');
   if (rem) {
     if (weak.length) {
-      rem.innerHTML = '<strong>توصية علاجية:</strong> أكثر من 40% أخطأوا في «' + esc(weak[0].text.slice(0, 65)) + '» (' + weak[0].pct + '%).<div class="btn-row mt-8"><button class="btn btn-gold btn-xs" type="button" onclick="App.runRemedialPulse()">النبضة العلاجية (بوستر + اختبار)</button><button class="btn btn-primary btn-xs" type="button" onclick="App.buildRemedialExam()">اختبار علاجي فقط</button></div>';
+      rem.innerHTML = '<strong>توصية علاجية:</strong> أكثر من 40% أخطأوا في «' + esc(weak[0].text.slice(0, 65)) + '» (' + weak[0].pct + '%).<div class="btn-row mt-8"><button class="btn btn-primary btn-xs" type="button" onclick="App.buildRemedialExam()">🎯 بناء اختبار علاجي للأخطاء</button></div>';
       rem.classList.remove('hidden');
     } else rem.classList.add('hidden');
   }
@@ -1860,43 +1822,12 @@ function renderExamFileChips(): void {
 
 
 
-function renderStudioPresets(): void {
-  const strip = $('st-presets-strip');
-  if (!strip) return;
-  strip.innerHTML = '';
-  const list: StudioBrandPreset[] =
-    Array.isArray(appState.settings.studioPresets) && appState.settings.studioPresets.length
-      ? appState.settings.studioPresets
-      : (DEFAULTS.studioPresets || []);
-  list.forEach((pr) => {
-    const wrap = document.createElement('div');
-    wrap.style.cssText = 'display:inline-flex;align-items:center;gap:3px;flex-shrink:0;';
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'chip-btn';
-    b.textContent = pr.name;
-    b.onclick = () => AppFacade.applyStudioPreset(pr.id);
-    wrap.appendChild(b);
-    if (!pr.id.startsWith('pre_')) {
-      const del = document.createElement('button');
-      del.type = 'button';
-      del.className = 'btn btn-danger btn-xs';
-      del.style.cssText = 'padding:2px 6px;font-size:0.68rem;';
-      del.textContent = '×';
-      del.onclick = () => AppFacade.deleteStudioPreset(pr.id);
-      wrap.appendChild(del);
-    }
-    strip.appendChild(wrap);
-  });
-}
-
-// ================= Public App Facade =================
 const AppFacade = {
   goTab, closeModal, closeSheetModal, syncAll, renderBank, renderBankDebounced, renderQBank, renderResults, renderResultsDebounced, renderAutoClasses,
   onChangeExportQuality: (val: string) => {
     const q: '2k' | '4k' | '8k' = (val === '2k' || val === '4k' || val === '8k') ? val : '8k';
     appState.settings.exportQuality = q;
-    ['st-export-res', 'aw-export-res', 'set-export-res'].forEach((id) => { const el = $<HTMLSelectElement>(id); if (el) el.value = q; });
+    ['aw-export-res', 'set-export-res'].forEach((id) => { const el = $<HTMLSelectElement>(id); if (el) el.value = q; });
     saveSettingsOnly();
     toast('تم ضبط دقة التصدير إلى ' + q.toUpperCase() + '.');
   },
@@ -2292,8 +2223,6 @@ const AppFacade = {
       toast('اكتب كلمة مرور المعلم السرية (Admin Key) في الخانة أعلاه ثم اضغط هذا الزر.');
     }
   },
-  onStudioFontScale: (v: string) => setSlideFontScale(Number(v) || 1),
-  exportLessonBundle: () => exportTawhidLessonBundle($<HTMLInputElement>('st-title')?.value || 'درس', $<HTMLInputElement>('st-subject')?.value || 'عام', appState.studioSlides, activeQRef()),
   extractExamConcepts: async () => {
     const src = ($<HTMLTextAreaElement>('ex-source')?.value || '').trim();
     if (!appState.examFiles.length && src.length < 10) { toast('أرفق ملفاً أو اكتب نص الدرس أولاً.'); return; }
@@ -2324,14 +2253,6 @@ const AppFacade = {
     const target = level ? appState.draftLevels[level] : appState.draftQuestions;
     target.splice(Math.min(idx, target.length), 0, q);
     lastDeletedQuestion = null; renderQuestionsEditor(); toast('تمت استعادة السؤال المحذوف.');
-  },
-  buildRemedialPoster: () => {
-    if (!appState.lastWeakQuestions.length) return;
-    goTab('studio'); setStudioArea('create');
-    const tit = $<HTMLInputElement>('st-title'), txt = $<HTMLTextAreaElement>('st-text');
-    if (tit) tit.value = 'مراجعة علاجية لأهم نقاط الدرس';
-    if (txt) txt.value = appState.lastWeakQuestions.slice(0, 6).map((w, i) => (i + 1) + '. ' + w.text.slice(0, 75) + ': نسبة الإتقان ' + w.pct + '% — تذكّر مراجعة هذا المفهوم بدقة.').join('\n');
-    generatePosterInstant(); toast('تم تحويل أصعب الأخطاء إلى بوستر مراجعة علاجي جاهز للمشاركة!');
   },
   pullRostersCloud: async () => {
     setBusy(true, 'جارٍ جلب الصفوف وبنك الأسئلة من السحابة...');
@@ -2380,7 +2301,6 @@ const AppFacade = {
   disableAppPin: () => { appState.settings.appPinHash = ''; saveSettingsOnly(); toast('تم إلغاء القفل.'); },
   openGlobalSearch: () => openCommandPalette({
     goTab,
-    loadDemoPoster: () => AppFacade.loadDemoPosterSample(),
     openAwardDemo: () => AppFacade.openDemoAwardStudio(),
     openPodium: () => openPodiumHonorRoll(),
     openDiagnostics: () => void AppFacade.openDiagnosticsModal(),
@@ -2391,26 +2311,8 @@ const AppFacade = {
     openExamResults: (eid: string) => { const s = $<HTMLSelectElement>('res-exam-sel'); if (s) s.value = eid; goTab('results'); AppFacade.setResultsView('papers'); renderResults(); }
   }),
   openOnboardingWizard: () => openOnboardingWizard(() => goTab('settings')),
-  openClassroomProjector: (src: 'studio' | 'award') => void openClassroomProjector(src),
-  projectorStep: (d: number) => {
-    const n = appState.studioSlideIdx + d;
-    if (n >= 0 && n < appState.studioSlides.length) {
-      appState.studioSlideIdx = n;
-      void openClassroomProjector('studio');
-    }
-  },
-  setBrandMood: (p: string, a: string) => { setBrandMoodColors(p, a); if (appState.awardTarget) renderAwardNow(); },
-  onCustomMoodPick: () => {
-    const p = $<HTMLInputElement>('st-col-pri')?.value || '#38BDF8';
-    const a = $<HTMLInputElement>('st-col-acc')?.value || '#F5C451';
-    setBrandMoodColors(p, a);
-  },
-  exportStudioReel,
-  runRemedialPulse: () => {
-    AppFacade.buildRemedialExam();
-    AppFacade.buildRemedialPoster();
-    toast('اكتملت النبضة العلاجية: تم تجهيز بوستر المراجعة وتعبئة الاختبار التعزيزي معاً!');
-  },
+  openClassroomProjector: (_src: 'award' = 'award') => void openClassroomProjector('award'),
+  setBrandMood: (p: string, a: string) => { appState.customBrandPrimary = p; appState.customBrandAccent = a; if (appState.awardTarget) renderAwardNow(); },
   openDiagnosticsModal: async () => {
     const t = $('ms-title'), b = $('ms-body'); if (!t || !b) return;
     t.textContent = 'تشخيص صحة المنظومة والـ Latency';
@@ -2431,62 +2333,14 @@ const AppFacade = {
       box.innerHTML = errs.slice(0, 6).map((e) => '<div class="muted" style="font-size:0.72rem;direction:ltr;text-align:left;">[' + esc(e.ts) + '] ' + esc(e.source) + ': ' + esc(e.message) + '</div>').join('');
       b.appendChild(box);
     }
-    const copyDiag = makeBtn('📋 نسخ تقرير التشخيص كاملاً', 'btn-outline btn-block btn-xs', () => void copyText(formatErrorReportText('67.1'), 'تم نسخ تقرير التشخيص.'));
+    const copyDiag = makeBtn('📋 نسخ تقرير التشخيص كاملاً', 'btn-outline btn-block btn-xs', () => void copyText(formatErrorReportText('68.1'), 'تم نسخ تقرير التشخيص.'));
     copyDiag.style.marginTop = '10px';
     b.appendChild(copyDiag);
-  },
-  quickLaunchStudio: () => {
-    const topic = ($<HTMLInputElement>('home-topic')?.value || '').trim();
-    goTab('studio'); setStudioArea('create');
-    if (topic) { const st = $<HTMLInputElement>('st-title'); if (st) st.value = topic; setStudioStep(2); }
-    else setStudioStep(1);
   },
   quickLaunchExam: () => {
     const topic = ($<HTMLInputElement>('home-topic')?.value || '').trim();
     goTab('exams'); AppFacade.setExamsView('create'); AppFacade.setExamStep(1);
     if (topic) { const et = $<HTMLInputElement>('ex-title'); if (et) et.value = topic; }
-  },
-  launchFullLessonSuite: async () => {
-    const topic = ($<HTMLInputElement>('home-topic')?.value || '').trim();
-    if (!topic && !appState.studioFiles.length) {
-      toast('اكتب عنوان الدرس في الخانة أعلاه أو أرفق صورة كتاب أولاً.');
-      $<HTMLInputElement>('home-topic')?.focus();
-      return;
-    }
-    const st = $<HTMLInputElement>('st-title'); if (st && topic) st.value = topic;
-    const et = $<HTMLInputElement>('ex-title'); if (et && topic) et.value = 'اختبار: ' + topic;
-    const exSrc = $<HTMLTextAreaElement>('ex-source'); if (exSrc && topic && !exSrc.value.trim()) exSrc.value = topic;
-    if (appState.studioFiles.length && !appState.examFiles.length) {
-      appState.examFiles = appState.studioFiles.slice();
-      renderExamFileChips();
-    }
-    goTab('studio');
-    setStudioArea('create');
-    const hasKey = !!cleanApiKey(appState.settings.geminiKey) || appState.settings.useServerGeminiKey;
-    if (hasKey) {
-      await generatePosterWithAI();
-      toast('تم تجهيز البوستر وربط الدرس بصانع الاختبارات معاً! اضغط «الاختبارات» للتوليد الفوري.');
-    } else {
-      setStudioStep(1);
-      toast('تم ربط الدرس بالاستوديو وصانع الاختبارات معاً.');
-    }
-  },
-  setStudioRatioQuick: (r: string) => {
-    haptic();
-    const sel = $<HTMLSelectElement>('st-ratio');
-    if (sel) sel.value = r;
-    scheduleStudioRender();
-    toast('المقاس الآن: ' + r);
-  },
-  nudgeStudioFontScale: (delta: number) => {
-    haptic();
-    const sl = appState.studioSlides[appState.studioSlideIdx];
-    const cur = sl?.fontScale || Number($<HTMLInputElement>('st-fscale')?.value || 1);
-    const next = Math.max(0.8, Math.min(1.5, Number((cur + delta).toFixed(2))));
-    const rng = $<HTMLInputElement>('st-fscale');
-    if (rng) rng.value = String(next);
-    setSlideFontScale(next);
-    toast('حجم الخط: ' + Math.round(next * 100) + '%');
   },
   copyExamAsPlainText: () => {
     const arr = activeQRef();
@@ -2563,26 +2417,6 @@ const AppFacade = {
       renderAllData(); toast('تمت استعادة بياناتك.');
     }
   },
-  // Studio
-  setStudioArea, setStudioStep, setStudioOutMode, startNewPosterProject, addPosterBlock, addPosterSlide, deletePosterSlide,
-  loadDemoPosterSample: () => { goTab('studio'); setStudioArea('create'); loadDemoPosterSample(); },
-  importFromExamToStudio: () => {
-    const t = ($<HTMLInputElement>('ex-title')?.value || '').trim(), s = ($<HTMLTextAreaElement>('ex-source')?.value || '').trim();
-    if (!t && !s) { toast('لا يوجد درس في الصانع حالياً.'); return; }
-    const st = $<HTMLInputElement>('st-title'), sx = $<HTMLTextAreaElement>('st-text'), ss = $<HTMLInputElement>('st-subject');
-    if (st) st.value = t; if (sx) sx.value = s; if (ss) ss.value = $<HTMLInputElement>('ex-subject')?.value || '';
-    toast('تم الاستيراد من الصانع.');
-  },
-  sendStudioToExam: () => {
-    const t = ($<HTMLInputElement>('st-title')?.value || '').trim(), s = ($<HTMLTextAreaElement>('st-text')?.value || '').trim();
-    goTab('exams'); AppFacade.setExamsView('create'); AppFacade.setExamStep(1);
-    const et = $<HTMLInputElement>('ex-title'), ex = $<HTMLTextAreaElement>('ex-source');
-    if (et) et.value = t ? ('اختبار: ' + t) : ''; if (ex) ex.value = s;
-    toast('تم إرسال الدرس لصانع الاختبار.');
-  },
-  generatePosterInstant, generatePosterWithAI, runAIArtDirector, applyDirectAI3DBackdrop, copyNeonScenePrompt,
-  studioUndo, studioRedo, resetSlideOffsets, toggleStudioDrawer, toggleStudioElement, movePosterSlide, duplicatePosterSlide, openBlockIconPicker, scanStudioFilesWithAI, toggleDetectedLesson, setStudioFocusPreset, setSlideDiagramType, setSlideVisualSchematic, setSlideCreativeProp, toggleStudioSafeGuides, remixPosterDesignDNA, addFreePosterLayer, clearFreePosterLayers, openAI4GridStudio, exportPosterWhatsAppSticker, exportPosterMultiRatioPack, saveProjectToGallery,
-  convertPosterToExam: () => exportPosterToExamDraft(() => { goTab('exams'); AppFacade.setExamsView('create'); AppFacade.setExamStep(1); }),
   runSystemHealthCheck: async () => {
     await AppFacade.saveSettings();
     setBusy(true, 'جارٍ فحص صحة المنظومة بالكامل...');
@@ -2615,26 +2449,13 @@ const AppFacade = {
     } finally {
       setBusy(false);
     }
-  }, scheduleStudioRender,
-  clearStudioBgImage, sharePosterPng, downloadPosterPng, sharePosterPdf, downloadPosterZip,
-  exportVectorPosterPdf: (allSlides: boolean) => exportVectorPosterPrintPdf(allSlides),
+  },
   exportVectorAwardPdf: () => exportVectorAwardPrintPdf(),
   clearAiDocumentCache: async () => {
     const removed = await clearAllAiDocCache();
     void refreshStorageMeter();
     toast(removed ? ('تم مسح ' + removed + ' ملف من ذاكرة الذكاء المؤقتة ✓') : 'ذاكرة الملفات المؤقتة فارغة بالفعل.');
   },
-  openZoomModal: async () => { setBusy(true, 'جارٍ تجهيز معاينة التكبير 300%...'); try { const url = await captureCurrentZoomUrl(); const z = $<HTMLImageElement>('zoom-img'); if (z) { z.src = url; z.style.width = '100%'; } $('modal-zoom')?.classList.remove('hidden'); } finally { setBusy(false); } },
-  setZoomPct: (p: number) => { const z = $<HTMLImageElement>('zoom-img'); if (z) z.style.width = p + '%'; },
-  stepPosterSlide: (d: number) => { const n = appState.studioSlideIdx + d; if (n >= 0 && n < appState.studioSlides.length) { appState.studioSlideIdx = n; void refreshStudioStage(); } },
-  onSelectArchDropdown: () => { const v = $<HTMLSelectElement>('st-arch-sel')?.value as PosterArchId | undefined; if (v) appState.studioArch = v; scheduleStudioRender(); },
-  onSlideFieldInput: () => {
-    const sl = appState.studioSlides[appState.studioSlideIdx]; if (!sl) return;
-    sl.tag = $<HTMLInputElement>('pe-tag')?.value || ''; sl.heroStat = $<HTMLInputElement>('pe-stat')?.value || '';
-    sl.heading = $<HTMLInputElement>('pe-heading')?.value || ''; sl.subtitle = $<HTMLInputElement>('pe-subtitle')?.value || '';
-    sl.takeaway = $<HTMLInputElement>('pe-takeaway')?.value || ''; scheduleStudioArtboardOnly();
-  },
-  exportStudioFlashcards: () => exportSpacedFlashcardsHtml($<HTMLInputElement>('st-title')?.value || 'درس', appState.studioSlides),
   // Exams
   setExamsView: (v: 'create' | 'bank' | 'qbank') => {
     appState.examsView = v;
@@ -3296,7 +3117,6 @@ const AppFacade = {
     appState.settings.showQrVerifyOnCert = Boolean($<HTMLInputElement>('set-qr-cert')?.checked);
     appState.settings.defaultDurationMin = Math.max(3, Number($<HTMLInputElement>('set-def-dur')?.value || 15));
     appState.settings.defaultQTypes = $<HTMLSelectElement>('set-def-qtypes')?.value || 'mixed';
-    appState.settings.defaultSlideCount = $<HTMLSelectElement>('set-def-slides')?.value || 'per_item';
     appState.settings.defaultShowCard = Boolean($<HTMLInputElement>('set-def-show-card')?.checked);
     appState.settings.strictGroundingDefault = Boolean($<HTMLInputElement>('set-def-strict')?.checked);
     appState.settings.defaultOptionCount = Math.max(3, Math.min(5, Number($<HTMLSelectElement>('set-def-optcount')?.value || 4)));
@@ -3320,12 +3140,9 @@ const AppFacade = {
     appState.settings.defaultShowPoints = Boolean($<HTMLInputElement>('set-def-pts')?.checked ?? true);
     appState.settings.defaultShowExplanation = Boolean($<HTMLInputElement>('set-def-pts')?.checked ?? true);
     appState.settings.defaultShowFeedback = Boolean($<HTMLInputElement>('set-def-feedback')?.checked ?? true);
-    appState.settings.defaultRatio = $<HTMLSelectElement>('set-def-ratio')?.value || '4:5';
-    appState.settings.defaultFont = $<HTMLSelectElement>('set-def-font')?.value || 'Cairo';
-    appState.settings.defaultPosterArch = ($<HTMLSelectElement>('set-def-arch')?.value as PosterArchId) || 'swiss_editorial';
     const eqVal = $<HTMLSelectElement>('set-export-res')?.value || appState.settings.exportQuality || '8k';
     appState.settings.exportQuality = (eqVal === '2k' || eqVal === '4k' || eqVal === '8k') ? eqVal : '8k';
-    ['st-export-res', 'aw-export-res'].forEach((id) => { const el = $<HTMLSelectElement>(id); if (el) el.value = appState.settings.exportQuality || '8k'; });
+    ['aw-export-res'].forEach((id) => { const el = $<HTMLSelectElement>(id); if (el) el.value = appState.settings.exportQuality || '8k'; });
     appState.settings.defaultCertL1 = ($<HTMLSelectElement>('set-cert-l1')?.value as AwardArchId) || 'sprout_garden';
     appState.settings.defaultCertL2 = ($<HTMLSelectElement>('set-cert-l2')?.value as AwardArchId) || 'crystal_slab';
     appState.settings.defaultCertL3 = ($<HTMLSelectElement>('set-cert-l3')?.value as AwardArchId) || 'royal_laurel';
@@ -3337,7 +3154,6 @@ const AppFacade = {
       gLow: ($<HTMLInputElement>('set-gr-low')?.value || '').trim() || 'يحتاج متابعة'
     };
     appState.settings.uiMode = ($<HTMLSelectElement>('set-ui-mode')?.value === 'expert' ? 'expert' : 'simple');
-    appState.studioArch = appState.settings.defaultPosterArch;
     syncLevelTabsUI();
     const p = ($<HTMLInputElement>('set-pin')?.value || '').trim();
     if (p) appState.settings.appPinHash = await hashPin(p);
@@ -3432,55 +3248,6 @@ const AppFacade = {
     renderQuestionsEditor();
     toast('تم إدراج ' + list.length + ' سؤالاً من بنك الأسئلة المصنّف.');
   },
-  saveCurrentStudioPreset: async () => {
-    const name = await askPrompt({
-      title: 'حفظ قالب هوية جديد',
-      message: 'اكتب اسماً لهذا القالب (مثال: قالب الرياضيات أو قالب البراعم):',
-      defaultValue: '',
-      placeholder: 'اسم القالب...',
-      inputType: 'text',
-      okText: 'حفظ القالب'
-    });
-    if (!name || !name.trim()) return;
-    const preset: StudioBrandPreset = {
-      id: 'usr_' + Date.now().toString(36),
-      name: name.trim().slice(0, 28),
-      arch: appState.studioArch || 'swiss_editorial',
-      primary: appState.customBrandPrimary || '#38BDF8',
-      accent: appState.customBrandAccent || '#F5C451',
-      font: $<HTMLSelectElement>('st-font')?.value || 'Cairo',
-      ratio: $<HTMLSelectElement>('st-ratio')?.value || '4:5',
-      scrim: $<HTMLSelectElement>('st-scrim')?.value || '0.7'
-    };
-    const cur = Array.isArray(appState.settings.studioPresets) ? appState.settings.studioPresets.slice() : (DEFAULTS.studioPresets || []).slice();
-    cur.push(preset);
-    appState.settings.studioPresets = cur;
-    saveSettingsOnly();
-    renderStudioPresets();
-    toast('تم حفظ قالب الهوية «' + preset.name + '» بنجاح!');
-  },
-  applyStudioPreset: (id: string) => {
-    haptic();
-    const list = Array.isArray(appState.settings.studioPresets) ? appState.settings.studioPresets : (DEFAULTS.studioPresets || []);
-    const pr = list.find((x) => x.id === id);
-    if (!pr) return;
-    appState.studioArch = pr.arch;
-    const setV = (elId: string, v: string) => { const el = $<HTMLSelectElement>(elId); if (el) el.value = v; };
-    setV('st-arch-sel', pr.arch);
-    setV('st-font', pr.font);
-    setV('st-ratio', pr.ratio);
-    setV('st-scrim', pr.scrim);
-    setBrandMoodColors(pr.primary, pr.accent);
-    scheduleStudioRender();
-    toast('تم تطبيق قالب الهوية: ' + pr.name);
-  },
-  deleteStudioPreset: (id: string) => {
-    const cur = Array.isArray(appState.settings.studioPresets) ? appState.settings.studioPresets : [];
-    appState.settings.studioPresets = cur.filter((x) => x.id !== id);
-    saveSettingsOnly();
-    renderStudioPresets();
-    toast('تم حذف القالب.');
-  },
   exportResultsCSV: async () => {
     const list = getFilteredResults(); if (!list.length) { toast('لا توجد نتائج.'); return; }
     const safe = csvSafeCell;
@@ -3502,7 +3269,7 @@ const AppFacade = {
   },
   resetPreferencesSafe: () => askConfirm(
     'إعادة ضبط التفضيلات',
-    'إرجاع تفضيلات الواجهة والاختبارات والاستوديو إلى الوضع الافتراضي؟ (سيتم الاحتفاظ بمفتاح Gemini وكلمة المرور والروابط وجميع اختباراتك ونتائجك بأمان)',
+    'إرجاع تفضيلات الواجهة والاختبارات والشهادات إلى الوضع الافتراضي؟ (سيتم الاحتفاظ بمفتاح Gemini وكلمة المرور والروابط وجميع اختباراتك ونتائجك بأمان)',
     'إعادة ضبط آمنة',
     () => {
       const keep = {
@@ -3520,7 +3287,6 @@ const AppFacade = {
       saveSettingsOnly();
       applyThemeAndHeader();
       populateSettingsForm();
-      renderStudioPresets();
       renderAllData();
       toast('تمت إعادة ضبط التفضيلات بأمان دون مساس ببياناتك أو روابطك ✓');
     }
@@ -3528,7 +3294,7 @@ const AppFacade = {
   exportBackupJSON: () => {
     const safeSettings = { ...appState.settings, geminiKey: '', adminKey: '' };
     const json = JSON.stringify({
-      version: '67.1',
+      version: '68.1',
       exportedAt: new Date().toISOString(),
       settings: safeSettings,
       exams: appState.exams,
@@ -3540,7 +3306,7 @@ const AppFacade = {
       studentProfiles: appState.studentProfiles,
       waDispatched: appState.waDispatched
     }, null, 2);
-    triggerBlobDownload(new Blob([json], { type: 'application/json;charset=utf-8;' }), 'Tawhid_Backup_v67_1_' + Date.now() + '.json');
+    triggerBlobDownload(new Blob([json], { type: 'application/json;charset=utf-8;' }), 'Tawhid_Backup_v68_1_' + Date.now() + '.json');
     toast('تم حفظ النسخة الاحتياطية الشاملة (تشمل الإعدادات والنتائج والصفوف والبنك والتصنيفات).');
   }
 };
@@ -3578,7 +3344,7 @@ async function boot(): Promise<void> {
   await loadExamDraftLocal();
   void purgeExpiredAiCache();
   void hydrateDeadModels();
-  ['modal-sheet', 'modal-award', 'modal-zoom', 'modal-qr', 'modal-bulk', 'modal-offline'].forEach((mid) => {
+  ['modal-sheet', 'modal-award', 'modal-qr', 'modal-bulk', 'modal-offline'].forEach((mid) => {
     const mEl = $(mid);
     if (mEl) {
       mEl.addEventListener('click', (ev) => {
@@ -3598,14 +3364,8 @@ async function boot(): Promise<void> {
   if (appState.settings.appPinHash) $('app-lock')?.classList.remove('hidden');
 
   initSignaturePad();
-  bindStudioTouchGestures();
-  renderPosterArchCards();
-  renderStudioPresets();
   renderAllData();
-  await loadSavedProjects();
 
-  const sb = await idbGet<{ key: string; dataUrl: string }>('kv', 'studio_bg');
-  if (sb?.dataUrl) await setStudioBackdropDataUrl(sb.dataUrl);
   const ab = await idbGet<{ key: string; dataUrl: string }>('kv', 'award_bg');
   if (ab?.dataUrl) {
     appState.awardBgDataUrl = ab.dataUrl;
@@ -3615,24 +3375,13 @@ async function boot(): Promise<void> {
   // Bind ALL file pickers cleanly
   $<HTMLInputElement>('home-file')?.addEventListener('change', (e) => {
     const inp = e.target as HTMLInputElement;
-    void handleFilesToTarget(inp.files, appState.studioFiles, () => { renderStudioFileChips(); goTab('studio'); setStudioStep(1); void scanStudioFilesWithAI(); });
-    inp.value = '';
-  });
-  $<HTMLInputElement>('st-file')?.addEventListener('change', (e) => {
-    const inp = e.target as HTMLInputElement;
-    void handleFilesToTarget(inp.files, appState.studioFiles, () => { renderStudioFileChips(); void scanStudioFilesWithAI(); });
+    void handleFilesToTarget(inp.files, appState.examFiles, () => { renderExamFileChips(); goTab('exams'); AppFacade.setExamsView('create'); AppFacade.setExamStep(1); });
     inp.value = '';
   });
   $<HTMLInputElement>('ex-file')?.addEventListener('change', (e) => {
     const inp = e.target as HTMLInputElement;
     void handleFilesToTarget(inp.files, appState.examFiles, renderExamFileChips);
     inp.value = '';
-  });
-  $<HTMLInputElement>('st-bg-picker')?.addEventListener('change', (e) => {
-    const inp = e.target as HTMLInputElement; const f = inp.files?.[0]; if (!f) return;
-    const r = new FileReader();
-    r.onload = async () => { await setStudioBackdropDataUrl(String(r.result || '')); await refreshStudioStage(); toast('تم دمج المشهد واستخراج ألوانه تلقائياً!'); };
-    r.readAsDataURL(f); inp.value = '';
   });
   $<HTMLInputElement>('aw-bg-picker')?.addEventListener('change', (e) => {
     const inp = e.target as HTMLInputElement; const f = inp.files?.[0]; if (!f) return;
@@ -3699,8 +3448,7 @@ async function boot(): Promise<void> {
   bindKeyboardShortcuts({
     onSearch: () => AppFacade.openGlobalSearch(),
     onUndo: () => {
-      if ($('page-studio')?.classList.contains('active')) studioUndo();
-      else if ($('page-exams')?.classList.contains('active') && lastDeletedQuestion) AppFacade.undoDeletedQuestion();
+      if ($('page-exams')?.classList.contains('active') && lastDeletedQuestion) AppFacade.undoDeletedQuestion();
     },
     onCloseTopModal: () => {
       const order = ['modal-prompt', 'modal-confirm', 'modal-projector', 'modal-sheet', 'modal-award'];

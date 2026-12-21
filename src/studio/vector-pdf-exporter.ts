@@ -1,6 +1,5 @@
 import { appState, $, esc } from '../core/state';
 import { triggerBlobDownload, toast } from '../core/native-bridge';
-import { buildArtboardHtml } from './optical-dom-engine';
 import { buildOpticalCertificateHtml } from '../awards/optical-certificate';
 import artboardCssRaw from '../styles/artboard.css?raw';
 
@@ -63,31 +62,6 @@ function buildStandaloneVectorDocument(
     sheets +
     '</body></html>'
   );
-}
-
-export function exportVectorPosterPrintPdf(allSlides: boolean): void {
-  if (!appState.studioSlides.length) {
-    toast('أنشئ بوستراً أولاً للتصدير المتجه.');
-    return;
-  }
-  const idxs = allSlides ? appState.studioSlides.map((_, i) => i) : [appState.studioSlideIdx];
-  const pages: string[] = [];
-  let W = 1080;
-  let H = 1350;
-  idxs.forEach((idx) => {
-    const out = buildArtboardHtml(idx, false);
-    W = out.W;
-    H = out.H;
-    pages.push(out.html);
-  });
-
-  const title = ($<HTMLInputElement>('st-title')?.value || 'بوستر_التوحيد').trim();
-  const doc = buildStandaloneVectorDocument(title, pages, W, H);
-  triggerBlobDownload(
-    new Blob([doc], { type: 'text/html;charset=utf-8' }),
-    'Vector_PDF_' + title.slice(0, 22).replace(/\s+/g, '_') + '.html'
-  );
-  toast('تم تصدير النسخة المتجهة الخفيفة (افتحها واضغط حفظ PDF بدقة لا نهائية ∞).');
 }
 
 export function exportVectorAwardPrintPdf(): void {

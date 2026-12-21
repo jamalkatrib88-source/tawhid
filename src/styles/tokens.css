@@ -103,9 +103,9 @@
 }
 
 [data-theme="warm-sand"] {
-  --bg: #FAF6F0; --bg-grad: linear-gradient(180deg, #FDFBF7 0%, #F4ECE0 100%);
-  --surface: #FFFFFF; --surface-2: #FAF5EC; --surface-3: #EFE6D5;
-  --text: #1F1811; --muted: #6E5D4B; --border: #E5D8C3;
+  --bg: #F5F7FA; --bg-grad: linear-gradient(180deg, #F8FAFC 0%, #EEF2F7 100%);
+  --surface: #FFFFFF; --surface-2: #F8FAFC; --surface-3: #EDF2F7;
+  --text: #0F172A; --muted: #475569; --border: #DCE4EE;
   --primary: #B45309; --primary-2: #92400E; --primary-txt: #FFFFFF;
   --accent: #0F766E; --accent-2: #115E59; --accent-soft: rgba(15, 118, 110, 0.14);
   --horizon: #D97706; --nav-bg: #FFFFFF; --shadow: 0 10px 26px rgba(120, 53, 15, 0.08);

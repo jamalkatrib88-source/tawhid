@@ -1,6 +1,5 @@
 import { appState, $, esc } from '../core/state';
 import { acquireScreenWakeLock, toast } from '../core/native-bridge';
-import { captureArtboardToDataUrl } from '../studio/optical-dom-engine';
 import { captureOpticalCertificate } from '../awards/optical-certificate';
 
 export function setTopProgress(on: boolean): void {
@@ -38,7 +37,6 @@ export function bindKeyboardShortcuts(handlers: {
 
 export function openCommandPalette(actions: {
   goTab: (t: string) => void;
-  loadDemoPoster: () => void;
   openAwardDemo: () => void;
   openPodium: () => void;
   openDiagnostics: () => void;
@@ -61,7 +59,6 @@ export function openCommandPalette(actions: {
   $('modal-sheet')?.classList.remove('hidden');
 
   const quickCmds: Array<{ label: string; run: () => void }> = [
-    { label: 'أمر سريع: فتح الاستوديو وتجربة السبع الموبقات', run: () => { $('modal-sheet')?.classList.add('hidden'); actions.loadDemoPoster(); } },
     { label: 'أمر سريع: إنشاء اختبار 3 مستويات جديد', run: () => { $('modal-sheet')?.classList.add('hidden'); actions.goTab('exams'); } },
     { label: 'أمر سريع: قاعدة بيانات الطلاب وتصحيح/دمج الأسماء', run: () => { $('modal-sheet')?.classList.add('hidden'); actions.openStudentDirectory?.(); } },
     { label: 'أمر سريع: تصدير الكشف التراكمي الشامل صورة 8K', run: () => { $('modal-sheet')?.classList.add('hidden'); actions.exportCumulative8K?.(); } },
@@ -105,9 +102,9 @@ export function openOnboardingWizard(onGoSettings: () => void): void {
   const hasApi = !!appState.settings.geminiKey || appState.settings.useServerGeminiKey;
   const hasAdmin = !!appState.settings.adminKey;
   b.innerHTML =
-    '<div class="q-card"><strong>1. مفتاح Google Gemini API:</strong> <span class="badge ' + (hasApi ? 'b-ok' : 'b-warn') + '">' + (hasApi ? 'مُفعّل ✓' : 'مطلوب للذكاء') + '</span><p class="muted mt-8">يتيح توليد الأسئلة الملتزمة بنص الدرس والبوسترات السينمائية 3D.</p></div>' +
+    '<div class="q-card"><strong>1. مفتاح Google Gemini API:</strong> <span class="badge ' + (hasApi ? 'b-ok' : 'b-warn') + '">' + (hasApi ? 'مُفعّل ✓' : 'مطلوب للذكاء') + '</span><p class="muted mt-8">يتيح توليد الأسئلة الملتزمة بصلب الدرس وتشكيلها وتدقيقها آلياً.</p></div>' +
     '<div class="q-card"><strong>2. كلمة مرور المعلم السرية ورابط Apps Script:</strong> <span class="badge ' + (hasAdmin ? 'b-ok' : 'b-bad') + '">' + (hasAdmin ? 'متصل ✓' : 'مطلوب للسحابة') + '</span><p class="muted mt-8">يجلب كل اختباراتك ونتائج طلابك من جدول Google Sheets تلقائياً.</p></div>' +
-    '<div class="q-card"><strong>3. توقيعك الخطّي وهوية المدرسة:</strong> <span class="badge ' + (appState.settings.signatureDataUrl ? 'b-ok' : 'b-primary') + '">' + (appState.settings.signatureDataUrl ? 'محفوظ ✓' : 'اختياري') + '</span><p class="muted mt-8">يُطبع توقيعك الحقيقي على كل الشهادات والبوستات تلقائياً.</p></div>';
+    '<div class="q-card"><strong>3. توقيعك الخطّي وهوية المدرسة:</strong> <span class="badge ' + (appState.settings.signatureDataUrl ? 'b-ok' : 'b-primary') + '">' + (appState.settings.signatureDataUrl ? 'محفوظ ✓' : 'اختياري') + '</span><p class="muted mt-8">يُطبع توقيعك الحقيقي على جميع الشهادات والبطاقات التشجيعية تلقائياً.</p></div>';
   const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn btn-primary btn-block';
   btn.textContent = 'الانتقال للإعدادات وإتمام الربط الآن';
   btn.onclick = () => { $('modal-sheet')?.classList.add('hidden'); onGoSettings(); };
@@ -115,23 +112,16 @@ export function openOnboardingWizard(onGoSettings: () => void): void {
   $('modal-sheet')?.classList.remove('hidden');
 }
 
-export async function openClassroomProjector(source: 'studio' | 'award'): Promise<void> {
+export async function openClassroomProjector(_source: 'award' = 'award'): Promise<void> {
   const bg = $('modal-projector'), img = $<HTMLImageElement>('proj-img'), lbl = $('proj-lbl');
   if (!bg || !img) return;
   setTopProgress(true);
   try {
-    if (source === 'studio') {
-      if (!appState.studioSlides.length) { toast('أنشئ بوستراً أولاً للعرض على السبورة.'); return; }
-      const out = await captureArtboardToDataUrl(appState.studioSlideIdx, 'image/png', 1.6);
-      img.src = out.dataUrl;
-      if (lbl) lbl.textContent = 'وضع السبورة الصفّية — شريحة ' + (appState.studioSlideIdx + 1) + ' من ' + appState.studioSlides.length;
-    } else {
-      if (!appState.awardTarget) { toast('افتح شهادة أو منصة شرف أولاً.'); return; }
-      const ratio = $<HTMLSelectElement>('aw-ratio')?.value || '1:1';
-      const out = await captureOpticalCertificate(appState.awardMode, appState.awardTarget, appState.awardArch, ratio, appState.awardPage, 'image/png', 1.6);
-      img.src = out.dataUrl;
-      if (lbl) lbl.textContent = 'عرض السبورة الصفّية — التكريم ومنصة الشرف';
-    }
+    if (!appState.awardTarget) { toast('افتح شهادة أو منصة شرف أولاً.'); return; }
+    const ratio = $<HTMLSelectElement>('aw-ratio')?.value || '1:1';
+    const out = await captureOpticalCertificate(appState.awardMode, appState.awardTarget, appState.awardArch, ratio, appState.awardPage, 'image/png', 1.6);
+    img.src = out.dataUrl;
+    if (lbl) lbl.textContent = 'عرض السبورة الصفّية — التكريم ومنصة الشرف';
     bg.classList.remove('hidden');
     void acquireScreenWakeLock();
   } finally {

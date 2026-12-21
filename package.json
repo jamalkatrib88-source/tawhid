@@ -1,9 +1,9 @@
 {
   "name": "tawhid-os-2027",
-  "version": "67.1.0",
+  "version": "68.1.0",
   "private": true,
   "type": "module",
-  "description": "مدرسة التوحيد — Tawhid OS 2027 v67.1 Final Stable Release (CI Test#13 Fix + New-Session Server Level Lock + Complete Backup/Restore + Clean Sibling Reset + Cached Level Overrides + Unique ODE SVG IDs + Staggered 4-Grid AI + 38 Unit Tests)",
+  "description": "مدرسة التوحيد — Tawhid OS 2027 v68.0 Pure Exams, Students & Certificates Core (Poster Studio Completely Removed — 3 Clean Tabs, Crisp Mobile UI, Zero Bloat)",
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",

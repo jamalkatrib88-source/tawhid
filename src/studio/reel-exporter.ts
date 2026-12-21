@@ -1,7 +1,6 @@
 import { appState } from '../core/state';
 import { setBusy, shareBase64File, toast, triggerBlobDownload } from '../core/native-bridge';
 import { uint8ToBase64Chunked } from '../core/crypto-qr';
-import { captureArtboardToDataUrl } from './optical-dom-engine';
 
 function loadImg(url: string): Promise<HTMLImageElement> {
   return new Promise((res, rej) => {
@@ -45,12 +44,9 @@ export async function exportAnimatedStoryReel(
     if (customFrameUrls && customFrameUrls.length) {
       urls.push(...customFrameUrls);
     } else {
-      const count = Math.max(1, appState.studioSlides.length);
-      for (let i = 0; i < count; i++) {
-        setBusy(true, 'تجهيز شريحة ' + (i + 1) + ' من ' + count + '...');
-        const cap = await captureArtboardToDataUrl(i, 'image/jpeg', 1.0);
-        urls.push(cap.dataUrl);
-      }
+      setBusy(false);
+      toast('لا توجد إطارات لتصدير الفيديو.');
+      return;
     }
 
     const imgs = await Promise.all(urls.map(loadImg));
