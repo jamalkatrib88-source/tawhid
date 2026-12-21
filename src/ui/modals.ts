@@ -42,6 +42,11 @@ export function openCommandPalette(actions: {
   openAwardDemo: () => void;
   openPodium: () => void;
   openDiagnostics: () => void;
+  openStudentDirectory?: () => void;
+  exportCumulative8K?: () => void;
+  toggleUiMode?: () => void;
+  openStudentProfile?: (name: string) => void;
+  openExamResults?: (examId: string) => void;
 }): void {
   const t = $('ms-title'), b = $('ms-body'); if (!t || !b) return;
   t.textContent = 'لوحة الأوامر والبحث الشامل (Ctrl+K)';
@@ -56,8 +61,11 @@ export function openCommandPalette(actions: {
   const quickCmds: Array<{ label: string; run: () => void }> = [
     { label: 'أمر سريع: فتح الاستوديو وتجربة السبع الموبقات', run: () => { $('modal-sheet')?.classList.add('hidden'); actions.loadDemoPoster(); } },
     { label: 'أمر سريع: إنشاء اختبار 3 مستويات جديد', run: () => { $('modal-sheet')?.classList.add('hidden'); actions.goTab('exams'); } },
+    { label: 'أمر سريع: قاعدة بيانات الطلاب وتصحيح/دمج الأسماء', run: () => { $('modal-sheet')?.classList.add('hidden'); actions.openStudentDirectory?.(); } },
+    { label: 'أمر سريع: تصدير الكشف التراكمي الشامل صورة 8K', run: () => { $('modal-sheet')?.classList.add('hidden'); actions.exportCumulative8K?.(); } },
     { label: 'أمر سريع: عرض منصة الشرف 3D للأوائل', run: () => { $('modal-sheet')?.classList.add('hidden'); actions.openPodium(); } },
     { label: 'أمر سريع: استوديو الشهادات والأوسمة المهارية', run: () => { $('modal-sheet')?.classList.add('hidden'); actions.openAwardDemo(); } },
+    { label: 'أمر سريع: تبديل الوضع البسيط / الوضع الاحترافي', run: () => { $('modal-sheet')?.classList.add('hidden'); actions.toggleUiMode?.(); } },
     { label: 'أمر سريع: فحص صحة المنظومة والسحابة', run: () => { $('modal-sheet')?.classList.add('hidden'); actions.openDiagnostics(); } }
   ];
 
@@ -71,13 +79,15 @@ export function openCommandPalette(actions: {
     });
     if (q) {
       appState.results.filter((r) => r.studentName.toLowerCase().includes(q)).slice(0, 6).forEach((r) => {
-        const row = document.createElement('div'); row.className = 'st-row';
-        row.innerHTML = '<span>طالب: ' + esc(r.studentName) + '</span><span class="badge b-ok">' + r.percentage + '%</span>';
+        const row = document.createElement('div'); row.className = 'st-row'; row.style.cursor = 'pointer';
+        row.innerHTML = '<span>طالب: <strong>' + esc(r.studentName) + '</strong></span><span class="badge b-ok">' + r.percentage + '%</span>';
+        row.onclick = () => { $('modal-sheet')?.classList.add('hidden'); actions.openStudentProfile?.(r.studentName); };
         box.appendChild(row);
       });
       appState.exams.filter((e) => e.title.toLowerCase().includes(q)).slice(0, 5).forEach((e) => {
-        const row = document.createElement('div'); row.className = 'st-row';
-        row.innerHTML = '<span>اختبار: ' + esc(e.title) + '</span><span class="badge b-accent">' + (e.submissionsCount || 0) + '</span>';
+        const row = document.createElement('div'); row.className = 'st-row'; row.style.cursor = 'pointer';
+        row.innerHTML = '<span>اختبار: <strong>' + esc(e.title) + '</strong></span><span class="badge b-accent">' + (e.submissionsCount || 0) + '</span>';
+        row.onclick = () => { $('modal-sheet')?.classList.add('hidden'); actions.openExamResults?.(e.examId); };
         box.appendChild(row);
       });
     }

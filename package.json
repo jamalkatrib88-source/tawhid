@@ -1,9 +1,9 @@
 {
   "name": "tawhid-os-2027",
-  "version": "55.0.0",
+  "version": "57.0.0",
   "private": true,
   "type": "module",
-  "description": "مدرسة التوحيد — Tawhid OS 2027 v5.1 (Swiss Editorial Default + Unified Optical Studio + Psychometrics + Reels)",
+  "description": "مدرسة التوحيد — Tawhid OS 2027 v57.0 Apex Leap (8K Engine + Cumulative Gradebook + Attendance LMS + 12 Studio Worlds + 10 Themes)",
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",

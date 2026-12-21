@@ -393,10 +393,30 @@ export async function captureOpticalCertificate(
   const node = sandbox.firstElementChild as HTMLElement | null;
   try {
     if (!node) throw new Error('Missing cert node');
-    const opts = { width: W, height: H, pixelRatio, quality: 0.96, cacheBust: false };
-    const dataUrl = mime === 'image/jpeg' ? await toJpeg(node, opts) : await toPng(node, opts);
-    if (!dataUrl || dataUrl.length < 2000) throw new Error('Empty cert');
-    return { dataUrl, W: Math.round(W * pixelRatio), H: Math.round(H * pixelRatio) };
+    const ladder = Array.from(
+      new Set([
+        pixelRatio,
+        Math.min(pixelRatio, 4.5),
+        Math.min(pixelRatio, 3.5),
+        Math.min(pixelRatio, 2.5),
+        2
+      ])
+    ).sort((a, b) => b - a);
+    for (const pr of ladder) {
+      try {
+        const outW = Math.round(W * pr);
+        const outH = Math.round(H * pr);
+        if (outW * outH > 64_000_000) continue;
+        const opts = { width: W, height: H, pixelRatio: pr, quality: 0.98, cacheBust: false };
+        const dataUrl = mime === 'image/jpeg' ? await toJpeg(node, opts) : await toPng(node, opts);
+        if (dataUrl && dataUrl.length > 2000) {
+          return { dataUrl, W: outW, H: outH };
+        }
+      } catch (_) {
+        continue;
+      }
+    }
+    throw new Error('Empty cert');
   } catch (_) {
     if (mode === 'group') {
       const gt = target as { title: string; list: StudentResult[] };

@@ -1,10 +1,10 @@
-import { appState, POSTER_ARCHS, $, esc, debounce } from '../core/state';
+import { appState, POSTER_ARCHS, $, esc, debounce, getPreferredExportQuality, resolveExportPixelRatio } from '../core/state';
 import { idbDelete, idbGetAll, idbPut } from '../core/idb';
 import { buildPdfUint8FromJpegPages, buildZipUint8, dataUrlToUint8, uint8ToBase64Chunked } from '../core/crypto-qr';
 import { copyText, haptic, setBusy, shareBase64File, showAlert, toast, triggerBlobDownload } from '../core/native-bridge';
 import { callGeminiSmart, safeParseAIJson } from '../ai/gemini-engine';
 import { buildDefault3DPrompt, generateCinematicBackdrop, suggestArtDirections } from '../ai/art-director';
-import { parseTextToSinglePoster, parseTextToSmartCarousel } from './layout-engine';
+import { parseTextToSinglePoster, parseTextToSmartCarousel, dimsForRatio } from './layout-engine';
 import { extractPaletteFromImage } from './palette-extractor';
 import { CONCEPT_ICONS, ICON_KEYS } from './concept-icons';
 import { DIAGRAM_MODES } from './diagram-visuals';
@@ -413,17 +413,23 @@ export function syncSlideEditorInputs(): void {
     hd.innerHTML = '<span class="badge b-accent">بطاقة ' + (bi + 1) + '</span>';
     const del = document.createElement('button'); del.type = 'button'; del.className = 'btn btn-danger btn-xs'; del.textContent = 'حذف';
     del.onclick = () => { pushStudioHistory(); sl.blocks.splice(bi, 1); void refreshStudioStage(); };
-    const actGrp = document.createElement('div'); actGrp.style.cssText = 'display:flex;gap:4px;';
+    const actGrp = document.createElement('div'); actGrp.style.cssText = 'display:flex;gap:4px;flex-wrap:wrap;';
+    const upBtn = document.createElement('button'); upBtn.type = 'button'; upBtn.className = 'btn btn-outline btn-xs'; upBtn.textContent = '▲';
+    upBtn.onclick = () => { if (bi > 0) { pushStudioHistory(); const t = sl.blocks[bi - 1]; sl.blocks[bi - 1] = sl.blocks[bi]; sl.blocks[bi] = t; void refreshStudioStage(); } };
+    const dnBtn = document.createElement('button'); dnBtn.type = 'button'; dnBtn.className = 'btn btn-outline btn-xs'; dnBtn.textContent = '▼';
+    dnBtn.onclick = () => { if (bi < sl.blocks.length - 1) { pushStudioHistory(); const t = sl.blocks[bi + 1]; sl.blocks[bi + 1] = sl.blocks[bi]; sl.blocks[bi] = t; void refreshStudioStage(); } };
     const icoBtn = document.createElement('button'); icoBtn.type = 'button'; icoBtn.className = 'btn btn-outline btn-xs';
-    icoBtn.textContent = bk.icon ? ('أيقونة: ' + bk.icon) : 'تغيير الأيقونة (50)';
+    icoBtn.textContent = bk.icon ? ('أيقونة: ' + bk.icon) : 'أيقونة (50)';
     icoBtn.onclick = () => openBlockIconPicker(bi);
-    actGrp.append(icoBtn, del);
+    actGrp.append(upBtn, dnBtn, icoBtn, del);
     hd.appendChild(actGrp);
-    const tIn = document.createElement('input'); tIn.className = 'input'; tIn.style.marginBottom = '6px'; tIn.value = bk.title || '';
+    const tIn = document.createElement('input'); tIn.className = 'input'; tIn.style.marginBottom = '6px'; tIn.placeholder = 'عنوان البطاقة...'; tIn.value = bk.title || '';
     tIn.oninput = () => { bk.title = tIn.value; scheduleStudioRender(); };
-    const bIn = document.createElement('textarea'); bIn.className = 'textarea'; bIn.style.minHeight = '52px'; bIn.value = bk.text || '';
+    const bIn = document.createElement('textarea'); bIn.className = 'textarea'; bIn.style.cssText = 'min-height:52px;margin-bottom:6px;'; bIn.placeholder = 'الشرح المختصر...'; bIn.value = bk.text || '';
     bIn.oninput = () => { bk.text = bIn.value; scheduleStudioRender(); };
-    d.append(hd, tIn, bIn); wrap.appendChild(d);
+    const exIn = document.createElement('input'); exIn.className = 'input'; exIn.placeholder = 'مثال تطبيقي قصير (اختياري)...'; exIn.value = bk.example || '';
+    exIn.oninput = () => { bk.example = exIn.value; scheduleStudioRender(); };
+    d.append(hd, tIn, bIn, exIn); wrap.appendChild(d);
   });
 }
 
@@ -495,47 +501,62 @@ async function openSavedProject(p: StudioProject): Promise<void> {
   setStudioArea('create'); setStudioStep(3); toast('تم فتح المشروع.');
 }
 
+function currentStudioExportRatio(): { pr: number; label: string } {
+  const q = getPreferredExportQuality('st-export-res');
+  const { W, H } = dimsForRatio($<HTMLSelectElement>('st-ratio')?.value || '4:5');
+  const pr = resolveExportPixelRatio(W, H, q);
+  return { pr, label: q.toUpperCase() };
+}
+
 export async function sharePosterPng(): Promise<void> {
-  setBusy(true, 'جارٍ تصدير الصورة بدقة 4K حقيقية (Optical Engine)...');
+  const { pr, label } = currentStudioExportRatio();
+  setBusy(true, 'جارٍ تصدير الصورة بدقة ' + label + ' فائقة (Optical Engine)...');
   try {
-    const out = await captureArtboardToDataUrl(appState.studioSlideIdx, 'image/png', 2);
+    const out = await captureArtboardToDataUrl(appState.studioSlideIdx, 'image/png', pr);
     appState.studioPreviewUrl = out.dataUrl;
     setBusy(false);
-    await shareBase64File('Tawhid_Poster_4K_' + Date.now() + '.png', out.dataUrl.split(',')[1], 'image/png', appState.settings.schoolName, ($<HTMLInputElement>('st-title')?.value) || appState.settings.schoolName);
+    toast('جاهزة بدقة ' + out.W + '×' + out.H + ' (' + label + ')');
+    await shareBase64File('Tawhid_Poster_' + label + '_' + out.W + 'x' + out.H + '.png', out.dataUrl.split(',')[1], 'image/png', appState.settings.schoolName, ($<HTMLInputElement>('st-title')?.value) || appState.settings.schoolName);
   } catch (_) { setBusy(false); toast('تعذّرت مشاركة الصورة.'); }
 }
 
 export async function downloadPosterPng(): Promise<void> {
-  setBusy(true, 'جارٍ تصيير الصورة بدقة 4K...');
+  const { pr, label } = currentStudioExportRatio();
+  setBusy(true, 'جارٍ تصيير الصورة بدقة ' + label + ' فائقة...');
   try {
-    const out = await captureArtboardToDataUrl(appState.studioSlideIdx, 'image/png', 2);
+    const out = await captureArtboardToDataUrl(appState.studioSlideIdx, 'image/png', pr);
     appState.studioPreviewUrl = out.dataUrl;
-    triggerBlobDownload(new Blob([dataUrlToUint8(out.dataUrl) as BlobPart], { type: 'image/png' }), 'Tawhid_Poster_4K.png');
-    toast('تم حفظ الصورة بدقة 4K.');
+    triggerBlobDownload(new Blob([dataUrlToUint8(out.dataUrl) as BlobPart], { type: 'image/png' }), 'Tawhid_Poster_' + label + '_' + out.W + 'x' + out.H + '.png');
+    toast('تم حفظ الصورة بدقة حقيقية: ' + out.W + '×' + out.H + ' (' + label + ') ✓');
   } finally { setBusy(false); }
 }
 
 export async function sharePosterPdf(allSlides: boolean): Promise<void> {
-  setBusy(true, 'جارٍ بناء ملف PDF فائق الوضوح (0% ضغط)...');
+  const q = getPreferredExportQuality('st-export-res');
+  const { W, H } = dimsForRatio($<HTMLSelectElement>('st-ratio')?.value || '4:5');
+  const pr = Math.min(resolveExportPixelRatio(W, H, q), allSlides ? 3.2 : 4.5);
+  setBusy(true, 'جارٍ بناء ملف PDF فائق الوضوح (' + q.toUpperCase() + ' — 0% ضغط)...');
   try {
     const idxs = allSlides ? appState.studioSlides.map((_, i) => i) : [appState.studioSlideIdx];
     const pages: Array<{ bytes: Uint8Array; w: number; h: number }> = [];
     for (const i of idxs) {
-      const o = await captureArtboardToDataUrl(i, 'image/jpeg', 2);
+      const o = await captureArtboardToDataUrl(i, 'image/jpeg', pr);
       pages.push({ bytes: dataUrlToUint8(o.dataUrl), w: o.W, h: o.H });
     }
     const pdf = buildPdfUint8FromJpegPages(pages);
     setBusy(false);
-    await shareBase64File('Tawhid_Poster_2027.pdf', uint8ToBase64Chunked(pdf), 'application/pdf', appState.settings.schoolName, 'ملف PDF فائق الوضوح');
+    await shareBase64File('Tawhid_Poster_' + q.toUpperCase() + '.pdf', uint8ToBase64Chunked(pdf), 'application/pdf', appState.settings.schoolName, 'ملف PDF فائق الوضوح');
   } catch (_) { setBusy(false); toast('تعذّر تصدير PDF.'); }
 }
 
 export async function downloadPosterZip(): Promise<void> {
-  setBusy(true, 'جارٍ تصيير وضغط جميع الشرائح بدقة 4K...');
+  const { pr, label } = currentStudioExportRatio();
+  const safePr = Math.min(pr, 4.5);
+  setBusy(true, 'جارٍ تصيير وضغط جميع الشرائح بدقة ' + label + '...');
   try {
     const files: Array<{ name: string; bytes: Uint8Array }> = [];
     for (let i = 0; i < appState.studioSlides.length; i++) {
-      const o = await captureArtboardToDataUrl(i, 'image/png', 2);
+      const o = await captureArtboardToDataUrl(i, 'image/png', safePr);
       files.push({ name: 'slide_' + (i + 1) + '.png', bytes: dataUrlToUint8(o.dataUrl) });
     }
     const zip = buildZipUint8(files);

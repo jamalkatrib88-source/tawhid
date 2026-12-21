@@ -74,12 +74,28 @@ export const DEFAULTS: Settings = {
     g60: 'جيد',
     gLow: 'يحتاج متابعة'
   },
+  exportQuality: '8k' as '2k' | '4k' | '8k',
   studioPresets: [
     { id: 'pre_islamic', name: 'شرعيات وتراث ذهبي', arch: 'heritage_gold', primary: '#D4A037', accent: '#FDE68A', font: 'Amiri', ratio: '4:5', scrim: '0.7' },
     { id: 'pre_sci', name: 'علوم ورياضيات عصري', arch: 'bento_modern', primary: '#2563EB', accent: '#38BDF8', font: 'IBM Plex Sans Arabic', ratio: '4:5', scrim: '0.7' },
     { id: 'pre_kids', name: 'براعم باستيل مبهج', arch: 'minimal_pastel', primary: '#0F766E', accent: '#F59E0B', font: 'Cairo', ratio: '1:1', scrim: '0.55' }
   ]
 };
+
+
+export function getPreferredExportQuality(overrideElId?: string): '2k' | '4k' | '8k' {
+  const v = overrideElId ? ($<HTMLSelectElement>(overrideElId)?.value || '') : '';
+  const raw = v || appState.settings.exportQuality || '8k';
+  if (raw === '2k' || raw === '4k' || raw === '8k') return raw;
+  return '8k';
+}
+
+export function resolveExportPixelRatio(W: number, H: number, quality: '2k' | '4k' | '8k'): number {
+  const longest = Math.max(1, W, H);
+  if (quality === '8k') return Math.max(4, Math.min(7.2, 7680 / longest));
+  if (quality === '4k') return Math.max(2.5, Math.min(4, 3840 / longest));
+  return 2;
+}
 
 export function resolveGradeLabel(pct: number, fallback?: string): string {
   const g = appState.settings.customGradeLabels;
@@ -108,7 +124,9 @@ export const THEMES = [
   { id: 'emerald-slate',  name: 'الزمرد المعماري',     dot: '#34D399', status: '#041310' },
   { id: 'midnight-royal', name: 'الكحلي الملكي',       dot: '#60A5FA', status: '#090E1E' },
   { id: 'oxford-royal',   name: 'أكسفورد الملكي',      dot: '#C9A227', status: '#0B162C' },
-  { id: 'sage-academic',  name: 'الزيتوني الأكاديمي',  dot: '#15803D', status: '#F4F7F4' }
+  { id: 'sage-academic',  name: 'الزيتوني الأكاديمي',  dot: '#15803D', status: '#F4F7F4' },
+  { id: 'aurora-pro',     name: 'أورورا 2027 الفائق',  dot: '#A855F7', status: '#080818' },
+  { id: 'warm-sand',      name: 'الرملي الأكاديمي',    dot: '#B45309', status: '#FAF6F0' }
 ];
 
 export const LEVEL_META: Array<{ id: LevelId; label: string; ageRange: string }> = [
@@ -294,6 +312,16 @@ export const POSTER_ARCHS: Array<{ id: PosterArchId; tag: string; name: string; 
     id: 'dark_neon_pro', tag: 'CYBER 2027', name: 'نيون احترافي داكن', desc: 'توهّج سيان وبنفسجي هادئ للعلوم والتقنية والرياضيات',
     g: 'linear-gradient(145deg,#050712 0%,#120B2E 65%,#06B6D4 165%)', light: false,
     previewSvg: '<svg viewBox="0 0 120 52" width="100%" height="44"><rect x="8" y="7" width="104" height="9" rx="4" fill="#22D3EE" opacity="0.9"/><rect x="8" y="22" width="49" height="22" rx="7" fill="rgba(34,211,238,0.12)" stroke="#22D3EE"/><rect x="63" y="22" width="49" height="22" rx="7" fill="rgba(168,85,247,0.14)" stroke="#A855F7"/></svg>'
+  },
+  {
+    id: 'infographic_ribbon', tag: 'INFO RIBBON', name: 'أشرطة الإنفوغرافيك الملوّنة', desc: 'بطاقات بيضاء صافية بأشرطة لونية جانبية جريئة للقراءة السريعة',
+    g: 'linear-gradient(145deg,#FFFFFF 0%,#EFF6FF 100%)', light: true,
+    previewSvg: '<svg viewBox="0 0 120 52" width="100%" height="44"><rect x="8" y="6" width="104" height="10" rx="5" fill="#1D4ED8"/><rect x="105" y="21" width="7" height="11" rx="2" fill="#10B981"/><rect x="8" y="21" width="95" height="11" rx="4" fill="#FFF" stroke="#CBD5E1"/><rect x="105" y="36" width="7" height="11" rx="2" fill="#F59E0B"/><rect x="8" y="36" width="95" height="11" rx="4" fill="#FFF" stroke="#CBD5E1"/></svg>'
+  },
+  {
+    id: 'chalkboard_pro', tag: 'CLASSROOM', name: 'السبورة الصفية الذكية', desc: 'سبورة صفية خضراء داكنة مع طبشور أبيض وذهبي واضح ومحبّب للطلاب',
+    g: 'linear-gradient(145deg,#0D2818 0%,#163D27 70%,#0A1F13 100%)', light: false,
+    previewSvg: '<svg viewBox="0 0 120 52" width="100%" height="44"><rect x="4" y="4" width="112" height="44" rx="5" fill="#133422" stroke="#B45309" stroke-width="3"/><rect x="16" y="11" width="88" height="7" rx="3" fill="#FDE68A"/><rect x="16" y="24" width="40" height="16" rx="4" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.45)" stroke-dasharray="3 2"/><rect x="64" y="24" width="40" height="16" rx="4" fill="rgba(255,255,255,0.08)" stroke="rgba(253,230,138,0.55)" stroke-dasharray="3 2"/></svg>'
   }
 ];
 

@@ -57,7 +57,7 @@ function buildWorldSvgArtwork(
     );
   }
 
-  if (arch === 'swiss_editorial' || arch === 'arabic_editorial' || arch === 'bento_modern') {
+  if (arch === 'swiss_editorial' || arch === 'arabic_editorial' || arch === 'bento_modern' || arch === 'infographic_ribbon') {
     return (
       '<svg viewBox="0 0 ' + W + ' ' + H + '" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;">' +
       '<defs>' +
@@ -446,12 +446,32 @@ export async function captureArtboardToDataUrl(
 
   try {
     if (!node) throw new Error('Artboard node missing');
-    const opts = { width: W, height: H, pixelRatio, quality: 0.96, cacheBust: false };
-    const dataUrl = mime === 'image/jpeg' ? await toJpeg(node, opts) : await toPng(node, opts);
-    if (!dataUrl || dataUrl.length < 2000) throw new Error('Empty capture');
-    return { dataUrl, W: Math.round(W * pixelRatio), H: Math.round(H * pixelRatio) };
+    const ladder = Array.from(
+      new Set([
+        pixelRatio,
+        Math.min(pixelRatio, 4.5),
+        Math.min(pixelRatio, 3.5),
+        Math.min(pixelRatio, 2.5),
+        2
+      ])
+    ).sort((a, b) => b - a);
+    for (const pr of ladder) {
+      try {
+        const outW = Math.round(W * pr);
+        const outH = Math.round(H * pr);
+        if (outW * outH > 64_000_000) continue;
+        const opts = { width: W, height: H, pixelRatio: pr, quality: 0.98, cacheBust: false };
+        const dataUrl = mime === 'image/jpeg' ? await toJpeg(node, opts) : await toPng(node, opts);
+        if (dataUrl && dataUrl.length > 2000) {
+          return { dataUrl, W: outW, H: outH };
+        }
+      } catch (_) {
+        continue;
+      }
+    }
+    throw new Error('All capture ratios failed');
   } catch (_) {
-    return renderPosterCanvas(slideIdx, pixelRatio, mime, 0.96);
+    return renderPosterCanvas(slideIdx, Math.min(pixelRatio, 3), mime, 0.96);
   } finally {
     sandbox.remove();
   }

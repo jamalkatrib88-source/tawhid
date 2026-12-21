@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tawhid-portal-2027-v54';
+const CACHE_NAME = 'tawhid-portal-2027-v57-pro';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (e) => {

@@ -15,7 +15,7 @@ const CONFIG = {
   SESSIONS_SHEET: 'الجلسات',
   AUDIT_SHEET: 'سجل_التدقيق',
   MEDIA_FOLDER_NAME: 'Tawhid_Exams_Media',
-  VERSION: '54.0.0'
+  VERSION: '56.0.0'
 };
 
 /**
@@ -398,6 +398,7 @@ function doPost(e) {
       case 'getAuditLog': return handleGetAuditLog_(payload.limit);
       case 'syncTeacherMeta': return handleSyncTeacherMeta_(payload);
       case 'bulkRegradeExam': return handleBulkRegradeExam_(payload);
+      case 'renameStudent': return handleRenameStudent_(payload);
       default: return jsonOut_({ ok: false, error: 'UNKNOWN_ACTION', message: 'أمر غير مدعوم.' });
     }
   } catch (err) {
@@ -1837,4 +1838,55 @@ function checkStudentRateLimit_(deviceToken) {
     if (cnt > 25) return { ok: false, error: 'RATE_LIMITED', message: 'تم رصد طلبات متكررة جداً من هذا الجهاز. انتظر دقيقة واحدة ثم أعد المحاولة.' };
   } catch (_) {}
   return { ok: true };
+}
+
+
+/**
+ * تعديل ودمج اسم طالب في جميع الاختبارات والجلسات بعملية ذرية آمنة
+ */
+function handleRenameStudent_(payload) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(15000);
+    const oldRaw = String(payload.oldName || '').trim();
+    const newRaw = String(payload.newName || '').trim();
+    if (!oldRaw || !newRaw) {
+      return jsonOut_({ ok: false, error: 'INVALID_NAME', message: 'يجب إدخال الاسم القديم والاسم الجديد.' });
+    }
+    const oldNorm = normalizeArabic_(oldRaw);
+    const newNorm = normalizeArabic_(newRaw);
+    const { resultsSheet, sessionsSheet } = getSheets_();
+
+    let updatedResults = 0;
+    const rData = resultsSheet.getDataRange().getValues();
+    for (let i = 1; i < rData.length; i++) {
+      const rowNorm = normalizeArabic_(rData[i][4] || rData[i][3] || '');
+      if (rowNorm === oldNorm) {
+        resultsSheet.getRange(i + 1, 4).setValue(newRaw);
+        resultsSheet.getRange(i + 1, 5).setValue(newNorm);
+        updatedResults++;
+      }
+    }
+
+    let updatedSessions = 0;
+    const sData = sessionsSheet.getDataRange().getValues();
+    for (let s = 1; s < sData.length; s++) {
+      const sNorm = normalizeArabic_(sData[s][2] || '');
+      if (sNorm === oldNorm) {
+        sessionsSheet.getRange(s + 1, 3).setValue(newNorm);
+        updatedSessions++;
+      }
+    }
+
+    logAudit_('RENAME_STUDENT', oldRaw, '-> ' + newRaw + ' (results:' + updatedResults + ', sessions:' + updatedSessions + ')');
+    return jsonOut_({
+      ok: true,
+      oldName: oldRaw,
+      newName: newRaw,
+      updatedResults: updatedResults,
+      updatedSessions: updatedSessions
+    });
+  } finally {
+    lock.releaseLock();
+  }
 }

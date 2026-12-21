@@ -339,6 +339,7 @@
     .q-dots-bar::-webkit-scrollbar { display: none; }
     .q-dot { flex-shrink: 0; }
     .q-dot { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--border); background: var(--surface-alt); color: var(--muted); font-size: 0.74rem; font-weight: 900; display: inline-flex; align-items: center; justify-content: center; transition: all 0.18s; }
+    .q-dot.flagged { background: #FEF3C7; color: #B45309; border-color: #F59E0B; box-shadow: 0 0 0 2px rgba(245,158,11,0.32); }
     .q-dot.done { background: var(--success-bg); border-color: var(--success); color: var(--success); }
     .q-dot.active { background: var(--navy); border-color: var(--gold); color: #FFFFFF; transform: scale(1.14); box-shadow: 0 4px 10px rgba(11,31,58,0.22); }
     .q-dot.clickable { cursor: pointer; }
@@ -369,6 +370,8 @@
     body.night-mode .option-btn.selected { background: rgba(229, 185, 75, 0.16); border-color: var(--gold); color: #FFFFFF; }
     body.night-mode .meta-item, body.night-mode .integrity-box, body.night-mode .level-card { background: #172133; border-color: #2B3B58; color: #F1F5F9; }
     body.night-mode .input { background: #172133; border-color: #2B3B58; color: #F8FAFC; }
+    body.night-mode .alert-warn { background: rgba(217, 119, 6, 0.18); color: #FDE68A; border-color: rgba(245, 158, 11, 0.45); }
+    body.night-mode .alert-ok { background: rgba(16, 185, 129, 0.16); color: #A7F3D0; border-color: rgba(16, 185, 129, 0.42); }
     body.night-mode .review-item { background: #172133; border-color: #2B3B58; }
 
     /* حركات دخول سينمائية ناعمة */
@@ -580,7 +583,7 @@
     <section id="view-exam" class="card hidden">
       <div class="exam-hud">
         <span class="q-counter" id="q-counter">السؤال 1 من 10</span>
-        <span class="lv-active-pill hidden" id="exam-level-pill"></span>
+        <span class="lv-active-pill hidden" id="exam-level-pill"></span><button id="btn-flag-q" class="a11y-btn hidden" type="button" style="border-radius:999px;padding:4px 10px;font-size:0.74rem;" onclick="toggleFlagCurrentQuestion()">🚩 علّم للمراجعة</button>
         <span class="timer-pill" id="timer-pill">⏱ 15:00</span><div id="q-timer-pill" class="timer-pill hidden" style="background:#D97706;">⏳ --ث</div>
       </div>
 
@@ -1559,7 +1562,8 @@
         s.questions.forEach((qItem, i) => {
           const dot = document.createElement('span');
           const answered = s.answers[qItem.id] !== undefined && s.answers[qItem.id] !== '';
-          dot.className = 'q-dot' + (i === s.currentIndex ? ' active' : (answered ? ' done' : '')) + ((ac.practiceMode === true || ac.allowBackNav === true || state.teacherPreview) ? ' clickable' : '');
+          const isFlagged = Boolean(s.flagged && s.flagged[qItem.id]);
+          dot.className = 'q-dot' + (i === s.currentIndex ? ' active' : (isFlagged ? ' flagged' : (answered ? ' done' : ''))) + ((ac.practiceMode === true || ac.allowBackNav === true || state.teacherPreview) ? ' clickable' : '');
           dot.textContent = (i < s.currentIndex && answered) ? '✓' : String(i + 1);
           if (ac.practiceMode === true || ac.allowBackNav === true || state.teacherPreview) {
             dot.onclick = () => {
@@ -1619,6 +1623,19 @@
         }, 1000);
       }
 
+      window.toggleFlagCurrentQuestion = function () {
+        const s = state.session;
+        if (!s || !s.questions || !s.questions[s.currentIndex]) return;
+        const q = s.questions[s.currentIndex];
+        s.flagged = s.flagged || {};
+        s.flagged[q.id] = !s.flagged[q.id];
+        persistSession();
+        renderQuestionDots();
+        const flgBtn = $('btn-flag-q');
+        if (flgBtn) flgBtn.textContent = s.flagged[q.id] ? '🚩 مُعلّم للمراجعة' : '🚩 علّم للمراجعة';
+        showToast(s.flagged[q.id] ? '🚩 تم تعليم السؤال للرجوع إليه لاحقاً.' : 'تم إلغاء علامة المراجعة.');
+      };
+
       function renderCurrentQuestion() {
         stopAudioRead();
         state.qStartTs = Date.now();
@@ -1631,6 +1648,17 @@
         renderQuestionDots();
         const prevBtn = $('btn-prev');
         if (prevBtn) prevBtn.classList.toggle('hidden', !((ac.practiceMode === true || ac.allowBackNav === true || state.teacherPreview) && idx > 0));
+        const canNavBack = (ac.practiceMode === true || ac.allowBackNav === true || state.teacherPreview);
+        const flgBtn = $('btn-flag-q');
+        if (flgBtn) {
+          flgBtn.classList.toggle('hidden', !canNavBack);
+          const isF = Boolean(s.flagged && s.flagged[q.id]);
+          flgBtn.textContent = isF ? '🚩 مُعلّم للمراجعة' : '🚩 علّم للمراجعة';
+        }
+        if (total >= 6 && idx === Math.floor(total / 2) && !s._halfToastShown) {
+          s._halfToastShown = true;
+          showToast('🎉 أحسنت! وصلت إلى منتصف الاختبار — واصل التركيز!');
+        }
 
         const lvPill = $('exam-level-pill');
         if (s.levelLabel) { lvPill.textContent = s.levelLabel; lvPill.classList.remove('hidden'); }

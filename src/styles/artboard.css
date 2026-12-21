@@ -474,3 +474,52 @@
 .ab-steps-stack { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
 .ab-step-row { flex: 1; display: flex; padding-right: calc(var(--step-i, 0) * 18px); }
 .ab-step-card { flex: 1; border-right: 8px solid var(--ab-primary, #38BDF8) !important; }
+
+/* WORLD 11: INFOGRAPHIC COLORED RIBBONS */
+.ab-infographic_ribbon { background: linear-gradient(180deg, #FFFFFF 0%, #F1F5F9 100%); color: #0F172A; }
+.ab-infographic_ribbon .ab-mast { border-bottom: 3px solid var(--ab-primary, #1D4ED8); }
+.ab-infographic_ribbon .ab-brand-badge { background: var(--ab-primary, #1D4ED8); color: #FFFFFF; border: none; }
+.ab-infographic_ribbon .ab-issue { background: #E2E8F0; color: #0F172A; }
+.ab-infographic_ribbon .ab-kicker { background: rgba(29, 78, 216, 0.12); color: var(--ab-primary, #1D4ED8); }
+.ab-infographic_ribbon .ab-h1 { color: #0F172A; }
+.ab-infographic_ribbon .ab-stat-box { background: var(--ab-primary, #1D4ED8); color: #FFFFFF; }
+.ab-infographic_ribbon .ab-stat-num { color: #FDE68A; }
+.ab-infographic_ribbon .ab-card {
+  background: #FFFFFF; border: 1.5px solid #E2E8F0;
+  border-right: 11px solid var(--ab-primary, #2563EB);
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.08);
+}
+.ab-infographic_ribbon .ab-card:nth-child(2n) { border-right-color: #10B981; }
+.ab-infographic_ribbon .ab-card:nth-child(3n) { border-right-color: #F59E0B; }
+.ab-infographic_ribbon .ab-card:nth-child(4n) { border-right-color: #EC4899; }
+.ab-infographic_ribbon .ab-ico-badge { background: #F1F5F9; border: 1.5px solid #CBD5E1; color: var(--ab-primary, #1D4ED8); }
+.ab-infographic_ribbon .ab-num-tag { background: #0F172A; color: #FFFFFF; }
+.ab-infographic_ribbon .ab-ctitle { color: #0F172A; }
+.ab-infographic_ribbon .ab-ctext { color: #334155; }
+.ab-infographic_ribbon .ab-hl { color: #B45309; }
+.ab-infographic_ribbon .ab-recall { background: #0F172A; color: #F8FAFC; }
+.ab-infographic_ribbon .ab-recall-tag { background: #F5C451; color: #0F172A; }
+.ab-infographic_ribbon .ab-sign-name { color: var(--ab-primary, #1D4ED8); }
+
+/* WORLD 12: CLASSROOM SMART CHALKBOARD */
+.ab-chalkboard_pro { background: radial-gradient(circle at 50% 25%, #1A462E 0%, #102D1D 60%, #091B11 100%); color: #F8FAF5; border: 16px solid #7C4A22; }
+.ab-chalkboard_pro .ab-mast { border-bottom: 2px dashed rgba(255, 255, 255, 0.28); }
+.ab-chalkboard_pro .ab-brand-badge { background: rgba(253, 230, 138, 0.16); color: #FDE68A; border-color: rgba(253, 230, 138, 0.45); }
+.ab-chalkboard_pro .ab-issue { background: rgba(255, 255, 255, 0.1); border: 1.5px dashed rgba(255, 255, 255, 0.35); color: #FEF9C3; }
+.ab-chalkboard_pro .ab-kicker { background: rgba(253, 230, 138, 0.15); color: #FDE68A; border: 1.5px dashed rgba(253, 230, 138, 0.48); }
+.ab-chalkboard_pro .ab-h1 { color: #FEFCE8; }
+.ab-chalkboard_pro .ab-stat-box { background: rgba(0, 0, 0, 0.24); border: 2px dashed rgba(253, 230, 138, 0.5); }
+.ab-chalkboard_pro .ab-stat-num { color: #FDE68A; }
+.ab-chalkboard_pro .ab-card {
+  background: rgba(255, 255, 255, 0.055);
+  border: 2px dashed rgba(255, 255, 255, 0.32);
+  border-radius: 24px;
+}
+.ab-chalkboard_pro .ab-card.ab-item-hero { border-color: #FDE68A; background: rgba(253, 230, 138, 0.09); }
+.ab-chalkboard_pro .ab-ico-badge { background: rgba(253, 230, 138, 0.14); border: 1.5px solid rgba(253, 230, 138, 0.45); color: #FDE68A; }
+.ab-chalkboard_pro .ab-num-tag { background: #FDE68A; color: #0B2114; }
+.ab-chalkboard_pro .ab-ctitle { color: #FEF08A; }
+.ab-chalkboard_pro .ab-ctext { color: #F1F5F9; }
+.ab-chalkboard_pro .ab-recall { background: rgba(253, 230, 138, 0.12); border: 2px dashed rgba(253, 230, 138, 0.55); color: #FEFCE8; }
+.ab-chalkboard_pro .ab-recall-tag { background: #FDE68A; color: #0B2114; }
+.ab-chalkboard_pro .ab-sign-name { color: #FDE68A; }

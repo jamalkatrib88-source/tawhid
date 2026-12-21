@@ -18,7 +18,9 @@ const VALID_LAYOUTS: PosterArchId[] = [
   'bento_modern',
   'minimal_pastel',
   'bold_typo',
-  'dark_neon_pro'
+  'dark_neon_pro',
+  'infographic_ribbon',
+  'chalkboard_pro'
 ];
 
 function sanitizeLayout(layout: unknown, fallback: PosterArchId = 'keynote_3d'): PosterArchId {

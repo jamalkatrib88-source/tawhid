@@ -11,6 +11,8 @@ export type PosterArchId =
   | 'minimal_pastel'
   | 'bold_typo'
   | 'dark_neon_pro'
+  | 'infographic_ribbon'
+  | 'chalkboard_pro'
   | 'carousel_smart';
 
 export type AwardArchId =
@@ -240,6 +242,8 @@ export interface AttendanceRecord {
   date: string;
   rosterId: string;
   present: string[];
+  absent?: string[];
+  late?: string[];
   merits: Record<string, number>;
 }
 
@@ -294,6 +298,7 @@ export interface Settings {
   perLevelCounts?: Record<LevelId, number>;
   customGradeLabels?: { g90: string; g80: string; g70: string; g60: string; gLow: string };
   studioPresets?: StudioBrandPreset[];
+  exportQuality?: '2k' | '4k' | '8k';
 }
 
 export interface StudioBrandPreset {

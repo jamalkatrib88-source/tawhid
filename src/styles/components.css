@@ -262,5 +262,78 @@
 }
 .projector-canvas img { max-width: 100%; max-height: 82vh; border-radius: 14px; box-shadow: 0 24px 64px rgba(0,0,0,0.65); }
 
+/* ==================== v57.0 APEX LEAP: HOME BENTO, MASTERY PULSE, 4-TAB SEG, ATTENDANCE ==================== */
+.seg.c4 { grid-template-columns: repeat(4, 1fr); }
+.seg.c4 .seg-btn { font-size: 0.71rem; padding: 8px 3px; }
+
+.bento-launch {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; margin-bottom: 14px;
+}
+.bento-tile {
+  position: relative; overflow: hidden; text-align: right; cursor: pointer;
+  border: 1.5px solid var(--border); border-radius: 20px; padding: 14px 13px;
+  background: var(--surface); color: var(--text); font-family: inherit;
+  display: flex; flex-direction: column; gap: 4px; box-shadow: var(--shadow);
+  transition: transform 0.12s;
+}
+.bento-tile:active { transform: scale(0.97); }
+.bento-tile::before {
+  content: ""; position: absolute; top: 0; right: 0; width: 5px; height: 100%;
+}
+.bento-tile.t-studio::before { background: linear-gradient(180deg, #F5C451, #EA580C); }
+.bento-tile.t-exam::before   { background: linear-gradient(180deg, #38BDF8, #2563EB); }
+.bento-tile.t-dir::before    { background: linear-gradient(180deg, #10B981, #059669); }
+.bento-tile.t-award::before  { background: linear-gradient(180deg, #E879F9, #9333EA); }
+.bento-ico { font-size: 1.35rem; line-height: 1; margin-bottom: 2px; }
+.bento-t { font-size: 0.88rem; font-weight: 900; color: var(--text); }
+.bento-s { font-size: 0.71rem; font-weight: 700; color: var(--muted); line-height: 1.35; }
+
+.pulse-card {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+}
+.pulse-ring-wrap {
+  position: relative; width: 92px; height: 92px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+.pulse-ring-svg { width: 92px; height: 92px; transform: rotate(-90deg); }
+.pulse-ring-bg { fill: none; stroke: var(--surface-3); stroke-width: 9; }
+.pulse-ring-fg { fill: none; stroke: var(--success); stroke-width: 9; stroke-linecap: round; transition: stroke-dashoffset 0.6s ease; }
+.pulse-ring-txt { position: absolute; text-align: center; line-height: 1.1; }
+.pulse-ring-txt b { display: block; font-size: 1.15rem; font-weight: 900; color: var(--text); }
+.pulse-ring-txt span { font-size: 0.62rem; font-weight: 800; color: var(--muted); }
+.pulse-info { flex: 1; min-width: 170px; }
+
+.podium-mini {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-top: 10px;
+}
+.podium-mini-item {
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px;
+  padding: 9px 7px; text-align: center; cursor: pointer;
+}
+.podium-mini-item.rank-1 { border-color: rgba(245, 196, 81, 0.55); background: var(--accent-soft); }
+.podium-mini-medal { font-size: 1.15rem; line-height: 1; margin-bottom: 3px; }
+.podium-mini-name { font-size: 0.74rem; font-weight: 900; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.podium-mini-pct { font-size: 0.78rem; font-weight: 900; color: var(--success); margin-top: 2px; }
+
+.att-pill-grp { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.att-btn {
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--muted);
+  border-radius: 9px; padding: 4px 8px; font-size: 0.72rem; font-weight: 800; cursor: pointer; font-family: inherit;
+}
+.att-btn.st-present { background: var(--success-bg); color: var(--success); border-color: var(--success); }
+.att-btn.st-absent  { background: var(--danger-bg);  color: var(--danger);  border-color: var(--danger); }
+.att-btn.st-late    { background: var(--warn-bg);    color: var(--warn);    border-color: var(--warn); }
+.att-star-btn {
+  border: 1px solid rgba(245, 196, 81, 0.45); background: var(--accent-soft); color: var(--accent);
+  border-radius: 9px; padding: 4px 8px; font-size: 0.73rem; font-weight: 900; cursor: pointer; font-family: inherit;
+}
+
+.quick-stage-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  flex-wrap: wrap; margin-bottom: 8px;
+}
+.quick-ratio-grp { display: flex; gap: 4px; flex-wrap: wrap; }
+
+
 /* MUST ALWAYS REMAIN LAST RULE — GUARANTEED BY PLAYWRIGHT E2E TEST */
 .hidden { display: none !important; }
