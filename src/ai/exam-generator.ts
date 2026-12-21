@@ -1,5 +1,6 @@
 import type { LevelId, Question, QuestionType, UploadedFile } from '../core/types';
 import { callGeminiSmart, safeParseAIJson, type GeminiPart } from './gemini-engine';
+import { getCachedDocExtract, setCachedDocExtract } from './doc-cache';
 import { appState, getActiveLevelMeta } from '../core/state';
 
 export interface GenerateExamParams {
@@ -433,23 +434,32 @@ export async function generateGroundedExam(params: GenerateExamParams): Promise<
   const vocalizeL1 = params.vocalizeL1 !== false;
 
   let extractedSource = '';
-  if (mediaParts.length > 0 && ((params.isMultiLevel && !params.singleLevel) || safeQCount > 10)) {
-    const d = await callGeminiSmart(
-      [
+  if (mediaParts.length > 0) {
+    const cached = await getCachedDocExtract(params.files);
+    if (cached && cached.text.length > 60) {
+      extractedSource = cached.text;
+      params.onProgress?.('⚡ تم استرجاع نص المرفق من الذاكرة المحلية فوراً (توفير ~65% من الرصيد)...');
+    } else if ((params.isMultiLevel && !params.singleLevel) || safeQCount > 10 || params.files.length >= 2) {
+      const d = await callGeminiSmart(
+        [
+          {
+            text: 'استخرج كامل نص الدرس وحقائقه وتعريفاته وأمثلته بدقة حرفية ومنظمة بالعربية الفصيحة دون اختصار أي فكرة أو رقم أو مصطلح.'
+          },
+          ...mediaParts
+        ],
         {
-          text: 'استخرج كامل نص الدرس وحقائقه وتعريفاته وأمثلته بدقة حرفية ومنظمة بالعربية الفصيحة دون اختصار أي فكرة أو رقم أو مصطلح.'
-        },
-        ...mediaParts
-      ],
-      {
-        isJson: false,
-        maxTokens: 8192,
-        temperature: 0.1,
-        timeoutMs: 85000,
-        onProgress: (m) => params.onProgress?.('قراءة كاملة للمرفق (دقة عالية) — ' + m)
+          isJson: false,
+          maxTokens: 8192,
+          temperature: 0.1,
+          timeoutMs: 85000,
+          onProgress: (m) => params.onProgress?.('قراءة كاملة للمرفق وحفظه بالذاكرة الذكية — ' + m)
+        }
+      );
+      if (d.text && d.text.length > 60) {
+        extractedSource = d.text.trim();
+        await setCachedDocExtract(params.files, extractedSource, d.model);
       }
-    );
-    if (d.text && d.text.length > 60) extractedSource = d.text.trim();
+    }
   }
 
   const groundingClause = params.strictGrounding

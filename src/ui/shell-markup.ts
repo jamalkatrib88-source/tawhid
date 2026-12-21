@@ -20,7 +20,7 @@ export function buildShellMarkup(): string {
         <div class="brand-emblem">${ICONS.shield}</div>
         <div class="brand-info">
           <h1 class="brand-title" id="hdr-school">مدرسة التوحيد</h1>
-          <p class="brand-sub"><span id="net-dot" class="status-dot"></span><span id="hdr-teacher">جمال خالد قطريب • v57.0</span></p>
+          <p class="brand-sub"><span id="net-dot" class="status-dot"></span><span id="hdr-teacher">جمال خالد قطريب • v58.0</span></p>
         </div>
       </div>
       <div class="top-actions">
@@ -132,7 +132,7 @@ export function buildShellMarkup(): string {
       </div>
 
       <details class="drawer">
-        <summary><span>أدوات المسابقة والإنقاذ والتشخيص</span><span class="badge b-accent">v57.0 Global Edition</span></summary>
+        <summary><span>أدوات المسابقة والإنقاذ والتشخيص</span><span class="badge b-accent">v58.0 Core Overhaul</span></summary>
         <div class="drawer-body">
           <div class="btn-row" style="margin-bottom:8px;">
             <button class="btn btn-outline btn-xs" type="button" onclick="App.toggleJudgeDemoMode()">تفعيل / إيقاف وضع التحكيم</button>
@@ -306,13 +306,14 @@ export function buildShellMarkup(): string {
               <summary><span>خيارات تصدير وتحويل إضافية</span><span class="badge b-primary">PDF / ZIP / Flashcards</span></summary>
               <div class="drawer-body">
                 <div class="btn-row" style="margin-bottom:8px;">
+                  <button class="btn btn-success btn-xs" type="button" onclick="App.exportVectorPosterPdf(false)">🖨️ PDF متجه للطباعة ∞</button>
                   <button class="btn btn-gold btn-xs" type="button" onclick="App.exportStudioReel()">فيديو Reels متحرك</button>
-                  <button class="btn btn-outline btn-xs" type="button" onclick="App.downloadPosterPng()">حفظ PNG 8K</button>
                   <button class="btn btn-outline btn-xs" type="button" onclick="App.exportStudioFlashcards()">بطاقات استذكار تفاعلية</button>
                   <button class="btn btn-primary btn-xs" type="button" onclick="App.convertPosterToExam()">تحويل البوستر إلى اختبار فوري</button>
                 </div>
                 <div id="st-multi-row" class="btn-row hidden" style="margin-bottom:8px;">
                   <button class="btn btn-primary btn-xs" type="button" onclick="App.sharePosterPdf(true)">كتيّب PDF لكل الشرائح</button>
+                  <button class="btn btn-success btn-xs" type="button" onclick="App.exportVectorPosterPdf(true)">🖨️ كتيّب PDF متجه ∞</button>
                   <button class="btn btn-outline btn-xs" type="button" onclick="App.downloadPosterZip()">ملف ZIP لكل الشرائح</button>
                 </div>
                 <div class="btn-row">
@@ -885,6 +886,7 @@ export function buildShellMarkup(): string {
           </div>
           <button class="btn btn-outline btn-block btn-xs" type="button" onclick="App.discoverModels()">جلب كل النماذج المتاحة لمفتاحي (نص + صور)</button>
           <button class="btn btn-primary btn-block btn-xs" style="margin-top:8px;" type="button" onclick="App.runSystemHealthCheck()">فحص صحة المنظومة الشامل (الذكاء + السحابة + البوابة + التخزين)</button>
+          <button class="btn btn-outline btn-block btn-xs" style="margin-top:8px;" type="button" onclick="App.clearAiDocumentCache()">⚡ مسح ذاكرة الملفات الذكية (AI Document Cache)</button>
         </div>
 
         <div class="card set-card">
@@ -1137,6 +1139,7 @@ export function buildShellMarkup(): string {
         <button class="btn btn-gold btn-sm" type="button" onclick="App.downloadAwardPng()">حفظ PNG 8K</button>
       </div>
       <div class="btn-row">
+        <button class="btn btn-success btn-xs" type="button" onclick="App.exportVectorAwardPdf()">🖨️ PDF متجه ∞</button>
         <button class="btn btn-gold btn-xs" type="button" onclick="App.exportAwardReel()">فيديو Reels</button>
         <button class="btn btn-outline btn-xs" type="button" onclick="App.openClassroomProjector('award')">السبورة</button>
         <button class="btn btn-outline btn-xs" type="button" onclick="App.downloadAwardPng()">حفظ PNG</button>
@@ -1197,6 +1200,18 @@ export function buildShellMarkup(): string {
       <div class="btn-row">
         <button class="btn btn-outline" type="button" id="cf-no">إلغاء</button>
         <button class="btn btn-danger" type="button" id="cf-yes">تأكيد</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-prompt" class="modal-bg center hidden">
+    <div class="modal-sheet" style="max-width:410px;text-align:center;">
+      <h3 class="card-ttl" id="pr-title" style="justify-content:center;margin-bottom:8px;">إدخال قيمة</h3>
+      <p class="muted" id="pr-msg" style="margin-bottom:12px;"></p>
+      <input id="pr-input" class="input" type="text" style="margin-bottom:14px;text-align:center;" />
+      <div class="btn-row">
+        <button class="btn btn-outline" type="button" id="pr-no">إلغاء</button>
+        <button class="btn btn-primary" type="button" id="pr-yes">حفظ</button>
       </div>
     </div>
   </div>

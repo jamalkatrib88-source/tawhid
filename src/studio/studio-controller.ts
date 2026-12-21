@@ -3,6 +3,7 @@ import { idbDelete, idbGetAll, idbPut } from '../core/idb';
 import { buildPdfUint8FromJpegPages, buildZipUint8, dataUrlToUint8, uint8ToBase64Chunked } from '../core/crypto-qr';
 import { copyText, haptic, setBusy, shareBase64File, showAlert, toast, triggerBlobDownload } from '../core/native-bridge';
 import { callGeminiSmart, safeParseAIJson } from '../ai/gemini-engine';
+import { getCachedStudioScan, setCachedStudioScan } from '../ai/doc-cache';
 import { buildDefault3DPrompt, generateCinematicBackdrop, suggestArtDirections } from '../ai/art-director';
 import { parseTextToSinglePoster, parseTextToSmartCarousel, dimsForRatio } from './layout-engine';
 import { extractPaletteFromImage } from './palette-extractor';
@@ -796,6 +797,21 @@ export async function scanStudioFilesWithAI(): Promise<void> {
     toast('أدخل مفتاح Gemini في الإعدادات لتفعيل التعبئة التلقائية من الملف.');
     return;
   }
+  const cachedScan = await getCachedStudioScan(appState.studioFiles);
+  if (cachedScan) {
+    const setV = (id: string, val?: string) => { const el = $<HTMLInputElement>(id); if (el && val && val.trim()) el.value = val.trim(); };
+    setV('st-title', cachedScan.title);
+    setV('st-subject', cachedScan.subject);
+    setV('st-grade', cachedScan.grade);
+    appState.studioDetectedLessons = (cachedScan.lessons || []).slice(0, 10).map((l, i): DetectedLessonItem => ({
+      title: l.title, scope: l.scope, summary: l.summary, selected: cachedScan.lessons.length === 1 && i === 0
+    }));
+    renderDetectedLessons();
+    showAlert('studio-alert', 'ok', '⚡ تم استرجاع فهرس الملف والعنوان والمادة من الذاكرة المحلية فوراً بدون استهلاك رصيد!');
+    toast('تمت التعبئة من الذاكرة الذكية فوراً ⚡');
+    return;
+  }
+
   const media = appState.studioFiles.map((f) => ({ inline_data: { mime_type: f.mimeType, data: f.data } }));
   setBusy(true, 'جارٍ قراءة الملف واكتشاف العنوان والمادة والدروس تلقائياً...');
   try {
@@ -841,6 +857,12 @@ export async function scanStudioFilesWithAI(): Promise<void> {
         summary: String(l.summary || '').trim(),
         selected: rawLessons.length === 1 && i === 0
       }));
+    await setCachedStudioScan(appState.studioFiles, {
+      title: parsed.title,
+      subject: parsed.subject,
+      grade: parsed.grade,
+      lessons: appState.studioDetectedLessons.map((l) => ({ title: l.title, scope: l.scope, summary: l.summary }))
+    });
     renderDetectedLessons();
     showAlert(
       'studio-alert',

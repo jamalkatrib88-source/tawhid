@@ -589,6 +589,7 @@
 
       <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:10%;"></div></div>
       <div id="q-dots-bar" class="q-dots-bar"></div>
+      <div id="voice-status-tip" class="alert alert-warn hidden" style="margin:6px 0 10px;font-size:0.78rem;padding:8px 11px;"></div>
       <div id="exam-warn-bar" class="alert alert-warn hidden"></div>
 
       <details id="passage-wrap" class="passage-box hidden" open>
@@ -865,8 +866,51 @@
             || arVoices[0];
         } catch (_) { return null; }
       }
+      let arabicVoiceChecked = false;
+      let hasArabicTtsVoice = true;
+      function detectArabicSpeechSupport() {
+        if (!supportsSpeech()) { hasArabicTtsVoice = false; return false; }
+        try {
+          const voices = window.speechSynthesis.getVoices() || [];
+          if (!voices.length) return true;
+          arabicVoiceChecked = true;
+          const ar = pickArabicVoice();
+          hasArabicTtsVoice = Boolean(ar);
+          return hasArabicTtsVoice;
+        } catch (_) {
+          return true;
+        }
+      }
+      function updateVoiceQualityBanner(hasTeacherAudio) {
+        const tip = $('voice-status-tip');
+        if (!tip) return;
+        const ac = (state.exam && state.exam.antiCheat) || {};
+        if (ac.enableAudioRead === false) { tip.classList.add('hidden'); return; }
+        detectArabicSpeechSupport();
+        if (arabicVoiceChecked && !hasArabicTtsVoice) {
+          tip.textContent = hasTeacherAudio
+            ? '🎙️ ملاحظة: استمع لتسجيل المعلم الصوتي أعلاه للحصول على أوضح قراءة عربية لهذا السؤال.'
+            : '🔊 تنبيه: هاتفك لا يحتوي حزمة نطق عربي مفعّلة — يمكنك تفعيل «Google Speech» من إعدادات الهاتف للحصول على قراءة عربية واضحة.';
+          tip.classList.remove('hidden');
+        } else {
+          tip.classList.add('hidden');
+        }
+      }
       function warmupSpeechVoices() {
-        try { if (supportsSpeech()) window.speechSynthesis.getVoices(); } catch (_) {}
+        try {
+          if (supportsSpeech()) {
+            window.speechSynthesis.getVoices();
+            if ('onvoiceschanged' in window.speechSynthesis) {
+              window.speechSynthesis.onvoiceschanged = () => {
+                detectArabicSpeechSupport();
+                const s = state.session;
+                if (s && s.questions && s.questions[s.currentIndex]) {
+                  updateVoiceQualityBanner(Boolean(s.questions[s.currentIndex].audioUrl));
+                }
+              };
+            }
+          }
+        } catch (_) {}
       }
       function clearSpeechHighlights() {
         $('q-text').classList.remove('speaking-highlight');
@@ -1691,6 +1735,7 @@
           tAudEl.removeAttribute('src');
           tAudWrap.classList.add('hidden');
         }
+        updateVoiceQualityBanner(Boolean(q.audioUrl));
         const allowAudio = ac.enableAudioRead !== false && supportsSpeech();
         $('audio-bar').classList.toggle('hidden', !allowAudio);
 

@@ -11,8 +11,14 @@ import './styles/artboard.css';
 
 import {
   appState, AWARD_ARCHS, DEFAULTS, LEVEL_META, LEVEL_NAMING_PRESETS, getActiveLevelMeta, getPreferredExportQuality, resolveExportPixelRatio, resolveGradeLabel, THEMES, $, esc, normAr, debounce,
-  loadAllLocal, saveExamsCache, saveModelsOnly, saveQBankOnly, saveResultsCache, saveRostersOnly, saveSettingsOnly
+  hydrateAllFromIDB, loadAllLocal, saveExamsCache, saveLevelOverridesOnly, saveModelsOnly, saveQBankOnly, saveResultsCache, saveRostersOnly, saveSettingsOnly
 } from './core/state';
+import { getStorageUsageSummary } from './core/storage-idb';
+import { clearAllAiDocCache } from './ai/doc-cache';
+import { askConfirm, askConfirmAsync, askPrompt } from './ui/dialogs';
+import { openCustomWhatsAppReportModal, shareParentReport, shareParentVisualReport } from './analytics/parent-report';
+import { openCsvImportModal } from './exams/csv-importer';
+import { exportVectorAwardPrintPdf, exportVectorPosterPrintPdf } from './studio/vector-pdf-exporter';
 import {
   hashPin, buildQrMatrix, buildPdfUint8FromJpegPages, dataUrlToUint8, uint8ToBase64Chunked, utf8ToBase64
 } from './core/crypto-qr';
@@ -53,15 +59,7 @@ function makeBtn(label: string, cls: string, fn: () => void): HTMLButtonElement 
   return b;
 }
 
-function askConfirm(title: string, msg: string, okTxt: string, onYes: () => void): void {
-  const t = $('cf-title'), m = $('cf-msg'), y = $('cf-yes'), n = $('cf-no');
-  if (t) t.textContent = title;
-  if (m) m.textContent = msg;
-  if (y) y.textContent = okTxt || 'تأكيد';
-  $('modal-confirm')?.classList.remove('hidden');
-  if (n) n.onclick = () => $('modal-confirm')?.classList.add('hidden');
-  if (y) y.onclick = () => { $('modal-confirm')?.classList.add('hidden'); onYes(); };
-}
+
 
 function buildExamLink(id: string): string {
   let base = String(appState.settings.portalUrl || DEFAULTS.portalUrl).trim();
@@ -127,7 +125,7 @@ function applyThemeAndHeader(): void {
   document.body.setAttribute('data-font', appState.settings.fontSize || 'md');
 
   const hs = $('hdr-school'); if (hs) hs.textContent = appState.settings.schoolName || DEFAULTS.schoolName;
-  const ht = $('hdr-teacher'); if (ht) ht.textContent = (appState.settings.signature || DEFAULTS.signature) + ' • v57.0';
+  const ht = $('hdr-teacher'); if (ht) ht.textContent = (appState.settings.signature || DEFAULTS.signature) + ' • v58.0';
   const hm = $('home-model-badge'); if (hm) hm.textContent = appState.settings.lastWorkingModel || appState.settings.geminiModel;
   const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.setAttribute('content', th.status);
   syncStatusBar(th.status, th.id === 'harvard-ivory' || th.id === 'daylight-pure' || th.id === 'sage-academic' || th.id === 'warm-sand');
@@ -517,180 +515,6 @@ function renderResults(): void {
 }
 const renderResultsDebounced = debounce(renderResults, 140);
 
-function shareParentReport(r: StudentResult): void {
-  const wrongs = (Array.isArray(r.review) ? r.review : []).filter((it) => !it.isCorrect);
-  const note = wrongs.length ? ('\nنقطة للمراجعة المنزلية: ' + String(wrongs[0].text || '').slice(0, 70)) : '\nأداء متكامل بلا أي خطأ، بارك الله فيه.';
-  const msg = 'السلام عليكم ورحمة الله وبركاته\n*تقرير متابعة — ' + appState.settings.schoolName + '*\nالطالب: *' + r.studentName + '*\nالاختبار: ' + r.examTitle + '\nالنتيجة: *' + r.score + '/' + r.totalPoints + ' (' + r.percentage + '% — ' + (r.gradeLabel || '') + ')*' + note + '\n\nإشراف: ' + appState.settings.signature;
-  void sharePlainText('تقرير: ' + r.studentName, msg);
-}
-
-function wrapCanvasLines(ctx: CanvasRenderingContext2D, text: string, maxW: number, maxLines: number): string[] {
-  const words = String(text || '').trim().split(/\s+/).filter(Boolean);
-  const lines: string[] = [];
-  let cur = '';
-  for (const w of words) {
-    const test = cur ? (cur + ' ' + w) : w;
-    if (ctx.measureText(test).width > maxW && cur) {
-      lines.push(cur);
-      cur = w;
-      if (lines.length >= maxLines) break;
-    } else {
-      cur = test;
-    }
-  }
-  if (cur && lines.length < maxLines) lines.push(cur);
-  return lines;
-}
-
-async function shareParentVisualReport(r: StudentResult): Promise<void> {
-  setBusy(true, 'جارٍ تصميم بطاقة تقرير الأخطاء المصوّر لولي الأمر...');
-  try {
-    const W = 1080, H = 1350;
-    const cv = document.createElement('canvas');
-    cv.width = W; cv.height = H;
-    const ctx = cv.getContext('2d')!;
-
-    // Clean luxury navy-ivory background
-    const bg = ctx.createLinearGradient(0, 0, 0, H);
-    bg.addColorStop(0, '#0B1F3A');
-    bg.addColorStop(0.27, '#12305A');
-    bg.addColorStop(0.271, '#F8FAFC');
-    bg.addColorStop(1, '#EFF4F9');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, W, H);
-
-    ctx.direction = 'rtl';
-    ctx.textAlign = 'center';
-
-    // Top Header
-    ctx.fillStyle = '#F5C451';
-    ctx.font = '800 30px Cairo, sans-serif';
-    ctx.fillText(appState.settings.schoolName || DEFAULTS.schoolName, W / 2, 74);
-
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = '900 44px Cairo, sans-serif';
-    ctx.fillText('بطاقة متابعة الأداء والأخطاء لولي الأمر', W / 2, 138);
-
-    ctx.fillStyle = '#CBD5E1';
-    ctx.font = '700 26px Cairo, sans-serif';
-    ctx.fillText('الاختبار: ' + String(r.examTitle || '').slice(0, 48), W / 2, 194);
-
-    // Floating Student Summary Plaque
-    ctx.fillStyle = '#FFFFFF';
-    roundRect(ctx, 56, 236, W - 112, 224, 28);
-    ctx.fill();
-    ctx.strokeStyle = '#CBD5E1';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    const pct = Number(r.percentage) || 0;
-    const badgeCol = pct >= 85 ? '#059669' : pct >= 60 ? '#2563EB' : '#DC2626';
-
-    ctx.textAlign = 'right';
-    ctx.fillStyle = '#64748B';
-    ctx.font = '700 24px Cairo, sans-serif';
-    ctx.fillText('الطالب:', W - 96, 294);
-    ctx.fillStyle = '#0F172A';
-    ctx.font = '900 40px Cairo, sans-serif';
-    ctx.fillText(String(r.studentName || '').slice(0, 32), W - 96, 352);
-
-    ctx.fillStyle = '#475569';
-    ctx.font = '700 24px Cairo, sans-serif';
-    const mm = Math.floor((Number(r.timeSpentSec) || 0) / 60);
-    const ss = (Number(r.timeSpentSec) || 0) % 60;
-    ctx.fillText('التقدير: ' + resolveGradeLabel(pct, r.gradeLabel) + '  •  الزمن: ' + mm + 'د ' + ss + 'ث', W - 96, 412);
-
-    // Score Pill on Left
-    ctx.fillStyle = badgeCol;
-    roundRect(ctx, 88, 274, 230, 148, 22);
-    ctx.fill();
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = '900 54px Cairo, sans-serif';
-    ctx.fillText(pct + '%', 203, 344);
-    ctx.font = '800 26px Cairo, sans-serif';
-    ctx.fillText(r.score + ' / ' + r.totalPoints, 203, 392);
-
-    // Section Title: Top 3 Mistakes
-    const wrongs = (Array.isArray(r.review) ? r.review : []).filter((it) => !it.isCorrect);
-    ctx.textAlign = 'right';
-    ctx.fillStyle = '#0B1F3A';
-    ctx.font = '900 32px Cairo, sans-serif';
-    ctx.fillText(
-      wrongs.length ? ('أهم نقاط المراجعة المنزلية (' + Math.min(3, wrongs.length) + ' من ' + wrongs.length + ' أخطاء):') : 'تقرير الإتقان الكامل:',
-      W - 64,
-      526
-    );
-
-    let y = 556;
-    if (!wrongs.length) {
-      ctx.fillStyle = '#ECFDF5';
-      roundRect(ctx, 56, y, W - 112, 240, 24);
-      ctx.fill();
-      ctx.strokeStyle = '#10B981';
-      ctx.lineWidth = 3;
-      ctx.stroke();
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#065F46';
-      ctx.font = '900 40px Cairo, sans-serif';
-      ctx.fillText('🌟 أداء متكامل بلا أي خطأ (100%)', W / 2, y + 106);
-      ctx.font = '700 28px Cairo, sans-serif';
-      ctx.fillText('بارك الله في اجتهاد الطالب واهتمام الأسرة الكريمة.', W / 2, y + 168);
-    } else {
-      wrongs.slice(0, 3).forEach((w, idx) => {
-        ctx.fillStyle = '#FFFFFF';
-        roundRect(ctx, 56, y, W - 112, 198, 22);
-        ctx.fill();
-        ctx.strokeStyle = '#FECACA';
-        ctx.lineWidth = 2.5;
-        ctx.stroke();
-
-        ctx.textAlign = 'right';
-        ctx.fillStyle = '#0F172A';
-        ctx.font = '800 25px Cairo, sans-serif';
-        const qLines = wrapCanvasLines(ctx, (idx + 1) + '. ' + String(w.text || ''), W - 170, 2);
-        qLines.forEach((ln, li) => ctx.fillText(ln, W - 86, y + 44 + li * 34));
-
-        ctx.fillStyle = '#DC2626';
-        ctx.font = '700 22px Cairo, sans-serif';
-        ctx.fillText('إجابة الطالب: ' + String(w.studentAnswer || 'لم يُجب').slice(0, 52), W - 86, y + 126);
-
-        ctx.fillStyle = '#059669';
-        ctx.font = '800 23px Cairo, sans-serif';
-        ctx.fillText('الإجابة الصحيحة: ' + String(w.correctAnswer || '—').slice(0, 52), W - 86, y + 168);
-
-        y += 218;
-      });
-    }
-
-    // Footer Signature Bar
-    ctx.fillStyle = '#0B1F3A';
-    roundRect(ctx, 56, H - 120, W - 112, 74, 18);
-    ctx.fill();
-    ctx.textAlign = 'right';
-    ctx.fillStyle = '#F5C451';
-    ctx.font = '800 24px Cairo, sans-serif';
-    ctx.fillText('إشراف المعلم: ' + (appState.settings.signature || DEFAULTS.signature), W - 86, H - 74);
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#CBD5E1';
-    ctx.font = '700 22px Cairo, sans-serif';
-    ctx.fillText(new Date().toLocaleDateString('ar-SY'), 86, H - 74);
-
-    const dataUrl = cv.toDataURL('image/png');
-    setBusy(false);
-    await shareBase64File(
-      'تقرير_' + String(r.studentName || 'طالب').slice(0, 18).replace(/\s+/g, '_') + '.png',
-      dataUrl.split(',')[1],
-      'image/png',
-      'تقرير متابعة: ' + r.studentName,
-      'بطاقة متابعة الأداء والأخطاء — ' + r.studentName
-    );
-  } catch (_) {
-    setBusy(false);
-    toast('تعذّر إنشاء بطاقة التقرير المصوّر.');
-  }
-}
-
 function deleteResult(r: StudentResult): void {
   askConfirm('السماح بالإعادة', 'حذف سجل «' + r.studentName + '» لتمكينه من إعادة الاختبار؟', 'حذف', async () => {
     setBusy(true, 'جارٍ الحذف...');
@@ -824,7 +648,7 @@ async function renameAndMergeStudent(oldName: string, newName: string): Promise<
   if (appState.levelOverrides[oldNorm]) {
     appState.levelOverrides[newNorm] = appState.levelOverrides[oldNorm];
     if (oldNorm !== newNorm) delete appState.levelOverrides[oldNorm];
-    try { localStorage.setItem('tawhid_level_overrides_v1', JSON.stringify(appState.levelOverrides)); } catch (_) {}
+    saveLevelOverridesOnly();
   }
   appState.rosters.forEach((ros) => {
     let changed = false;
@@ -905,7 +729,7 @@ function renderAutoClasses(): void {
       sel.value = s.levelId;
       sel.onchange = () => {
         appState.levelOverrides[s.norm] = sel.value as LevelId;
-        try { localStorage.setItem('tawhid_level_overrides_v1', JSON.stringify(appState.levelOverrides)); } catch (_) {}
+        saveLevelOverridesOnly();
         renderAutoClasses(); toast('تم نقل الطالب للمستوى المختار.');
       };
       right.appendChild(sel);
@@ -1345,6 +1169,16 @@ function renderAttendanceLms(): void {
   });
 }
 
+
+async function refreshStorageMeter(): Promise<void> {
+  const stInfo = $('set-storage-info');
+  if (!stInfo) return;
+  const m = await getStorageUsageSummary();
+  stInfo.textContent =
+    'قاعدة IndexedDB: ' + m.idbEstKB + ' KB (' + m.idbKeys + ' سجل) • ذاكرة AI: ' + m.docCacheCount +
+    ' ملف • احتياطي سريع: ' + m.lsEstKB + ' KB';
+}
+
 function renderAllData(): void {
   const setT = (id: string, v: string) => { const el = $(id); if (el) el.textContent = v; };
   setT('kpi-exams', String(appState.exams.length));
@@ -1404,18 +1238,7 @@ function renderAllData(): void {
   renderBank();
   renderQBank();
   renderRosters();
-  const stInfo = $('set-storage-info');
-  if (stInfo) {
-    let bytes = 0;
-    try {
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i) || '';
-        bytes += (k.length + (localStorage.getItem(k) || '').length) * 2;
-      }
-    } catch (_) {}
-    const kb = Math.round(bytes / 1024);
-    stInfo.textContent = 'التخزين المحلي: ' + kb + ' KB • ' + appState.exams.length + ' اختبار • ' + appState.results.length + ' ورقة • ' + appState.qBank.length + ' سؤال بالبنك';
-  }
+  void refreshStorageMeter();
 }
 
 // ================= Questions Editor =================
@@ -1741,34 +1564,6 @@ function renderStudioPresets(): void {
   });
 }
 
-function parseCsvLines(rawText: string): string[][] {
-  const clean = rawText.replace(/^\uFEFF/, '');
-  const firstLine = clean.split(/\r?\n/)[0] || '';
-  const delim = (firstLine.split(';').length > firstLine.split(',').length) ? ';' : ',';
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let cell = '';
-  let inQuotes = false;
-
-  for (let i = 0; i < clean.length; i++) {
-    const ch = clean[i];
-    const nxt = clean[i + 1] || '';
-    if (inQuotes) {
-      if (ch === '"' && nxt === '"') { cell += '"'; i++; }
-      else if (ch === '"') { inQuotes = false; }
-      else { cell += ch; }
-    } else {
-      if (ch === '"') { inQuotes = true; }
-      else if (ch === delim) { row.push(cell.trim()); cell = ''; }
-      else if (ch === '\r' && nxt === '\n') { row.push(cell.trim()); rows.push(row); row = []; cell = ''; i++; }
-      else if (ch === '\n' || ch === '\r') { row.push(cell.trim()); rows.push(row); row = []; cell = ''; }
-      else { cell += ch; }
-    }
-  }
-  if (cell.length || row.length) { row.push(cell.trim()); rows.push(row); }
-  return rows.filter((r) => r.some((c) => c.length > 0));
-}
-
 // ================= Public App Facade =================
 const AppFacade = {
   goTab, closeModal, closeSheetModal, syncAll, renderBank, renderBankDebounced, renderQBank, renderResults, renderResultsDebounced, renderAutoClasses,
@@ -2091,6 +1886,13 @@ const AppFacade = {
     }
   }, scheduleStudioRender,
   clearStudioBgImage, sharePosterPng, downloadPosterPng, sharePosterPdf, downloadPosterZip,
+  exportVectorPosterPdf: (allSlides: boolean) => exportVectorPosterPrintPdf(allSlides),
+  exportVectorAwardPdf: () => exportVectorAwardPrintPdf(),
+  clearAiDocumentCache: async () => {
+    const removed = await clearAllAiDocCache();
+    void refreshStorageMeter();
+    toast(removed ? ('تم مسح ' + removed + ' ملف من ذاكرة الذكاء المؤقتة ✓') : 'ذاكرة الملفات المؤقتة فارغة بالفعل.');
+  },
   openZoomModal: async () => { setBusy(true, 'جارٍ تجهيز معاينة التكبير 300%...'); try { const url = await captureCurrentZoomUrl(); const z = $<HTMLImageElement>('zoom-img'); if (z) { z.src = url; z.style.width = '100%'; } $('modal-zoom')?.classList.remove('hidden'); } finally { setBusy(false); } },
   setZoomPct: (p: number) => { const z = $<HTMLImageElement>('zoom-img'); if (z) z.style.width = p + '%'; },
   stepPosterSlide: (d: number) => { const n = appState.studioSlideIdx + d; if (n >= 0 && n < appState.studioSlides.length) { appState.studioSlideIdx = n; void refreshStudioStage(); } },
@@ -2150,72 +1952,7 @@ const AppFacade = {
     });
     closeModal('modal-bulk'); renderQuestionsEditor(); AppFacade.setExamStep(2); toast('تم استيراد ' + n + ' سؤال.');
   },
-  openCsvImportModal: () => {
-    const t = $('ms-title'), b = $('ms-body'); if (!t || !b) return;
-    t.textContent = 'استيراد أسئلة من ملف Excel / CSV';
-    b.innerHTML =
-      '<div class="alert alert-ok" style="margin-bottom:10px;font-size:0.8rem;">' +
-      '<strong>ترتيب الأعمدة في ملف CSV:</strong><br>' +
-      'السؤال ، النوع (mcq/tf/short) ، خيار 1 ، خيار 2 ، خيار 3 ، خيار 4 ، رقم الإجابة الصحيحة (1–4) ، الدرجة ، التعليل' +
-      '</div>';
-
-    const dlBtn = makeBtn('📥 تحميل قالب Excel / CSV جاهز بالعربية', 'btn-outline btn-block btn-sm', () => {
-      const sample =
-        '\uFEFF' +
-        'السؤال,النوع,خيار1,خيار2,خيار3,خيار4,رقم_الصحيح,الدرجة,التعليل\n' +
-        '"ما عاصمة سوريا؟",mcq,"دمشق","حلب","حمص","اللاذقية",1,1,"دمشق هي العاصمة الرسمية."\n' +
-        '"الشمس تشرق من المشرق.",tf,"صح","خطأ","","",1,1,"حقيقة فلكية ثابتة."\n' +
-        '"كم عدد أركان الإسلام؟",short,"خمسة","5","","",1,2,"أركان الإسلام خمسة."';
-      triggerBlobDownload(new Blob([sample], { type: 'text/csv;charset=utf-8;' }), 'قالب_استيراد_الأسئلة.csv');
-      toast('تم تحميل القالب — افتحه في Excel واملأه ثم احفظه بصيغة CSV UTF-8.');
-    });
-    dlBtn.style.marginBottom = '10px';
-
-    const fileIn = document.createElement('input');
-    fileIn.type = 'file';
-    fileIn.accept = '.csv,text/csv,text/plain';
-    fileIn.className = 'hidden';
-    fileIn.onchange = () => {
-      const f = fileIn.files?.[0];
-      if (!f) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const rows = parseCsvLines(String(reader.result || ''));
-        if (!rows.length) { toast('الملف فارغ.'); return; }
-        const startIdx = /(السؤال|question|text)/i.test(rows[0][0] || '') ? 1 : 0;
-        const arr = activeQRef();
-        let added = 0;
-        for (let i = startIdx; i < rows.length; i++) {
-          const r = rows[i];
-          const qText = (r[0] || '').trim();
-          if (!qText) continue;
-          const rawType = (r[1] || 'mcq').trim().toLowerCase();
-          const type = (rawType === 'tf' || rawType === 'short') ? rawType : 'mcq';
-          const opts = [r[2] || '', r[3] || '', r[4] || '', r[5] || ''].map((x) => x.trim()).filter(Boolean);
-          const ansNum = Number(r[6]);
-          const ci = !isNaN(ansNum) && ansNum >= 1 ? ansNum - 1 : 0;
-          const pts = Math.max(1, Number(r[7]) || 1);
-          const exp = (r[8] || '').trim();
-          const qObj = type === 'short'
-            ? normalizeQuestion({ type: 'short', text: qText, correctAnswer: opts[0] || '', acceptedAnswers: opts, points: pts, explanation: exp }, arr.length, 'CSV')
-            : type === 'tf'
-              ? normalizeQuestion({ type: 'tf', text: qText, options: ['صح', 'خطأ'], correctIndex: ci === 1 ? 1 : 0, points: pts, explanation: exp }, arr.length, 'CSV')
-              : normalizeQuestion({ type: 'mcq', text: qText, options: opts.length >= 3 ? opts : ['خيار 1', 'خيار 2', 'خيار 3', 'خيار 4'], correctIndex: ci, points: pts, explanation: exp }, arr.length, 'CSV', Math.max(3, Math.min(5, opts.length || 4)));
-          arr.push(qObj);
-          added++;
-        }
-        closeModal('modal-sheet');
-        renderQuestionsEditor();
-        AppFacade.setExamStep(2);
-        toast('تم استيراد ' + added + ' سؤالاً من ملف CSV بنجاح!');
-      };
-      reader.readAsText(f, 'UTF-8');
-    };
-
-    const pickBtn = makeBtn('📂 اختيار ملف CSV من جهازك واستيراده الآن', 'btn-primary btn-block', () => fileIn.click());
-    b.append(dlBtn, fileIn, pickBtn);
-    $('modal-sheet')?.classList.remove('hidden');
-  },
+  openCsvImportModal: () => openCsvImportModal(() => activeQRef(), () => { renderQuestionsEditor(); AppFacade.setExamStep(2); }),
   openCloneAdaptLevelModal: () => {
     if (!appState.isMultiLevel) { toast('فعّل خيار «3 مستويات عمرية» أولاً لاستخدام النسخ بين المستويات.'); return; }
     const srcQs = activeQRef();
@@ -2338,8 +2075,15 @@ const AppFacade = {
     renderQuestionsEditor();
     toast('تم خلط وتوزيع الإجابات الصحيحة بالتساوي على جميع الخيارات.');
   },
-  bulkSetQuestionPoints: () => {
-    const raw = window.prompt('أدخل الدرجة الموحّدة لجميع أسئلة هذا المستوى (مثال: 1 أو 2 أو 5):', '1');
+  bulkSetQuestionPoints: async () => {
+    const raw = await askPrompt({
+      title: 'توحيد درجة الأسئلة',
+      message: 'أدخل الدرجة الموحّدة لجميع أسئلة هذا المستوى (مثال: 1 أو 2 أو 5):',
+      defaultValue: '1',
+      placeholder: '1',
+      inputType: 'number',
+      okText: 'تطبيق الدرجة'
+    });
     if (raw === null) return;
     const pts = Math.max(1, Math.min(100, Number(raw) || 1));
     activeQRef().forEach((q) => { q.points = pts; });
@@ -2574,7 +2318,8 @@ const AppFacade = {
           (emptyLvs.length ? 'تنبيه: توجد مستويات فارغة (' + emptyLvs.map((x) => x.name).join('، ') + ').\n' : '') +
           (shortLvs.length ? 'تنبيه: توجد مستويات بعدد أسئلة قليل جداً (' + shortLvs.map((x) => x.name + ': ' + x.n).join('، ') + ').\n' : '') +
           'هل تريد المتابعة والنشر رغم ذلك؟ (اختر إلغاء لإكمال النقص أولاً)';
-        if (!window.confirm(msg)) return;
+        const okCont = await askConfirmAsync('تنبيه قبل النشر', msg, 'متابعة النشر');
+        if (!okCont) return;
       }
     } else if (!appState.draftQuestions.length) {
       toast('أضف أسئلة أولاً قبل النشر.'); return;
@@ -2611,85 +2356,7 @@ const AppFacade = {
   },
   setClassMode: (m: 'levels' | 'unified') => { appState.classMode = m; $('cls-m-lv')?.classList.toggle('active', m === 'levels'); $('cls-m-uni')?.classList.toggle('active', m === 'unified'); renderAutoClasses(); },
   openPodiumHonorRoll, openVisualJourneyCard,
-  shareResultsWhatsApp: () => {
-    const list = getFilteredResults(); if (!list.length) { toast('لا توجد نتائج في التصفية الحالية.'); return; }
-    const t = $('ms-title'), b = $('ms-body'); if (!t || !b) return;
-    t.textContent = 'تخصيص تقرير واتساب للنتائج';
-    b.innerHTML = '';
-
-    const ranked = list.slice().sort((a, b) => (b.percentage - a.percentage) || ((a.timeSpentSec || 9999) - (b.timeSpentSec || 9999)));
-    const passMark = Number(appState.settings.defaultPassMark || 60);
-
-    const scopeWrap = document.createElement('div'); scopeWrap.className = 'field';
-    scopeWrap.innerHTML = '<label>من يشملهم التقرير؟</label>';
-    const scopeSel = document.createElement('select'); scopeSel.className = 'select';
-    scopeSel.innerHTML =
-      '<option value="all">جميع الطلاب (' + ranked.length + ')</option>' +
-      '<option value="top3">الأوائل فقط (أفضل 3)</option>' +
-      '<option value="top5">لوحة الشرف (أفضل 5)</option>' +
-      '<option value="top10">أفضل 10 طلاب</option>' +
-      '<option value="passing">الناجحون فقط (' + passMark + '%+)</option>';
-    scopeWrap.appendChild(scopeSel);
-
-    const mkToggle = (lbl: string, def: boolean) => {
-      const row = document.createElement('div'); row.className = 'toggle-row';
-      const inp = document.createElement('input'); inp.type = 'checkbox'; inp.checked = def;
-      row.innerHTML = '<div><span class="t-lbl">' + lbl + '</span></div>';
-      const sw = document.createElement('label'); sw.className = 'switch';
-      sw.append(inp, Object.assign(document.createElement('span'), { className: 'slider' }));
-      row.appendChild(sw);
-      return { row, inp };
-    };
-    const tScore = mkToggle('إظهار الدرجة (مثال: 9/10)', true);
-    const tPct = mkToggle('إظهار النسبة المئوية (%)', true);
-    const tLv = mkToggle('إظهار اسم المستوى', false);
-    const tSign = mkToggle('إظهار توقيع المعلم في الخاتمة', true);
-
-    const previewTa = document.createElement('textarea');
-    previewTa.className = 'textarea';
-    previewTa.style.cssText = 'min-height:150px;margin:10px 0;font-size:0.82rem;';
-
-    const rebuildText = () => {
-      const sc = scopeSel.value;
-      const sub = sc === 'top3' ? ranked.slice(0, 3)
-        : sc === 'top5' ? ranked.slice(0, 5)
-        : sc === 'top10' ? ranked.slice(0, 10)
-        : sc === 'passing' ? ranked.filter((r) => (Number(r.percentage) || 0) >= passMark)
-        : ranked.slice(0, 50);
-      const metas = getActiveLevelMeta();
-      const lvName = (id?: string) => metas.find((m) => m.id === id)?.label || '';
-      const exId = $<HTMLSelectElement>('res-exam-sel')?.value || '';
-      const exObj = appState.exams.find((e) => e.examId === exId);
-      const headerTitle = exObj ? ('نتائج: ' + exObj.title) : 'ملخص النتائج';
-      const lines = [
-        '*' + appState.settings.schoolName + '* — ' + headerTitle,
-        'عدد الطلاب: ' + sub.length,
-        '━━━━━━━━━━━━'
-      ];
-      sub.forEach((r, i) => {
-        const medal = i === 0 ? '🥇 ' : i === 1 ? '🥈 ' : i === 2 ? '🥉 ' : ((i + 1) + '. ');
-        const parts: string[] = [];
-        if (tScore.inp.checked) parts.push(r.score + '/' + r.totalPoints);
-        if (tPct.inp.checked) parts.push('(' + r.percentage + '%)');
-        if (tLv.inp.checked && r.levelId) parts.push('[' + lvName(r.levelId) + ']');
-        lines.push(medal + '*' + r.studentName + '*' + (parts.length ? (': ' + parts.join(' ')) : ''));
-      });
-      if (tSign.inp.checked) lines.push('━━━━━━━━━━━━', 'إشراف: ' + appState.settings.signature);
-      previewTa.value = lines.join('\n');
-    };
-
-    scopeSel.onchange = rebuildText;
-    [tScore.inp, tPct.inp, tLv.inp, tSign.inp].forEach((c) => { c.onchange = rebuildText; });
-    rebuildText();
-
-    const actRow = document.createElement('div'); actRow.className = 'btn-row';
-    actRow.append(
-      makeBtn('مشاركة عبر واتساب 📲', 'btn-success btn-sm', () => { closeModal('modal-sheet'); void sharePlainText('نتائج ' + appState.settings.schoolName, previewTa.value); }),
-      makeBtn('نسخ التقرير 📋', 'btn-outline btn-sm', () => void copyText(previewTa.value, 'تم نسخ التقرير المخصّص.'))
-    );
-    b.append(scopeWrap, tScore.row, tPct.row, tLv.row, tSign.row, previewTa, actRow);
-    $('modal-sheet')?.classList.remove('hidden');
-  },
+  shareResultsWhatsApp: () => openCustomWhatsAppReportModal(getFilteredResults()),
   openAbsentModal: () => {
     const eid = $<HTMLSelectElement>('res-exam-sel')?.value || '';
     if (!eid) { toast('اختر اختباراً محدداً من القائمة أعلاه أولاً.'); return; }
@@ -3009,8 +2676,15 @@ const AppFacade = {
     renderQuestionsEditor();
     toast('تم إدراج ' + list.length + ' سؤالاً من بنك الأسئلة المصنّف.');
   },
-  saveCurrentStudioPreset: () => {
-    const name = window.prompt('اكتب اسماً لهذا القالب (مثال: قالب الرياضيات أو قالب البراعم):', '');
+  saveCurrentStudioPreset: async () => {
+    const name = await askPrompt({
+      title: 'حفظ قالب هوية جديد',
+      message: 'اكتب اسماً لهذا القالب (مثال: قالب الرياضيات أو قالب البراعم):',
+      defaultValue: '',
+      placeholder: 'اسم القالب...',
+      inputType: 'text',
+      okText: 'حفظ القالب'
+    });
     if (!name || !name.trim()) return;
     const preset: StudioBrandPreset = {
       id: 'usr_' + Date.now().toString(36),
@@ -3098,7 +2772,7 @@ const AppFacade = {
   exportBackupJSON: () => {
     const safeSettings = { ...appState.settings, geminiKey: '', adminKey: '' };
     const json = JSON.stringify({
-      version: '57.0',
+      version: '58.0',
       exportedAt: new Date().toISOString(),
       settings: safeSettings,
       exams: appState.exams,
@@ -3108,7 +2782,7 @@ const AppFacade = {
       levelOverrides: appState.levelOverrides,
       attendance: appState.attendance
     }, null, 2);
-    triggerBlobDownload(new Blob([json], { type: 'application/json;charset=utf-8;' }), 'Tawhid_Backup_v57_' + Date.now() + '.json');
+    triggerBlobDownload(new Blob([json], { type: 'application/json;charset=utf-8;' }), 'Tawhid_Backup_v58_' + Date.now() + '.json');
     toast('تم حفظ النسخة الاحتياطية الشاملة (تشمل الإعدادات والنتائج والصفوف والبنك والتصنيفات).');
   }
 };
@@ -3124,7 +2798,7 @@ async function boot(): Promise<void> {
   window.addEventListener('offline', () => $('net-dot')?.classList.add('off'));
 
   loadAllLocal();
-  try { const lo = JSON.parse(localStorage.getItem('tawhid_level_overrides_v1') || '{}'); if (lo && typeof lo === 'object') appState.levelOverrides = lo; } catch (_) {}
+  await hydrateAllFromIDB();
   loadExamDraftLocal();
   applyThemeAndHeader();
   populateSettingsForm();
@@ -3204,7 +2878,7 @@ async function boot(): Promise<void> {
         if (Array.isArray(p.qBank)) appState.qBank = p.qBank;
         if (p.levelOverrides && typeof p.levelOverrides === 'object') {
           appState.levelOverrides = p.levelOverrides;
-          try { localStorage.setItem('tawhid_level_overrides_v1', JSON.stringify(appState.levelOverrides)); } catch (_) {}
+          saveLevelOverridesOnly();
         }
         if (Array.isArray(p.attendance)) {
           appState.attendance = p.attendance;

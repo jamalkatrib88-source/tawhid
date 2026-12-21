@@ -1,3 +1,4 @@
+import { loadCollectionWithMigration, persistCollectionAsync } from './storage-idb';
 import type {
   AwardArchId,
   ExamRecord,
@@ -443,13 +444,35 @@ export function debounce<T extends (...args: unknown[]) => void>(fn: T, ms: numb
 }
 
 export function saveSettingsOnly(): void { try { localStorage.setItem('tawhid_settings_v1', JSON.stringify(appState.settings)); } catch (_) {} }
-export function saveExamsCache(): void   { try { localStorage.setItem('tawhid_cache_exams_v1', JSON.stringify(appState.exams)); } catch (_) {} }
-export function saveResultsCache(): void { try { localStorage.setItem('tawhid_cache_results_v1', JSON.stringify(appState.results)); } catch (_) {} }
-export function saveRostersOnly(): void  { try { localStorage.setItem('tawhid_rosters_v1', JSON.stringify(appState.rosters)); } catch (_) {} }
-export function saveQBankOnly(): void    { try { localStorage.setItem('tawhid_qbank_v1', JSON.stringify(appState.qBank)); } catch (_) {} }
-export function saveModelsOnly(): void   { try { localStorage.setItem('tawhid_discovered_models_v2', JSON.stringify(appState.discoveredModels)); } catch (_) {} }
-export function saveAttendanceOnly(): void { try { localStorage.setItem('tawhid_attendance_v1', JSON.stringify(appState.attendance)); } catch (_) {} }
-export function saveQueueOnly(): void    { try { localStorage.setItem('tawhid_offline_queue_v1', JSON.stringify(appState.offlineQueue)); } catch (_) {} }
+export function saveExamsCache(): void   { persistCollectionAsync('exams', 'tawhid_cache_exams_v1', appState.exams); }
+export function saveResultsCache(): void { persistCollectionAsync('results', 'tawhid_cache_results_v1', appState.results); }
+export function saveRostersOnly(): void  { persistCollectionAsync('rosters', 'tawhid_rosters_v1', appState.rosters); }
+export function saveQBankOnly(): void    { persistCollectionAsync('qBank', 'tawhid_qbank_v1', appState.qBank); }
+export function saveModelsOnly(): void   { persistCollectionAsync('discoveredModels', 'tawhid_discovered_models_v2', appState.discoveredModels); }
+export function saveAttendanceOnly(): void { persistCollectionAsync('attendance', 'tawhid_attendance_v1', appState.attendance); }
+export function saveQueueOnly(): void    { persistCollectionAsync('offlineQueue', 'tawhid_offline_queue_v1', appState.offlineQueue); }
+export function saveLevelOverridesOnly(): void { persistCollectionAsync('levelOverrides', 'tawhid_level_overrides_v1', appState.levelOverrides); }
+
+export async function hydrateAllFromIDB(): Promise<void> {
+  const [ex, rs, ro, qb, dm, at, oq, lo] = await Promise.all([
+    loadCollectionWithMigration<ExamRecord[]>('exams', 'tawhid_cache_exams_v1', appState.exams),
+    loadCollectionWithMigration<StudentResult[]>('results', 'tawhid_cache_results_v1', appState.results),
+    loadCollectionWithMigration<Roster[]>('rosters', 'tawhid_rosters_v1', appState.rosters),
+    loadCollectionWithMigration<Question[]>('qBank', 'tawhid_qbank_v1', appState.qBank),
+    loadCollectionWithMigration<Array<{ id: string; label: string }>>('discoveredModels', 'tawhid_discovered_models_v2', appState.discoveredModels),
+    loadCollectionWithMigration<AttendanceRecord[]>('attendance', 'tawhid_attendance_v1', appState.attendance),
+    loadCollectionWithMigration<Array<{ id: string; payload: Record<string, unknown>; createdAt: number }>>('offlineQueue', 'tawhid_offline_queue_v1', appState.offlineQueue),
+    loadCollectionWithMigration<Record<string, LevelId>>('levelOverrides', 'tawhid_level_overrides_v1', appState.levelOverrides)
+  ]);
+  if (Array.isArray(ex)) appState.exams = ex;
+  if (Array.isArray(rs)) appState.results = rs;
+  if (Array.isArray(ro)) appState.rosters = ro;
+  if (Array.isArray(qb)) appState.qBank = qb;
+  if (Array.isArray(dm)) appState.discoveredModels = dm;
+  if (Array.isArray(at)) appState.attendance = at;
+  if (Array.isArray(oq)) appState.offlineQueue = oq;
+  if (lo && typeof lo === 'object') appState.levelOverrides = lo;
+}
 
 export function loadAllLocal(): void {
   try {
