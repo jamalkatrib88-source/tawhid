@@ -352,8 +352,9 @@ input[type="datetime-local"], input[type="date"] {
   content-visibility: auto;
   contain-intrinsic-size: auto 160px;
 }
-.modal-bg, .modal-card {
-  overscroll-behavior: contain;
+.modal-sheet {
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
 }
 .kpi-v, .pulse-ring-txt, .timer-pill, .badge {
   font-variant-numeric: tabular-nums;

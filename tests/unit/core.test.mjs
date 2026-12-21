@@ -306,3 +306,9 @@ test('38. v67.1 Hotfixes: Cached getStoredLevelOverride_, Unique 17 ODE SVG IDs,
   const ge = fs.readFileSync('src/ai/gemini-engine.ts', 'utf8');
   assert.ok(ge.includes('idx * 650'));
 });
+
+test('39. Android WebView Vertical Scroll Safety: never trap vertical scroll on html,body with overflow-x:hidden + overscroll-behavior', () => {
+  const lay = fs.readFileSync('src/styles/layout.css', 'utf8');
+  assert.ok(!lay.includes('html, body {'), 'html and body must stay separated to prevent nested scroll container lock');
+  assert.ok(lay.includes('overflow-x: clip;') && lay.includes('overflow-y: visible;'), 'body must use overflow-x: clip and overflow-y: visible');
+});
