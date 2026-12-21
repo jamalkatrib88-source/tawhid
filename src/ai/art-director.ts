@@ -20,7 +20,9 @@ const VALID_LAYOUTS: PosterArchId[] = [
   'bold_typo',
   'dark_neon_pro',
   'infographic_ribbon',
-  'chalkboard_pro'
+  'chalkboard_pro',
+  'disney_story',
+  'adobe_fluid'
 ];
 
 function sanitizeLayout(layout: unknown, fallback: PosterArchId = 'keynote_3d'): PosterArchId {

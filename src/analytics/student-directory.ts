@@ -1,3 +1,4 @@
+import { getDeviceSafeMaxSide } from '../core/safe-capture';
 import { appState, DEFAULTS, esc, getActiveLevelMeta, normAr, resolveGradeLabel } from '../core/state';
 import { roundRect } from '../studio/renderer';
 import { shareBase64File, toast, triggerBlobDownload } from '../core/native-bridge';
@@ -255,7 +256,8 @@ export async function exportCumulativeGradebookImage(
   const footerH = 110;
   const baseH = headerH + 74 + shown.length * rowH + footerH;
 
-  const targetLong = quality === '8k' ? 7680 : quality === '4k' ? 3840 : 2160;
+  const hwCap = getDeviceSafeMaxSide();
+  const targetLong = Math.min(hwCap, quality === '8k' ? 5760 : quality === '4k' ? 3840 : 2160);
   const idealScale = Math.max(1.5, Math.min(4, targetLong / Math.max(baseW, baseH)));
   const attempts = [idealScale, Math.min(idealScale, 2.5), Math.min(idealScale, 1.8), 1.2];
 
@@ -491,7 +493,8 @@ export async function exportStudentTranscriptImage(
   const baseW = 1200;
   const rowH = 92;
   const baseH = 540 + hist.length * rowH + 120;
-  const targetLong = quality === '8k' ? 7680 : quality === '4k' ? 3840 : 2160;
+  const hwCap = getDeviceSafeMaxSide();
+  const targetLong = Math.min(hwCap, quality === '8k' ? 5760 : quality === '4k' ? 3840 : 2160);
   const idealScale = Math.max(1.8, Math.min(4.5, targetLong / Math.max(baseW, baseH)));
   const attempts = [idealScale, Math.min(idealScale, 3), Math.min(idealScale, 2), 1.5];
 

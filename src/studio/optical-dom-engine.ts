@@ -1,4 +1,5 @@
-import { toPng, toJpeg } from 'html-to-image';
+import { captureDomNodeCrisp } from '../core/safe-capture';
+import { buildAdobeFluidWavesBgSvg, buildDisneyStorybookBgSvg } from '../awards/disney-adobe-art';
 import { appState, $, esc } from '../core/state';
 import { dimsForRatio } from './layout-engine';
 import { ensureFontsLoaded, renderPosterCanvas } from './renderer';
@@ -26,6 +27,22 @@ function buildWorldSvgArtwork(
   pCol: string,
   aCol: string
 ): string {
+  if (arch === 'disney_story') {
+    return buildDisneyStorybookBgSvg(W, H);
+  }
+  if (arch === 'adobe_fluid') {
+    return buildAdobeFluidWavesBgSvg(W, H, '#EC4899', '#22D3EE', '#A855F7');
+  }
+  if (arch === 'bento_modern' || arch === 'swiss_editorial' || arch === 'infographic_ribbon') {
+    return (
+      '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;">' +
+      '<path d="M0 0 L' + W + ' 0 L' + W + ' 175 C' + Math.round(W * 0.72) + ' 235, ' + Math.round(W * 0.32) + ' 105, 0 190 Z" fill="' + pCol + '" opacity="0.09"/>' +
+      '<path d="M0 ' + H + ' L' + W + ' ' + H + ' L' + W + ' ' + (H - 135) + ' C' + Math.round(W * 0.68) + ' ' + (H - 210) + ', ' + Math.round(W * 0.3) + ' ' + (H - 85) + ', 0 ' + (H - 150) + ' Z" fill="' + aCol + '" opacity="0.11"/>' +
+      '<circle cx="' + (W - 95) + '" cy="135" r="145" fill="' + aCol + '" opacity="0.09"/>' +
+      '<circle cx="110" cy="' + (H - 170) + '" r="175" fill="' + pCol + '" opacity="0.07"/>' +
+      '</svg>'
+    );
+  }
   if (arch === 'heritage_gold') {
     return (
       '<svg viewBox="0 0 ' + W + ' ' + H + '" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;">' +
@@ -420,13 +437,6 @@ export function mountLiveArtboard(
   }
 }
 
-function raceTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
-  return Promise.race([
-    p,
-    new Promise<T>((_, rej) => setTimeout(() => rej(new Error('Capture timeout')), ms))
-  ]);
-}
-
 export async function captureArtboardToDataUrl(
   slideIdx: number,
   mime: 'image/png' | 'image/jpeg' = 'image/png',
@@ -456,35 +466,7 @@ export async function captureArtboardToDataUrl(
 
   try {
     if (!node) throw new Error('Artboard node missing');
-    const candidates = [pixelRatio, 4.5, 3.5, 2.5, 2].filter((v) => v <= pixelRatio + 0.001);
-    const ladder = Array.from(new Set(candidates.length ? candidates : [pixelRatio])).sort((a, b) => b - a);
-    const attemptMs = pixelRatio <= 2 ? 5500 : 14000;
-    for (const pr of ladder) {
-      try {
-        const outW = Math.round(W * pr);
-        const outH = Math.round(H * pr);
-        if (outW * outH > 64_000_000) continue;
-        const opts = {
-          width: W,
-          height: H,
-          pixelRatio: pr,
-          quality: 0.98,
-          cacheBust: false,
-          preferredFontFormat: 'woff2' as const,
-          skipFonts: pixelRatio <= 1.8
-        };
-        const dataUrl = await raceTimeout(
-          mime === 'image/jpeg' ? toJpeg(node, opts) : toPng(node, opts),
-          attemptMs
-        );
-        if (dataUrl && dataUrl.length > 2000) {
-          return { dataUrl, W: outW, H: outH };
-        }
-      } catch (_) {
-        continue;
-      }
-    }
-    throw new Error('All capture ratios failed');
+    return await captureDomNodeCrisp(node, W, H, pixelRatio, mime);
   } catch (_) {
     return renderPosterCanvas(slideIdx, Math.min(pixelRatio, 3), mime, 0.96);
   } finally {

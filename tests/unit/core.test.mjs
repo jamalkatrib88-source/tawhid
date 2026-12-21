@@ -31,7 +31,8 @@ test('4. Studio layout engine never truncates 7-item lessons and supports 12 wor
   assert.ok(!layout.includes('.slice(0, 5)'), 'Must not truncate blocks to 5');
   assert.ok(layout.includes('.slice(0, 10)'), 'Must support up to 10 items');
   const state = fs.readFileSync('src/core/state.ts', 'utf8');
-  assert.ok(state.includes('infographic_ribbon') && state.includes('chalkboard_pro'), 'Must expose 12 worlds');
+  assert.ok(state.includes('disney_story') && state.includes('adobe_fluid'), 'Must expose 14 organic worlds');
+  assert.ok(fs.existsSync('src/awards/disney-adobe-art.ts') && fs.existsSync('src/core/safe-capture.ts'), 'Must include organic art & safe-capture');
 });
 
 test('5. Zero backdrop-filter across all 4 CSS files & zero Uint32Array/DataView in crypto-qr', () => {

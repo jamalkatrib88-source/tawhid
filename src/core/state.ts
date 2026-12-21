@@ -93,9 +93,9 @@ export function getPreferredExportQuality(overrideElId?: string): '2k' | '4k' | 
 
 export function resolveExportPixelRatio(W: number, H: number, quality: '2k' | '4k' | '8k'): number {
   const longest = Math.max(1, W, H);
-  if (quality === '8k') return Math.max(4, Math.min(7.2, 7680 / longest));
-  if (quality === '4k') return Math.max(2.5, Math.min(4, 3840 / longest));
-  return 2;
+  if (quality === '8k') return Math.max(3.2, Math.min(5.2, 5760 / longest));
+  if (quality === '4k') return Math.max(2.6, Math.min(3.5, 3840 / longest));
+  return Math.max(1.8, Math.min(2.2, 2400 / longest));
 }
 
 export function resolveGradeLabel(pct: number, fallback?: string): string {
@@ -323,20 +323,30 @@ export const POSTER_ARCHS: Array<{ id: PosterArchId; tag: string; name: string; 
     id: 'chalkboard_pro', tag: 'CLASSROOM', name: 'السبورة الصفية الذكية', desc: 'سبورة صفية خضراء داكنة مع طبشور أبيض وذهبي واضح ومحبّب للطلاب',
     g: 'linear-gradient(145deg,#0D2818 0%,#163D27 70%,#0A1F13 100%)', light: false,
     previewSvg: '<svg viewBox="0 0 120 52" width="100%" height="44"><rect x="4" y="4" width="112" height="44" rx="5" fill="#133422" stroke="#B45309" stroke-width="3"/><rect x="16" y="11" width="88" height="7" rx="3" fill="#FDE68A"/><rect x="16" y="24" width="40" height="16" rx="4" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.45)" stroke-dasharray="3 2"/><rect x="64" y="24" width="40" height="16" rx="4" fill="rgba(255,255,255,0.08)" stroke="rgba(253,230,138,0.55)" stroke-dasharray="3 2"/></svg>'
+  },
+  {
+    id: 'disney_story', tag: 'DISNEY / PIXAR', name: 'عالم الحكاية الملهمة (ديزني)', desc: 'تلال وغيمات ناعمة وأشعة شمس دافئة وبطاقات عضوية مرنة محبّبة للطلاب',
+    g: 'linear-gradient(145deg,#BAE6FD 0%,#FEF9C3 50%,#A7F3D0 100%)', light: true,
+    previewSvg: '<svg viewBox="0 0 120 52" width="100%" height="44"><rect width="120" height="52" rx="8" fill="#E0F2FE"/><circle cx="22" cy="14" r="9" fill="#FACC15"/><path d="M0 38 Q35 26 70 38 T120 35 L120 52 L0 52 Z" fill="#34D399"/><rect x="18" y="16" width="84" height="22" rx="11" fill="#FFFFFF" stroke="#FDE047" stroke-width="1.5"/></svg>'
+  },
+  {
+    id: 'adobe_fluid', tag: 'ADOBE FLUID', name: 'الموجة الإبداعية السائلة (أدوبي)', desc: 'أمواج حريرية متداخلة بألوان عصرية وبطاقات منحنية مرنة بلا زوايا حادة',
+    g: 'linear-gradient(145deg,#1E1B4B 0%,#4C1D95 55%,#EC4899 145%)', light: false,
+    previewSvg: '<svg viewBox="0 0 120 52" width="100%" height="44"><rect width="120" height="52" rx="8" fill="#1E1B4B"/><path d="M0 16 C40 4, 80 28, 120 12 L120 0 L0 0 Z" fill="#EC4899" opacity="0.55"/><path d="M0 44 C40 30, 80 54, 120 38 L120 52 L0 52 Z" fill="#22D3EE" opacity="0.5"/><rect x="14" y="14" width="92" height="24" rx="12" fill="rgba(255,255,255,0.14)" stroke="rgba(255,255,255,0.35)"/></svg>'
   }
 ];
 
 export const AWARD_ARCHS: Array<{ id: AwardArchId; name: string }> = [
-  { id: 'crystal_slab',         name: 'لوح الكريستال 2027' },
-  { id: 'harvard_diploma',      name: 'دبلوم هارفارد العاجي' },
-  { id: 'harvard_a4_landscape', name: 'شهادة طباعة A4 أفقية' },
-  { id: 'titanium_medallion',   name: 'وسام التيتانيوم المثمّن' },
-  { id: 'sprout_garden',        name: 'حديقة البراعم' },
-  { id: 'skill_badge',          name: 'وسام التميّز المهاري' },
-  { id: 'podium_honor',         name: 'منصة الشرف 3D' },
-  { id: 'royal_laurel',         name: 'إكليل الغار الملكي' },
-  { id: 'neon_champion',        name: 'وسام البطل الرقمي' },
-  { id: 'minimal_nordic',       name: 'المينيمال الأوروبي الفاخر' }
+  { id: 'sprout_garden',        name: '✨ حديقة البراعم (ديزني)' },
+  { id: 'royal_laurel',         name: '👑 إكليل الغار (قصر الأندلس)' },
+  { id: 'neon_champion',        name: '⚡ البطل الرقمي (أدوبي)' },
+  { id: 'skill_badge',          name: '🎀 وسام الوردة الإبداعي' },
+  { id: 'titanium_medallion',   name: '🚀 رحلة النجوم (بيكسار)' },
+  { id: 'crystal_slab',         name: '💎 كريستال أبل السائل' },
+  { id: 'minimal_nordic',       name: '🌿 المينيمال العضوي' },
+  { id: 'harvard_diploma',      name: '📜 دبلوم هارفارد الكلاسيكي' },
+  { id: 'harvard_a4_landscape', name: '🏆 شهادة التميّز الأفقية A4' },
+  { id: 'podium_honor',         name: '🥇 منصة الشرف 3D' }
 ];
 
 export const appState = {

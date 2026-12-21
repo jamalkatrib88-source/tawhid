@@ -523,3 +523,103 @@
 .ab-chalkboard_pro .ab-recall { background: rgba(253, 230, 138, 0.12); border: 2px dashed rgba(253, 230, 138, 0.55); color: #FEFCE8; }
 .ab-chalkboard_pro .ab-recall-tag { background: #FDE68A; color: #0B2114; }
 .ab-chalkboard_pro .ab-sign-name { color: #FDE68A; }
+
+/* ==================== v59.0 ORGANIC CURVES, ZERO HEADER OVERLAP & DISNEY / ADOBE WORLDS ==================== */
+/* Fix header overlap seen in 198577.jpg: prevent wrapping & clipping of brand and issue pill */
+.ab-mast {
+  flex-shrink: 0; min-height: 62px; padding-bottom: 14px; margin-bottom: 18px;
+  display: flex; align-items: center; justify-content: space-between; gap: 18px;
+}
+.ab-brand {
+  display: flex; align-items: center; gap: 12px; white-space: nowrap; flex-shrink: 0;
+  font-size: 24px; font-weight: 900; line-height: 1.2;
+}
+.ab-issue {
+  white-space: nowrap; flex-shrink: 0; padding: 8px 22px; border-radius: 999px;
+  font-size: 18px; font-weight: 900; line-height: 1.2;
+}
+.ab-hero { flex-shrink: 0; margin-top: 2px; margin-bottom: 18px; align-items: center; }
+.ab-kicker { white-space: nowrap; border-radius: 999px; }
+
+/* Fluid organic super-rounded cards & badges (ZERO stiff square boxes!) */
+.ab-card {
+  border-radius: 38px 38px 38px 16px;
+  transition: transform 0.16s ease;
+}
+.ab-card.ab-item-hero {
+  border-radius: 42px 42px 20px 42px;
+}
+.ab-ico-badge {
+  border-radius: 50% !important;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.14);
+}
+.ab-stat-box { border-radius: 36px; }
+.ab-recall { border-radius: 999px; padding: 15px 26px; }
+.ab-example-pill { border-radius: 22px; }
+
+/* WORLD 13: DISNEY / PIXAR STORYBOOK MAGIC */
+.ab-disney_story { background: #FEFCE8; color: #064E3B; }
+.ab-disney_story .ab-mast { border-bottom: 2px dashed rgba(5, 150, 105, 0.25); }
+.ab-disney_story .ab-brand-badge { background: linear-gradient(135deg, #F59E0B, #EA580C); color: #FFFFFF; border: none; border-radius: 50%; }
+.ab-disney_story .ab-issue { background: linear-gradient(90deg, #10B981, #059669); color: #FFFFFF; }
+.ab-disney_story .ab-kicker { background: linear-gradient(90deg, #FDE047, #FBBF24); color: #78350F; }
+.ab-disney_story .ab-h1 { color: #065F46; }
+.ab-disney_story .ab-sub { color: #047857; }
+.ab-disney_story .ab-stat-box { background: rgba(255, 255, 255, 0.94); border: 3px solid #FDE047; color: #065F46; box-shadow: 0 14px 32px rgba(5, 150, 105, 0.14); }
+.ab-disney_story .ab-stat-num { color: #EA580C; }
+.ab-disney_story .ab-card {
+  background: rgba(255, 255, 255, 0.94);
+  border: 2.5px solid #FDE68A;
+  border-radius: 44px 44px 44px 18px;
+  box-shadow: 0 16px 36px rgba(5, 150, 105, 0.12);
+}
+.ab-disney_story .ab-card:nth-child(3n+2) { border-color: #6EE7B7; }
+.ab-disney_story .ab-card:nth-child(3n) { border-color: #7DD3FC; }
+.ab-disney_story .ab-card.ab-item-hero {
+  background: linear-gradient(135deg, #065F46 0%, #047857 100%);
+  border-color: #FDE047; color: #FFFFFF;
+}
+.ab-disney_story .ab-item-hero .ab-ctitle { color: #FEF08A; }
+.ab-disney_story .ab-item-hero .ab-ctext { color: #ECFDF5; }
+.ab-disney_story .ab-ico-badge { background: linear-gradient(135deg, #FEF08A, #FBBF24); color: #78350F; }
+.ab-disney_story .ab-card:nth-child(3n+2) .ab-ico-badge { background: linear-gradient(135deg, #A7F3D0, #34D399); color: #064E3B; }
+.ab-disney_story .ab-card:nth-child(3n) .ab-ico-badge { background: linear-gradient(135deg, #BAE6FD, #38BDF8); color: #0C4A6E; }
+.ab-disney_story .ab-num-tag { background: #EA580C; color: #FFFFFF; }
+.ab-disney_story .ab-ctitle { color: #065F46; }
+.ab-disney_story .ab-ctext { color: #334155; }
+.ab-disney_story .ab-hl { color: #C2410C; }
+.ab-disney_story .ab-recall { background: linear-gradient(90deg, #065F46, #047857); color: #FFFFFF; border: 2px solid #FDE047; }
+.ab-disney_story .ab-recall-tag { background: #FDE047; color: #064E3B; }
+.ab-disney_story .ab-sign-row { color: #FFFFFF; }
+.ab-disney_story .ab-sign-name { color: #FEF08A; }
+
+/* WORLD 14: ADOBE FLUID LIQUID SILK */
+.ab-adobe_fluid { background: linear-gradient(155deg, #1E1B4B 0%, #170F38 52%, #09071A 100%); color: #FFFFFF; }
+.ab-adobe_fluid .ab-mast { border-bottom: 1.5px solid rgba(236, 72, 153, 0.35); }
+.ab-adobe_fluid .ab-brand-badge { background: linear-gradient(135deg, #EC4899, #8B5CF6); color: #FFFFFF; border: none; }
+.ab-adobe_fluid .ab-issue { background: linear-gradient(90deg, #06B6D4, #8B5CF6); color: #FFFFFF; }
+.ab-adobe_fluid .ab-kicker { background: linear-gradient(90deg, #EC4899, #F59E0B); color: #FFFFFF; }
+.ab-adobe_fluid .ab-h1 { color: #FFFFFF; }
+.ab-adobe_fluid .ab-sub { color: #DDD6FE; }
+.ab-adobe_fluid .ab-stat-box { background: linear-gradient(135deg, rgba(236, 72, 153, 0.25), rgba(34, 211, 238, 0.22)); border: 2px solid rgba(236, 72, 153, 0.48); color: #FFFFFF; }
+.ab-adobe_fluid .ab-stat-num { color: #67E8F9; }
+.ab-adobe_fluid .ab-card {
+  background: linear-gradient(145deg, rgba(49, 46, 129, 0.72), rgba(15, 23, 42, 0.84));
+  border: 1.8px solid rgba(168, 85, 247, 0.42);
+  border-radius: 44px 20px 44px 20px;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.38);
+}
+.ab-adobe_fluid .ab-card:nth-child(2n) { border-color: rgba(34, 211, 238, 0.45); }
+.ab-adobe_fluid .ab-card.ab-item-hero {
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.36), rgba(139, 92, 246, 0.42));
+  border-color: #F472B6;
+}
+.ab-adobe_fluid .ab-ico-badge { background: linear-gradient(135deg, #22D3EE, #8B5CF6); color: #FFFFFF; }
+.ab-adobe_fluid .ab-card:nth-child(2n) .ab-ico-badge { background: linear-gradient(135deg, #EC4899, #F59E0B); color: #FFFFFF; }
+.ab-adobe_fluid .ab-num-tag { background: #FDE047; color: #0F172A; }
+.ab-adobe_fluid .ab-ctitle { color: #FFFFFF; }
+.ab-adobe_fluid .ab-ctext { color: #E2E8F0; }
+.ab-adobe_fluid .ab-hl { color: #67E8F9; }
+.ab-adobe_fluid .ab-recall { background: linear-gradient(90deg, rgba(236, 72, 153, 0.26), rgba(139, 92, 246, 0.3)); border: 1.8px solid #F472B6; color: #FFFFFF; }
+.ab-adobe_fluid .ab-recall-tag { background: #FDE047; color: #0F172A; }
+.ab-adobe_fluid .ab-sign-name { color: #67E8F9; }

@@ -13,6 +13,8 @@ export type PosterArchId =
   | 'dark_neon_pro'
   | 'infographic_ribbon'
   | 'chalkboard_pro'
+  | 'disney_story'
+  | 'adobe_fluid'
   | 'carousel_smart';
 
 export type AwardArchId =

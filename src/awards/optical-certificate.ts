@@ -1,6 +1,6 @@
-import { toPng, toJpeg } from 'html-to-image';
 import { appState, $, esc, resolveGradeLabel } from '../core/state';
 import { buildQrMatrix } from '../core/crypto-qr';
+import { captureDomNodeCrisp } from '../core/safe-capture';
 import type { AwardArchId, StudentResult } from '../core/types';
 import {
   calibratedPedagogicalPraise,
@@ -10,8 +10,21 @@ import {
   formatDualDate
 } from './certificate-engine';
 import { ensureFontsLoaded } from '../studio/renderer';
+import {
+  buildAdobeFluidWavesBgSvg,
+  buildCrystalShieldSvg,
+  buildCurvedRibbonSvg,
+  buildDisneyStorybookBgSvg,
+  buildGoldenTrophySvg,
+  buildHarvardOrganicBgSvg,
+  buildLaurelMedallionSvg,
+  buildNordicOrganicBgSvg,
+  buildPixarSpaceBgSvg,
+  buildRosetteBadgeSvg,
+  buildRoyalArchBgSvg
+} from './disney-adobe-art';
 
-function buildQrSvg(text: string, size = 86): string {
+function buildQrSvg(text: string, size = 82): string {
   try {
     const mat = buildQrMatrix(text);
     const N = mat.length;
@@ -25,13 +38,13 @@ function buildQrSvg(text: string, size = 86): string {
             '" y="' + (6 + r * cell).toFixed(2) +
             '" width="' + (cell + 0.15).toFixed(2) +
             '" height="' + (cell + 0.15).toFixed(2) +
-            '" fill="#060B16"/>';
+            '" fill="#0F172A"/>';
         }
       }
     }
     return (
       '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size +
-      '" style="border-radius:12px;background:#FFFFFF;display:block;box-shadow:0 6px 18px rgba(0,0,0,0.18);">' +
+      '" style="border-radius:18px;background:#FFFFFF;display:block;box-shadow:0 8px 20px rgba(0,0,0,0.16);padding:2px;">' +
       rects + '</svg>'
     );
   } catch (_) {
@@ -41,11 +54,11 @@ function buildQrSvg(text: string, size = 86): string {
 
 function buildSchoolSealSvg(schoolName: string, goldCol: string): string {
   return (
-    '<svg width="92" height="92" viewBox="0 0 100 100" style="display:block;">' +
-    '<circle cx="50" cy="50" r="46" fill="none" stroke="' + goldCol + '" stroke-width="2.2" stroke-dasharray="5 3"/>' +
-    '<circle cx="50" cy="50" r="38" fill="rgba(245,196,81,0.14)" stroke="' + goldCol + '" stroke-width="2"/>' +
-    '<path d="M50 24L34 31v15c0 12 7 21 16 24 9-3 16-12 16-24V31L50 24z" fill="none" stroke="' + goldCol + '" stroke-width="2.5"/>' +
-    '<path d="M43 49l5 5 10-11" fill="none" stroke="' + goldCol + '" stroke-width="3" stroke-linecap="round"/>' +
+    '<svg width="86" height="86" viewBox="0 0 100 100" style="display:block;">' +
+    '<circle cx="50" cy="50" r="45" fill="rgba(255,255,255,0.1)" stroke="' + goldCol + '" stroke-width="2.4" stroke-dasharray="6 4"/>' +
+    '<circle cx="50" cy="50" r="36" fill="rgba(245,196,81,0.16)" stroke="' + goldCol + '" stroke-width="2"/>' +
+    '<path d="M50 24 C38 28, 34 32, 34 45 C34 58, 41 67, 50 71 C59 67, 66 58, 66 45 C66 32, 62 28, 50 24 Z" fill="none" stroke="' + goldCol + '" stroke-width="2.8" stroke-linejoin="round"/>' +
+    '<path d="M43 49 l5 5 10-11" fill="none" stroke="' + goldCol + '" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>' +
     '<title>' + esc(schoolName) + '</title></svg>'
   );
 }
@@ -56,24 +69,14 @@ function buildLaurelStarsSvg(pct: number, goldCol: string, dimCol: string): stri
   for (let i = 0; i < 5; i++) {
     const x = 44 + i * 44;
     const active = i < count;
-    const scale = i === 2 ? 1.18 : 1;
+    const scale = i === 2 ? 1.28 : i === 1 || i === 3 ? 1.1 : 0.96;
+    const y = i === 2 ? 20 : i === 1 || i === 3 ? 25 : 30;
     stars +=
-      '<g transform="translate(' + x + ',24) scale(' + scale + ')">' +
+      '<g transform="translate(' + x + ',' + y + ') scale(' + scale + ')">' +
       '<polygon points="0,-13 3.8,-4.5 13,-4.5 5.6,1.2 8.4,10 0,4.8 -8.4,10 -5.6,1.2 -13,-4.5 -3.8,-4.5" ' +
       'fill="' + (active ? goldCol : dimCol) + '"/></g>';
   }
-  return '<svg width="264" height="48" viewBox="0 0 264 48" style="display:block;margin:0 auto 14px;">' + stars + '</svg>';
-}
-
-function buildCornerFlourishesSvg(W: number, H: number, strokeCol: string): string {
-  return (
-    '<svg viewBox="0 0 ' + W + ' ' + H + '" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;">' +
-    '<path d="M46 96 L46 46 L96 46" fill="none" stroke="' + strokeCol + '" stroke-width="4" stroke-linecap="round"/>' +
-    '<path d="M' + (W - 46) + ' 96 L' + (W - 46) + ' 46 L' + (W - 96) + ' 46" fill="none" stroke="' + strokeCol + '" stroke-width="4" stroke-linecap="round"/>' +
-    '<path d="M46 ' + (H - 96) + ' L46 ' + (H - 46) + ' L96 ' + (H - 46) + '" fill="none" stroke="' + strokeCol + '" stroke-width="4" stroke-linecap="round"/>' +
-    '<path d="M' + (W - 46) + ' ' + (H - 96) + ' L' + (W - 46) + ' ' + (H - 46) + ' L' + (W - 96) + ' ' + (H - 46) + '" fill="none" stroke="' + strokeCol + '" stroke-width="4" stroke-linecap="round"/>' +
-    '</svg>'
-  );
+  return '<svg width="264" height="52" viewBox="0 0 264 52" style="display:block;margin:0 auto 10px;">' + stars + '</svg>';
 }
 
 export function buildOpticalCertificateHtml(
@@ -95,7 +98,7 @@ export function buildOpticalCertificateHtml(
     ? '<img src="' + appState.settings.signatureDataUrl + '" style="height:48px;width:auto;display:block;margin-bottom:4px;" alt=""/>'
     : '';
 
-  // === GROUP 3D PODIUM HONOR ROLL ===
+  // === GROUP 3D CELEBRATION PODIUM HONOR ROLL ===
   if (mode === 'group') {
     const gt = target as { title: string; list: StudentResult[] };
     const rows = gt.list || [];
@@ -106,24 +109,25 @@ export function buildOpticalCertificateHtml(
     const remRows = showPodium ? rows.slice(3, 8) : rows.slice(startIdx, startIdx + pageSz);
 
     const podiumHtml = showPodium
-      ? '<div style="display:grid;grid-template-columns:1fr 1.18fr 1fr;gap:20px;align-items:end;margin:20px 0 24px;">' +
+      ? '<div style="display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:22px;align-items:end;margin:18px 0 24px;">' +
         [
-          { r: rows[1], rank: '2', h: 175, col: '#CBD5E1', bg: 'linear-gradient(180deg,rgba(203,213,225,0.22),rgba(15,23,42,0.5))' },
-          { r: rows[0], rank: '1', h: 230, col: dynAcc, bg: 'linear-gradient(180deg,rgba(245,196,81,0.32),rgba(15,23,42,0.55))' },
-          { r: rows[2], rank: '3', h: 150, col: '#FB923C', bg: 'linear-gradient(180deg,rgba(251,146,60,0.22),rgba(15,23,42,0.5))' }
+          { r: rows[1], rank: '2', h: 170, col: '#E2E8F0', crown: '', bg: 'linear-gradient(180deg,rgba(226,232,240,0.28),rgba(15,23,42,0.62))' },
+          { r: rows[0], rank: '1', h: 235, col: dynAcc, crown: '<div style="font-size:38px;line-height:1;margin-bottom:4px;">👑</div>', bg: 'linear-gradient(180deg,rgba(245,196,81,0.42),rgba(15,23,42,0.65))' },
+          { r: rows[2], rank: '3', h: 148, col: '#FB923C', crown: '', bg: 'linear-gradient(180deg,rgba(251,146,60,0.28),rgba(15,23,42,0.62))' }
         ]
           .map(
             (c) =>
               '<div style="text-align:center;">' +
-              '<div style="width:64px;height:64px;margin:0 auto 10px;border-radius:50%;background:' + c.col +
-              ';color:#060B16;font-size:28px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 12px 28px rgba(0,0,0,0.42);">' +
+              c.crown +
+              '<div style="width:68px;height:68px;margin:0 auto 10px;border-radius:50%;background:' + c.col +
+              ';color:#060B16;font-size:30px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 14px 30px rgba(0,0,0,0.42);">' +
               c.rank + '</div>' +
-              '<div style="font-size:22px;font-weight:900;color:' + (c.rank === '1' ? '#FDE68A' : '#FFFFFF') +
+              '<div style="font-size:23px;font-weight:900;color:' + (c.rank === '1' ? '#FDE68A' : '#FFFFFF') +
               ';margin-bottom:10px;">' + esc(c.r.studentName) + '</div>' +
-              '<div style="height:' + c.h + 'px;border-radius:26px 26px 14px 14px;background:' + c.bg +
-              ';border:2px solid ' + c.col + ';display:flex;flex-direction:column;align-items:center;justify-content:center;">' +
-              '<div style="font-size:46px;font-weight:900;color:#FFFFFF;">' + c.r.percentage + '%</div>' +
-              '<div style="font-size:18px;font-weight:700;color:#CBD5E1;">' + c.r.score + '/' + c.r.totalPoints + '</div>' +
+              '<div style="height:' + c.h + 'px;border-radius:36px 36px 18px 18px;background:' + c.bg +
+              ';border:2.5px solid ' + c.col + ';display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 18px 40px rgba(0,0,0,0.35);">' +
+              '<div style="font-size:48px;font-weight:900;color:#FFFFFF;">' + c.r.percentage + '%</div>' +
+              '<div style="font-size:19px;font-weight:700;color:#CBD5E1;">' + c.r.score + '/' + c.r.totalPoints + '</div>' +
               '</div></div>'
           )
           .join('') +
@@ -134,7 +138,7 @@ export function buildOpticalCertificateHtml(
       .map((r, i) => {
         const rk = showPodium ? i + 4 : startIdx + i + 1;
         return (
-          '<div style="display:flex;justify-content:space-between;align-items:center;padding:15px 24px;border-radius:18px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);margin-bottom:10px;font-size:22px;font-weight:800;">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;padding:15px 26px;border-radius:999px;background:rgba(255,255,255,0.08);border:1.5px solid rgba(255,255,255,0.14);margin-bottom:10px;font-size:22px;font-weight:800;">' +
           '<span>' + rk + '.  ' + esc(r.studentName) + '</span>' +
           '<span style="color:#FDE68A;font-weight:900;">' + r.percentage + '%</span></div>'
         );
@@ -142,17 +146,16 @@ export function buildOpticalCertificateHtml(
       .join('');
 
     const html =
-      '<div id="aw-artboard-root" style="position:relative;width:' + W + 'px;height:' + H + 'px;direction:rtl;font-family:Cairo,sans-serif;background:radial-gradient(circle at 50% 10%,#1C3B78 0%,#091326 52%,#040812 100%);color:#FFFFFF;padding:46px 56px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;">' +
+      '<div id="aw-artboard-root" style="position:relative;width:' + W + 'px;height:' + H + 'px;direction:rtl;font-family:Cairo,sans-serif;background:radial-gradient(circle at 50% 8%,#1E3A8A 0%,#091326 52%,#040812 100%);color:#FFFFFF;padding:44px 54px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;">' +
       (appState.awardBgDataUrl ? '<img src="' + appState.awardBgDataUrl + '" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.26;"/>' : '') +
-      buildCornerFlourishesSvg(W, H, 'rgba(245,196,81,0.55)') +
+      buildAdobeFluidWavesBgSvg(W, H, '#38BDF8', dynAcc, '#A855F7') +
       '<div style="position:relative;z-index:2;text-align:center;">' +
-      '<div style="display:inline-block;padding:6px 20px;border-radius:999px;background:rgba(245,196,81,0.14);border:1px solid rgba(245,196,81,0.4);color:#FDE68A;font-size:18px;font-weight:800;margin-bottom:10px;">' +
-      esc(appState.settings.schoolName) + ' • لوحة الشرف المعتمدة</div>' +
-      '<h1 class="ab-editable"' + ce + ' style="margin:0;font-size:44px;font-weight:900;">' + esc(gt.title) + '</h1>' +
+      buildCurvedRibbonSvg(appState.settings.schoolName + ' • لوحة الشرف المعتمدة', '#B45309', '#F5C451', '#0F172A', 660) +
+      '<h1 class="ab-editable"' + ce + ' style="margin:6px 0 0;font-size:44px;font-weight:900;">' + esc(gt.title) + '</h1>' +
       podiumHtml + listHtml + '</div>' +
-      '<div style="position:relative;z-index:2;display:flex;justify-content:space-between;align-items:flex-end;border-top:1px solid rgba(245,196,81,0.3);padding-top:16px;">' +
-      '<span style="color:#94A3B8;font-size:18px;font-weight:700;">' + esc(formatDualDate()) + '</span>' +
-      '<div style="text-align:left;">' + signHtml + '<span style="color:#F5C451;font-size:26px;font-weight:900;">' + esc(appState.settings.signature) + '</span></div>' +
+      '<div style="position:relative;z-index:2;display:flex;justify-content:space-between;align-items:flex-end;border-top:1.5px solid rgba(245,196,81,0.32);padding-top:14px;">' +
+      '<span style="color:#CBD5E1;font-size:19px;font-weight:700;">' + esc(formatDualDate()) + '</span>' +
+      '<div style="text-align:left;">' + signHtml + '<span style="color:#F5C451;font-size:28px;font-weight:900;font-family:Amiri,Cairo,serif;">' + esc(appState.settings.signature) + '</span></div>' +
       '</div></div>';
     return { html, W, H, totalPages };
   }
@@ -168,181 +171,334 @@ export function buildOpticalCertificateHtml(
     });
     const poly = pts.map((p) => p.x.toFixed(1) + ',' + p.y.toFixed(1)).join(' ');
     const svgChart =
-      '<svg viewBox="0 0 940 440" style="width:100%;height:auto;background:rgba(255,255,255,0.04);border-radius:26px;border:1px solid rgba(255,255,255,0.14);">' +
-      '<polyline fill="none" stroke="' + dynPri + '" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" points="' + poly + '"/>' +
+      '<svg viewBox="0 0 940 440" style="width:100%;height:auto;background:rgba(255,255,255,0.06);border-radius:36px;border:1.5px solid rgba(255,255,255,0.16);">' +
+      '<polyline fill="none" stroke="' + dynPri + '" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" points="' + poly + '"/>' +
       pts
         .map(
           (p) =>
-            '<circle cx="' + p.x + '" cy="' + p.y + '" r="14" fill="' + dynAcc + '" stroke="#060B16" stroke-width="4"/>' +
-            '<text x="' + p.x + '" y="' + (p.y - 24) + '" text-anchor="middle" fill="#FFFFFF" font-size="22" font-weight="900">' + p.pct + '%</text>'
+            '<circle cx="' + p.x + '" cy="' + p.y + '" r="15" fill="' + dynAcc + '" stroke="#060B16" stroke-width="4"/>' +
+            '<text x="' + p.x + '" y="' + (p.y - 24) + '" text-anchor="middle" fill="#FFFFFF" font-size="24" font-weight="900">' + p.pct + '%</text>'
         )
         .join('') +
       '</svg>';
 
     const html =
-      '<div id="aw-artboard-root" style="position:relative;width:1080px;height:1080px;direction:rtl;font-family:Cairo,sans-serif;background:linear-gradient(155deg,#09152E 0%,#050A16 100%);color:#FFFFFF;padding:52px;display:flex;flex-direction:column;justify-content:space-between;">' +
-      '<div style="text-align:center;"><div style="color:#F5C451;font-size:22px;font-weight:900;">' + esc(appState.settings.schoolName) + ' • مسار التميّز والتطور</div>' +
-      '<h1 style="margin:10px 0 26px;font-size:50px;font-weight:900;">' + esc(jt.studentName) + '</h1>' + svgChart + '</div>' +
-      '<div style="display:flex;justify-content:space-between;align-items:flex-end;border-top:1px solid rgba(255,255,255,0.14);padding-top:18px;">' +
-      '<span style="color:#94A3B8;font-size:18px;">' + esc(formatDualDate()) + '</span>' +
-      '<div>' + signHtml + '<span style="color:#F5C451;font-size:26px;font-weight:900;">' + esc(appState.settings.signature) + '</span></div>' +
+      '<div id="aw-artboard-root" style="position:relative;width:1080px;height:1080px;direction:rtl;font-family:Cairo,sans-serif;background:linear-gradient(155deg,#09152E 0%,#050A16 100%);color:#FFFFFF;padding:50px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;">' +
+      buildAdobeFluidWavesBgSvg(1080, 1080, '#38BDF8', '#A855F7', '#F5C451') +
+      '<div style="position:relative;z-index:2;text-align:center;">' +
+      buildCurvedRibbonSvg(appState.settings.schoolName + ' • مسار التطور', '#0284C7', '#38BDF8', '#FFFFFF', 620) +
+      '<h1 style="margin:12px 0 24px;font-size:52px;font-weight:900;color:#FDE68A;">' + esc(jt.studentName) + '</h1>' + svgChart + '</div>' +
+      '<div style="position:relative;z-index:2;display:flex;justify-content:space-between;align-items:flex-end;border-top:1.5px solid rgba(255,255,255,0.16);padding-top:16px;">' +
+      '<span style="color:#CBD5E1;font-size:19px;">' + esc(formatDualDate()) + '</span>' +
+      '<div>' + signHtml + '<span style="color:#F5C451;font-size:28px;font-weight:900;">' + esc(appState.settings.signature) + '</span></div>' +
       '</div></div>';
     return { html, W: 1080, H: 1080, totalPages: 1 };
   }
 
-  // === SINGLE MUSEUM-GRADE CERTIFICATE / ENCOURAGEMENT CARD ===
+  // === SINGLE AWARD & ENCOURAGEMENT CARD — 9 BESPOKE ORGANIC ARCHITECTURES ===
   const r = target as StudentResult;
   const pct = Math.max(0, Math.min(100, Number(r.percentage) || 0));
   const customNote = $<HTMLInputElement>('aw-note')?.value || '';
   const praise = calibratedPedagogicalPraise(pct, customNote);
-  const isIvory = arch === 'harvard_diploma' || isLandscape;
-  const isSprout = arch === 'sprout_garden';
-  const isSkill = arch === 'skill_badge';
-  const isTitanium = arch === 'titanium_medallion';
-  const isRoyalLaurel = arch === 'royal_laurel';
-  const isNeonChamp = arch === 'neon_champion';
-  const isNordic = arch === 'minimal_nordic';
-  const isLight = (isIvory || isSprout || isNordic) && !appState.awardBgDataUrl;
-
-  const bgCss = isIvory
-    ? 'radial-gradient(circle at 50% 20%,#FFFDF9 0%,#F6EFE2 62%,#EBE0CC 100%)'
-    : isNordic
-      ? 'linear-gradient(180deg,#FFFFFF 0%,#F4F6FA 100%)'
-      : isSprout
-        ? 'linear-gradient(145deg,#FEFCE8 0%,#ECFDF5 48%,#E0F2FE 100%)'
-        : isRoyalLaurel
-          ? 'radial-gradient(circle at 50% 14%,#0D3B2E 0%,#062019 58%,#03100C 100%)'
-          : isNeonChamp
-            ? 'radial-gradient(circle at 50% 12%,#1E1B4B 0%,#0B0F29 52%,#040612 100%)'
-            : isTitanium
-              ? 'radial-gradient(circle at 50% 15%,#262C3D 0%,#0E121C 58%,#06080D 100%)'
-              : isSkill
-                ? 'radial-gradient(circle at 50% 14%,#2E1065 0%,#120A2A 55%,#070414 100%)'
-                : 'radial-gradient(circle at 50% 12%,#143066 0%,#081326 55%,#040812 100%)';
-
-  const txtCol = isLight ? (isNordic ? '#0F172A' : isIvory ? '#4A0E19' : '#065F46') : '#FFFFFF';
-  const subCol = isLight ? '#57534E' : '#CBD5E1';
-  const goldCol = isNordic ? '#0F172A' : isNeonChamp ? '#22D3EE' : isSprout ? '#D97706' : isLight ? '#9A6B16' : dynAcc;
-  const accentRing = isNordic
-    ? '#2563EB'
-    : isNeonChamp
-      ? '#22D3EE'
-      : isRoyalLaurel
-        ? '#F5C451'
-        : isSprout
-          ? '#10B981'
-          : isSkill
-            ? '#A855F7'
-            : arch === 'crystal_slab'
-              ? dynPri
-              : goldCol;
-  const cardBg = isLight
-    ? isNordic
-      ? '#FFFFFF'
-      : isSprout
-        ? 'rgba(255,255,255,0.92)'
-        : 'rgba(255,255,255,0.86)'
-    : isNeonChamp
-      ? 'linear-gradient(155deg,rgba(34,211,238,0.12),rgba(168,85,247,0.08))'
-      : 'linear-gradient(155deg,rgba(255,255,255,0.09),rgba(255,255,255,0.03))';
-  const cardBorder = isNordic
-    ? 'rgba(15,23,42,0.12)'
-    : isNeonChamp
-      ? 'rgba(34,211,238,0.5)'
-      : isRoyalLaurel
-        ? 'rgba(245,196,81,0.55)'
-        : isSprout
-          ? '#34D399'
-          : isLight
-            ? 'rgba(154,107,22,0.45)'
-            : 'rgba(255,255,255,0.16)';
-
-  const ringDash = 2 * Math.PI * 76;
-  const ringOff = ringDash * (1 - pct / 100);
-  const qrSvg = appState.settings.showQrVerifyOnCert
-    ? buildQrSvg('TW27|' + (r.submissionId || 'CERT') + '|' + pct + '%|' + (r.examId || 'EX'), 84)
-    : '';
-  const sealSvg = buildSchoolSealSvg(appState.settings.schoolName, goldCol);
-
   const customTitleIn = ($<HTMLInputElement>('aw-custom-title')?.value || '').trim();
   const customSubIn = ($<HTMLInputElement>('aw-custom-sub')?.value || '').trim();
-  const badgeTitle = customTitleIn || (
-    isSkill
-      ? appState.awardSkillBadge || 'وسام التميّز والإتقان المهاري'
-      : isRoyalLaurel
-        ? 'وسام إكليل الغار الملكي للتفوّق'
-        : isNeonChamp
-          ? 'بطاقة بطل التحدي الرقمي • 2027'
-          : isNordic
-            ? 'شهادة إتقان أكاديمي معتمدة'
-            : isSprout
-              ? 'وسام النجم المبدع • حديقة البراعم'
-              : isLandscape
-                ? 'شهادة تفوّق وامتياز رسمية معتمدة للطباعة (A4)'
-                : 'شهادة تقدير وتفوّق أكاديمي معتمدة • ٢٠٢٧'
-  );
+  const gradeTxt = resolveGradeLabel(pct, r.gradeLabel);
+  const scoreMain = appState.awardHideScore ? gradeTxt : pct + '%';
+  const scoreSub = appState.awardHideScore ? '' : gradeTxt;
+  const scorePillTxt = appState.awardHideScore
+    ? gradeTxt
+    : 'الدرجة: ' + r.score + ' / ' + r.totalPoints + '  •  ' + gradeTxt;
 
-  const decoBgSvg = isSprout
-    ? '<svg viewBox="0 0 ' + W + ' ' + H + '" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;">' +
-      '<circle cx="110" cy="120" r="140" fill="#FDE047" opacity="0.22"/>' +
-      '<circle cx="' + (W - 95) + '" cy="' + (H - 130) + '" r="170" fill="#6EE7B7" opacity="0.24"/>' +
-      '<circle cx="' + (W - 140) + '" cy="160" r="70" fill="#7DD3FC" opacity="0.22"/>' +
-      '</svg>'
-    : '<svg viewBox="0 0 ' + W + ' ' + H + '" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;">' +
-      '<circle cx="' + (W / 2) + '" cy="290" r="320" fill="none" stroke="' + goldCol + '" stroke-opacity="0.08" stroke-width="2"/>' +
-      '<circle cx="' + (W / 2) + '" cy="290" r="240" fill="none" stroke="' + goldCol + '" stroke-opacity="0.11" stroke-width="1.5" stroke-dasharray="6 6"/>' +
-      '</svg>' + buildCornerFlourishesSvg(W, H, isIvory && isLight ? '#7A1220' : goldCol);
+  const qrSvg = appState.settings.showQrVerifyOnCert
+    ? buildQrSvg('TW27|' + (r.submissionId || 'CERT') + '|' + pct + '%|' + (r.examId || 'EX'), 80)
+    : '';
+  const bgPhoto = appState.awardBgDataUrl
+    ? '<img src="' + appState.awardBgDataUrl + '" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.32;z-index:0;"/>'
+    : '';
+  const logoOrSeal = (col: string) =>
+    appState.settings.schoolLogoDataUrl
+      ? '<img src="' + appState.settings.schoolLogoDataUrl + '" style="width:76px;height:76px;border-radius:24px;object-fit:cover;box-shadow:0 8px 20px rgba(0,0,0,0.18);"/>'
+      : buildSchoolSealSvg(appState.settings.schoolName, col);
 
-  const html =
-    '<div id="aw-artboard-root" style="position:relative;width:' + W + 'px;height:' + H + 'px;direction:rtl;font-family:Cairo,sans-serif;background:' + bgCss + ';color:' + txtCol + ';padding:' + (isLandscape ? '44px 72px' : '50px 56px') + ';display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;">' +
-    (appState.awardBgDataUrl ? '<img src="' + appState.awardBgDataUrl + '" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.35;"/>' : '') +
-    decoBgSvg +
-
-    // Header
-    '<div style="position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:16px;">' +
-    (appState.settings.schoolLogoDataUrl
-      ? '<img src="' + appState.settings.schoolLogoDataUrl + '" style="width:76px;height:76px;border-radius:18px;object-fit:cover;"/>'
-      : sealSvg) +
-    '<div style="text-align:center;flex:1;">' +
-    '<div style="font-size:40px;font-weight:900;font-family:Amiri,Cairo,serif;letter-spacing:-0.4px;">' + esc(appState.settings.schoolName) + '</div>' +
-    '<div class="ab-editable"' + ce + ' style="display:inline-block;margin-top:6px;padding:5px 20px;border-radius:999px;background:' +
-    (isLight ? 'rgba(180,127,30,0.12)' : 'rgba(255,255,255,0.08)') + ';font-size:18px;font-weight:800;color:' + goldCol + ';">' +
-    esc(badgeTitle) + '</div>' +
-    '</div>' +
-    '<div style="width:86px;display:flex;justify-content:flex-end;">' + qrSvg + '</div>' +
-    '</div>' +
-
-    // Center Achievement Plaque
-    '<div style="position:relative;z-index:2;margin:14px 0;padding:' + (isLandscape ? '26px 46px' : '36px 40px') + ';border-radius:34px;background:' + cardBg + ';border:2px solid ' + cardBorder + ';text-align:center;box-shadow:0 24px 56px rgba(0,0,0,' + (isLight ? '0.09' : '0.35') + ');">' +
-    '<div style="position:relative;width:172px;height:172px;margin:0 auto 14px;">' +
-    '<svg width="172" height="172" viewBox="0 0 180 180" style="transform:rotate(-90deg);">' +
-    '<circle cx="90" cy="90" r="76" fill="none" stroke="rgba(148,163,184,0.2)" stroke-width="11"/>' +
-    '<circle cx="90" cy="90" r="76" fill="none" stroke="' + accentRing + '" stroke-width="13" stroke-linecap="round" stroke-dasharray="' + ringDash.toFixed(1) + '" stroke-dashoffset="' + ringOff.toFixed(1) + '"/>' +
-    '</svg>' +
-    '<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">' +
-    '<div style="font-size:' + (appState.awardHideScore ? '26px' : '44px') + ';font-weight:900;line-height:1;">' +
-    (appState.awardHideScore ? esc(resolveGradeLabel(pct, r.gradeLabel)) : pct + '%') + '</div>' +
-    (!appState.awardHideScore ? '<div style="font-size:15px;font-weight:800;color:' + goldCol + ';margin-top:4px;">' + esc(resolveGradeLabel(pct, r.gradeLabel)) + '</div>' : '') +
-    '</div></div>' +
-    buildLaurelStarsSvg(pct, goldCol, isLight ? 'rgba(15,23,42,0.12)' : 'rgba(255,255,255,0.14)') +
-    '<div style="font-size:19px;font-weight:700;color:' + subCol + ';margin-bottom:6px;">' +
-    (customSubIn || (isSprout ? 'تُمنح بكل محبة وفخر إلى بطلنا الرائع:' : 'تُمنح هذه الشهادة بكل فخر واعتزاز إلى الطالب المتفوّق:')) + '</div>' +
-    '<h2 class="ab-editable"' + ce + ' style="margin:0 0 10px;font-size:54px;font-weight:900;color:' +
-    (isLight ? (isIvory ? '#6B0F1A' : '#047857') : '#FDE68A') + ';line-height:1.18;">' + esc(r.studentName) + '</h2>' +
-    '<div class="ab-editable"' + ce + ' style="font-size:24px;font-weight:800;margin-bottom:14px;">' + esc(r.examTitle) + '</div>' +
-    '<div style="display:inline-flex;align-items:center;gap:12px;padding:9px 26px;border-radius:999px;background:' +
-    (isLight ? 'rgba(15,23,42,0.06)' : 'rgba(255,255,255,0.09)') + ';font-size:20px;font-weight:800;margin-bottom:16px;">' +
-    (appState.awardHideScore ? '' : 'الدرجة: ' + r.score + ' / ' + r.totalPoints + '  •  ') + esc(resolveGradeLabel(pct, r.gradeLabel)) + '</div>' +
-    '<p class="ab-editable"' + ce + ' style="margin:0 auto;max-width:780px;font-size:22px;font-weight:700;color:' + subCol + ';line-height:1.58;">' + esc(praise) + '</p>' +
-    '</div>' +
-
-    // Footer
-    '<div style="position:relative;z-index:2;display:flex;align-items:flex-end;justify-content:space-between;padding:0 10px;">' +
-    '<div style="font-size:18px;font-weight:700;color:' + subCol + ';">' + esc(formatDualDate()) + '</div>' +
+  const footerBar = (dateCol: string, sigCol: string, borderCol: string) =>
+    '<div style="position:relative;z-index:3;display:flex;align-items:flex-end;justify-content:space-between;padding:12px 16px 0;border-top:1.5px solid ' + borderCol + ';">' +
+    '<div style="font-size:19px;font-weight:800;color:' + dateCol + ';">' + esc(formatDualDate()) + '</div>' +
     '<div style="text-align:left;">' + signHtml +
-    '<div style="font-size:28px;font-weight:900;color:' + (isIvory && isLight ? '#6B0F1A' : goldCol) + ';font-family:Amiri,Cairo,serif;">' + esc(appState.settings.signature) + '</div>' +
-    '</div></div></div>';
+    '<div style="font-size:30px;font-weight:900;color:' + sigCol + ';font-family:Amiri,Cairo,serif;">' + esc(appState.settings.signature) + '</div>' +
+    '</div></div>';
 
+  // ------------------------------------------------------------------
+  // 1. SPROUT GARDEN — DISNEY / PIXAR STORYBOOK MAGIC (حديقة البراعم)
+  // ------------------------------------------------------------------
+  if (arch === 'sprout_garden') {
+    const titleStr = customTitleIn || 'وسام النجم المبدع • حديقة البراعم';
+    const html =
+      '<div id="aw-artboard-root" style="position:relative;width:' + W + 'px;height:' + H + 'px;direction:rtl;font-family:Cairo,sans-serif;background:#FEFCE8;color:#064E3B;padding:40px 52px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;">' +
+      bgPhoto +
+      buildDisneyStorybookBgSvg(W, H) +
+      '<div style="position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;">' +
+      logoOrSeal('#D97706') +
+      '<div style="flex:1;text-align:center;">' +
+      '<div style="font-size:36px;font-weight:900;color:#065F46;font-family:Amiri,Cairo,serif;">' + esc(appState.settings.schoolName) + '</div>' +
+      buildCurvedRibbonSvg(titleStr, '#EA580C', '#FACC15', '#FFFFFF', 560) +
+      '</div><div style="width:82px;">' + qrSvg + '</div></div>' +
+
+      // Cloud-like organic floating white centerpiece (NO sharp corners!)
+      '<div style="position:relative;z-index:3;margin:8px auto;width:92%;padding:34px 42px;border-radius:64px 64px 72px 72px;background:rgba(255,255,255,0.95);border:4px solid #FDE047;box-shadow:0 24px 56px rgba(5,150,105,0.18);text-align:center;">' +
+      buildGoldenTrophySvg(156) +
+      buildLaurelStarsSvg(pct, '#F59E0B', '#E2E8F0') +
+      '<div style="font-size:21px;font-weight:800;color:#047857;margin-bottom:4px;">' + esc(customSubIn || 'بكل محبة وفخر نُهدي هذا الوسام السحري لبطلنا الرائع:') + '</div>' +
+      '<h2 class="ab-editable"' + ce + ' style="margin:0 0 10px;font-size:58px;font-weight:900;color:#065F46;line-height:1.15;">' + esc(r.studentName) + '</h2>' +
+      '<div class="ab-editable"' + ce + ' style="font-size:25px;font-weight:800;color:#B45309;margin-bottom:14px;">' + esc(r.examTitle) + '</div>' +
+      '<div style="display:inline-flex;align-items:center;gap:12px;padding:10px 30px;border-radius:999px;background:linear-gradient(90deg,#10B981,#059669);color:#FFFFFF;font-size:23px;font-weight:900;box-shadow:0 10px 22px rgba(16,185,129,0.3);margin-bottom:14px;">' +
+      esc(scoreMain) + (appState.awardHideScore ? '' : '  •  ' + esc(scorePillTxt)) + '</div>' +
+      '<p class="ab-editable"' + ce + ' style="margin:0 auto;max-width:740px;font-size:22px;font-weight:700;color:#334155;line-height:1.55;">' + esc(praise) + '</p>' +
+      '</div>' +
+      footerBar('#FFFFFF', '#FEF08A', 'rgba(255,255,255,0.35)') +
+      '</div>';
+    return { html, W, H, totalPages: 1 };
+  }
+
+  // ------------------------------------------------------------------
+  // 2. ROYAL LAUREL — ANDALUSIAN ARCH & DOUBLE LAUREL CROWN
+  // ------------------------------------------------------------------
+  if (arch === 'royal_laurel') {
+    const titleStr = customTitleIn || 'وسام إكليل الغار الملكي للتفوّق';
+    const html =
+      '<div id="aw-artboard-root" style="position:relative;width:' + W + 'px;height:' + H + 'px;direction:rtl;font-family:Cairo,sans-serif;background:radial-gradient(circle at 50% 15%,#0F4C3A 0%,#06261D 58%,#03120E 100%);color:#FFFFFF;padding:54px 62px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;">' +
+      bgPhoto +
+      buildRoyalArchBgSvg(W, H, '#F5C451') +
+      '<div style="position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;">' +
+      logoOrSeal('#F5C451') +
+      '<div style="flex:1;text-align:center;">' +
+      '<div style="font-size:40px;font-weight:900;font-family:Amiri,Cairo,serif;color:#FEF3C7;">' + esc(appState.settings.schoolName) + '</div>' +
+      '</div><div style="width:82px;">' + qrSvg + '</div></div>' +
+
+      '<div style="position:relative;z-index:3;text-align:center;padding:8px 16px;">' +
+      buildCurvedRibbonSvg(titleStr, '#92400E', '#F5C451', '#062019', 640) +
+      '<div style="margin:6px 0;">' + buildLaurelMedallionSvg(scoreMain, scoreSub, '#F5C451', '#06261D') + '</div>' +
+      '<div style="font-size:20px;font-weight:700;color:#A7F3D0;margin-bottom:6px;">' + esc(customSubIn || 'تُمنح هذه الشهادة الملكية بكل فخر واعتزاز إلى:') + '</div>' +
+      '<h2 class="ab-editable"' + ce + ' style="margin:0 0 10px;font-size:60px;font-weight:900;font-family:Amiri,Cairo,serif;color:#FDE68A;line-height:1.15;">' + esc(r.studentName) + '</h2>' +
+      '<div class="ab-editable"' + ce + ' style="display:inline-block;padding:8px 28px;border-radius:999px;background:rgba(245,196,81,0.14);border:1.5px solid rgba(245,196,81,0.48);font-size:23px;font-weight:800;color:#FFFFFF;margin-bottom:14px;">' +
+      esc(r.examTitle) + '  •  ' + esc(scorePillTxt) + '</div>' +
+      '<p class="ab-editable"' + ce + ' style="margin:0 auto;max-width:780px;font-size:22px;font-weight:700;color:#D1FAE5;line-height:1.58;">' + esc(praise) + '</p>' +
+      '</div>' +
+      footerBar('#A7F3D0', '#F5C451', 'rgba(245,196,81,0.34)') +
+      '</div>';
+    return { html, W, H, totalPages: 1 };
+  }
+
+  // ------------------------------------------------------------------
+  // 3. NEON CHAMPION — ADOBE FLUID AURORA WAVES + 3D CRYSTAL SHIELD
+  // ------------------------------------------------------------------
+  if (arch === 'neon_champion') {
+    const titleStr = customTitleIn || 'وسام بطل التحدي الرقمي • 2027';
+    const html =
+      '<div id="aw-artboard-root" style="position:relative;width:' + W + 'px;height:' + H + 'px;direction:rtl;font-family:Cairo,sans-serif;background:radial-gradient(circle at 20% 15%,#1E1B4B 0%,#0B0F29 55%,#040614 100%);color:#FFFFFF;padding:46px 54px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;">' +
+      bgPhoto +
+      buildAdobeFluidWavesBgSvg(W, H, '#22D3EE', '#A855F7', '#EC4899') +
+      '<div style="position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;">' +
+      logoOrSeal('#22D3EE') +
+      '<div style="flex:1;text-align:center;">' +
+      '<div style="font-size:34px;font-weight:900;color:#FFFFFF;">' + esc(appState.settings.schoolName) + '</div>' +
+      '<div class="ab-editable"' + ce + ' style="display:inline-block;margin-top:6px;padding:7px 26px;border-radius:999px;background:linear-gradient(90deg,#06B6D4,#8B5CF6,#EC4899);color:#FFFFFF;font-size:19px;font-weight:900;box-shadow:0 8px 22px rgba(139,92,246,0.4);">' + esc(titleStr) + '</div>' +
+      '</div><div style="width:82px;">' + qrSvg + '</div></div>' +
+
+      // Flowing asymmetric organic glass pod (NO sharp corners!)
+      '<div style="position:relative;z-index:3;margin:10px 0;padding:34px 40px;border-radius:62px 24px 62px 24px;background:linear-gradient(145deg,rgba(30,41,82,0.78),rgba(11,15,41,0.88));border:2px solid rgba(34,211,238,0.45);box-shadow:0 24px 60px rgba(0,0,0,0.45);text-align:center;">' +
+      buildCrystalShieldSvg(scoreMain, scoreSub) +
+      buildLaurelStarsSvg(pct, '#22D3EE', 'rgba(255,255,255,0.16)') +
+      '<div style="font-size:19px;font-weight:700;color:#C4B5FD;margin-bottom:6px;">' + esc(customSubIn || 'تقديراً للذكاء والسرعة والإتقان المتميّز نُكرّم البطل:') + '</div>' +
+      '<h2 class="ab-editable"' + ce + ' style="margin:0 0 10px;font-size:58px;font-weight:900;color:#67E8F9;line-height:1.15;">' + esc(r.studentName) + '</h2>' +
+      '<div class="ab-editable"' + ce + ' style="font-size:24px;font-weight:800;color:#FFFFFF;margin-bottom:14px;">' + esc(r.examTitle) + '</div>' +
+      '<div style="display:inline-flex;padding:9px 28px;border-radius:999px;background:rgba(34,211,238,0.14);border:1.5px solid rgba(34,211,238,0.45);font-size:21px;font-weight:900;color:#E0F2FE;margin-bottom:14px;">' + esc(scorePillTxt) + '</div>' +
+      '<p class="ab-editable"' + ce + ' style="margin:0 auto;max-width:760px;font-size:22px;font-weight:700;color:#E2E8F0;line-height:1.56;">' + esc(praise) + '</p>' +
+      '</div>' +
+      footerBar('#94A3B8', '#67E8F9', 'rgba(34,211,238,0.28)') +
+      '</div>';
+    return { html, W, H, totalPages: 1 };
+  }
+
+  // ------------------------------------------------------------------
+  // 4. SKILL BADGE — ADOBE CREATIVE DIAGONAL WAVE + SCALLOPED ROSETTE
+  // ------------------------------------------------------------------
+  if (arch === 'skill_badge') {
+    const titleStr = customTitleIn || appState.awardSkillBadge || 'وسام التميّز والإتقان المهاري';
+    const html =
+      '<div id="aw-artboard-root" style="position:relative;width:' + W + 'px;height:' + H + 'px;direction:rtl;font-family:Cairo,sans-serif;background:linear-gradient(155deg,#2E1065 0%,#1E1B4B 52%,#0F172A 100%);color:#FFFFFF;padding:44px 54px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;">' +
+      bgPhoto +
+      buildAdobeFluidWavesBgSvg(W, H, '#EC4899', '#F59E0B', '#8B5CF6') +
+      '<div style="position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;">' +
+      logoOrSeal('#F472B6') +
+      '<div style="flex:1;text-align:center;">' +
+      '<div style="font-size:36px;font-weight:900;color:#FDF4FF;">' + esc(appState.settings.schoolName) + '</div>' +
+      buildCurvedRibbonSvg(titleStr, '#BE185D', '#EC4899', '#FFFFFF', 580) +
+      '</div><div style="width:82px;">' + qrSvg + '</div></div>' +
+
+      '<div style="position:relative;z-index:3;margin:8px 0;padding:30px 42px;border-radius:56px;background:rgba(255,255,255,0.96);color:#0F172A;box-shadow:0 26px 60px rgba(0,0,0,0.35);text-align:center;">' +
+      buildRosetteBadgeSvg(scoreMain, scoreSub, '#EC4899', '#7C3AED') +
+      '<div style="font-size:20px;font-weight:800;color:#7C3AED;margin:6px 0 4px;">' + esc(customSubIn || 'يُمنح هذا الوسام الإبداعي تقديراً لمهارة وتفوّق:') + '</div>' +
+      '<h2 class="ab-editable"' + ce + ' style="margin:0 0 10px;font-size:56px;font-weight:900;color:#1E1B4B;line-height:1.15;">' + esc(r.studentName) + '</h2>' +
+      '<div class="ab-editable"' + ce + ' style="font-size:24px;font-weight:800;color:#BE185D;margin-bottom:12px;">' + esc(r.examTitle) + '</div>' +
+      '<p class="ab-editable"' + ce + ' style="margin:0 auto;max-width:740px;font-size:22px;font-weight:700;color:#475569;line-height:1.56;">' + esc(praise) + '</p>' +
+      '</div>' +
+      footerBar('#E9D5FF', '#FDE047', 'rgba(236,72,153,0.34)') +
+      '</div>';
+    return { html, W, H, totalPages: 1 };
+  }
+
+  // ------------------------------------------------------------------
+  // 5. TITANIUM MEDALLION — PIXAR COSMIC SPACE EXPLORER
+  // ------------------------------------------------------------------
+  if (arch === 'titanium_medallion') {
+    const titleStr = customTitleIn || 'وسام رائد النجوم والتميّز العلمي';
+    const html =
+      '<div id="aw-artboard-root" style="position:relative;width:' + W + 'px;height:' + H + 'px;direction:rtl;font-family:Cairo,sans-serif;background:radial-gradient(circle at 50% 18%,#1E293B 0%,#0B1120 58%,#030712 100%);color:#FFFFFF;padding:46px 54px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;">' +
+      bgPhoto +
+      buildPixarSpaceBgSvg(W, H) +
+      '<div style="position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;">' +
+      logoOrSeal('#FDE047') +
+      '<div style="flex:1;text-align:center;">' +
+      '<div style="font-size:36px;font-weight:900;color:#FFFFFF;">' + esc(appState.settings.schoolName) + '</div>' +
+      buildCurvedRibbonSvg(titleStr, '#1D4ED8', '#38BDF8', '#FFFFFF', 560) +
+      '</div><div style="width:82px;">' + qrSvg + '</div></div>' +
+
+      '<div style="position:relative;z-index:3;text-align:center;margin:10px 0;padding:34px 40px;border-radius:58px;background:linear-gradient(155deg,rgba(30,41,59,0.78),rgba(15,23,42,0.88));border:2px solid rgba(253,224,71,0.42);box-shadow:0 24px 56px rgba(0,0,0,0.45);">' +
+      buildGoldenTrophySvg(160) +
+      buildLaurelStarsSvg(pct, '#FDE047', 'rgba(255,255,255,0.18)') +
+      '<div style="font-size:20px;font-weight:700;color:#BAE6FD;margin-bottom:4px;">' + esc(customSubIn || 'إلى النجم الصاعد في سماء العلم والتفوّق:') + '</div>' +
+      '<h2 class="ab-editable"' + ce + ' style="margin:0 0 10px;font-size:58px;font-weight:900;color:#FEF08A;line-height:1.15;">' + esc(r.studentName) + '</h2>' +
+      '<div class="ab-editable"' + ce + ' style="font-size:24px;font-weight:800;color:#E2E8F0;margin-bottom:14px;">' + esc(r.examTitle) + '</div>' +
+      '<div style="display:inline-flex;padding:10px 30px;border-radius:999px;background:linear-gradient(90deg,#F59E0B,#EAB308);color:#0F172A;font-size:23px;font-weight:900;margin-bottom:14px;">' +
+      esc(scoreMain) + (appState.awardHideScore ? '' : '  •  ' + esc(scorePillTxt)) + '</div>' +
+      '<p class="ab-editable"' + ce + ' style="margin:0 auto;max-width:760px;font-size:22px;font-weight:700;color:#CBD5E1;line-height:1.58;">' + esc(praise) + '</p>' +
+      '</div>' +
+      footerBar('#94A3B8', '#FDE047', 'rgba(56,189,248,0.28)') +
+      '</div>';
+    return { html, W, H, totalPages: 1 };
+  }
+
+  // ------------------------------------------------------------------
+  // 6. MINIMAL NORDIC — ORGANIC PEBBLE BLOBS & BOTANICAL OLIVE BRANCH
+  // ------------------------------------------------------------------
+  if (arch === 'minimal_nordic') {
+    const titleStr = customTitleIn || 'شهادة إتقان وتميّز أكاديمي';
+    const html =
+      '<div id="aw-artboard-root" style="position:relative;width:' + W + 'px;height:' + H + 'px;direction:rtl;font-family:Cairo,sans-serif;background:#FAF8F5;color:#1C1917;padding:48px 58px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;">' +
+      bgPhoto +
+      buildNordicOrganicBgSvg(W, H) +
+      '<div style="position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;">' +
+      logoOrSeal('#15803D') +
+      '<div style="flex:1;text-align:center;">' +
+      '<div style="font-size:36px;font-weight:900;color:#1C1917;font-family:Amiri,Cairo,serif;">' + esc(appState.settings.schoolName) + '</div>' +
+      '<div class="ab-editable"' + ce + ' style="display:inline-block;margin-top:6px;padding:6px 24px;border-radius:999px;background:#DCFCE7;color:#166534;font-size:19px;font-weight:900;">' + esc(titleStr) + '</div>' +
+      '</div><div style="width:82px;">' + qrSvg + '</div></div>' +
+
+      '<div style="position:relative;z-index:3;margin:14px 0;padding:40px 44px;border-radius:56px 56px 56px 18px;background:rgba(255,255,255,0.92);border:2px solid #E7E5E4;box-shadow:0 20px 50px rgba(28,25,23,0.07);text-align:center;">' +
+      '<div style="display:inline-flex;align-items:center;justify-content:center;width:156px;height:156px;border-radius:50%;background:linear-gradient(135deg,#15803D,#0F766E);color:#FFFFFF;box-shadow:0 16px 36px rgba(21,128,61,0.28);margin-bottom:14px;flex-direction:column;">' +
+      '<div style="font-size:' + (appState.awardHideScore ? '26px' : '48px') + ';font-weight:900;line-height:1;">' + esc(scoreMain) + '</div>' +
+      (scoreSub ? '<div style="font-size:16px;font-weight:800;color:#BBF7D0;margin-top:4px;">' + esc(scoreSub) + '</div>' : '') +
+      '</div>' +
+      buildLaurelStarsSvg(pct, '#D97706', '#E7E5E4') +
+      '<div style="font-size:20px;font-weight:700;color:#57534E;margin-bottom:6px;">' + esc(customSubIn || 'تقديراً للجهد المثمر والإتقان الراقي نمنح هذه الشهادة إلى:') + '</div>' +
+      '<h2 class="ab-editable"' + ce + ' style="margin:0 0 10px;font-size:58px;font-weight:900;color:#14532D;line-height:1.15;">' + esc(r.studentName) + '</h2>' +
+      '<div class="ab-editable"' + ce + ' style="font-size:24px;font-weight:800;color:#B45309;margin-bottom:14px;">' + esc(r.examTitle) + '</div>' +
+      '<p class="ab-editable"' + ce + ' style="margin:0 auto;max-width:740px;font-size:22px;font-weight:700;color:#44403C;line-height:1.6;">' + esc(praise) + '</p>' +
+      '</div>' +
+      footerBar('#57534E', '#15803D', 'rgba(21,128,61,0.22)') +
+      '</div>';
+    return { html, W, H, totalPages: 1 };
+  }
+
+  // ------------------------------------------------------------------
+  // 7. HARVARD A4 LANDSCAPE — TRUE HORIZONTAL 2-COLUMN ROYAL MASTERPIECE
+  // ------------------------------------------------------------------
+  if (isLandscape) {
+    const titleStr = customTitleIn || 'شهادة تفوّق وامتياز رسمية معتمدة للطباعة (A4)';
+    const html =
+      '<div id="aw-artboard-root" style="position:relative;width:' + W + 'px;height:' + H + 'px;direction:rtl;font-family:Cairo,sans-serif;background:radial-gradient(circle at 50% 25%,#FFFDF9 0%,#F6EFE2 64%,#EAE0CC 100%);color:#3B0A13;padding:56px 76px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;">' +
+      bgPhoto +
+      buildHarvardOrganicBgSvg(W, H) +
+      '<div style="position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;">' +
+      logoOrSeal('#9A6B16') +
+      '<div style="flex:1;text-align:center;">' +
+      '<div style="font-size:44px;font-weight:900;font-family:Amiri,Cairo,serif;color:#5C0D1B;">' + esc(appState.settings.schoolName) + '</div>' +
+      buildCurvedRibbonSvg(titleStr, '#6B0F1A', '#9A6B16', '#FFFFFF', 740) +
+      '</div><div style="width:82px;">' + qrSvg + '</div></div>' +
+
+      // Two-Column Organic Horizontal Showcase
+      '<div style="position:relative;z-index:3;display:grid;grid-template-columns:360px 1fr;gap:42px;align-items:center;margin:10px 0;padding:28px 42px;border-radius:48px;background:rgba(255,255,255,0.88);border:2px solid rgba(154,107,22,0.42);box-shadow:0 20px 48px rgba(92,13,27,0.1);">' +
+      '<div style="text-align:center;border-left:2px dashed rgba(154,107,22,0.35);padding-left:28px;">' +
+      buildLaurelMedallionSvg(scoreMain, scoreSub, '#B88628', '#5C0D1B') +
+      buildLaurelStarsSvg(pct, '#B88628', 'rgba(92,13,27,0.14)') +
+      '</div>' +
+      '<div style="text-align:right;">' +
+      '<div style="font-size:22px;font-weight:700;color:#66584D;margin-bottom:8px;">' + esc(customSubIn || 'تُمنح هذه الشهادة الرسمية بكل فخر وتقدير إلى الطالب المتفوّق:') + '</div>' +
+      '<h2 class="ab-editable"' + ce + ' style="margin:0 0 12px;font-size:64px;font-weight:900;font-family:Amiri,Cairo,serif;color:#6B0F1A;line-height:1.15;">' + esc(r.studentName) + '</h2>' +
+      '<div class="ab-editable"' + ce + ' style="font-size:26px;font-weight:900;color:#1F2937;margin-bottom:14px;">' + esc(r.examTitle) + '</div>' +
+      '<div style="display:inline-flex;padding:8px 26px;border-radius:999px;background:rgba(154,107,22,0.14);color:#6B0F1A;font-size:21px;font-weight:900;margin-bottom:14px;">' + esc(scorePillTxt) + '</div>' +
+      '<p class="ab-editable"' + ce + ' style="margin:0;font-size:22px;font-weight:700;color:#57534E;line-height:1.6;">' + esc(praise) + '</p>' +
+      '</div></div>' +
+      footerBar('#66584D', '#6B0F1A', 'rgba(154,107,22,0.35)') +
+      '</div>';
+    return { html, W, H, totalPages: 1 };
+  }
+
+  // ------------------------------------------------------------------
+  // 8. HARVARD DIPLOMA — BAROQUE IVORY ARCH + WAX ROSETTE SEAL
+  // ------------------------------------------------------------------
+  if (arch === 'harvard_diploma') {
+    const titleStr = customTitleIn || 'دبلوم التفوّق والامتياز الأكاديمي';
+    const html =
+      '<div id="aw-artboard-root" style="position:relative;width:' + W + 'px;height:' + H + 'px;direction:rtl;font-family:Cairo,sans-serif;background:radial-gradient(circle at 50% 20%,#FFFDF9 0%,#F6EFE2 64%,#E8DAC2 100%);color:#4A0E19;padding:52px 58px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;">' +
+      bgPhoto +
+      buildHarvardOrganicBgSvg(W, H) +
+      '<div style="position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;">' +
+      logoOrSeal('#9A6B16') +
+      '<div style="flex:1;text-align:center;">' +
+      '<div style="font-size:42px;font-weight:900;font-family:Amiri,Cairo,serif;color:#5C0D1B;">' + esc(appState.settings.schoolName) + '</div>' +
+      buildCurvedRibbonSvg(titleStr, '#6B0F1A', '#B88628', '#FFFFFF', 580) +
+      '</div><div style="width:82px;">' + qrSvg + '</div></div>' +
+
+      '<div style="position:relative;z-index:3;margin:10px 0;padding:30px 42px;border-radius:52px;background:rgba(255,255,255,0.86);border:2px solid rgba(154,107,22,0.42);text-align:center;box-shadow:0 20px 50px rgba(92,13,27,0.09);">' +
+      buildRosetteBadgeSvg(scoreMain, scoreSub, '#9B1B30', '#B88628') +
+      '<div style="font-size:20px;font-weight:700;color:#66584D;margin:8px 0 4px;">' + esc(customSubIn || 'تُمنح هذه الوثيقة الفخرية بكل اعتزاز إلى الطالب المتفوّق:') + '</div>' +
+      '<h2 class="ab-editable"' + ce + ' style="margin:0 0 10px;font-size:60px;font-weight:900;font-family:Amiri,Cairo,serif;color:#6B0F1A;line-height:1.15;">' + esc(r.studentName) + '</h2>' +
+      '<div class="ab-editable"' + ce + ' style="font-size:25px;font-weight:800;color:#1F2937;margin-bottom:14px;">' + esc(r.examTitle) + '</div>' +
+      '<p class="ab-editable"' + ce + ' style="margin:0 auto;max-width:740px;font-size:22px;font-weight:700;color:#57534E;line-height:1.58;">' + esc(praise) + '</p>' +
+      '</div>' +
+      footerBar('#66584D', '#6B0F1A', 'rgba(154,107,22,0.34)') +
+      '</div>';
+    return { html, W, H, totalPages: 1 };
+  }
+
+  // ------------------------------------------------------------------
+  // 9. CRYSTAL SLAB (DEFAULT) — APPLE LIQUID GLASS + FLUID AURORA WAVES
+  // ------------------------------------------------------------------
+  const titleStr = customTitleIn || 'شهادة تقدير وتفوّق أكاديمي • ٢٠٢٧';
+  const html =
+    '<div id="aw-artboard-root" style="position:relative;width:' + W + 'px;height:' + H + 'px;direction:rtl;font-family:Cairo,sans-serif;background:radial-gradient(circle at 50% 10%,#173978 0%,#08142C 56%,#040917 100%);color:#FFFFFF;padding:46px 54px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;">' +
+    bgPhoto +
+    buildAdobeFluidWavesBgSvg(W, H, dynPri, dynAcc, '#6366F1') +
+    '<div style="position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;">' +
+    logoOrSeal(dynAcc) +
+    '<div style="flex:1;text-align:center;">' +
+    '<div style="font-size:40px;font-weight:900;font-family:Amiri,Cairo,serif;">' + esc(appState.settings.schoolName) + '</div>' +
+    buildCurvedRibbonSvg(titleStr, '#0284C7', '#38BDF8', '#FFFFFF', 580) +
+    '</div><div style="width:82px;">' + qrSvg + '</div></div>' +
+
+    '<div style="position:relative;z-index:3;margin:10px 0;padding:34px 42px;border-radius:64px;background:linear-gradient(155deg,rgba(255,255,255,0.13),rgba(255,255,255,0.04));border:2px solid rgba(255,255,255,0.22);box-shadow:0 26px 64px rgba(0,0,0,0.42);text-align:center;">' +
+    buildGoldenTrophySvg(152) +
+    buildLaurelStarsSvg(pct, dynAcc, 'rgba(255,255,255,0.18)') +
+    '<div style="font-size:20px;font-weight:700;color:#CBD5E1;margin-bottom:6px;">' + esc(customSubIn || 'تُمنح هذه الشهادة بكل فخر واعتزاز إلى الطالب المتفوّق:') + '</div>' +
+    '<h2 class="ab-editable"' + ce + ' style="margin:0 0 10px;font-size:58px;font-weight:900;color:#FDE68A;line-height:1.15;">' + esc(r.studentName) + '</h2>' +
+    '<div class="ab-editable"' + ce + ' style="font-size:25px;font-weight:800;margin-bottom:14px;">' + esc(r.examTitle) + '</div>' +
+    '<div style="display:inline-flex;align-items:center;gap:12px;padding:10px 30px;border-radius:999px;background:linear-gradient(90deg,rgba(56,189,248,0.28),rgba(245,196,81,0.28));border:1.5px solid rgba(245,196,81,0.5);font-size:22px;font-weight:900;margin-bottom:14px;">' +
+    esc(scoreMain) + (appState.awardHideScore ? '' : '  •  ' + esc(scorePillTxt)) + '</div>' +
+    '<p class="ab-editable"' + ce + ' style="margin:0 auto;max-width:760px;font-size:22px;font-weight:700;color:#E2E8F0;line-height:1.58;">' + esc(praise) + '</p>' +
+    '</div>' +
+    footerBar('#CBD5E1', dynAcc, 'rgba(255,255,255,0.2)') +
+    '</div>';
   return { html, W, H, totalPages: 1 };
 }
 
@@ -393,45 +549,18 @@ export async function captureOpticalCertificate(
   const node = sandbox.firstElementChild as HTMLElement | null;
   try {
     if (!node) throw new Error('Missing cert node');
-    const candidates = [pixelRatio, 4.5, 3.5, 2.5, 2].filter((v) => v <= pixelRatio + 0.001);
-    const ladder = Array.from(new Set(candidates.length ? candidates : [pixelRatio])).sort((a, b) => b - a);
-    const attemptMs = pixelRatio <= 2 ? 5500 : 14000;
-    for (const pr of ladder) {
-      try {
-        const outW = Math.round(W * pr);
-        const outH = Math.round(H * pr);
-        if (outW * outH > 64_000_000) continue;
-        const opts = {
-          width: W,
-          height: H,
-          pixelRatio: pr,
-          quality: 0.98,
-          cacheBust: false,
-          preferredFontFormat: 'woff2' as const,
-          skipFonts: pixelRatio <= 1.8
-        };
-        const dataUrl = await Promise.race([
-          mime === 'image/jpeg' ? toJpeg(node, opts) : toPng(node, opts),
-          new Promise<string>((_, rej) => setTimeout(() => rej(new Error('Cert timeout')), attemptMs))
-        ]);
-        if (dataUrl && dataUrl.length > 2000) {
-          return { dataUrl, W: outW, H: outH };
-        }
-      } catch (_) {
-        continue;
-      }
-    }
-    throw new Error('Empty cert');
+    return await captureDomNodeCrisp(node, W, H, pixelRatio, mime);
   } catch (_) {
+    const safePr = Math.min(pixelRatio, 3);
     if (mode === 'group') {
       const gt = target as { title: string; list: StudentResult[] };
-      return drawPodiumCanvas(gt.title, gt.list, pageIdx, ratioStr, pixelRatio, mime);
+      return drawPodiumCanvas(gt.title, gt.list, pageIdx, ratioStr, safePr, mime);
     }
     if (mode === 'journey') {
       const jt = target as { studentName: string; history: StudentResult[] };
-      return drawJourneyCanvas(jt.studentName, jt.history, pixelRatio, mime);
+      return drawJourneyCanvas(jt.studentName, jt.history, safePr, mime);
     }
-    return drawCertificateCanvas(target as StudentResult, arch, ratioStr, pixelRatio, mime);
+    return drawCertificateCanvas(target as StudentResult, arch, ratioStr, safePr, mime);
   } finally {
     sandbox.remove();
   }

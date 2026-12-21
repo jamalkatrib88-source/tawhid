@@ -1,6 +1,6 @@
 {
   "name": "tawhid-os-2027",
-  "version": "58.0.0",
+  "version": "59.0.0",
   "private": true,
   "type": "module",
   "description": "مدرسة التوحيد — Tawhid OS 2027 v58.0 Core Architecture Overhaul (IndexedDB + AI Doc Cache + Vector PDF + Modular + 11 Unit & 5 E2E Tests)",

@@ -20,7 +20,7 @@ export function buildShellMarkup(): string {
         <div class="brand-emblem">${ICONS.shield}</div>
         <div class="brand-info">
           <h1 class="brand-title" id="hdr-school">مدرسة التوحيد</h1>
-          <p class="brand-sub"><span id="net-dot" class="status-dot"></span><span id="hdr-teacher">جمال خالد قطريب • v58.0</span></p>
+          <p class="brand-sub"><span id="net-dot" class="status-dot"></span><span id="hdr-teacher">جمال خالد قطريب • v59.0</span></p>
         </div>
       </div>
       <div class="top-actions">
@@ -71,7 +71,7 @@ export function buildShellMarkup(): string {
         <button class="bento-tile t-studio" type="button" onclick="App.goTab('studio')">
           <span class="bento-ico">🎨</span>
           <span class="bento-t">الاستوديو الذكي 8K</span>
-          <span class="bento-s">ارفع صفحة كتاب ← بطاقات ومخططات و12 قالباً</span>
+          <span class="bento-s">ارفع صفحة كتاب ← بطاقات ومخططات و14 قالباً</span>
         </button>
         <button class="bento-tile t-exam" type="button" onclick="App.goTab('exams')">
           <span class="bento-ico">📝</span>
@@ -132,7 +132,7 @@ export function buildShellMarkup(): string {
       </div>
 
       <details class="drawer">
-        <summary><span>أدوات المسابقة والإنقاذ والتشخيص</span><span class="badge b-accent">v58.0 Core Overhaul</span></summary>
+        <summary><span>أدوات المسابقة والإنقاذ والتشخيص</span><span class="badge b-accent">v59.0 Organic Studio</span></summary>
         <div class="drawer-body">
           <div class="btn-row" style="margin-bottom:8px;">
             <button class="btn btn-outline btn-xs" type="button" onclick="App.toggleJudgeDemoMode()">تفعيل / إيقاف وضع التحكيم</button>
@@ -287,8 +287,8 @@ export function buildShellMarkup(): string {
             <div class="quick-stage-bar"><div class="quick-ratio-grp"><button class="btn btn-outline btn-xs" type="button" onclick="App.setStudioRatioQuick('1:1')">1:1 مربع</button><button class="btn btn-outline btn-xs" type="button" onclick="App.setStudioRatioQuick('4:5')">4:5 عمودي</button><button class="btn btn-outline btn-xs" type="button" onclick="App.setStudioRatioQuick('9:16')">9:16 ستوري</button><button class="btn btn-outline btn-xs" type="button" onclick="App.setStudioRatioQuick('16:9')">16:9 سبورة</button></div><div style="display:flex;gap:4px;"><button class="btn btn-outline btn-xs" type="button" onclick="App.nudgeStudioFontScale(-0.08)">A-</button><button class="btn btn-outline btn-xs" type="button" onclick="App.nudgeStudioFontScale(0.08)">A+</button></div></div><div id="st-stage-wrap" class="artboard-viewport"><div id="st-artboard-host" class="artboard-scaler"></div></div><div class="muted" style="font-size:0.72rem;text-align:center;margin-bottom:8px;">انقر على أي نص داخل التصميم لتعديله مباشرةً</div>
             <div class="grid-2" style="margin-bottom:8px;">
               <select id="st-export-res" class="select" onchange="App.onChangeExportQuality(this.value)">
-                <option value="8k" selected>دقة التصدير: 8K فائقة (7680px)</option>
-                <option value="4k">دقة التصدير: 4K عالية (3840px)</option>
+                <option value="8k" selected>دقة فائقة Ultra-HD (أقصى دقة آمنة للجهاز)</option>
+                <option value="4k">دقة 4K حقيقية فائقة الوضوح (3840px)</option>
                 <option value="2k">دقة التصدير: Full HD سريعة (2160px)</option>
               </select>
               <button class="btn btn-success btn-sm" type="button" onclick="App.sharePosterPng()">مشاركة صورة 8K</button>
@@ -358,7 +358,7 @@ export function buildShellMarkup(): string {
                 <div class="field"><label for="st-font">الخط العربي</label><select id="st-font" class="select" onchange="App.scheduleStudioRender()"><option value="Cairo" selected>Cairo</option><option value="IBM Plex Sans Arabic">IBM Plex Arabic</option><option value="Tajawal">Tajawal</option><option value="Amiri">Amiri</option><option value="Reem Kufi">Reem Kufi</option></select></div>
               </div>
               <div class="grid-2">
-                <div class="field"><label for="st-arch-sel">معمارية الرسم</label><select id="st-arch-sel" class="select" onchange="App.onSelectArchDropdown()"><option value="keynote_3d">ستيج Apple Keynote 3D</option><option value="swiss_editorial">مونوغراف سويسري (Pentagram)</option><option value="visual_explainer">إنفوغرافيك علمي (Kurzgesagt)</option><option value="arabic_editorial">إنفوغرافيك تحريري عربي</option><option value="heritage_gold">المخطوطة الذهبية التراثية</option><option value="visual_roadmap">المسار البصري والعقد</option><option value="bento_modern">شبكة Bento العصرية (Apple)</option><option value="minimal_pastel">باستيل تعليمي هادئ</option><option value="bold_typo">تايبوغرافي جريء (المجلة)</option><option value="dark_neon_pro">نيون احترافي داكن</option><option value="infographic_ribbon">أشرطة الإنفوغرافيك الملوّنة</option><option value="chalkboard_pro">السبورة الصفية الذكية</option></select></div>
+                <div class="field"><label for="st-arch-sel">معمارية الرسم</label><select id="st-arch-sel" class="select" onchange="App.onSelectArchDropdown()"><option value="keynote_3d">ستيج Apple Keynote 3D</option><option value="swiss_editorial">مونوغراف سويسري (Pentagram)</option><option value="visual_explainer">إنفوغرافيك علمي (Kurzgesagt)</option><option value="arabic_editorial">إنفوغرافيك تحريري عربي</option><option value="heritage_gold">المخطوطة الذهبية التراثية</option><option value="visual_roadmap">المسار البصري والعقد</option><option value="bento_modern">شبكة Bento العصرية (Apple)</option><option value="minimal_pastel">باستيل تعليمي هادئ</option><option value="bold_typo">تايبوغرافي جريء (المجلة)</option><option value="dark_neon_pro">نيون احترافي داكن</option><option value="infographic_ribbon">أشرطة الإنفوغرافيك الملوّنة</option><option value="chalkboard_pro">السبورة الصفية الذكية</option><option value="disney_story">عالم الحكاية الملهمة (ديزني)</option><option value="adobe_fluid">الموجة الإبداعية السائلة (أدوبي)</option></select></div>
                 <div class="field"><label for="st-scrim">تعتيم الخلفية</label><select id="st-scrim" class="select" onchange="App.scheduleStudioRender()"><option value="0.55">خفيف 55%</option><option value="0.7" selected>متوازن 70%</option><option value="0.85">عميق 85%</option></select></div>
               </div>
               <div class="field"><label for="st-fscale">حجم خطوط البوستر (<span id="st-fscale-lbl">100%</span>)</label><input id="st-fscale" type="range" min="0.80" max="1.50" step="0.04" value="1" style="width:100%;accent-color:var(--accent);" oninput="App.onStudioFontScale(this.value)" /></div>
@@ -966,16 +966,16 @@ export function buildShellMarkup(): string {
       <!-- TAB 3: الاستوديو والشهادات -->
       <div id="set-v-studio" class="set-pane hidden">
         <div class="card set-card">
-          <div class="card-hd"><h3 class="card-ttl">الإعدادات الافتراضية لاستوديو البوستات (12 نظاماً)</h3></div>
+          <div class="card-hd"><h3 class="card-ttl">الإعدادات الافتراضية لاستوديو البوستات (14 نظاماً)</h3></div>
           <div class="grid-2">
             <div class="field"><label for="set-def-slides">عدد صفحات السلسلة الافتراضي</label><select id="set-def-slides" class="select"><option value="per_item" selected>صفحة لكل محور</option><option value="auto">تلقائي ذكي</option><option value="4">4 شرائح</option><option value="6">6 شرائح</option><option value="8">8 شرائح</option><option value="10">10 شرائح</option></select></div>
             <div class="field"><label for="set-def-ratio">المقاس الافتراضي للبوستر</label><select id="set-def-ratio" class="select"><option value="1:1">1:1 مربع</option><option value="4:5" selected>4:5 عمودي</option><option value="2:3">2:3 إنفوغرافيك</option><option value="9:16">9:16 ستوري</option><option value="16:9">16:9 عرضي</option></select></div>
           </div>
           <div class="grid-2">
             <div class="field"><label for="set-def-font">الخط العربي الافتراضي</label><select id="set-def-font" class="select"><option value="Cairo" selected>Cairo</option><option value="IBM Plex Sans Arabic">IBM Plex Arabic</option><option value="Tajawal">Tajawal</option><option value="Amiri">Amiri</option><option value="Reem Kufi">Reem Kufi</option></select></div>
-            <div class="field"><label for="set-def-arch">نظام التصميم الافتراضي</label><select id="set-def-arch" class="select"><option value="swiss_editorial" selected>مونوغراف سويسري</option><option value="bento_modern">شبكة Bento العصرية</option><option value="keynote_3d">ستيج Apple Keynote 3D</option><option value="minimal_pastel">باستيل تعليمي هادئ</option><option value="visual_explainer">إنفوغرافيك علمي</option><option value="arabic_editorial">تحريري عربي</option><option value="heritage_gold">المخطوطة الذهبية</option><option value="visual_roadmap">المسار البصري</option><option value="bold_typo">تايبوغرافي جريء</option><option value="dark_neon_pro">نيون احترافي داكن</option><option value="infographic_ribbon">أشرطة الإنفوغرافيك الملوّنة</option><option value="chalkboard_pro">السبورة الصفية الذكية</option></select></div>
+            <div class="field"><label for="set-def-arch">نظام التصميم الافتراضي</label><select id="set-def-arch" class="select"><option value="swiss_editorial" selected>مونوغراف سويسري</option><option value="bento_modern">شبكة Bento العصرية</option><option value="keynote_3d">ستيج Apple Keynote 3D</option><option value="minimal_pastel">باستيل تعليمي هادئ</option><option value="visual_explainer">إنفوغرافيك علمي</option><option value="arabic_editorial">تحريري عربي</option><option value="heritage_gold">المخطوطة الذهبية</option><option value="visual_roadmap">المسار البصري</option><option value="bold_typo">تايبوغرافي جريء</option><option value="dark_neon_pro">نيون احترافي داكن</option><option value="infographic_ribbon">أشرطة الإنفوغرافيك الملوّنة</option><option value="chalkboard_pro">السبورة الصفية الذكية</option><option value="disney_story">عالم الحكاية الملهمة (ديزني)</option><option value="adobe_fluid">الموجة الإبداعية السائلة (أدوبي)</option></select></div>
           </div>
-          <div class="field"><label for="set-export-res">دقة تصدير الصور الافتراضية (البوستات والشهادات والكشوف)</label><select id="set-export-res" class="select"><option value="8k" selected>8K فائقة (7680px — الأعلى وضوحاً)</option><option value="4k">4K احترافية (3840px)</option><option value="2k">Full HD سريعة (2160px)</option></select></div>
+          <div class="field"><label for="set-export-res">دقة تصدير الصور الافتراضية (البوستات والشهادات والكشوف)</label><select id="set-export-res" class="select"><option value="8k" selected>Ultra-HD فائقة (أقصى دقة آمنة بدون تشويه)</option><option value="4k">4K احترافية (3840px)</option><option value="2k">Full HD سريعة (2160px)</option></select></div>
           <button class="btn btn-primary btn-block btn-sm" type="button" onclick="App.saveSettings()">حفظ إعدادات الاستوديو</button>
         </div>
 
@@ -1128,8 +1128,8 @@ export function buildShellMarkup(): string {
       <input id="aw-bg-picker" type="file" accept="image/*" class="hidden" />
       <div class="grid-2" style="margin-bottom:8px;">
         <select id="aw-export-res" class="select" onchange="App.onChangeExportQuality(this.value)">
-          <option value="8k" selected>دقة 8K فائقة (7680px)</option>
-          <option value="4k">دقة 4K عالية (3840px)</option>
+          <option value="8k" selected>Ultra-HD أقصى دقة آمنة</option>
+          <option value="4k">4K حقيقية (3840px)</option>
           <option value="2k">دقة 2K سريعة (2160px)</option>
         </select>
         <button class="btn btn-success btn-sm" type="button" onclick="App.shareAwardPng()">مشاركة PNG 8K</button>
