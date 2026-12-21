@@ -268,7 +268,7 @@ export function buildShellMarkup(): string {
               <div class="flex-gap-5">
                 <button id="btn-undo" class="icon-btn" style="width:32px;height:32px;" type="button" onclick="App.studioUndo()" title="تراجع">${ICONS.undo}</button>
                 <button id="btn-redo" class="icon-btn" style="width:32px;height:32px;" type="button" onclick="App.studioRedo()" title="إعادة">${ICONS.redo}</button>
-                <button class="btn btn-outline btn-xs" type="button" onclick="App.openClassroomProjector('studio')">السبورة</button>
+                <button id="btn-st-projector" class="btn btn-outline btn-xs" type="button" onclick="App.openClassroomProjector('studio')">السبورة</button>
                 <button class="btn btn-outline btn-xs" type="button" onclick="App.openZoomModal()">300%</button>
               </div>
             </div>

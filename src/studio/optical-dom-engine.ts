@@ -348,7 +348,7 @@ export function buildArtboardHtml(
   const html =
     '<div id="st-artboard-root" dir="rtl" class="ab-root ab-modern ab-' + arch + densityCls + '" style="' + rootStyle + '">' +
     bgHtml +
-    '<div class="ab-grain"></div>' +
+    (editable ? '<div class="ab-grain"></div>' : '') +
     buildWorldSvgArtwork(arch, W, H, dynPrimary, dynAccent) +
     '<div class="ab-layer"' + layerTransform + '>' +
     mastHtml +
@@ -420,6 +420,13 @@ export function mountLiveArtboard(
   }
 }
 
+function raceTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  return Promise.race([
+    p,
+    new Promise<T>((_, rej) => setTimeout(() => rej(new Error('Capture timeout')), ms))
+  ]);
+}
+
 export async function captureArtboardToDataUrl(
   slideIdx: number,
   mime: 'image/png' | 'image/jpeg' = 'image/png',
@@ -428,10 +435,13 @@ export async function captureArtboardToDataUrl(
   await ensureFontsLoaded();
   try {
     if (document.fonts) {
-      await Promise.all([
-        document.fonts.load('700 28px "IBM Plex Sans Arabic"'),
-        document.fonts.load('700 32px Amiri'),
-        document.fonts.ready
+      await Promise.race([
+        Promise.all([
+          document.fonts.load('700 28px "IBM Plex Sans Arabic"'),
+          document.fonts.load('700 32px Amiri'),
+          document.fonts.ready
+        ]),
+        new Promise<void>((res) => setTimeout(res, 1000))
       ]);
     }
   } catch (_) {}
@@ -446,22 +456,27 @@ export async function captureArtboardToDataUrl(
 
   try {
     if (!node) throw new Error('Artboard node missing');
-    const ladder = Array.from(
-      new Set([
-        pixelRatio,
-        Math.min(pixelRatio, 4.5),
-        Math.min(pixelRatio, 3.5),
-        Math.min(pixelRatio, 2.5),
-        2
-      ])
-    ).sort((a, b) => b - a);
+    const candidates = [pixelRatio, 4.5, 3.5, 2.5, 2].filter((v) => v <= pixelRatio + 0.001);
+    const ladder = Array.from(new Set(candidates.length ? candidates : [pixelRatio])).sort((a, b) => b - a);
+    const attemptMs = pixelRatio <= 2 ? 5500 : 14000;
     for (const pr of ladder) {
       try {
         const outW = Math.round(W * pr);
         const outH = Math.round(H * pr);
         if (outW * outH > 64_000_000) continue;
-        const opts = { width: W, height: H, pixelRatio: pr, quality: 0.98, cacheBust: false };
-        const dataUrl = mime === 'image/jpeg' ? await toJpeg(node, opts) : await toPng(node, opts);
+        const opts = {
+          width: W,
+          height: H,
+          pixelRatio: pr,
+          quality: 0.98,
+          cacheBust: false,
+          preferredFontFormat: 'woff2' as const,
+          skipFonts: pixelRatio <= 1.8
+        };
+        const dataUrl = await raceTimeout(
+          mime === 'image/jpeg' ? toJpeg(node, opts) : toPng(node, opts),
+          attemptMs
+        );
         if (dataUrl && dataUrl.length > 2000) {
           return { dataUrl, W: outW, H: outH };
         }

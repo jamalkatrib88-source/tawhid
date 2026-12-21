@@ -185,11 +185,14 @@ export function drawWrappedRtl(
 export async function ensureFontsLoaded(): Promise<void> {
   try {
     if (document.fonts) {
-      await Promise.all([
-        document.fonts.load('700 28px Cairo'),
-        document.fonts.load('900 44px Cairo'),
-        document.fonts.load('700 36px Amiri'),
-        document.fonts.ready
+      await Promise.race([
+        Promise.all([
+          document.fonts.load('700 28px Cairo'),
+          document.fonts.load('900 44px Cairo'),
+          document.fonts.load('700 36px Amiri'),
+          document.fonts.ready
+        ]),
+        new Promise<void>((res) => setTimeout(res, 1200))
       ]);
     }
   } catch (_) {}

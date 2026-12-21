@@ -393,22 +393,27 @@ export async function captureOpticalCertificate(
   const node = sandbox.firstElementChild as HTMLElement | null;
   try {
     if (!node) throw new Error('Missing cert node');
-    const ladder = Array.from(
-      new Set([
-        pixelRatio,
-        Math.min(pixelRatio, 4.5),
-        Math.min(pixelRatio, 3.5),
-        Math.min(pixelRatio, 2.5),
-        2
-      ])
-    ).sort((a, b) => b - a);
+    const candidates = [pixelRatio, 4.5, 3.5, 2.5, 2].filter((v) => v <= pixelRatio + 0.001);
+    const ladder = Array.from(new Set(candidates.length ? candidates : [pixelRatio])).sort((a, b) => b - a);
+    const attemptMs = pixelRatio <= 2 ? 5500 : 14000;
     for (const pr of ladder) {
       try {
         const outW = Math.round(W * pr);
         const outH = Math.round(H * pr);
         if (outW * outH > 64_000_000) continue;
-        const opts = { width: W, height: H, pixelRatio: pr, quality: 0.98, cacheBust: false };
-        const dataUrl = mime === 'image/jpeg' ? await toJpeg(node, opts) : await toPng(node, opts);
+        const opts = {
+          width: W,
+          height: H,
+          pixelRatio: pr,
+          quality: 0.98,
+          cacheBust: false,
+          preferredFontFormat: 'woff2' as const,
+          skipFonts: pixelRatio <= 1.8
+        };
+        const dataUrl = await Promise.race([
+          mime === 'image/jpeg' ? toJpeg(node, opts) : toPng(node, opts),
+          new Promise<string>((_, rej) => setTimeout(() => rej(new Error('Cert timeout')), attemptMs))
+        ]);
         if (dataUrl && dataUrl.length > 2000) {
           return { dataUrl, W: outW, H: outH };
         }

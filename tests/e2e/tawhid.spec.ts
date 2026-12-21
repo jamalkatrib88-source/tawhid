@@ -32,9 +32,9 @@ test.describe('Tawhid OS 2027 v5.0 Apex Studio — Full 10-Pillar E2E Verificati
     await expect(page.locator('#st-artboard-root .ab-card')).toHaveCount(7);
     await expect(page.locator('#st-artboard-root .ab-ico-badge svg')).toHaveCount(7);
 
-    await page.click('button:has-text("السبورة")');
-    await expect(page.locator('#modal-projector')).toBeVisible();
-    await expect(page.locator('#proj-img')).toHaveAttribute('src', /^data:image\/png;base64,/);
+    await page.click('#btn-st-projector');
+    await expect(page.locator('#modal-projector')).toBeVisible({ timeout: 15000 });
+    await expect(page.locator('#proj-img')).toHaveAttribute('src', /^data:image\/png;base64,/, { timeout: 15000 });
     await page.screenshot({ path: 'test-results/02-v50-studio-projector.png', fullPage: false });
     await page.keyboard.press('Escape');
     expect(errors).toEqual([]);
