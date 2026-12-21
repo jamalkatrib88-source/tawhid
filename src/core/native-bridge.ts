@@ -109,3 +109,45 @@ export function bindAndroidBackButton(onBack: () => void): void {
 export function exitAndroidApp(): void {
   try { getCap()?.App?.exitApp(); } catch (_) {}
 }
+
+let activeWakeLock: { release?: () => Promise<void> } | null = null;
+
+export async function acquireScreenWakeLock(): Promise<void> {
+  try {
+    const nav = navigator as unknown as { wakeLock?: { request: (t: 'screen') => Promise<{ release?: () => Promise<void> }> } };
+    if (nav.wakeLock && !activeWakeLock) {
+      activeWakeLock = await nav.wakeLock.request('screen');
+    }
+  } catch (_) {}
+}
+
+export function releaseScreenWakeLock(): void {
+  try {
+    if (activeWakeLock && typeof activeWakeLock.release === 'function') {
+      void activeWakeLock.release();
+    }
+  } catch (_) {}
+  activeWakeLock = null;
+}
+
+export function installKeyboardViewportGuard(): void {
+  try {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    let baseH = window.innerHeight || vv.height;
+    const check = () => {
+      const curH = vv.height;
+      if (curH > baseH) baseH = curH;
+      const ae = document.activeElement as HTMLElement | null;
+      const tag = (ae?.tagName || '').toUpperCase();
+      const isEditing = tag === 'INPUT' || tag === 'TEXTAREA' || Boolean(ae?.isContentEditable);
+      const kbOpen = isEditing && (baseH - curH > 140);
+      document.body.classList.toggle('kb-open', kbOpen);
+    };
+    vv.addEventListener('resize', check);
+    window.addEventListener('orientationchange', () => {
+      baseH = window.innerHeight || vv.height;
+      document.body.classList.remove('kb-open');
+    });
+  } catch (_) {}
+}

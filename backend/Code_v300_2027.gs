@@ -15,7 +15,7 @@ const CONFIG = {
   SESSIONS_SHEET: 'الجلسات',
   AUDIT_SHEET: 'سجل_التدقيق',
   MEDIA_FOLDER_NAME: 'Tawhid_Exams_Media',
-  VERSION: '60.0.0'
+  VERSION: '67.1.0'
 };
 
 /**
@@ -256,11 +256,24 @@ function jsonOut_(obj) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
+function invalidateExamsListCache_() {
+  try {
+    CacheService.getScriptCache().remove('EXAMS_LIST_V61');
+  } catch (_) {}
+}
+
 function invalidateExamCache_(examId) {
   try {
     const cache = CacheService.getScriptCache();
     if (examId) cache.remove('EXAM_PUB_' + String(examId).trim().toUpperCase());
   } catch (_) {}
+  invalidateExamsListCache_();
+}
+
+function normalizeDigits_(str) {
+  return String(str || '').replace(/[٠-٩]/g, function (d) {
+    return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+  }).trim();
 }
 
 /**
@@ -325,6 +338,15 @@ function getMediaFolder_() {
   return folder;
 }
 
+
+function checkMaintenanceMode_() {
+  try {
+    const msg = String(PropertiesService.getScriptProperties().getProperty('MAINTENANCE_MSG') || '').trim();
+    if (msg) return { ok: false, error: 'MAINTENANCE', message: msg };
+  } catch (_) {}
+  return { ok: true };
+}
+
 function doGet(e) {
   try {
     const params = (e && e.parameter) ? e.parameter : {};
@@ -339,7 +361,7 @@ function doGet(e) {
         status: 'خادم مدرسة التوحيد Tawhid OS 2027 (v300 Enterprise) يعمل بكفاءة 100%'
       });
     }
-    if (action === 'getExam') return handleGetExam_(params.id);
+    if (action === 'getExam') { const m = checkMaintenanceMode_(); if (!m.ok) return jsonOut_(m); return handleGetExam_(params.id); }
     if (action === 'checkStudent') return handleCheckStudent_(params.id, params.name, params.device, params.pin);
     return jsonOut_({ ok: false, error: 'UNKNOWN_ACTION', message: 'طلب غير معروف.' });
   } catch (err) {
@@ -491,7 +513,7 @@ function handleAiListModels_(payload) {
 
 function handleAiGenerate_(payload) {
   const apiKey = String(payload.geminiKey || PropertiesService.getScriptProperties().getProperty('TAWHID_GEMINI_KEY') || '').trim();
-  const model = String(payload.model || 'gemini-4-neon').trim();
+  const model = String(payload.model || 'gemini-2.5-flash').trim();
   if (!apiKey) return jsonOut_({ ok: false, message: 'مفتاح Gemini مفقود.' });
   const url = 'https://generativelanguage.googleapis.com/v1beta/models/' +
     encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(apiKey);
@@ -601,7 +623,11 @@ function handleGetExam_(examId) {
         autoKidsFont: rawAnti.autoKidsFont !== false,
         colorKidsBadges: rawAnti.colorKidsBadges !== false,
         warnInAppBrowser: rawAnti.warnInAppBrowser !== false,
-        enableSfx: rawAnti.enableSfx !== false
+        enableSfx: rawAnti.enableSfx !== false,
+        honorPledge: rawAnti.honorPledge === true,
+        screenWatermark: rawAnti.screenWatermark === true,
+        delayFeedbackUntilClose: rawAnti.delayFeedbackUntilClose === true,
+        lockStudentLevelFromRoster: rawAnti.lockStudentLevelFromRoster === true
       };
 
       const content = parseExamContent_(data[i][7]);
@@ -662,7 +688,7 @@ function evaluateEligibility_(examId, studentName, deviceToken, antiCheat, resul
 
   if (studentName) {
     if (ac.examPin && String(ac.examPin).trim()) {
-      if (String(pinGiven || '').trim() !== String(ac.examPin).trim()) {
+      if (normalizeDigits_(pinGiven) !== normalizeDigits_(ac.examPin)) {
         return { ok: false, error: 'INVALID_PIN', message: 'رمز الحصة (PIN) غير صحيح. اطلبه من المعلم.' };
       }
     }
@@ -748,15 +774,75 @@ function handleCheckStudent_(examId, studentName, deviceToken, pinGiven) {
 /**
  * بدء جلسة اختبار موثّقة بالتوقيت الخادمي والمستوى المقفول (إغلاق العيب #1 و#6)
  */
+
+/**
+ * [v67.0 Integrity] قراءة خريطة مستويات الطلاب المعتمدة (levelOverrides) من ورقة بيانات_المعلم
+ */
+function getStoredLevelOverride_(normName) {
+  try {
+    const cache = CacheService.getScriptCache();
+    const cKey = 'LEVEL_OVERRIDES_CACHE_V671';
+    let map = null;
+    const cachedRaw = cache.get(cKey);
+    if (cachedRaw) {
+      map = safeJsonParse_(cachedRaw, null);
+    }
+    if (!map || typeof map !== 'object') {
+      map = {};
+      const ss = SpreadsheetApp.getActiveSpreadsheet();
+      const sh = ss.getSheetByName('بيانات_المعلم');
+      if (sh) {
+        const data = readSheetCols_(sh, 2);
+        for (let i = 1; i < data.length; i++) {
+          if (String(data[i][0]) === 'levelOverrides') {
+            map = safeJsonParse_(data[i][1], {});
+            break;
+          }
+        }
+      }
+      try {
+        const serialized = JSON.stringify(map);
+        if (serialized.length < 95000) cache.put(cKey, serialized, 180);
+      } catch (_) {}
+    }
+    const ov = String(map[normName] || '').trim().toUpperCase();
+    if (ov === 'L1' || ov === 'L2' || ov === 'L3') return ov;
+  } catch (_) {}
+  return '';
+}
+
+/**
+ * [v67.0 Integrity] سحب عشوائي خادمي (Server-Side Draw) يمنع تلاعب المتصفح باختيار الأسئلة السهلة
+ */
+function pickServerDrawnIds_(examContent, resolvedLevelId, drawCount) {
+  const dc = Number(drawCount) || 0;
+  if (dc <= 0) return [];
+  let qs = examContent.questions || [];
+  if (examContent.isMultiLevel && Array.isArray(examContent.levels) && examContent.levels.length > 0) {
+    let chosen = null;
+    for (let k = 0; k < examContent.levels.length; k++) {
+      if (String(examContent.levels[k].id).toUpperCase() === resolvedLevelId) { chosen = examContent.levels[k]; break; }
+    }
+    if (!chosen) chosen = examContent.levels[0];
+    qs = chosen.questions || [];
+  }
+  if (dc >= qs.length) return [];
+  const ids = qs.map(function (q, idx) { return String(q.id || (idx + 1)); });
+  for (let i = ids.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = ids[i]; ids[i] = ids[j]; ids[j] = tmp;
+  }
+  return ids.slice(0, dc);
+}
+
 function handleStartSession_(payload) {
   const lock = LockService.getScriptLock();
   try {
     lock.waitLock(15000);
-    const isDryRun = payload.dryRun === true;
     const examId = String(payload.examId || '').trim().toUpperCase();
     const studentName = String(payload.studentName || '').trim().replace(/\s+/g, ' ');
     const deviceToken = String(payload.deviceToken || '').trim();
-    const levelId = String(payload.levelId || '').trim().toUpperCase();
+    let levelId = String(payload.levelId || '').trim().toUpperCase();
     const pinGiven = String(payload.pin || '').trim();
 
     const rl = checkStudentRateLimit_(deviceToken); if (!rl.ok) return jsonOut_(rl);
@@ -778,9 +864,13 @@ function handleStartSession_(payload) {
     const resultsRows = resultsSheet.getDataRange().getValues();
     const sessRows = sessionsSheet.getDataRange().getValues();
     const check = evaluateEligibility_(examId, studentName, deviceToken, antiCheat, resultsRows, sessRows, pinGiven);
-    if (!isDryRun && !check.ok) return jsonOut_(check);
+    if (!check.ok) return jsonOut_(check);
 
     const normName = normalizeArabic_(studentName);
+    if (antiCheat.lockStudentLevelFromRoster === true) {
+      const forcedLv = getStoredLevelOverride_(normName);
+      if (forcedLv) levelId = forcedLv;
+    }
     const nowMs = Date.now();
     const isPractice = antiCheat.practiceMode === true;
 
@@ -808,7 +898,8 @@ function handleStartSession_(payload) {
             serverStartMs: origStart,
             serverEndMs: origEnd,
             serverNowMs: nowMs,
-            remainingSec: remSec
+            remainingSec: remSec,
+            drawnIds: (safeJsonParse_(sessRows[s][9], {}).drawnIds || [])
           });
         }
       }
@@ -818,10 +909,14 @@ function handleStartSession_(payload) {
     const serverEndMs = nowMs + durationMin * 60 * 1000;
     const startedAtStr = Utilities.formatDate(new Date(nowMs), 'Asia/Damascus', 'yyyy-MM-dd HH:mm:ss');
 
+    const examContent = parseExamContent_(examRow[7]);
+    const serverDrawnIds = pickServerDrawnIds_(examContent, levelId, antiCheat.drawCount);
+    const extraMetaJson = serverDrawnIds.length ? JSON.stringify({ drawnIds: serverDrawnIds }) : '';
+
     if (!isPractice) {
       sessionsSheet.appendRow([
         sessionToken, examId, sanitizeCell_(normName), sanitizeCell_(deviceToken),
-        nowMs, serverEndMs, levelId, 'started', startedAtStr, ''
+        nowMs, serverEndMs, levelId, 'started', startedAtStr, extraMetaJson
       ]);
     }
 
@@ -834,6 +929,7 @@ function handleStartSession_(payload) {
       serverEndMs: serverEndMs,
       serverNowMs: nowMs,
       remainingSec: durationMin * 60,
+      drawnIds: serverDrawnIds,
       hmacSeal: computeHmacHex_(sessionToken + '|' + examId + '|' + normName).slice(0, 16)
     });
   } finally {
@@ -845,11 +941,23 @@ function handleStartSession_(payload) {
  * استلام الإجابات والتصحيح الخادمي (يشمل mcq, tf, short, order, match + قفل المستوى + سياسة التأخير)
  */
 function handleSubmitExam_(payload) {
+  const isDryRun = payload.dryRun === true;
   const lock = LockService.getScriptLock();
+  let hasLock = false;
   try {
-    lock.waitLock(15000);
+    const clientSubmitId = String(payload.clientSubmitId || '').trim().slice(0, 64);
+    if (!isDryRun && clientSubmitId) {
+      try {
+        const cachedResp = CacheService.getScriptCache().get('IDEM_' + clientSubmitId);
+        if (cachedResp) return ContentService.createTextOutput(cachedResp).setMimeType(ContentService.MimeType.JSON);
+      } catch (_) {}
+    }
+    if (!isDryRun) {
+      lock.waitLock(15000);
+      hasLock = true;
+    }
     const examId = String(payload.examId || '').trim().toUpperCase();
-    const studentName = String(payload.studentName || '').trim().replace(/\s+/g, ' ');
+    const studentName = String(payload.studentName || '').trim().replace(/\s+/g, ' ') || (isDryRun ? 'معاينة المعلم' : '');
     const studentCodeRaw = String(payload.studentCode || '').trim();
     let levelId = String(payload.levelId || '').trim().toUpperCase();
     const deviceToken = String(payload.deviceToken || '').trim();
@@ -870,16 +978,18 @@ function handleSubmitExam_(payload) {
       if (String(exams[i][0]).trim().toUpperCase() === examId) { examRow = exams[i]; break; }
     }
     if (!examRow) return jsonOut_({ ok: false, error: 'NOT_FOUND', message: 'الاختبار غير موجود.' });
-    if (examRow[5] !== 'active') return jsonOut_({ ok: false, error: 'EXAM_CLOSED', message: 'تم إغلاق الاختبار.' });
+    if (!isDryRun && examRow[5] !== 'active') return jsonOut_({ ok: false, error: 'EXAM_CLOSED', message: 'تم إغلاق الاختبار.' });
 
     const examTitle = String(examRow[1]);
     const antiCheat = safeJsonParse_(examRow[6], {});
     const content = parseExamContent_(examRow[7]);
-    const resultsRows = resultsSheet.getDataRange().getValues();
-    const sessRows = sessionsSheet.getDataRange().getValues();
+    const resultsRows = isDryRun ? [] : resultsSheet.getDataRange().getValues();
+    const sessRows = isDryRun ? [] : sessionsSheet.getDataRange().getValues();
 
-    const check = evaluateEligibility_(examId, studentName, deviceToken, antiCheat, resultsRows, sessRows, pinGiven);
-    if (!check.ok) return jsonOut_(check);
+    const check = isDryRun
+      ? { ok: true, maxPerDevice: 0, deviceUsedCount: 0 }
+      : evaluateEligibility_(examId, studentName, deviceToken, antiCheat, resultsRows, sessRows, pinGiven);
+    if (!isDryRun && !check.ok) return jsonOut_(check);
 
     // مطابقة الجلسة وقفل المستوى الأصلي وفحص التأخير الزمني (إغلاق العيب #1 و#2)
     const nowMs = Date.now();
@@ -941,11 +1051,18 @@ function handleSubmitExam_(payload) {
       resolvedLevelLabel = chosen.label + (chosen.ageRange ? (' (' + chosen.ageRange + ')') : '');
     }
 
-    // تطبيق السحب العشوائي إن كان مفعّلاً (drawCount > 0)
+    // [v67.0 Integrity] فرض السحب العشوائي الخادمي المحفوظ في الجلسة (يمنع تلاعب المتصفح)
     const drawCount = Number(antiCheat.drawCount) || 0;
-    if (drawCount > 0 && drawCount < questions.length && drawnIds.length === drawCount) {
+    let effectiveDrawnIds = drawnIds;
+    if (!isDryRun && matchedSessRow !== -1 && sessRows[matchedSessRow] && sessRows[matchedSessRow][9]) {
+      const sMeta = safeJsonParse_(sessRows[matchedSessRow][9], {});
+      if (Array.isArray(sMeta.drawnIds) && sMeta.drawnIds.length > 0) {
+        effectiveDrawnIds = sMeta.drawnIds.map(String);
+      }
+    }
+    if (drawCount > 0 && drawCount < questions.length && effectiveDrawnIds.length === drawCount) {
       const drawnSet = {};
-      drawnIds.forEach(function (d) { drawnSet[String(d)] = true; });
+      effectiveDrawnIds.forEach(function (d) { drawnSet[String(d)] = true; });
       const filteredQs = questions.filter(function (q, idx) { return drawnSet[String(q.id || (idx + 1))] === true; });
       if (filteredQs.length === drawCount) questions = filteredQs;
     }
@@ -1027,8 +1144,10 @@ function handleSubmitExam_(payload) {
 
     const showScore = isDryRun || (antiCheat.practiceMode === true) || (antiCheat.showScoreToStudent !== false);
     const showCard = !isDryRun && showScore && (antiCheat.showCardToStudent === true);
-    const showFeedback = isDryRun || (antiCheat.practiceMode === true) || (showScore && (antiCheat.showFeedbackAfterSubmit !== false));
-    const showExp = antiCheat.showExplanation !== false;
+    const closeAtMs = antiCheat.closeAt ? Date.parse(antiCheat.closeAt) : NaN;
+    const isFeedbackDelayed = !isDryRun && antiCheat.practiceMode !== true && antiCheat.delayFeedbackUntilClose === true && !isNaN(closeAtMs) && nowMs < closeAtMs;
+    const showFeedback = !isFeedbackDelayed && (isDryRun || (antiCheat.practiceMode === true) || (showScore && (antiCheat.showFeedbackAfterSubmit !== false)));
+    const showExp = isDryRun || (antiCheat.showExplanation !== false);
 
     const studentReview = showFeedback
       ? fullReview.map(function (it) {
@@ -1050,7 +1169,7 @@ function handleSubmitExam_(payload) {
       submittedAt: submittedAt, school: CONFIG.SCHOOL_NAME, signature: CONFIG.TEACHER_SIGNATURE,
       scoreHidden: !showScore, showCard: showCard, customEndMessage: antiCheat.customEndMessage || '',
       allowAnotherOnDevice: allowAnotherOnDevice, deviceUsedAfter: usedAfter, maxPerDevice: maxPerDev,
-      overtimeSec: overtimeSec, practiceMode: antiCheat.practiceMode === true, review: studentReview
+      overtimeSec: overtimeSec, practiceMode: antiCheat.practiceMode === true, feedbackDelayedUntil: isFeedbackDelayed ? String(antiCheat.closeAt || '') : '', review: studentReview
     };
 
     if (showScore) {
@@ -1060,9 +1179,68 @@ function handleSubmitExam_(payload) {
       studentResult.gradeLabel = gradeLabel;
     }
 
-    return jsonOut_({ ok: true, result: studentResult });
+    const finalPayloadStr = JSON.stringify({ ok: true, result: studentResult });
+    if (!isDryRun && clientSubmitId && finalPayloadStr.length < 95000) {
+      try { CacheService.getScriptCache().put('IDEM_' + clientSubmitId, finalPayloadStr, 600); } catch (_) {}
+    }
+    if (hasLock) { try { SpreadsheetApp.flush(); } catch (_) {} }
+    return ContentService.createTextOutput(finalPayloadStr).setMimeType(ContentService.MimeType.JSON);
   } finally {
-    lock.releaseLock();
+    if (hasLock) lock.releaseLock();
+  }
+}
+
+
+/**
+ * [v61.0 Performance] حذف صفوف متعددة دفعة واحدة عبر setValues بدلاً من deleteRow() البطيء داخل الحلقات
+ */
+
+/**
+ * [v63.0 Performance] قراءة الأعمدة المطلوبة فقط بدلاً من مسح كامل الأعمدة الفارغة في الورقة
+ */
+function readSheetCols_(sheet, colCount) {
+  const lr = sheet.getLastRow();
+  if (lr <= 0) return [];
+  return sheet.getRange(1, 1, lr, colCount).getValues();
+}
+
+function rewriteSheetWithoutRows_(sheet, allData, keepPredicate) {
+  if (!allData || allData.length <= 1) return 0;
+  const header = allData[0];
+  const kept = [];
+  let removed = 0;
+  for (let i = 1; i < allData.length; i++) {
+    if (keepPredicate(allData[i], i)) {
+      kept.push(allData[i]);
+    } else {
+      removed++;
+    }
+  }
+  if (removed > 0) {
+    const numCols = header.length;
+    sheet.getRange(2, 1, allData.length - 1, numCols).clearContent();
+    if (kept.length > 0) {
+      sheet.getRange(2, 1, kept.length, numCols).setValues(kept);
+    }
+  }
+  return removed;
+}
+
+/**
+ * [v61.0 Overflow Guard] حفظ محتوى الاختبار الضخم (>48,000 حرف) في Drive تلقائياً عند الإنشاء أو التعديل
+ */
+function saveExamContentWithDriveFallback_(examId, serialized, oldRawCell) {
+  if (serialized.length <= 48000) return { ok: true, value: serialized };
+  try {
+    const folder = getMediaFolder_();
+    const f = folder.createFile('exam_json_' + examId + '_' + Date.now() + '.json', serialized, MimeType.PLAIN_TEXT);
+    // Cleanup old overflow JSON file if replacing
+    if (oldRawCell && String(oldRawCell).indexOf('DRIVE_JSON:') === 0) {
+      try { DriveApp.getFileById(String(oldRawCell).replace('DRIVE_JSON:', '').trim()).setTrashed(true); } catch (_) {}
+    }
+    return { ok: true, value: 'DRIVE_JSON:' + f.getId() };
+  } catch (_) {
+    return { ok: false, error: 'CELL_LIMIT', message: 'حجم الاختبار كبير جداً (>48,000 حرف) وتعذّر حفظه في Google Drive.' };
   }
 }
 
@@ -1086,16 +1264,9 @@ function handleCreateExam_(payload) {
     const examId = generateShortId_(existingIds);
     const createdAt = Utilities.formatDate(new Date(), 'Asia/Damascus', 'yyyy-MM-dd HH:mm');
 
-    let serializedExamContent = serializeExamContent_(payload);
-    if (serializedExamContent.length > 48000) {
-      try {
-        const folder = getMediaFolder_();
-        const f = folder.createFile('exam_json_' + examId + '_' + Date.now() + '.json', serializedExamContent, MimeType.PLAIN_TEXT);
-        serializedExamContent = 'DRIVE_JSON:' + f.getId();
-      } catch (_) {
-        return jsonOut_({ ok: false, error: 'CELL_LIMIT', message: 'حجم الاختبار كبير جداً وتعذّر حفظه في Drive.' });
-      }
-    }
+    const savedContent = saveExamContentWithDriveFallback_(examId, serializeExamContent_(payload), '');
+    if (!savedContent.ok) return jsonOut_(savedContent);
+    const serializedExamContent = savedContent.value;
     examsSheet.appendRow([
       examId, sanitizeCell_(payload.title || 'اختبار جديد'), sanitizeCell_(payload.subject || 'عام'),
       sanitizeCell_(payload.grade || ''), Number(payload.durationMin) || 15, 'active',
@@ -1106,6 +1277,7 @@ function handleCreateExam_(payload) {
       }),
       serializedExamContent, createdAt
     ]);
+    invalidateExamsListCache_();
     logAudit_('CREATE_EXAM', examId, payload.title || '');
     return jsonOut_({ ok: true, examId: examId, createdAt: createdAt });
   } finally {
@@ -1122,19 +1294,21 @@ function handleUpdateExam_(payload) {
     const data = examsSheet.getDataRange().getValues();
     for (let i = 1; i < data.length; i++) {
       if (String(data[i][0]).trim().toUpperCase() === examId) {
-        if (payload.title !== undefined) examsSheet.getRange(i + 1, 2).setValue(sanitizeCell_(payload.title));
-        if (payload.subject !== undefined) examsSheet.getRange(i + 1, 3).setValue(sanitizeCell_(payload.subject));
-        if (payload.grade !== undefined) examsSheet.getRange(i + 1, 4).setValue(sanitizeCell_(payload.grade));
-        if (payload.durationMin !== undefined) examsSheet.getRange(i + 1, 5).setValue(Number(payload.durationMin));
-        if (payload.antiCheat !== undefined) examsSheet.getRange(i + 1, 7).setValue(JSON.stringify(payload.antiCheat));
+        const row = data[i].slice();
+        if (payload.title !== undefined) row[1] = sanitizeCell_(payload.title);
+        if (payload.subject !== undefined) row[2] = sanitizeCell_(payload.subject);
+        if (payload.grade !== undefined) row[3] = sanitizeCell_(payload.grade);
+        if (payload.durationMin !== undefined) row[4] = Number(payload.durationMin);
+        if (payload.antiCheat !== undefined) row[6] = JSON.stringify(payload.antiCheat);
         if (payload.questions !== undefined || payload.levels !== undefined) {
           const updContent = serializeExamContent_(payload);
-          if (updContent.length > 49500) {
-            return jsonOut_({ ok: false, error: 'CELL_LIMIT', message: 'حجم أسئلة الاختبار يتجاوز سقف خلية Google Sheets (50,000 حرف).' });
-          }
-          examsSheet.getRange(i + 1, 8).setValue(updContent);
+          const saved = saveExamContentWithDriveFallback_(examId, updContent, data[i][7]);
+          if (!saved.ok) return jsonOut_(saved);
+          row[7] = saved.value;
         }
+        examsSheet.getRange(i + 1, 1, 1, row.length).setValues([row]);
         invalidateExamCache_(examId);
+        try { CacheService.getScriptCache().remove('EXAMS_LIST_V61'); } catch (_) {}
         logAudit_('UPDATE_EXAM', examId, payload.title || '');
         return jsonOut_({ ok: true, examId: examId });
       }
@@ -1146,8 +1320,36 @@ function handleUpdateExam_(payload) {
 }
 
 function handleListExams_() {
-  const dash = JSON.parse(handleSyncDashboard_().getContent());
-  return jsonOut_({ ok: true, exams: dash.exams || [] });
+  const cache = CacheService.getScriptCache();
+  const cached = cache.get('EXAMS_LIST_V61');
+  if (cached) {
+    const parsed = safeJsonParse_(cached, null);
+    if (parsed && parsed.ok) return jsonOut_(parsed);
+  }
+  const { examsSheet } = getSheets_();
+  const examsData = readSheetCols_(examsSheet, 9);
+  const exams = [];
+  for (let i = examsData.length - 1; i >= 1; i--) {
+    const id = String(examsData[i][0]);
+    const content = parseExamContent_(examsData[i][7]);
+    const totalQs = content.isMultiLevel
+      ? content.levels.reduce(function (acc, lv) { return acc + ((lv.questions && lv.questions.length) || 0); }, 0)
+      : content.questions.length;
+    exams.push({
+      examId: id, title: examsData[i][1], subject: examsData[i][2], grade: examsData[i][3],
+      durationMin: Number(examsData[i][4]) || 15, status: examsData[i][5],
+      antiCheat: safeJsonParse_(examsData[i][6], {}),
+      isMultiLevel: content.isMultiLevel, passage: content.passage || '',
+      levels: content.levels, questions: content.questions, questionCount: totalQs,
+      createdAt: examsData[i][8]
+    });
+  }
+  const out = { ok: true, exams: exams };
+  try {
+    const s = JSON.stringify(out);
+    if (s.length < 95000) cache.put('EXAMS_LIST_V61', s, 60);
+  } catch (_) {}
+  return jsonOut_(out);
 }
 
 function handleToggleExam_(payload) {
@@ -1190,20 +1392,18 @@ function handleDeleteExam_(payload) {
         invalidateExamCache_(examId);
         cleanupDriveMediaForExamJson_(rawExamJsonToClean);
 
+        try { CacheService.getScriptCache().remove('EXAMS_LIST_V61'); } catch (_) {}
         const sData = sessionsSheet.getDataRange().getValues();
-        for (let s = sData.length - 1; s >= 1; s--) {
-          if (String(sData[s][1]).trim().toUpperCase() === examId) sessionsSheet.deleteRow(s + 1);
-        }
+        rewriteSheetWithoutRows_(sessionsSheet, sData, function (row) {
+          return String(row[1]).trim().toUpperCase() !== examId;
+        });
 
         let deletedResCount = 0;
         if (deleteResults) {
           const rData = resultsSheet.getDataRange().getValues();
-          for (let r = rData.length - 1; r >= 1; r--) {
-            if (String(rData[r][1]).trim().toUpperCase() === examId) {
-              resultsSheet.deleteRow(r + 1);
-              deletedResCount += 1;
-            }
-          }
+          deletedResCount = rewriteSheetWithoutRows_(resultsSheet, rData, function (row) {
+            return String(row[1]).trim().toUpperCase() !== examId;
+          });
         }
         logAudit_('DELETE_EXAM', examId, 'deletedResults=' + deletedResCount);
         return jsonOut_({ ok: true, deleted: examId, deletedResults: deletedResCount });
@@ -1250,11 +1450,9 @@ function handleDeleteResult_(submissionId) {
         const stName = String(data[i][3] || '');
         resultsSheet.deleteRow(i + 1);
         const sData = sessionsSheet.getDataRange().getValues();
-        for (let s = sData.length - 1; s >= 1; s--) {
-          if (String(sData[s][1]).trim().toUpperCase() === examId && String(sData[s][2]) === normName) {
-            sessionsSheet.deleteRow(s + 1);
-          }
-        }
+        rewriteSheetWithoutRows_(sessionsSheet, sData, function (row) {
+          return !(String(row[1]).trim().toUpperCase() === examId && String(row[2]) === normName);
+        });
         logAudit_('DELETE_RESULT', target, examId + ' - ' + stName);
         return jsonOut_({ ok: true, deleted: target });
       }
@@ -1286,24 +1484,32 @@ function handleRegradeResult_(payload) {
         }
         const item = review[qIndex];
         const ptsPossible = Number(item.pointsPossible) || 1;
-        item.isCorrect = markCorrect;
-        item.pointsEarned = markCorrect ? ptsPossible : 0;
+        const hasPartial = payload.pointsEarned !== undefined && payload.pointsEarned !== null && !isNaN(Number(payload.pointsEarned));
+        const earned = hasPartial
+          ? Math.max(0, Math.min(ptsPossible, Math.round(Number(payload.pointsEarned) * 100) / 100))
+          : (markCorrect ? ptsPossible : 0);
+        item.isCorrect = hasPartial ? (earned >= ptsPossible * 0.5) : markCorrect;
+        item.pointsEarned = earned;
+        if (payload.teacherNote !== undefined) item.teacherNote = sanitizeCell_(String(payload.teacherNote || '').slice(0, 180));
 
         let newScore = 0, newTotal = 0;
         review.forEach(function (it) {
           const pp = Number(it.pointsPossible) || 1;
           newTotal += pp;
-          if (it.isCorrect) newScore += (Number(it.pointsEarned) || pp);
+          if (it.pointsEarned !== undefined && it.pointsEarned !== null && !isNaN(Number(it.pointsEarned))) {
+            newScore += Number(it.pointsEarned);
+          } else if (it.isCorrect) {
+            newScore += pp;
+          }
         });
+        newScore = Math.round(newScore * 100) / 100;
         const newPct = newTotal > 0 ? Math.round((newScore / newTotal) * 100) : 0;
         const newLabel = getGradeLabel_(newPct);
 
-        resultsSheet.getRange(i + 1, 8).setValue(newScore);
-        resultsSheet.getRange(i + 1, 9).setValue(newTotal);
-        resultsSheet.getRange(i + 1, 10).setValue(newPct);
-        resultsSheet.getRange(i + 1, 11).setValue(newLabel);
+        resultsSheet.getRange(i + 1, 8, 1, 4).setValues([[newScore, newTotal, newPct, newLabel]]);
         resultsSheet.getRange(i + 1, 14).setValue(capReviewJson_(review));
 
+        try { SpreadsheetApp.flush(); } catch (_) {}
         logAudit_('REGRADE', subId, 'Q#' + (qIndex + 1) + ' -> ' + markCorrect + ' (' + newScore + '/' + newTotal + ')');
         return jsonOut_({
           ok: true, submissionId: subId, score: newScore, totalPoints: newTotal,
@@ -1323,7 +1529,7 @@ function handleRegradeResult_(payload) {
 function handleListActiveSessions_(examId) {
   const target = String(examId || '').trim().toUpperCase();
   const { sessionsSheet } = getSheets_();
-  const sData = sessionsSheet.getDataRange().getValues();
+  const sData = readSheetCols_(sessionsSheet, 10);
   const nowMs = Date.now();
   const sessions = [];
   for (let s = sData.length - 1; s >= 1; s--) {
@@ -1354,24 +1560,14 @@ function handleClearSessions_(payload) {
 
     const { sessionsSheet } = getSheets_();
     const sData = sessionsSheet.getDataRange().getValues();
-    let clearedCount = 0;
-
-    for (let s = sData.length - 1; s >= 1; s--) {
-      const rowExamId = String(sData[s][1]).trim().toUpperCase();
-      const rowNormName = String(sData[s][2] || '');
-      const rowStatus = String(sData[s][7] || '');
-
-      if (rowExamId !== examId) continue;
-      if (targetName) {
-        if (rowNormName === targetName) {
-          sessionsSheet.deleteRow(s + 1);
-          clearedCount += 1;
-        }
-      } else if (rowStatus === 'started') {
-        sessionsSheet.deleteRow(s + 1);
-        clearedCount += 1;
-      }
-    }
+    const clearedCount = rewriteSheetWithoutRows_(sessionsSheet, sData, function (row) {
+      const rowExamId = String(row[1]).trim().toUpperCase();
+      const rowNormName = String(row[2] || '');
+      const rowStatus = String(row[7] || '');
+      if (rowExamId !== examId) return true;
+      if (targetName) return rowNormName !== targetName;
+      return rowStatus !== 'started';
+    });
     logAudit_('CLEAR_SESSIONS', examId, 'count=' + clearedCount + (targetName ? (' user=' + targetName) : ''));
     return jsonOut_({ ok: true, examId: examId, clearedCount: clearedCount });
   } finally {
@@ -1391,19 +1587,24 @@ function handleCleanupExpiredSessions_() {
     const { sessionsSheet } = getSheets_();
     const data = sessionsSheet.getDataRange().getValues();
     const nowMs = Date.now();
-    let removed = 0;
-    for (let i = data.length - 1; i >= 1; i--) {
-      const startedAtMs = Number(data[i][4]) || 0;
-      const expiresAtMs = Number(data[i][5]) || 0;
-      const status = String(data[i][7] || '').trim();
+    const removed = rewriteSheetWithoutRows_(sessionsSheet, data, function (row) {
+      const startedAtMs = Number(row[4]) || 0;
+      const expiresAtMs = Number(row[5]) || 0;
+      const status = String(row[7] || '').trim();
       const stale = (status === 'submitted')
         || (expiresAtMs > 0 && nowMs > expiresAtMs + 3600000)
         || (startedAtMs > 0 && nowMs - startedAtMs > 86400000);
-      if (stale) {
-        sessionsSheet.deleteRow(i + 1);
-        removed++;
+      return !stale;
+    });
+    try {
+      const { auditSheet } = getSheets_();
+      const aData = auditSheet.getDataRange().getValues();
+      if (aData.length > 1001) {
+        const keepAudit = aData.slice(aData.length - 1000);
+        auditSheet.getRange(2, 1, aData.length - 1, aData[0].length).clearContent();
+        auditSheet.getRange(2, 1, keepAudit.length, aData[0].length).setValues(keepAudit);
       }
-    }
+    } catch (_) {}
     logAudit_('CLEANUP_SESSIONS', 'ALL', 'تنظيف الجلسات المنتهية: ' + removed);
     return jsonOut_({
       ok: true,
@@ -1561,7 +1762,7 @@ function handleImportOfflineSubmission_(payload) {
       if (q.type === 'short') {
         const expected = normalizeArabic_(q.correctAnswer), given = normalizeArabic_(studentAns);
         const accepted = Array.isArray(q.acceptedAnswers) ? q.acceptedAnswers.map(normalizeArabic_) : [];
-        isCorrect = given !== '' && (given === expected || accepted.indexOf(given) !== -1);
+        isCorrect = given !== '' && (isArabicShortAnswerMatch_(given, expected) || accepted.some(function (a) { return isArabicShortAnswerMatch_(given, a); }));
         studentDisplay = studentAns ? String(studentAns) : 'لم يُجب';
         correctDisplay = String(q.correctAnswer || '');
       } else if (q.type === 'order') {
@@ -1603,7 +1804,10 @@ function handleImportOfflineSubmission_(payload) {
     let storedCodeCol = resolvedLevelLabel
       ? (studentCodeRaw ? (resolvedLevelLabel + ' | ' + studentCodeRaw) : resolvedLevelLabel)
       : studentCodeRaw;
-    storedCodeCol = (storedCodeCol ? (storedCodeCol + ' | ') : '') + 'إنقاذ ميداني';
+    const givenSeal = String(sub.hmacSeal || '').trim().toUpperCase();
+    const expectedSeal = sub.sessionToken ? computeHmacHex_(String(sub.sessionToken) + '|' + examId + '|' + normName).slice(0, 16) : '';
+    const sealTag = (givenSeal && expectedSeal && givenSeal === expectedSeal) ? 'إنقاذ موثّق ✓' : 'إنقاذ ميداني';
+    storedCodeCol = (storedCodeCol ? (storedCodeCol + ' | ') : '') + sealTag;
 
     resultsSheet.appendRow([
       submissionId, examId, sanitizeCell_(examTitle), sanitizeCell_(studentName), sanitizeCell_(normName),
@@ -1613,10 +1817,18 @@ function handleImportOfflineSubmission_(payload) {
 
     // إغلاق أي جلسة عالقة لهذا الطالب إن وُجدت
     const sData = sessionsSheet.getDataRange().getValues();
-    for (let s = sData.length - 1; s >= 1; s--) {
-      if (String(sData[s][1]).trim().toUpperCase() === examId && String(sData[s][2] || '') === normName && String(sData[s][7]) === 'started') {
-        sessionsSheet.getRange(s + 1, 8).setValue('submitted_offline');
+    if (sData.length > 1) {
+      let sChanged = false;
+      const stCol = [];
+      for (let s = 1; s < sData.length; s++) {
+        if (String(sData[s][1]).trim().toUpperCase() === examId && String(sData[s][2] || '') === normName && String(sData[s][7]) === 'started') {
+          stCol.push(['submitted_offline']);
+          sChanged = true;
+        } else {
+          stCol.push([sData[s][7]]);
+        }
       }
+      if (sChanged) sessionsSheet.getRange(2, 8, stCol.length, 1).setValues(stCol);
     }
 
     logAudit_('OFFLINE_IMPORT', examId, studentName + ' (' + score + '/' + totalPoints + ' • ' + percentage + '%)');
@@ -1767,12 +1979,14 @@ function handleSyncTeacherMeta_(payload) {
     let updated = false;
     for (let i = 1; i < data.length; i++) {
       if (String(data[i][0]) === key) {
-        sh.getRange(i + 1, 2).setValue(valStr);
-        sh.getRange(i + 1, 3).setValue(nowStr);
+        sh.getRange(i + 1, 2, 1, 2).setValues([[valStr, nowStr]]);
         updated = true; break;
       }
     }
     if (!updated) sh.appendRow([key, valStr, nowStr]);
+    if (key === 'levelOverrides') {
+      try { CacheService.getScriptCache().remove('LEVEL_OVERRIDES_CACHE_V671'); } catch (_) {}
+    }
     return jsonOut_({ ok: true, saved: key });
   }
   const out = {};
@@ -1812,13 +2026,23 @@ function handleBulkRegradeExam_(payload) {
         let sc = 0, tot = 0;
         review.forEach(function (it) { const pp = Number(it.pointsPossible) || 1; tot += pp; if (it.isCorrect) sc += (Number(it.pointsEarned) || pp); });
         const pct = tot > 0 ? Math.round((sc / tot) * 100) : 0;
-        resultsSheet.getRange(i + 1, 8).setValue(sc);
-        resultsSheet.getRange(i + 1, 9).setValue(tot);
-        resultsSheet.getRange(i + 1, 10).setValue(pct);
-        resultsSheet.getRange(i + 1, 11).setValue(getGradeLabel_(pct));
-        resultsSheet.getRange(i + 1, 14).setValue(capReviewJson_(review));
+        data[i][7] = sc;
+        data[i][8] = tot;
+        data[i][9] = pct;
+        data[i][10] = getGradeLabel_(pct);
+        data[i][13] = capReviewJson_(review);
         affected++;
       }
+    }
+    if (affected > 0 && data.length > 1) {
+      const scoreCols = [];
+      const revCol = [];
+      for (let k = 1; k < data.length; k++) {
+        scoreCols.push([data[k][7], data[k][8], data[k][9], data[k][10]]);
+        revCol.push([data[k][13]]);
+      }
+      resultsSheet.getRange(2, 8, scoreCols.length, 4).setValues(scoreCols);
+      resultsSheet.getRange(2, 14, revCol.length, 1).setValues(revCol);
     }
     logAudit_('BULK_REGRADE', examId, 'affected=' + affected);
     return jsonOut_({ ok: true, affectedCount: affected });
@@ -1896,6 +2120,7 @@ function handleRenameStudent_(payload) {
       }
     }
 
+    try { SpreadsheetApp.flush(); } catch (_) {}
     logAudit_('RENAME_STUDENT', oldRaw, '-> ' + newRaw + ' (results:' + updatedResults + ', sessions:' + updatedSessions + ')');
     return jsonOut_({
       ok: true,
@@ -1936,6 +2161,8 @@ function handleEnableFeedbackAllExams_() {
         examsSheet.getRange(2, 7, antiCol.length, 1).setValues(antiCol);
       }
     }
+    try { SpreadsheetApp.flush(); } catch (_) {}
+    invalidateExamsListCache_();
     logAudit_('ENABLE_FEEDBACK_ALL', 'ALL_EXAMS', 'updated:' + updated);
     return jsonOut_({ ok: true, updated: updated, total: Math.max(0, data.length - 1) });
   } finally {

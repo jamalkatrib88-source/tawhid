@@ -1,4 +1,4 @@
-import { appState, $ } from '../core/state';
+import { appState, $, normAr } from '../core/state';
 import { buildQrMatrix } from '../core/crypto-qr';
 import type { AwardArchId, StudentResult } from '../core/types';
 import { drawBgPhotoCover, drawSpotlightAndHorizon, drawVectorShield, drawWrappedRtl, fitFontSize, roundRect } from '../studio/renderer';
@@ -15,10 +15,36 @@ export function formatDualDate(): string {
   }
 }
 
-export function calibratedPedagogicalPraise(pct: number, customNote?: string): string {
+export function calibratedPedagogicalPraise(
+  pct: number,
+  customNote?: string,
+  studentName?: string,
+  levelId?: string
+): string {
   if (customNote && customNote.trim()) return customNote.trim();
-  if (pct >= 95) return 'ما شاء الله! همّة عالية وإتقان راسخ يبعث على الفخر، نفع الله بك وبعلمك.';
-  if (pct >= 85) return 'أداء ممتاز يدل على فهم متين ومثابرة طيبة، بارك الله فيك ووفقك للمزيد.';
+  const prof = studentName ? appState.studentProfiles[normAr(studentName)] : undefined;
+  const isF = prof?.gender === 'f';
+  const isKids = levelId === 'L1';
+
+  if (isF) {
+    if (pct >= 95) return isKids
+      ? 'ما شاء الله يا بطلتنا المبدعة! نجمة متألقة وإتقان رائع يبعث على الفخر، بارك الله فيكِ.'
+      : 'ما شاء الله! همّة عالية وإتقان راسخ يبعث على الفخر، نفع الله بكِ وبعلمكِ وزادكِ تفوّقاً.';
+    if (pct >= 85) return isKids
+      ? 'أحسنتِ يا زهرة التفوق! أداء ممتاز ومثابرة جميلة، واصلي تألّقكِ الرائع.'
+      : 'أداء ممتاز يدل على فهم متين ومثابرة طيبة، بارك الله فيكِ ووفّقكِ للمزيد.';
+    if (pct >= 75) return 'أداء جيد جداً ومبشّر؛ بمراجعة هادئة للنقاط القليلة المتبقية تصلين للامتياز بإذن الله.';
+    if (pct >= 60) return 'بداية طيبة ومبشّرة؛ خصّصي وقتاً هادئاً لمراجعة فقرات الدرس لترتقي بمستواكِ القادم.';
+    if (pct >= 50) return 'خطوة أولى طيبة نحو التمكّن؛ نثق بقدرتكِ على مضاعفة نتيجتكِ بعد مراجعة هادئة للدرس.';
+    return 'شكراً لمشاركتكِ الجميلة؛ هذه المحاولة دليل لمعرفة ما يحتاج لمراجعة، ومع المتابعة ستصلين للقمة بإذن الله.';
+  }
+
+  if (pct >= 95) return isKids
+    ? 'ما شاء الله يا بطلنا المبدع! نجم متألق وإتقان رائع يبعث على الفخر، بارك الله فيك.'
+    : 'ما شاء الله! همّة عالية وإتقان راسخ يبعث على الفخر، نفع الله بك وبعلمك.';
+  if (pct >= 85) return isKids
+    ? 'أحسنت يا شبل التفوق! أداء ممتاز ومثابرة جميلة، واصل تألّقك الرائع.'
+    : 'أداء ممتاز يدل على فهم متين ومثابرة طيبة، بارك الله فيك ووفقك للمزيد.';
   if (pct >= 75) return 'أداء جيد جداً ومبشّر؛ بمراجعة هادئة للنقاط القليلة المتبقية تصل للامتياز بإذن الله.';
   if (pct >= 60) return 'نتيجة مقبولة كبداية طيبة؛ خصّص وقتاً لمراجعة فقرات الدرس لترتقي بمستواك القادم.';
   if (pct >= 50) return 'خطوة أولى طيبة نحو التمكّن؛ نثق بقدرتك على مضاعفة نتيجتك بعد مراجعة هادئة للدرس.';
@@ -117,10 +143,10 @@ export function drawPodiumCanvas(
   ctx.textAlign = 'left'; ctx.fillStyle = '#F5C451'; ctx.font = '900 26px ' + fam; ctx.fillText(appState.settings.signature, 56, H - 36);
   ctx.textAlign = 'right'; ctx.fillStyle = '#94A3B8'; ctx.font = '700 18px ' + fam; ctx.fillText(appState.settings.schoolName, W - 56, H - 38);
   ctx.restore();
-  return {
-    dataUrl: mime === 'image/jpeg' ? cv.toDataURL('image/jpeg', 0.96) : cv.toDataURL('image/png'),
-    W: cv.width, H: cv.height, totalPages
-  };
+  const outW = cv.width, outH = cv.height;
+  const dataUrl = mime === 'image/jpeg' ? cv.toDataURL('image/jpeg', 0.96) : cv.toDataURL('image/png');
+  cv.width = 0; cv.height = 0;
+  return { dataUrl, W: outW, H: outH, totalPages };
 }
 
 export function drawJourneyCanvas(
@@ -161,7 +187,10 @@ export function drawJourneyCanvas(
   });
   ctx.fillStyle = '#F5C451'; ctx.font = '900 26px ' + fam; ctx.fillText(appState.settings.signature, W / 2, H - 48);
   ctx.restore();
-  return { dataUrl: mime === 'image/jpeg' ? cv.toDataURL('image/jpeg', 0.96) : cv.toDataURL('image/png'), W: cv.width, H: cv.height };
+  const outW = cv.width, outH = cv.height;
+  const dataUrl = mime === 'image/jpeg' ? cv.toDataURL('image/jpeg', 0.96) : cv.toDataURL('image/png');
+  cv.width = 0; cv.height = 0;
+  return { dataUrl, W: outW, H: outH };
 }
 
 export function drawCertificateCanvas(
@@ -185,7 +214,7 @@ export function drawCertificateCanvas(
   const fam = 'Cairo, Tahoma, sans-serif';
   const pct = Math.max(0, Math.min(100, Number(target.percentage) || 0));
   const customNote = ($<HTMLInputElement>('aw-note')?.value) || '';
-  const praise = calibratedPedagogicalPraise(pct, customNote);
+  const praise = calibratedPedagogicalPraise(pct, customNote, target.studentName, target.levelId);
   const isIvory = arch === 'harvard_diploma' || isLandscapeA4;
   const isSprout = arch === 'sprout_garden';
   const isLight = isIvory || isSprout;
@@ -279,8 +308,8 @@ export function drawCertificateCanvas(
   }
 
   ctx.restore();
-  return {
-    dataUrl: mime === 'image/jpeg' ? cv.toDataURL('image/jpeg', 0.96) : cv.toDataURL('image/png'),
-    W: cv.width, H: cv.height
-  };
+  const outW = cv.width, outH = cv.height;
+  const dataUrl = mime === 'image/jpeg' ? cv.toDataURL('image/jpeg', 0.96) : cv.toDataURL('image/png');
+  cv.width = 0; cv.height = 0;
+  return { dataUrl, W: outW, H: outH };
 }

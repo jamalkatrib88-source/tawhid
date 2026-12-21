@@ -2,10 +2,21 @@ import { appState, esc, getActiveLevelMeta, resolveGradeLabel } from '../core/st
 import type { Question, StudentResult } from '../core/types';
 import { triggerBlobDownload, toast } from '../core/native-bridge';
 
+function secureRandIndex(maxExclusive: number): number {
+  try {
+    if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+      const buf = new Uint32Array(1);
+      crypto.getRandomValues(buf);
+      return buf[0] % maxExclusive;
+    }
+  } catch (_) {}
+  return Math.floor(Math.random() * maxExclusive);
+}
+
 function shuffleCopy<T>(arr: T[]): T[] {
   const c = arr.slice();
   for (let i = c.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = secureRandIndex(i + 1);
     [c[i], c[j]] = [c[j], c[i]];
   }
   return c;

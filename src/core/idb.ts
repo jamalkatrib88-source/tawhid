@@ -59,7 +59,17 @@ export function openIDB(): Promise<IDBDatabase | null> {
   });
 }
 
-export async function idbPut<T>(storeName: 'projects' | 'kv', value: T): Promise<boolean> {
+function resetStaleHandle(err: unknown): boolean {
+  const name = (err as { name?: string })?.name || '';
+  if (name === 'InvalidStateError' || String(err).includes('closing') || String(err).includes('closed')) {
+    try { dbHandle?.close(); } catch (_) {}
+    dbHandle = null;
+    return true;
+  }
+  return false;
+}
+
+export async function idbPut<T>(storeName: 'projects' | 'kv', value: T, retry = true): Promise<boolean> {
   const db = await openIDB();
   if (!db) return false;
   return new Promise((resolve) => {
@@ -76,13 +86,17 @@ export async function idbPut<T>(storeName: 'projects' | 'kv', value: T): Promise
         resolve(false);
       };
     } catch (err) {
+      if (retry && resetStaleHandle(err)) {
+        void idbPut(storeName, value, false).then(resolve);
+        return;
+      }
       recordAppError('idb.put', err);
       resolve(false);
     }
   });
 }
 
-export async function idbGet<T>(storeName: 'projects' | 'kv', key: string): Promise<T | null> {
+export async function idbGet<T>(storeName: 'projects' | 'kv', key: string, retry = true): Promise<T | null> {
   const db = await openIDB();
   if (!db) return null;
   return new Promise((resolve) => {
@@ -92,6 +106,10 @@ export async function idbGet<T>(storeName: 'projects' | 'kv', key: string): Prom
       r.onsuccess = () => resolve((r.result as T) || null);
       r.onerror = () => resolve(null);
     } catch (err) {
+      if (retry && resetStaleHandle(err)) {
+        void idbGet<T>(storeName, key, false).then(resolve);
+        return;
+      }
       recordAppError('idb.get', err);
       resolve(null);
     }

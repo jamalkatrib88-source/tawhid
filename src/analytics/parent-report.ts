@@ -1,4 +1,4 @@
-import { appState, DEFAULTS, $, getActiveLevelMeta, resolveGradeLabel } from '../core/state';
+import { appState, DEFAULTS, $, esc, getActiveLevelMeta, normAr, resolveGradeLabel, saveWaDispatchedOnly } from '../core/state';
 import { copyText, setBusy, shareBase64File, sharePlainText, toast } from '../core/native-bridge';
 import { roundRect } from '../studio/renderer';
 import type { StudentResult } from '../core/types';
@@ -12,31 +12,158 @@ function makeBtn(label: string, cls: string, fn: () => void): HTMLButtonElement 
   return b;
 }
 
-export function shareParentReport(r: StudentResult): void {
+export function cleanWhatsAppPhone(rawPhone?: string): string {
+  const digits = String(rawPhone || '')
+    .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+    .replace(/[^\d+]/g, '');
+  if (!digits) return '';
+  let d = digits.replace(/^\+/, '').replace(/^00/, '');
+  if (/^09\d{8}$/.test(d)) d = '963' + d.slice(1);
+  return d.length >= 9 ? d : '';
+}
+
+export function buildDetailedParentMessage(r: StudentResult): string {
+  const norm = normAr(r.studentName);
+  const prof = appState.studentProfiles[norm];
+  const isF = prof?.gender === 'f';
+  const greeting = prof?.parentName
+    ? 'السلام عليكم ورحمة الله وبركاته، الأخ الكريم ' + prof.parentName
+    : 'السلام عليكم ورحمة الله وبركاته';
+  const stuWord = isF ? 'الطالبة' : 'الطالب';
   const wrongs = (Array.isArray(r.review) ? r.review : []).filter((it) => !it.isCorrect);
-  const note = wrongs.length
-    ? '\nنقطة للمراجعة المنزلية: ' + String(wrongs[0].text || '').slice(0, 70)
-    : '\nأداء متكامل بلا أي خطأ، بارك الله فيه.';
-  const msg =
-    'السلام عليكم ورحمة الله وبركاته\n*تقرير متابعة — ' +
-    appState.settings.schoolName +
-    '*\nالطالب: *' +
-    r.studentName +
-    '*\nالاختبار: ' +
-    r.examTitle +
-    '\nالنتيجة: *' +
-    r.score +
-    '/' +
-    r.totalPoints +
-    ' (' +
-    r.percentage +
-    '% — ' +
-    (r.gradeLabel || '') +
-    ')*' +
-    note +
-    '\n\nإشراف: ' +
-    appState.settings.signature;
+
+  let mistakesBlock = '';
+  if (!wrongs.length) {
+    mistakesBlock = isF
+      ? '\n🌟 أداء متكامل بلا أي خطأ، بارك الله فيها ونفع بعلمها.'
+      : '\n🌟 أداء متكامل بلا أي خطأ، بارك الله فيه ونفع بعلمه.';
+  } else {
+    const topW = wrongs.slice(0, 5);
+    const linesW = topW.map((w, idx) => {
+      const qTxt = String(w.text || '').trim().slice(0, 78);
+      const sAns = String(w.studentAnswer || 'لم يُجب').trim().slice(0, 48);
+      const cAns = String(w.correctAnswer || '').trim().slice(0, 58);
+      const exp = w.explanation ? (' (' + String(w.explanation).trim().slice(0, 65) + ')') : '';
+      return (idx + 1) + ') ' + qTxt + '\n   ❌ إجابة ' + stuWord + ': ' + sAns + (cAns ? ('\n   ✔️ الصحيح: ' + cAns + exp) : '');
+    });
+    mistakesBlock =
+      '\n\n📌 *نقاط المراجعة المنزلية (' + wrongs.length + (wrongs.length > 5 ? ' — أبرز 5 أخطاء' : '') + '):*\n' +
+      linesW.join('\n');
+  }
+
+  return (
+    greeting +
+    '\n*تقرير متابعة — ' + appState.settings.schoolName + '*' +
+    '\n' + stuWord + ': *' + r.studentName + '*' +
+    '\nالاختبار: ' + r.examTitle +
+    '\nالنتيجة: *' + r.score + '/' + r.totalPoints + ' (' + r.percentage + '% — ' + (r.gradeLabel || '') + ')*' +
+    mistakesBlock +
+    '\n\nإشراف: ' + appState.settings.signature
+  );
+}
+
+export function shareParentReport(r: StudentResult): void {
+  const msg = buildDetailedParentMessage(r);
+  const norm = normAr(r.studentName);
+  const phone = cleanWhatsAppPhone(appState.studentProfiles[norm]?.parentPhone);
+  const dispatchKey = (r.examId || 'EX') + '|' + norm;
+  appState.waDispatched[dispatchKey] = new Date().toISOString().slice(0, 16).replace('T', ' ');
+  saveWaDispatchedOnly();
+
+  if (phone) {
+    window.open('https://wa.me/' + phone + '?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+    toast('✅ تم فتح محادثة ولي الأمر مباشرةً وتوثيق الإرسال.');
+    return;
+  }
   void sharePlainText('تقرير: ' + r.studentName, msg);
+}
+
+export async function shareStudentMistakesCard(r: StudentResult): Promise<void> {
+  const wrongs = (Array.isArray(r.review) ? r.review : []).filter((it) => !it.isCorrect);
+  if (!wrongs.length) {
+    toast('🌟 هذا الطالب لم يخطئ في أي سؤال! يمكنك مشاركة بطاقة تكريمه.');
+    return;
+  }
+  setBusy(true, 'جارٍ تصميم بطاقة مراجعة أخطاء الطالب (PNG)...');
+  const cv = document.createElement('canvas');
+  try {
+    const shown = wrongs.slice(0, 6);
+    const W = 1080;
+    const rowH = 192;
+    const H = Math.max(1150, 340 + shown.length * rowH + 110);
+    cv.width = W;
+    cv.height = H;
+    const ctx = cv.getContext('2d');
+    if (!ctx) { setBusy(false); return; }
+
+    ctx.fillStyle = '#071124';
+    ctx.fillRect(0, 0, W, H);
+    const gr = ctx.createLinearGradient(0, 0, W, 270);
+    gr.addColorStop(0, '#7F1D1D');
+    gr.addColorStop(1, '#0F2942');
+    ctx.fillStyle = gr;
+    ctx.fillRect(0, 0, W, 270);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#FDE68A';
+    ctx.font = '900 28px Cairo, sans-serif';
+    ctx.fillText(appState.settings.schoolName + ' • خطة إتقان الأخطاء', W - 56, 76);
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '900 44px Cairo, sans-serif';
+    ctx.fillText(String(r.studentName || '').slice(0, 34), W - 56, 146);
+
+    ctx.fillStyle = '#E2E8F0';
+    ctx.font = '700 26px Cairo, sans-serif';
+    ctx.fillText(
+      String(r.examTitle || '').slice(0, 42) + ' • النتيجة: ' + r.score + '/' + r.totalPoints + ' (' + r.percentage + '%)',
+      W - 56,
+      204
+    );
+
+    let y = 304;
+    shown.forEach((w, idx) => {
+      roundRect(ctx, 48, y, W - 96, rowH - 18, 22);
+      ctx.fillStyle = '#0F1C36';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(245, 196, 81, 0.42)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#F8FAFC';
+      ctx.font = '900 26px Cairo, sans-serif';
+      const qLine = (idx + 1) + '. ' + String(w.text || '').trim().slice(0, 62);
+      ctx.fillText(qLine, W - 76, y + 48);
+
+      ctx.fillStyle = '#FCA5A5';
+      ctx.font = '800 23px Cairo, sans-serif';
+      ctx.fillText('❌ إجابة الطالب: ' + String(w.studentAnswer || 'لم يُجب').slice(0, 56), W - 76, y + 96);
+
+      ctx.fillStyle = '#6EE7B7';
+      ctx.font = '900 24px Cairo, sans-serif';
+      ctx.fillText('✔️ الإجابة الصحيحة: ' + String(w.correctAnswer || '—').slice(0, 56), W - 76, y + 142);
+
+      y += rowH;
+    });
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#F5C451';
+    ctx.font = '800 24px Cairo, sans-serif';
+    ctx.fillText('إشراف وتوقيع: ' + appState.settings.signature + (wrongs.length > 6 ? (' • (+' + (wrongs.length - 6) + ' أخطاء إضافية)') : ''), W / 2, H - 46);
+
+    const dataUrl = cv.toDataURL('image/png');
+    setBusy(false);
+    await shareBase64File(
+      'أخطاء_' + String(r.studentName || 'طالب').replace(/\s+/g, '_') + '.png',
+      dataUrl.split(',')[1],
+      'image/png',
+      'خطة مراجعة: ' + r.studentName,
+      '📌 خطة إتقان أخطاء ' + r.studentName + ' (' + r.examTitle + ')'
+    );
+  } finally {
+    cv.width = 0; cv.height = 0;
+    setBusy(false);
+  }
 }
 
 function wrapCanvasLines(
@@ -197,6 +324,7 @@ export async function shareParentVisualReport(r: StudentResult): Promise<void> {
     ctx.fillText(new Date().toLocaleDateString('ar-SY'), 86, H - 74);
 
     const dataUrl = cv.toDataURL('image/png');
+    cv.width = 0; cv.height = 0;
     setBusy(false);
     await shareBase64File(
       'تقرير_' + String(r.studentName || 'طالب').slice(0, 18).replace(/\s+/g, '_') + '.png',
@@ -256,6 +384,8 @@ export function openCustomWhatsAppReportModal(list: StudentResult[]): void {
   const tPct = mkToggle('إظهار النسبة المئوية (%)', true);
   const tLv = mkToggle('إظهار اسم المستوى', false);
   const tSign = mkToggle('إظهار توقيع المعلم في الخاتمة', true);
+  const tPrivacyLow = mkToggle('🔒 إخفاء الدرجات الأقل من النجاح (حماية الخصوصية بالمجموعة)', false);
+  const tFirstOnly = mkToggle('🔒 إظهار الاسم الأول واسم الأب فقط (بدون الكنية)', false);
 
   const previewTa = document.createElement('textarea');
   previewTa.className = 'textarea';
@@ -286,17 +416,23 @@ export function openCustomWhatsAppReportModal(list: StudentResult[]): void {
     sub.forEach((r, i) => {
       const medal = i === 0 ? '🥇 ' : i === 1 ? '🥈 ' : i === 2 ? '🥉 ' : i + 1 + '. ';
       const parts: string[] = [];
-      if (tScore.inp.checked) parts.push(r.score + '/' + r.totalPoints);
-      if (tPct.inp.checked) parts.push('(' + r.percentage + '%)');
+      const hideLow = tPrivacyLow.inp.checked && (Number(r.percentage) || 0) < passMark;
+      if (!hideLow) {
+        if (tScore.inp.checked) parts.push(r.score + '/' + r.totalPoints);
+        if (tPct.inp.checked) parts.push('(' + r.percentage + '%)');
+      } else {
+        parts.push('(تقرير خاص لولي الأمر)');
+      }
       if (tLv.inp.checked && r.levelId) parts.push('[' + lvName(r.levelId) + ']');
-      lines.push(medal + '*' + r.studentName + '*' + (parts.length ? ': ' + parts.join(' ') : ''));
+      const dispNm = tFirstOnly.inp.checked ? String(r.studentName || '').trim().split(/\s+/).slice(0, 2).join(' ') : r.studentName;
+      lines.push(medal + '*' + dispNm + '*' + (parts.length ? ': ' + parts.join(' ') : ''));
     });
     if (tSign.inp.checked) lines.push('━━━━━━━━━━━━', 'إشراف: ' + appState.settings.signature);
     previewTa.value = lines.join('\n');
   };
 
   scopeSel.onchange = rebuildText;
-  [tScore.inp, tPct.inp, tLv.inp, tSign.inp].forEach((c) => {
+  [tScore.inp, tPct.inp, tLv.inp, tSign.inp, tPrivacyLow.inp, tFirstOnly.inp].forEach((c) => {
     c.onchange = rebuildText;
   });
   rebuildText();
@@ -312,6 +448,65 @@ export function openCustomWhatsAppReportModal(list: StudentResult[]): void {
       void copyText(previewTa.value, 'تم نسخ التقرير المخصّص.')
     )
   );
-  b.append(scopeWrap, tScore.row, tPct.row, tLv.row, tSign.row, previewTa, actRow);
+  b.append(scopeWrap, tScore.row, tPct.row, tLv.row, tSign.row, tPrivacyLow.row, tFirstOnly.row, previewTa, actRow);
+  $('modal-sheet')?.classList.remove('hidden');
+}
+
+export function openWhatsAppDispatchQueue(list: StudentResult[]): void {
+  if (!list.length) {
+    toast('لا توجد نتائج في التصفية الحالية.');
+    return;
+  }
+  const t = $('ms-title'), b = $('ms-body');
+  if (!t || !b) return;
+  t.textContent = '📲 مساعد الإرسال الجماعي لأولياء الأمور (' + list.length + ')';
+
+  const draw = () => {
+    b.innerHTML = '';
+    const sentCount = list.filter((r) => Boolean(appState.waDispatched[(r.examId || 'EX') + '|' + normAr(r.studentName)])).length;
+    const summary = document.createElement('div');
+    summary.className = 'alert ' + (sentCount === list.length ? 'alert-ok' : 'alert-warn');
+    summary.innerHTML = 'تم الإرسال لـ <strong>' + sentCount + ' من ' + list.length + '</strong> ولي أمر (' + Math.round((sentCount / list.length) * 100) + '%) — اضغط «إرسال» لكل طالب وسيتم توثيقه تلقائياً.';
+    b.appendChild(summary);
+
+    const nextPending = list.find((r) => !appState.waDispatched[(r.examId || 'EX') + '|' + normAr(r.studentName)]);
+    if (nextPending) {
+      const topBtn = makeBtn('🚀 إرسال للتالي مباشرة: ' + nextPending.studentName, 'btn-success btn-block btn-sm', () => {
+        shareParentReport(nextPending);
+        draw();
+      });
+      topBtn.style.marginBottom = '10px';
+      b.appendChild(topBtn);
+    }
+
+    list.forEach((r, idx) => {
+      const norm = normAr(r.studentName);
+      const dk = (r.examId || 'EX') + '|' + norm;
+      const sentAt = appState.waDispatched[dk];
+      const phone = cleanWhatsAppPhone(appState.studentProfiles[norm]?.parentPhone);
+      const wrongsCnt = (Array.isArray(r.review) ? r.review : []).filter((it) => !it.isCorrect).length;
+
+      const card = document.createElement('div');
+      card.className = 'q-card';
+      card.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px;">' +
+        '<strong style="font-size:0.84rem;">' + (idx + 1) + '. ' + esc(r.studentName) + '</strong>' +
+        '<span class="badge ' + (sentAt ? 'b-ok' : 'b-warn') + '">' + (sentAt ? 'تم الإرسال ✓' : 'لم يُرسل') + '</span></div>' +
+        '<div class="muted" style="font-size:0.74rem;margin-bottom:7px;">' + r.score + '/' + r.totalPoints + ' (' + r.percentage + '%) • الأخطاء: ' + wrongsCnt + (phone ? ' • 📱 رقم مسجّل' : ' • بدون رقم مباشر') + '</div>';
+
+      const br = document.createElement('div');
+      br.className = 'btn-row';
+      br.append(
+        makeBtn(phone ? 'واتساب مباشر 📲' : 'مشاركة التقرير 📲', sentAt ? 'btn-outline btn-xs' : 'btn-success btn-xs', () => {
+          shareParentReport(r);
+          draw();
+        }),
+        makeBtn('بطاقة الأخطاء PNG', 'btn-gold btn-xs', () => void shareStudentMistakesCard(r))
+      );
+      card.appendChild(br);
+      b.appendChild(card);
+    });
+  };
+  draw();
   $('modal-sheet')?.classList.remove('hidden');
 }

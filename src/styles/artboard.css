@@ -623,3 +623,147 @@
 .ab-adobe_fluid .ab-recall { background: linear-gradient(90deg, rgba(236, 72, 153, 0.26), rgba(139, 92, 246, 0.3)); border: 1.8px solid #F472B6; color: #FFFFFF; }
 .ab-adobe_fluid .ab-recall-tag { background: #FDE047; color: #0F172A; }
 .ab-adobe_fluid .ab-sign-name { color: #67E8F9; }
+
+/* ==================== v65.0 CREATIVE AI POSTER ENGINE ==================== */
+.ab-h1 { font-family: var(--ab-title-font, 'Cairo', sans-serif); }
+.ab-word-accent {
+  color: var(--ab-accent, #F5C451);
+  background: linear-gradient(120deg, rgba(245, 196, 81, 0.24), rgba(249, 115, 22, 0.16));
+  padding: 0 10px 3px;
+  border-radius: 12px;
+  border-bottom: 3px solid var(--ab-accent, #F5C451);
+  display: inline-block;
+}
+.ab-light-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+.ab-grain-strong { opacity: 0.14; }
+
+/* 8 Vector 3D Arabic Text FX */
+.ab-tfx-gold3d {
+  color: #FDE68A;
+  text-shadow: 0 2px 0 #B45309, 0 4px 0 #78350F, 0 7px 14px rgba(0, 0, 0, 0.55), 0 0 24px rgba(245, 196, 81, 0.45);
+}
+.ab-tfx-chrome {
+  color: #F8FAFC;
+  text-shadow: 0 1px 0 #CBD5E1, 0 3px 0 #64748B, 0 5px 0 #334155, 0 9px 18px rgba(0, 0, 0, 0.52);
+}
+.ab-tfx-neon {
+  color: #FFFBEB;
+  text-shadow: 0 0 8px var(--ab-accent, #F5C451), 0 0 18px var(--ab-primary, #38BDF8), 0 0 32px var(--ab-primary, #38BDF8);
+}
+.ab-tfx-glass {
+  color: rgba(255, 255, 255, 0.94);
+  background: linear-gradient(135deg, rgba(255,255,255,0.18), rgba(255,255,255,0.05));
+  padding: 6px 18px;
+  border-radius: 20px;
+  border: 1.5px solid rgba(255, 255, 255, 0.34);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+}
+.ab-tfx-extrude {
+  color: #FFFFFF;
+  text-shadow: 1px 1px 0 var(--ab-primary), 2px 2px 0 var(--ab-primary), 3px 3px 0 var(--ab-primary), 4px 4px 0 #0F172A, 6px 8px 16px rgba(0,0,0,0.45);
+}
+.ab-tfx-mural {
+  color: #FFFBEB;
+  text-shadow: 3px 4px 0 #991B1B, 6px 8px 0 rgba(15, 23, 42, 0.72), 0 12px 24px rgba(0, 0, 0, 0.48);
+}
+.ab-tfx-outline {
+  color: transparent;
+  -webkit-text-stroke: 2.4px var(--ab-accent, #F5C451);
+  text-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+}
+
+/* 6 Card Surface Materials (Android WebView safe) */
+.ab-mat-glass .ab-card {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.17), rgba(15, 23, 42, 0.52));
+  border: 1.5px solid rgba(255, 255, 255, 0.32);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 14px 28px rgba(0, 0, 0, 0.28);
+}
+.ab-mat-clay .ab-card {
+  border-radius: 30px;
+  box-shadow: inset 0 6px 12px rgba(255, 255, 255, 0.22), inset 0 -6px 12px rgba(0, 0, 0, 0.26), 0 16px 28px rgba(0, 0, 0, 0.26);
+}
+.ab-mat-paper .ab-card {
+  background: linear-gradient(160deg, #FFFDF7 0%, #FEF7E6 100%);
+  color: #1E293B;
+  border: 1.5px solid rgba(180, 83, 9, 0.25);
+  box-shadow: 0 10px 22px rgba(15, 23, 42, 0.16);
+}
+.ab-mat-paper .ab-ctitle { color: #0F172A; }
+.ab-mat-paper .ab-ctext { color: #334155; }
+.ab-mat-metal .ab-card {
+  background: linear-gradient(145deg, #1E293B 0%, #0F172A 55%, #1E293B 100%);
+  border: 1.8px solid rgba(245, 196, 81, 0.62);
+  box-shadow: inset 0 1px 0 rgba(254, 243, 199, 0.38), 0 14px 30px rgba(0, 0, 0, 0.42);
+}
+.ab-mat-outline .ab-card {
+  background: rgba(15, 23, 42, 0.26);
+  border: 2.2px solid var(--ab-accent, #F5C451);
+  box-shadow: none;
+}
+.ab-mat-borderless .ab-card {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+/* Free Floating Layers */
+.ab-free-layer {
+  position: absolute;
+  z-index: 16;
+  padding: 10px 20px;
+  border-radius: 18px;
+  font-weight: 900;
+  border: 2px solid var(--ab-accent, #F5C451);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Golden Handwritten Signature Corner (Bottom-Left) */
+.ab-gold-brand-corner {
+  position: absolute;
+  left: 34px;
+  bottom: 24px;
+  z-index: 18;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(6, 11, 22, 0.64);
+  border: 1.5px solid rgba(245, 196, 81, 0.68);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.36);
+}
+.ab-gold-sig-text {
+  font-family: 'Aref Ruqaa', 'Amiri', serif;
+  font-size: 24px;
+  font-weight: 700;
+  color: #FDE68A;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+  line-height: 1.1;
+}
+
+/* Social Platform Safe-Zone Guides (Editor preview only) */
+.ab-safe-guides {
+  position: absolute;
+  top: 12%;
+  bottom: 18%;
+  left: 7%;
+  right: 7%;
+  border: 3px dashed rgba(250, 204, 21, 0.85);
+  border-radius: 18px;
+  pointer-events: none;
+  z-index: 25;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 8px;
+}
+.ab-sg-lbl {
+  background: rgba(15, 23, 42, 0.88);
+  color: #FDE047;
+  font-size: 18px;
+  font-weight: 900;
+  padding: 4px 14px;
+  border-radius: 999px;
+}

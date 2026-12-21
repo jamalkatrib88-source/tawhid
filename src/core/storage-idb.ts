@@ -10,7 +10,9 @@ export type StoreKey =
   | 'levelOverrides'
   | 'discoveredModels'
   | 'offlineQueue'
-  | 'examDraft';
+  | 'examDraft'
+  | 'studentProfiles'
+  | 'waDispatched';
 
 const IDB_KEY_PREFIX = 'store_';
 const LS_FALLBACK_MAX_CHARS = 240_000;

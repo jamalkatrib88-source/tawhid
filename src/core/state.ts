@@ -357,8 +357,10 @@ export const appState = {
   qBank: [] as Question[],
   attendance: [] as AttendanceRecord[],
   levelOverrides: {} as Record<string, LevelId>,
+  studentProfiles: {} as Record<string, StudentProfileMeta>,
+  waDispatched: {} as Record<string, string>,
   discoveredModels: [] as Array<{ id: string; label: string }>,
-  offlineQueue: [] as Array<{ id: string; payload: Record<string, unknown>; createdAt: number }>,
+  offlineQueue: [] as Array<{ id: string; payload: Record<string, unknown>; createdAt: number; attempts?: number }>,
   runtimeErrors: [] as string[],
   judgeDemoActive: false,
   realSnapshot: null as null | { exams: ExamRecord[]; results: StudentResult[] },
@@ -399,7 +401,12 @@ export const appState = {
   studioSlideIdx: 0,
   studioBgImg: null as HTMLImageElement | null,
   studioBgDataUrl: '',
-  extractedPalette: null as null | { primary: string; accent: string; bgDark: string },
+  extractedPalette: null as null | { primary: string; accent: string; bgDark: string; glow?: string; cardTint?: string; contrastText?: string },
+  studioSafeGuides: false,
+  studioLockedSeed: null as number | null,
+  studioArtMode: 'abstract' as 'abstract' | 'story_modest' | 'mural_3d' | 'quote_editorial',
+  studioRemixLockBg: false,
+  studioRemixLockFont: false,
   studioPreviewUrl: '',
   studioUndoStack: [] as string[],
   studioRedoStack: [] as string[],
@@ -462,6 +469,8 @@ export function saveModelsOnly(): void   { persistCollectionAsync('discoveredMod
 export function saveAttendanceOnly(): void { persistCollectionAsync('attendance', 'tawhid_attendance_v1', appState.attendance); }
 export function saveQueueOnly(): void    { persistCollectionAsync('offlineQueue', 'tawhid_offline_queue_v1', appState.offlineQueue); }
 export function saveLevelOverridesOnly(): void { persistCollectionAsync('levelOverrides', 'tawhid_level_overrides_v1', appState.levelOverrides); }
+export function saveStudentProfilesOnly(): void { persistCollectionAsync('studentProfiles', 'tawhid_student_profiles_v1', appState.studentProfiles); }
+export function saveWaDispatchedOnly(): void { persistCollectionAsync('waDispatched', 'tawhid_wa_dispatched_v1', appState.waDispatched); }
 
 export async function hydrateAllFromIDB(): Promise<void> {
   const [ex, rs, ro, qb, dm, at, oq, lo] = await Promise.all([
@@ -471,7 +480,7 @@ export async function hydrateAllFromIDB(): Promise<void> {
     loadCollectionWithMigration<Question[]>('qBank', 'tawhid_qbank_v1', appState.qBank),
     loadCollectionWithMigration<Array<{ id: string; label: string }>>('discoveredModels', 'tawhid_discovered_models_v2', appState.discoveredModels),
     loadCollectionWithMigration<AttendanceRecord[]>('attendance', 'tawhid_attendance_v1', appState.attendance),
-    loadCollectionWithMigration<Array<{ id: string; payload: Record<string, unknown>; createdAt: number }>>('offlineQueue', 'tawhid_offline_queue_v1', appState.offlineQueue),
+    loadCollectionWithMigration<Array<{ id: string; payload: Record<string, unknown>; createdAt: number; attempts?: number }>>('offlineQueue', 'tawhid_offline_queue_v1', appState.offlineQueue),
     loadCollectionWithMigration<Record<string, LevelId>>('levelOverrides', 'tawhid_level_overrides_v1', appState.levelOverrides)
   ]);
   if (Array.isArray(ex)) appState.exams = ex;
@@ -482,6 +491,12 @@ export async function hydrateAllFromIDB(): Promise<void> {
   if (Array.isArray(at)) appState.attendance = at;
   if (Array.isArray(oq)) appState.offlineQueue = oq;
   if (lo && typeof lo === 'object') appState.levelOverrides = lo;
+  const [sp, wd] = await Promise.all([
+    loadCollectionWithMigration<Record<string, StudentProfileMeta>>('studentProfiles', 'tawhid_student_profiles_v1', appState.studentProfiles),
+    loadCollectionWithMigration<Record<string, string>>('waDispatched', 'tawhid_wa_dispatched_v1', appState.waDispatched)
+  ]);
+  if (sp && typeof sp === 'object') appState.studentProfiles = sp;
+  if (wd && typeof wd === 'object') appState.waDispatched = wd;
 }
 
 export function loadAllLocal(): void {

@@ -103,6 +103,10 @@ export interface AntiCheatConfig {
   allowBackNav?: boolean;
   passMark?: number;
   perQuestionSec?: number;
+  honorPledge?: boolean;
+  screenWatermark?: boolean;
+  delayFeedbackUntilClose?: boolean;
+  lockStudentLevelFromRoster?: boolean;
 }
 
 export interface ExamRecord {
@@ -135,6 +139,7 @@ export interface ReviewItem {
   studentAnswer: string;
   correctAnswer?: string;
   explanation?: string;
+  teacherNote?: string;
 }
 
 export interface StudentResult {
@@ -204,6 +209,25 @@ export interface PosterBlock {
   col?: 'right' | 'left';
 }
 
+export type PosterTextFx = 'none' | 'gold3d' | 'chrome' | 'neon' | 'glass' | 'extrude' | 'mural' | 'outline';
+export type PosterLightingFx = 'none' | 'rim' | 'godrays' | 'bokeh' | 'aurora' | 'gold_dust' | 'grain';
+export type PosterCardMaterial = 'default' | 'glass' | 'clay' | 'paper' | 'metal' | 'outline' | 'borderless';
+export type PosterPhotoLut = 'none' | 'warm_gold' | 'crimson_luxe' | 'cinema_teal' | 'bright_pop' | 'pastel_soft' | 'noir_gold';
+export type PosterScrimMode = 'smart_local' | 'full' | 'vignette' | 'none';
+export type PosterBrandSigMode = 'school' | 'fb_gold' | 'camera_gold';
+export type CreativeDirectorMode = 'abstract' | 'story_modest' | 'mural_3d' | 'quote_editorial';
+
+export interface PosterFreeLayer {
+  id: string;
+  text: string;
+  x: number;
+  y: number;
+  size: number;
+  color: string;
+  bg?: string;
+  rotate?: number;
+}
+
 export interface PosterSlide {
   layout: 'single' | 'cover' | 'slide';
   diagramType?: DiagramType;
@@ -217,6 +241,16 @@ export interface PosterSlide {
   offsetX?: number;
   offsetY?: number;
   fontScale?: number;
+  bgDataUrl?: string;
+  titleFont?: string;
+  textFx?: PosterTextFx;
+  lightingFx?: PosterLightingFx;
+  cardMaterial?: PosterCardMaterial;
+  photoLut?: PosterPhotoLut;
+  scrimMode?: PosterScrimMode;
+  bgFocusY?: 'top' | 'center' | 'bottom';
+  brandSignatureMode?: PosterBrandSigMode;
+  customLayers?: PosterFreeLayer[];
 }
 
 export interface BrandKit {
@@ -312,4 +346,12 @@ export interface StudioBrandPreset {
   font: string;
   ratio: string;
   scrim: string;
+}
+
+export interface StudentProfileMeta {
+  gender?: 'm' | 'f';
+  parentPhone?: string;
+  parentName?: string;
+  note?: string;
+  aliases?: string[];
 }

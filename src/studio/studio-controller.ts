@@ -4,15 +4,16 @@ import { buildPdfUint8FromJpegPages, buildZipUint8, dataUrlToUint8, uint8ToBase6
 import { copyText, haptic, setBusy, shareBase64File, showAlert, toast, triggerBlobDownload } from '../core/native-bridge';
 import { callGeminiSmart, safeParseAIJson } from '../ai/gemini-engine';
 import { getCachedStudioScan, setCachedStudioScan } from '../ai/doc-cache';
-import { buildDefault3DPrompt, generateCinematicBackdrop, suggestArtDirections } from '../ai/art-director';
+import { buildDefault3DPrompt, buildStylePrompt, CREATIVE_ART_STYLES, enhanceArabicScenePrompt, generateBackdropQuadGrid, generateCinematicBackdrop, suggestArtDirections } from '../ai/art-director';
 import { parseTextToSinglePoster, parseTextToSmartCarousel, dimsForRatio } from './layout-engine';
 import { extractPaletteFromImage } from './palette-extractor';
 import { CONCEPT_ICONS, ICON_KEYS } from './concept-icons';
 import { DIAGRAM_MODES } from './diagram-visuals';
 import { ensureFontsLoaded } from './renderer';
-import { captureArtboardToDataUrl, mountLiveArtboard } from './optical-dom-engine';
+import { captureArtboardToDataUrl, captureWhatsAppStickerCutout, mountLiveArtboard } from './optical-dom-engine';
 import { exportAnimatedStoryReel } from './reel-exporter';
-import type { DetectedLessonItem, DiagramType, PosterArchId, PosterSlide, StudioProject, VisualSchematicId } from '../core/types';
+import { askPrompt } from '../ui/dialogs';
+import type { CreativeDirectorMode, DetectedLessonItem, DiagramType, PosterArchId, PosterBrandSigMode, PosterCardMaterial, PosterLightingFx, PosterPhotoLut, PosterScrimMode, PosterSlide, PosterTextFx, StudioProject, VisualSchematicId } from '../core/types';
 
 export function bindStudioTouchGestures(): void {
   // Gesture drag disabled on contenteditable nodes so direct tap-to-edit works cleanly without keyboard conflicts
@@ -411,6 +412,15 @@ export function syncSlideEditorInputs(): void {
   setV('pe-tag', sl.tag || ''); setV('pe-stat', sl.heroStat || '');
   setV('pe-heading', sl.heading || ''); setV('pe-subtitle', sl.subtitle || ''); setV('pe-takeaway', sl.takeaway || '');
   const vsel = $<HTMLSelectElement>('st-visual-sel'); if (vsel && vsel !== active) vsel.value = sl.visualId || 'auto';
+  const setSel = (id: string, val: string) => { const el = $<HTMLSelectElement>(id); if (el && el !== active) el.value = val; };
+  setSel('st-title-font', sl.titleFont || '');
+  setSel('st-text-fx', sl.textFx || 'none');
+  setSel('st-light-fx', sl.lightingFx || 'none');
+  setSel('st-card-mat', sl.cardMaterial || 'default');
+  setSel('st-photo-lut', sl.photoLut || 'none');
+  setSel('st-scrim-mode', sl.scrimMode || 'smart_local');
+  setSel('st-bg-focus', sl.bgFocusY || 'center');
+  setSel('st-brand-sig', sl.brandSignatureMode || 'school');
   const wrap = $('pe-blocks-wrap');
   if (!wrap) return;
   if (active && wrap.contains(active)) return;
@@ -924,4 +934,327 @@ export function setSlideVisualSchematic(vid: VisualSchematicId): void {
   sl.visualId = vid;
   void refreshStudioStage();
   toast(vid === 'none' ? 'تم إخفاء الرسم العلوي لتكبير النص.' : 'تم تحديث الرسم التوضيحي للدرس.');
+}
+
+// ==================== v65.0 CREATIVE AI POSTER STUDIO CONTROLLERS ====================
+
+export function setSlideCreativeProp(prop: string, val: string): void {
+  const sl = appState.studioSlides[appState.studioSlideIdx];
+  if (!sl) return;
+  pushStudioHistory();
+  if (prop === 'titleFont') sl.titleFont = val || undefined;
+  else if (prop === 'textFx') sl.textFx = (val || 'none') as PosterTextFx;
+  else if (prop === 'lightingFx') sl.lightingFx = (val || 'none') as PosterLightingFx;
+  else if (prop === 'cardMaterial') sl.cardMaterial = (val || 'default') as PosterCardMaterial;
+  else if (prop === 'photoLut') sl.photoLut = (val || 'none') as PosterPhotoLut;
+  else if (prop === 'scrimMode') sl.scrimMode = (val || 'smart_local') as PosterScrimMode;
+  else if (prop === 'bgFocusY') sl.bgFocusY = (val === 'top' || val === 'bottom' ? val : 'center');
+  else if (prop === 'brandSignatureMode') sl.brandSignatureMode = (val || 'school') as PosterBrandSigMode;
+  void refreshStudioStage(true);
+}
+
+export function toggleStudioSafeGuides(on?: boolean): void {
+  appState.studioSafeGuides = typeof on === 'boolean' ? on : !appState.studioSafeGuides;
+  toast(appState.studioSafeGuides ? 'تم إظهار خطوط أمان فيسبوك وريلز (لا تظهر في التصدير).' : 'تم إخفاء خطوط الأمان.');
+  void refreshStudioStage(true);
+}
+
+export function remixPosterDesignDNA(): void {
+  const sl = appState.studioSlides[appState.studioSlideIdx];
+  if (!sl) { toast('أنشئ بوستراً أولاً ثم جرّب الخلطة الإبداعية.'); return; }
+  pushStudioHistory();
+  haptic();
+
+  const pick = <T,>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)];
+  const worlds: PosterArchId[] = [
+    'keynote_3d', 'swiss_editorial', 'visual_explainer', 'arabic_editorial',
+    'heritage_gold', 'visual_roadmap', 'bento_modern', 'minimal_pastel',
+    'bold_typo', 'dark_neon_pro', 'infographic_ribbon', 'chalkboard_pro',
+    'disney_story', 'adobe_fluid'
+  ];
+  const brightPalettes: Array<[string, string]> = [
+    ['#F5C451', '#F97316'], ['#DC2626', '#F5C451'], ['#F97316', '#FDE047'],
+    ['#38BDF8', '#F5C451'], ['#10B981', '#FBBF24'], ['#EC4899', '#F59E0B'],
+    ['#A855F7', '#FACC15'], ['#0EA5E9', '#F43F5E'], ['#D4A037', '#FFF5CC']
+  ];
+  const textFxs: PosterTextFx[] = ['gold3d', 'chrome', 'neon', 'glass', 'extrude', 'mural', 'none'];
+  const lights: PosterLightingFx[] = ['rim', 'godrays', 'bokeh', 'aurora', 'gold_dust', 'none'];
+  const mats: PosterCardMaterial[] = ['glass', 'clay', 'metal', 'paper', 'outline', 'default'];
+  const titleFonts = ['Aref Ruqaa', 'Amiri', 'Reem Kufi', 'Cairo', 'Tajawal'];
+
+  if (!appState.studioRemixLockBg) {
+    appState.studioArch = pick(worlds);
+    const dd = $<HTMLSelectElement>('st-arch-sel');
+    if (dd) dd.value = appState.studioArch;
+    const [p, a] = pick(brightPalettes);
+    appState.customBrandPrimary = p;
+    appState.customBrandAccent = a;
+    sl.lightingFx = pick(lights);
+    sl.cardMaterial = pick(mats);
+  }
+  if (!appState.studioRemixLockFont) {
+    sl.titleFont = pick(titleFonts);
+    sl.textFx = pick(textFxs);
+  }
+  sl.scrimMode = 'smart_local';
+  void refreshStudioStage(false);
+  toast('🎲 تم تطبيق خلطة إبداعية جديدة! اضغط مجدداً لتوليفة أخرى لا نهائية.');
+}
+
+export async function addFreePosterLayer(): Promise<void> {
+  const sl = appState.studioSlides[appState.studioSlideIdx];
+  if (!sl) { toast('أنشئ بوستراً أولاً.'); return; }
+  const txt = await askPrompt({
+    title: 'إضافة شارة أو نص حر عائم',
+    message: 'اكتب العبارة أو الشارة (مثلاً: «حكمة اليوم ✨» أو «حصري 2027» أو «مراجعة شاملة»):',
+    defaultValue: 'فكرة ذهبية ✨',
+    placeholder: 'اكتب النص هنا...',
+    okText: 'إضافة للبوستر'
+  });
+  if (!txt || !txt.trim()) return;
+  pushStudioHistory();
+  if (!Array.isArray(sl.customLayers)) sl.customLayers = [];
+  const count = sl.customLayers.length;
+  sl.customLayers.push({
+    id: 'FL_' + Date.now(),
+    text: txt.trim().slice(0, 60),
+    x: 24 + ((count * 17) % 52),
+    y: 16 + ((count * 13) % 58),
+    size: 26,
+    color: '#FFFBEB',
+    bg: 'rgba(15, 23, 42, 0.86)',
+    rotate: count % 2 === 0 ? -3 : 3
+  });
+  void refreshStudioStage(true);
+  toast('تمت إضافة الطبقة الحرة بنجاح ✓');
+}
+
+export function clearFreePosterLayers(): void {
+  const sl = appState.studioSlides[appState.studioSlideIdx];
+  if (!sl || !sl.customLayers?.length) { toast('لا توجد طبقات حرة لمسحها.'); return; }
+  pushStudioHistory();
+  sl.customLayers = [];
+  void refreshStudioStage(true);
+  toast('تم مسح الطبقات الحرة من هذه الشريحة.');
+}
+
+export async function applyStyleBackdropToSlide(
+  dataUrl: string,
+  styleId: string,
+  perSlideOnly: boolean,
+  seed?: number
+): Promise<void> {
+  const style = CREATIVE_ART_STYLES.find((s) => s.id === styleId);
+  if (seed) appState.studioLockedSeed = seed;
+
+  if (perSlideOnly && appState.studioSlides[appState.studioSlideIdx]) {
+    pushStudioHistory();
+    const sl = appState.studioSlides[appState.studioSlideIdx];
+    sl.bgDataUrl = dataUrl;
+    if (style) {
+      sl.textFx = style.textFx;
+      sl.lightingFx = style.lightingFx;
+      sl.cardMaterial = style.cardMaterial;
+      sl.scrimMode = 'smart_local';
+    }
+    const img = await new Promise<HTMLImageElement>((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = dataUrl; });
+    appState.extractedPalette = extractPaletteFromImage(img);
+  } else {
+    await setStudioBackdropDataUrl(dataUrl);
+    if (style) {
+      appState.studioArch = style.layout;
+      const dd = $<HTMLSelectElement>('st-arch-sel'); if (dd) dd.value = style.layout;
+      appState.customBrandPrimary = style.primary;
+      appState.customBrandAccent = style.accent;
+      const sl = appState.studioSlides[appState.studioSlideIdx];
+      if (sl) {
+        sl.bgDataUrl = undefined;
+        sl.textFx = style.textFx;
+        sl.lightingFx = style.lightingFx;
+        sl.cardMaterial = style.cardMaterial;
+        sl.scrimMode = 'smart_local';
+      }
+    }
+  }
+  if (!appState.studioSlides.length) {
+    const topic = ($<HTMLInputElement>('st-title')?.value || '').trim() || 'بوستر إبداعي';
+    const raw = ($<HTMLTextAreaElement>('st-text')?.value || '').trim();
+    const subj = ($<HTMLInputElement>('st-subject')?.value || '').trim() || 'إبداع';
+    appState.studioSlides = [parseTextToSinglePoster(raw || topic, topic, subj)];
+    appState.studioSlideIdx = 0;
+  }
+  setStudioStep(3);
+  await refreshStudioStage(false);
+}
+
+export function openAI4GridStudio(): void {
+  const titleEl = $('ms-title'), bodyEl = $('ms-body');
+  if (!titleEl || !bodyEl) return;
+  const topic = ($<HTMLInputElement>('st-title')?.value || appState.studioSlides[appState.studioSlideIdx]?.heading || '').trim();
+  const ratio = $<HTMLSelectElement>('st-ratio')?.value || '4:5';
+
+  titleEl.textContent = '🎨 استوديو الذكاء الصنعي (4 بدائل + 20 مدرسة فنية)';
+  bodyEl.innerHTML = '';
+
+  const wrap = document.createElement('div');
+  wrap.innerHTML =
+    '<div class="field"><label>صف فكرة الصورة بالعربية (سيحوّلها الذكاء لوصف سينمائي 8K):</label>' +
+    '<textarea id="ai4-idea" class="textarea" rows="2" placeholder="مثال: الصبر مفتاح الفرج بإضاءة ذهبية دافئة وباب معماري مضيء...">' + esc(topic) + '</textarea></div>' +
+    '<div class="grid-2">' +
+    '<div class="field"><label>المدرسة الفنية (20 أسلوباً)</label><select id="ai4-style" class="select">' +
+    CREATIVE_ART_STYLES.map((s) => '<option value="' + s.id + '">' + esc(s.name) + ' (' + esc(s.tag) + ')</option>').join('') +
+    '</select></div>' +
+    '<div class="field"><label>نمط الإخراج والضوابط</label><select id="ai4-mode" class="select">' +
+    '<option value="abstract">تجريدي معماري نظيف</option>' +
+    '<option value="quote_editorial">بوستر حكمة واقتباس مشرق</option>' +
+    '<option value="mural_3d">جدارية فنية ونحت 3D</option>' +
+    '<option value="story_modest">قصة تربوية (بضوابط محتشمة)</option>' +
+    '</select></div></div>' +
+    '<div class="grid-2">' +
+    '<div class="field"><label>قفل البذرة Seed (لتوحيد السلسلة)</label><input id="ai4-seed" class="input ltr" dir="ltr" inputmode="numeric" type="number" placeholder="تلقائي" value="' + (appState.studioLockedSeed || '') + '" /></div>' +
+    '<div class="field"><label>تطبيق الصورة على:</label><select id="ai4-scope" class="select"><option value="all">المشروع كاملاً</option><option value="slide">هذه الشريحة فقط</option></select></div>' +
+    '</div>';
+
+  const btnRow = document.createElement('div');
+  btnRow.className = 'btn-row';
+  btnRow.style.marginBottom = '10px';
+
+  const gridHost = document.createElement('div');
+  gridHost.id = 'ai4-results-grid';
+  gridHost.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;';
+
+  const btnGen4 = document.createElement('button');
+  btnGen4.type = 'button';
+  btnGen4.className = 'btn btn-gold btn-sm';
+  btnGen4.textContent = '✨ ولّد 4 بدائل فنية للمقارنة';
+  btnGen4.onclick = async () => {
+    const idea = ($<HTMLTextAreaElement>('ai4-idea')?.value || '').trim() || 'إبداع ومعرفة';
+    const styleId = $<HTMLSelectElement>('ai4-style')?.value || 'glass_arch';
+    const mode = ($<HTMLSelectElement>('ai4-mode')?.value || 'abstract') as CreativeDirectorMode;
+    const seedNum = Number($<HTMLInputElement>('ai4-seed')?.value || '0') || undefined;
+    const perSlide = ($<HTMLSelectElement>('ai4-scope')?.value) === 'slide';
+    setBusy(true, 'جارٍ ترجمة الفكرة لوصف سينمائي وتوليد 4 بدائل فنية...');
+    try {
+      const enhancedPrompt = await enhanceArabicScenePrompt(idea, styleId, mode, ratio);
+      const cands = await generateBackdropQuadGrid(enhancedPrompt, ratio, seedNum, (m) => setBusy(true, m));
+      gridHost.innerHTML = '';
+      cands.forEach((cand) => {
+        const card = document.createElement('div');
+        card.className = 'q-card';
+        card.style.padding = '6px';
+        card.style.marginBottom = '0';
+        const img = document.createElement('img');
+        img.src = cand.dataUrl;
+        img.alt = cand.label;
+        img.style.cssText = 'width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:10px;display:block;margin-bottom:6px;';
+        const cap = document.createElement('div');
+        cap.className = 'muted';
+        cap.style.cssText = 'font-size:0.72rem;font-weight:800;margin-bottom:5px;text-align:center;';
+        cap.textContent = cand.label + ' • #' + cand.seed;
+        const pickBtn = document.createElement('button');
+        pickBtn.type = 'button';
+        pickBtn.className = 'btn btn-primary btn-block btn-xs';
+        pickBtn.textContent = '✓ اعتماد هذه الصورة';
+        pickBtn.onclick = async () => {
+          $('modal-sheet')?.classList.add('hidden');
+          await applyStyleBackdropToSlide(cand.dataUrl, styleId, perSlide, cand.seed);
+          toast('تم اعتماد الصورة الفنية وتنسيق ألوان البوستر تلقائياً ✓');
+        };
+        card.append(img, cap, pickBtn);
+        gridHost.appendChild(card);
+      });
+      toast('تم توليد ' + cands.length + ' بدائل فنية — اختر الأجمل!');
+    } catch (err) {
+      toast((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const btnTransform = document.createElement('button');
+  btnTransform.type = 'button';
+  btnTransform.className = 'btn btn-outline btn-sm';
+  btnTransform.textContent = '🖼️ حوّل الخلفية الحالية للوحة فنية';
+  btnTransform.onclick = async () => {
+    const curBg = appState.studioSlides[appState.studioSlideIdx]?.bgDataUrl || appState.studioBgDataUrl;
+    if (!curBg) { toast('ارفع صورة من هاتفك أولاً ثم اضغط لتحويلها إلى لوحة فنية.'); return; }
+    const idea = ($<HTMLTextAreaElement>('ai4-idea')?.value || '').trim() || 'تحويل فني مبهر';
+    const styleId = $<HTMLSelectElement>('ai4-style')?.value || 'glass_arch';
+    const mode = ($<HTMLSelectElement>('ai4-mode')?.value || 'abstract') as CreativeDirectorMode;
+    const perSlide = ($<HTMLSelectElement>('ai4-scope')?.value) === 'slide';
+    setBusy(true, 'جارٍ تحويل صورتك إلى عمل فني بالذكاء الصنعي...');
+    try {
+      const { prompt } = buildStylePrompt(idea, styleId, ratio, mode);
+      const out = await generateCinematicBackdrop(
+        'Transform the attached reference image into this exact artistic style while preserving its core composition and leaving clean space for Arabic title: ' + prompt,
+        ratio,
+        (m) => setBusy(true, m),
+        { referenceImageDataUrl: curBg }
+      );
+      $('modal-sheet')?.classList.add('hidden');
+      await applyStyleBackdropToSlide(out.dataUrl, styleId, perSlide, out.seed);
+      toast('تم تحويل صورتك إلى عمل فني بنجاح (' + out.provider + ') ✓');
+    } catch (err) {
+      toast((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  btnRow.append(btnGen4, btnTransform);
+  wrap.append(btnRow, gridHost);
+  bodyEl.appendChild(wrap);
+  $('modal-sheet')?.classList.remove('hidden');
+}
+
+export async function exportPosterWhatsAppSticker(): Promise<void> {
+  if (!appState.studioSlides.length) { toast('أنشئ بوستراً أو حكمة أولاً.'); return; }
+  setBusy(true, 'جارٍ تجهيز ملصق واتساب الشفاف (512×512 PNG)...');
+  try {
+    const dataUrl = await captureWhatsAppStickerCutout(appState.studioSlideIdx);
+    setBusy(false);
+    const fname = 'Tawhid_Sticker_512_' + Date.now() + '.png';
+    const shared = await shareBase64File(fname, dataUrl.split(',')[1], 'image/png', 'ملصق واتساب', 'ملصق واتساب شفاف 512×512');
+    if (!shared) {
+      triggerBlobDownload(new Blob([dataUrlToUint8(dataUrl) as BlobPart], { type: 'image/png' }), fname);
+    }
+    toast('تم تجهيز ملصق واتساب 512×512 الشفاف بنجاح ✓');
+  } catch (err) {
+    setBusy(false);
+    toast('تعذّر تصدير الملصق: ' + (err as Error).message);
+  }
+}
+
+export async function exportPosterMultiRatioPack(): Promise<void> {
+  if (!appState.studioSlides.length) { toast('أنشئ بوستراً أولاً.'); return; }
+  const sel = $<HTMLSelectElement>('st-ratio');
+  const origRatio = sel?.value || '4:5';
+  const packRatios: Array<{ r: string; name: string }> = [
+    { r: '1:1', name: '01_Facebook_Square_1x1.png' },
+    { r: '4:5', name: '02_Portrait_Feed_4x5.png' },
+    { r: '9:16', name: '03_Story_Reels_9x16.png' }
+  ];
+  setBusy(true, 'جارٍ تكييف وتصدير البوستر بـ 3 مقاسات متقنة (ZIP)...');
+  try {
+    const files: Array<{ name: string; bytes: Uint8Array }> = [];
+    for (let i = 0; i < packRatios.length; i++) {
+      const item = packRatios[i];
+      setBusy(true, 'جارٍ تصيير المقاس (' + (i + 1) + '/3): ' + item.r + '...');
+      if (sel) sel.value = item.r;
+      const out = await captureArtboardToDataUrl(appState.studioSlideIdx, 'image/png', 2);
+      files.push({ name: item.name, bytes: dataUrlToUint8(out.dataUrl) });
+      await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 20)));
+    }
+    if (sel) sel.value = origRatio;
+    const zipBytes = buildZipUint8(files);
+    const fname = 'Tawhid_MultiRatio_Pack_' + Date.now() + '.zip';
+    setBusy(false);
+    const shared = await shareBase64File(fname, uint8ToBase64Chunked(zipBytes), 'application/zip', 'حزمة 3 مقاسات', 'حزمة النشر (1:1 + 4:5 + 9:16)');
+    if (!shared) triggerBlobDownload(new Blob([zipBytes as BlobPart], { type: 'application/zip' }), fname);
+    toast('تم تصدير حزمة الـ 3 مقاسات بنجاح ✓');
+  } catch (err) {
+    if (sel) sel.value = origRatio;
+    setBusy(false);
+    toast('تعذّر تصدير حزمة المقاسات: ' + (err as Error).message);
+  }
 }

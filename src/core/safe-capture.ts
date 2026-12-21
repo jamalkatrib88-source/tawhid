@@ -18,9 +18,12 @@ export function getDeviceSafeMaxSide(): number {
     const c = document.createElement('canvas');
     const gl = c.getContext('webgl') || c.getContext('experimental-webgl');
     if (gl && 'getParameter' in gl) {
-      const val = Number((gl as WebGLRenderingContext).getParameter((gl as WebGLRenderingContext).MAX_TEXTURE_SIZE));
+      const wgl = gl as WebGLRenderingContext;
+      const val = Number(wgl.getParameter(wgl.MAX_TEXTURE_SIZE));
       if (val >= 2048) glMax = val;
+      try { wgl.getExtension('WEBGL_lose_context')?.loseContext(); } catch (_) {}
     }
+    c.width = 0; c.height = 0;
   } catch (_) {}
 
   // On Android WebView, Skia <foreignObject> rasterizer corrupts above ~3840px even if GL reports 4096/8192
@@ -56,9 +59,10 @@ export function isDataUrlCorrupted(dataUrl: string): Promise<boolean> {
         cv.width = sw;
         cv.height = sh;
         const ctx = cv.getContext('2d', { willReadFrequently: true });
-        if (!ctx) { resolve(false); return; }
+        if (!ctx) { cv.width = 0; cv.height = 0; resolve(false); return; }
         ctx.drawImage(img, 0, 0, sw, sh);
         const d = ctx.getImageData(0, 0, sw, sh).data;
+        cv.width = 0; cv.height = 0;
 
         let visiblePx = 0;
         let staticJumps = 0;
@@ -106,7 +110,21 @@ export function isDataUrlCorrupted(dataUrl: string): Promise<boolean> {
  * Captures a DOM node at TRUE native vector resolution (scaling the SVG container itself rather than
  * stretching a blurry 1x bitmap) while respecting GPU texture limits and verifying zero corruption.
  */
-export async function captureDomNodeCrisp(
+let captureMutex: Promise<unknown> = Promise.resolve();
+
+export function captureDomNodeCrisp(
+  node: HTMLElement,
+  W: number,
+  H: number,
+  requestedRatio: number,
+  mime: 'image/png' | 'image/jpeg' = 'image/png'
+): Promise<{ dataUrl: string; W: number; H: number }> {
+  const run = captureMutex.catch(() => {}).then(() => captureDomNodeCrispInternal(node, W, H, requestedRatio, mime));
+  captureMutex = run;
+  return run;
+}
+
+async function captureDomNodeCrispInternal(
   node: HTMLElement,
   W: number,
   H: number,

@@ -1,5 +1,5 @@
 import { appState, $, esc } from '../core/state';
-import { toast } from '../core/native-bridge';
+import { acquireScreenWakeLock, toast } from '../core/native-bridge';
 import { captureArtboardToDataUrl } from '../studio/optical-dom-engine';
 import { captureOpticalCertificate } from '../awards/optical-certificate';
 
@@ -50,13 +50,15 @@ export function openCommandPalette(actions: {
 }): void {
   const t = $('ms-title'), b = $('ms-body'); if (!t || !b) return;
   t.textContent = 'لوحة الأوامر والبحث الشامل (Ctrl+K)';
-  b.innerHTML =
-    '<input id="g-q" class="input mb-10" type="text" placeholder="ابحث عن طالب، اختبار، مشروع، أو أمر سريع..." />' +
-    '<div id="g-res"></div>';
+  b.innerHTML = '';
+  const inp = document.createElement('input');
+  inp.id = 'g-q';
+  inp.className = 'input mb-10';
+  inp.type = 'text';
+  inp.placeholder = 'ابحث عن طالب، اختبار، مشروع، أو أمر سريع...';
+  const box = document.createElement('div');
+  b.append(inp, box);
   $('modal-sheet')?.classList.remove('hidden');
-  const inp = $<HTMLInputElement>('g-q');
-  const box = $('g-res');
-  if (!inp || !box) return;
 
   const quickCmds: Array<{ label: string; run: () => void }> = [
     { label: 'أمر سريع: فتح الاستوديو وتجربة السبع الموبقات', run: () => { $('modal-sheet')?.classList.add('hidden'); actions.loadDemoPoster(); } },
@@ -131,6 +133,7 @@ export async function openClassroomProjector(source: 'studio' | 'award'): Promis
       if (lbl) lbl.textContent = 'عرض السبورة الصفّية — التكريم ومنصة الشرف';
     }
     bg.classList.remove('hidden');
+    void acquireScreenWakeLock();
   } finally {
     setTopProgress(false);
   }

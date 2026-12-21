@@ -20,13 +20,13 @@ export function buildShellMarkup(): string {
         <div class="brand-emblem">${ICONS.shield}</div>
         <div class="brand-info">
           <h1 class="brand-title" id="hdr-school">مدرسة التوحيد</h1>
-          <p class="brand-sub"><span id="net-dot" class="status-dot"></span><span id="hdr-teacher">جمال خالد قطريب • v60.0</span></p>
+          <p class="brand-sub"><span id="net-dot" class="status-dot"></span><span id="hdr-teacher">جمال خالد قطريب • v67.1</span></p>
         </div>
       </div>
       <div class="top-actions">
-        <button id="btn-global-search" class="icon-btn" type="button" onclick="App.openGlobalSearch()" title="بحث شامل">${ICONS.search}</button>
-        <button id="btn-sync" class="icon-btn" type="button" onclick="App.syncAll(true)" title="مزامنة سحابية">${ICONS.sync}</button>
-        <button id="btn-settings-top" class="icon-btn accent" type="button" onclick="App.goTab('settings')" title="الإعدادات">${ICONS.gear}</button>
+        <button id="btn-global-search" class="icon-btn" type="button" onclick="App.openGlobalSearch()" title="بحث شامل" aria-label="بحث شامل">${ICONS.search}</button>
+        <button id="btn-sync" class="icon-btn" type="button" onclick="App.syncAll(true)" title="مزامنة سحابية" aria-label="مزامنة سحابية">${ICONS.sync}</button>
+        <button id="btn-settings-top" class="icon-btn accent" type="button" onclick="App.goTab('settings')" title="الإعدادات" aria-label="الإعدادات">${ICONS.gear}</button>
       </div>
     </div>
   </header>
@@ -132,7 +132,7 @@ export function buildShellMarkup(): string {
       </div>
 
       <details class="drawer">
-        <summary><span>أدوات المسابقة والإنقاذ والتشخيص</span><span class="badge b-accent">v60.0 Apex Hardened</span></summary>
+        <summary><span>أدوات المسابقة والإنقاذ والتشخيص</span><span class="badge b-accent">v67.1 Final Stable</span></summary>
         <div class="drawer-body">
           <div class="btn-row" style="margin-bottom:8px;">
             <button class="btn btn-outline btn-xs" type="button" onclick="App.toggleJudgeDemoMode()">تفعيل / إيقاف وضع التحكيم</button>
@@ -266,8 +266,8 @@ export function buildShellMarkup(): string {
                 <span class="badge b-accent" id="st-counter">1 من 1</span>
               </div>
               <div class="flex-gap-5">
-                <button id="btn-undo" class="icon-btn" style="width:32px;height:32px;" type="button" onclick="App.studioUndo()" title="تراجع">${ICONS.undo}</button>
-                <button id="btn-redo" class="icon-btn" style="width:32px;height:32px;" type="button" onclick="App.studioRedo()" title="إعادة">${ICONS.redo}</button>
+                <button id="btn-undo" class="icon-btn" style="width:32px;height:32px;" type="button" onclick="App.studioUndo()" title="تراجع" aria-label="تراجع">${ICONS.undo}</button>
+                <button id="btn-redo" class="icon-btn" style="width:32px;height:32px;" type="button" onclick="App.studioRedo()" title="إعادة" aria-label="إعادة">${ICONS.redo}</button>
                 <button id="btn-st-projector" class="btn btn-outline btn-xs" type="button" onclick="App.openClassroomProjector('studio')">السبورة</button>
                 <button class="btn btn-outline btn-xs" type="button" onclick="App.openZoomModal()">300%</button>
               </div>
@@ -300,6 +300,8 @@ export function buildShellMarkup(): string {
             <div class="stage-dock">
               <button id="dock-edit" class="dock-tool" type="button" onclick="App.toggleStudioDrawer('edit')">${ICONS.edit}<span>النصوص</span></button>
               <button id="dock-style" class="dock-tool" type="button" onclick="App.toggleStudioDrawer('style')">${ICONS.palette}<span>المقاس و3D</span></button>
+              <button class="btn btn-gold btn-xs" type="button" onclick="App.openAI4GridStudio()">🎨 4 بدائل AI</button>
+              <button class="btn btn-outline btn-xs" type="button" onclick="App.remixPosterDesignDNA()">🎲 خلطة</button>
               <button class="dock-tool" type="button" onclick="App.saveProjectToGallery()">${ICONS.spark}<span>حفظ بالمعرض</span></button>
             </div>
             <details class="drawer">
@@ -398,8 +400,41 @@ export function buildShellMarkup(): string {
                 <div id="st-presets-strip" class="h-strip"></div>
               </div>
               <input id="st-bg-picker" type="file" accept="image/*" class="hidden" />
+              <div style="border-top:1px solid var(--border);padding-top:10px;margin:10px 0;">
+                <div class="card-hd" style="margin-bottom:8px;">
+                  <span style="font-weight:900;font-size:0.84rem;color:var(--accent);">✨ المحرك الإبداعي اللامحدود (Design DNA v65)</span>
+                  <button class="btn btn-gold btn-xs" type="button" onclick="App.remixPosterDesignDNA()">🎲 خلطة إبداعية</button>
+                </div>
+                <div class="grid-2">
+                  <div class="field"><label for="st-title-font">خط العنوان الفني</label><select id="st-title-font" class="select" onchange="App.setSlideCreativeProp('titleFont', this.value)"><option value="">نفس خط النص</option><option value="Aref Ruqaa">رقعة (Aref Ruqaa)</option><option value="Amiri">أميري كلاسيكي (Amiri)</option><option value="Reem Kufi">كوفي هندسي (Reem Kufi)</option><option value="Cairo">كايرو جريء (Cairo)</option><option value="Tajawal">تجوال ناعم (Tajawal)</option></select></div>
+                  <div class="field"><label for="st-text-fx">تأثير العنوان 3D</label><select id="st-text-fx" class="select" onchange="App.setSlideCreativeProp('textFx', this.value)"><option value="none">نظيف بدون تأثير</option><option value="gold3d">ذهب ملكي 3D</option><option value="chrome">كروم فضي مصقول</option><option value="neon">نيون متوهج</option><option value="glass">زجاج مصنفر</option><option value="extrude">بروز 3D عميق</option><option value="mural">جدارية فنية</option><option value="outline">مفرّغ بحدود ذهبية</option></select></div>
+                </div>
+                <div class="grid-2">
+                  <div class="field"><label for="st-light-fx">الإضاءة والجو</label><select id="st-light-fx" class="select" onchange="App.setSlideCreativeProp('lightingFx', this.value)"><option value="none">افتراضي</option><option value="rim">إضاءة حواف Rim Light</option><option value="godrays">أشعة شمس مائلة</option><option value="bokeh">بوكيه ذهبي ناعم</option><option value="aurora">موجة أورورا ضوئية</option><option value="gold_dust">غبار ذهبي متوهج</option><option value="grain">حبيبات فيلم 35mm</option></select></div>
+                  <div class="field"><label for="st-card-mat">خامة البطاقات</label><select id="st-card-mat" class="select" onchange="App.setSlideCreativeProp('cardMaterial', this.value)"><option value="default">افتراضي القالب</option><option value="glass">زجاج مصنفر</option><option value="clay">طين 3D ناعم</option><option value="paper">ورق فاخر دافئ</option><option value="metal">معدن ذهبي داكن</option><option value="outline">إطار ذهبي شفاف</option><option value="borderless">بلا إطار (تحريري)</option></select></div>
+                </div>
+                <div class="grid-2">
+                  <div class="field"><label for="st-photo-lut">معالجة ألوان الصورة</label><select id="st-photo-lut" class="select" onchange="App.setSlideCreativeProp('photoLut', this.value)"><option value="none">طبيعي</option><option value="warm_gold">ذهبي دافئ</option><option value="crimson_luxe">قرمزي فاخر</option><option value="cinema_teal">سينمائي عميق</option><option value="bright_pop">مشرق نابض</option><option value="pastel_soft">باستيل ناعم</option><option value="noir_gold">أسود وذهب درامي</option></select></div>
+                  <div class="field"><label for="st-scrim-mode">نمط التعتيم الذكي</label><select id="st-scrim-mode" class="select" onchange="App.setSlideCreativeProp('scrimMode', this.value)"><option value="smart_local">موضعي ذكي (يحفظ السطوع)</option><option value="vignette">تعتيم حواف سينمائي</option><option value="full">تعتيم شامل</option><option value="none">بدون تعتيم (سطوع 100%)</option></select></div>
+                </div>
+                <div class="grid-2">
+                  <div class="field"><label for="st-bg-focus">بؤرة صورة الخلفية</label><select id="st-bg-focus" class="select" onchange="App.setSlideCreativeProp('bgFocusY', this.value)"><option value="center">الوسط</option><option value="top">الأعلى</option><option value="bottom">الأسفل</option></select></div>
+                  <div class="field"><label for="st-brand-sig">توقيع الزاوية السفلى اليسرى</label><select id="st-brand-sig" class="select" onchange="App.setSlideCreativeProp('brandSignatureMode', this.value)"><option value="school">تذييل المدرسة فقط</option><option value="fb_gold">توقيع ذهبي + شعار فيسبوك</option><option value="camera_gold">توقيع ذهبي + شعار كاميرا</option></select></div>
+                </div>
+                <div class="muted" style="font-size:0.72rem;margin-bottom:8px;">💡 تلميح: ضع أي كلمة بين نجمتين <b>*مثل هذا*</b> في العنوان لتلوينها بالذهب المضيء تلقائياً!</div>
+                <div class="btn-row" style="margin-bottom:8px;">
+                  <button class="btn btn-primary btn-xs" type="button" onclick="App.addFreePosterLayer()">+ طبقة شارة حرة</button>
+                  <button class="btn btn-outline btn-xs" type="button" onclick="App.clearFreePosterLayers()">مسح الطبقات</button>
+                  <button class="btn btn-outline btn-xs" type="button" onclick="App.toggleStudioSafeGuides()">خطوط أمان ريلز</button>
+                </div>
+                <div class="btn-row" style="margin-bottom:8px;">
+                  <button class="btn btn-success btn-xs" type="button" onclick="App.exportPosterMultiRatioPack()">📐 تصدير 3 مقاسات ZIP</button>
+                  <button class="btn btn-gold btn-xs" type="button" onclick="App.exportPosterWhatsAppSticker()">🏷️ ملصق واتساب 512</button>
+                </div>
+              </div>
               <div class="btn-row">
-                <button class="btn btn-gold btn-xs" type="button" onclick="App.applyDirectAI3DBackdrop()">توليد 3D بالذكاء</button>
+                <button class="btn btn-gold btn-xs" type="button" onclick="App.openAI4GridStudio()">🎨 4 بدائل AI (20 أسلوب)</button>
+                <button class="btn btn-primary btn-xs" type="button" onclick="App.applyDirectAI3DBackdrop()">توليد 3D سريع</button>
                 <button class="btn btn-outline btn-xs" type="button" onclick="document.getElementById('st-bg-picker').click()">صورة من الهاتف</button>
                 <button class="btn btn-danger btn-xs" type="button" onclick="App.clearStudioBgImage()">إزالة الخلفية</button>
               </div>
@@ -594,6 +629,8 @@ export function buildShellMarkup(): string {
           <div class="btn-row" style="margin-bottom:8px;">
             <button class="btn btn-outline btn-xs" type="button" onclick="App.rebalanceActiveLevel()">خلط الإجابات متوازناً</button>
             <button class="btn btn-outline btn-xs" type="button" onclick="App.bulkSetQuestionPoints()">توحيد الدرجة</button>
+            <button class="btn btn-gold btn-xs" type="button" onclick="App.openInstantStudentPreview()">👁️ معاينة كطالب</button>
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.applyIdealExamDuration()">⏱ المدة المثالية</button>
             <button class="btn btn-outline btn-xs" type="button" onclick="App.runQualityAudit()">فحص شامل</button>
             <button class="btn btn-outline btn-xs" type="button" onclick="App.copyExamAsPlainText()">📋 نسخ الاختبار نصياً</button>
           </div>
@@ -658,6 +695,10 @@ export function buildShellMarkup(): string {
               <div class="toggle-row"><div><span class="t-lbl">إظهار الشرح التربوي بعد التسليم</span></div><label class="switch"><input id="ac-show-exp" type="checkbox" checked /><span class="slider"></span></label></div>
               <div class="toggle-row"><div><span class="t-lbl">إظهار الأسئلة التي أخطأ فيها الطالب فور التسليم مع الصحيح والتعليل</span></div><label class="switch"><input id="ac-feedback" type="checkbox" checked /><span class="slider"></span></label></div>
               <div class="toggle-row"><div><span class="t-lbl">وضع التدريب الحر (بلا قفل أو وقت)</span></div><label class="switch"><input id="ac-practice" type="checkbox" /><span class="slider"></span></label></div>
+              <div class="toggle-row"><div><span class="t-lbl">🛡️ ميثاق الأمانة والصدق (تعهّد الطالب قبل البدء)</span></div><label class="switch"><input id="ac-pledge" type="checkbox" /><span class="slider"></span></label></div>
+              <div class="toggle-row"><div><span class="t-lbl">🔒 علامة مائية خفية باسم الطالب ضد التصوير</span></div><label class="switch"><input id="ac-watermark" type="checkbox" /><span class="slider"></span></label></div>
+              <div class="toggle-row"><div><span class="t-lbl">⏳ تأجيل عرض الأخطاء حتى موعد إغلاق الاختبار (منع التسريب)</span></div><label class="switch"><input id="ac-delay-fb" type="checkbox" /><span class="slider"></span></label></div>
+              <div class="toggle-row"><div><span class="t-lbl">🎯 قفل مستوى الطالب تلقائياً من سجل المستويات (منع L3 من دخول L1)</span></div><label class="switch"><input id="ac-lock-stu-lv" type="checkbox" /><span class="slider"></span></label></div>
               <div class="grid-2" style="margin-top:8px;">
                 <div class="field"><label for="ac-maxwarn">الحد الأقصى للخروج</label><select id="ac-maxwarn" class="select"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="0">رصد فقط</option></select></div>
                 <div class="field"><label for="ac-pin">رمز الحصة PIN</label><input id="ac-pin" class="input ltr" dir="ltr" inputmode="numeric" autocomplete="off" type="text" maxlength="6" placeholder="اختياري" /></div>
@@ -769,8 +810,14 @@ export function buildShellMarkup(): string {
               <button class="btn btn-gold btn-xs" type="button" onclick="App.exportCumulativePdf()">كشف شامل PDF</button>
             </div>
             <div class="btn-row">
-              <button class="btn btn-primary btn-xs" type="button" onclick="App.shareTopStudentsBatchCards()">بطاقات المتفوقين 85%+</button>
-              <button class="btn btn-gold btn-xs" type="button" onclick="App.sharePassingStudentsBatchCards()">بطاقات جميع الناجحين</button>
+              <button class="btn btn-primary btn-xs" type="button" onclick="App.openGradeByQuestionModal()">⚡ تصحيح أفقي بالسؤال</button>
+              <button class="btn btn-success btn-xs" type="button" onclick="App.openWhatsAppDispatchQueue()">📲 إرسال متتابع لأولياء الأمور</button>
+              <button class="btn btn-gold btn-xs" type="button" onclick="App.openLevelPromotionRadar()">📊 رادار المستويات والترقية</button>
+              <button class="btn btn-outline btn-xs" type="button" onclick="App.openPerLevelPodiums()">🏆 3 منصات شرف للمستويات</button>
+              <button class="btn btn-primary btn-xs" type="button" onclick="App.shareTopStudentsBatchCards()">PDF المتفوقين 85%+</button>
+              <button class="btn btn-gold btn-xs" type="button" onclick="App.sharePassingStudentsBatchCards()">PDF الناجحين</button>
+              <button class="btn btn-success btn-xs" type="button" onclick="App.exportPassingCardsIndividualPngZip()">📦 صور PNG منفردة (ZIP)</button>
+              <button class="btn btn-outline btn-xs" type="button" onclick="App.export4UpA4CardsPrint()">🖨️ 4 بطاقات في A4</button>
               <button class="btn btn-outline btn-xs" type="button" onclick="App.openOfflineImportModal()">استيراد إنقاذ ميداني</button>
             </div>
           </div>
@@ -792,6 +839,8 @@ export function buildShellMarkup(): string {
           <div class="btn-row" style="margin-bottom:10px;">
             <button class="btn btn-gold btn-xs" type="button" onclick="App.exportCumulativeImage('download')">حفظ كشف 8K PNG على الجهاز</button>
             <button class="btn btn-outline btn-xs" type="button" onclick="App.openBatchMergeModal()">🔍 دمج الأسماء المتشابهة تلقائياً</button>
+            <button class="btn btn-gold btn-xs" type="button" onclick="App.openLevelPromotionRadar()">📊 رادار المستويات والترقية</button>
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.pushStudentMetaCloud()">☁️ حفظ بيانات الطلاب والمستويات</button>
           </div>
           <div class="grid-2" style="margin-bottom:8px;">
             <input id="cls-search" class="input" type="search" placeholder="🔍 ابحث باسم الطالب (نور، جمال...)" oninput="App.renderAutoClasses()" />
@@ -1024,7 +1073,7 @@ export function buildShellMarkup(): string {
 
         <div class="card set-card">
           <div class="card-hd"><h3 class="card-ttl">لوحة توقيع المعلم الخطّي الحقيقي (للشهادات والبوستات)</h3></div>
-          <div class="sig-pad-wrap"><canvas id="sig-canvas" width="520" height="130"></canvas></div>
+          <div class="sig-pad-wrap"><canvas id="sig-canvas" width="520" height="130" style="touch-action:none;"></canvas></div>
           <div class="btn-row">
             <button class="btn btn-success btn-xs" type="button" onclick="App.saveSignaturePad()">اعتماد التوقيع</button>
             <button class="btn btn-outline btn-xs" type="button" onclick="App.clearSignaturePad()">مسح اللوح</button>
@@ -1089,14 +1138,14 @@ export function buildShellMarkup(): string {
   </main>
 
   <nav class="bottom-dock">
-    <button class="dock-btn active" data-tab="home" onclick="App.goTab('home')">${ICONS.home}<span>الرئيسية</span></button>
-    <button class="dock-btn studio-hl" data-tab="studio" onclick="App.goTab('studio')">${ICONS.studio}<span>الاستوديو</span></button>
-    <button class="dock-btn" data-tab="exams" onclick="App.goTab('exams')">${ICONS.exam}<span>الاختبارات</span></button>
-    <button class="dock-btn" data-tab="results" onclick="App.goTab('results')">${ICONS.award}<span>النتائج</span></button>
+    <button type="button" class="dock-btn active" data-tab="home" onclick="App.goTab('home')">${ICONS.home}<span>الرئيسية</span></button>
+    <button type="button" class="dock-btn studio-hl" data-tab="studio" onclick="App.goTab('studio')">${ICONS.studio}<span>الاستوديو</span></button>
+    <button type="button" class="dock-btn" data-tab="exams" onclick="App.goTab('exams')">${ICONS.exam}<span>الاختبارات</span></button>
+    <button type="button" class="dock-btn" data-tab="results" onclick="App.goTab('results')">${ICONS.award}<span>النتائج</span></button>
   </nav>
 
   <!-- ==================== النوافذ المنبثقة الكاملة ==================== -->
-  <div id="modal-award" class="modal-bg hidden">
+  <div id="modal-award" role="dialog" aria-modal="true" class="modal-bg hidden">
     <div class="modal-sheet">
       <div class="card-hd"><h3 class="card-ttl" id="aw-title">استوديو بطاقات التكريم 2027</h3><button class="btn btn-outline btn-xs" type="button" onclick="App.closeModal('modal-award')">إغلاق</button></div>
       <div id="aw-arch-strip" class="h-strip"></div>
@@ -1123,6 +1172,10 @@ export function buildShellMarkup(): string {
           <option value="وسام النزاهة الكاملة 100%">وسام: النزاهة الكاملة 100%</option>
           <option value="وسام الأدقّ وقتاً وإنجازاً">وسام: الأدقّ وقتاً وإنجازاً</option>
           <option value="وسام المثابرة والمواظبة">وسام: المثابرة والمواظبة</option>
+          <option value="نجم التحسّن الأكبر 🚀">وسام: نجم التحسّن الأكبر 🚀</option>
+          <option value="وسام الالتزام والحضور الكامل ⭐">وسام: الالتزام والحضور الكامل ⭐</option>
+          <option value="شهادة الترقية للمستوى الأعلى 🏆">شهادة الترقية للمستوى الأعلى 🏆</option>
+          <option value="وسام التشجيع والمحاولة الشجاعة 🌱">وسام التشجيع (بدون درجة) 🌱</option>
         </select>
       </div>
       <div class="artboard-viewport"><div id="aw-artboard-host" class="artboard-scaler"></div></div>
@@ -1152,7 +1205,7 @@ export function buildShellMarkup(): string {
     </div>
   </div>
 
-  <div id="modal-zoom" class="modal-bg center hidden">
+  <div id="modal-zoom" role="dialog" aria-modal="true" class="modal-bg center hidden">
     <div class="zoom-sheet">
       <div class="card-hd" style="margin-bottom:8px;"><h3 class="card-ttl" style="color:#FFFFFF;">فاحص الوضوح 300%</h3><button class="btn btn-outline btn-xs" type="button" onclick="App.closeModal('modal-zoom')">إغلاق</button></div>
       <div class="btn-row" style="margin-bottom:8px;">
@@ -1164,7 +1217,7 @@ export function buildShellMarkup(): string {
     </div>
   </div>
 
-  <div id="modal-qr" class="modal-bg center hidden">
+  <div id="modal-qr" role="dialog" aria-modal="true" class="modal-bg center hidden">
     <div class="modal-sheet" style="max-width:420px;text-align:center;">
       <div class="card-hd"><h3 class="card-ttl" id="qr-title">رابط ورمز QR للاختبار</h3><button class="btn btn-outline btn-xs" type="button" onclick="App.closeModal('modal-qr')">إغلاق</button></div>
       <div class="qr-frame"><canvas id="qr-canvas" width="210" height="210"></canvas></div>
@@ -1176,7 +1229,7 @@ export function buildShellMarkup(): string {
     </div>
   </div>
 
-  <div id="modal-bulk" class="modal-bg hidden">
+  <div id="modal-bulk" role="dialog" aria-modal="true" class="modal-bg hidden">
     <div class="modal-sheet">
       <div class="card-hd"><h3 class="card-ttl">لصق أسئلة جاهزة</h3><button class="btn btn-outline btn-xs" type="button" onclick="App.closeModal('modal-bulk')">إغلاق</button></div>
       <p class="muted" style="margin-bottom:8px;">ضع نجمة * أمام الإجابة الصحيحة وافصل بين كل سؤالين بسطر فارغ:</p>
@@ -1185,7 +1238,7 @@ export function buildShellMarkup(): string {
     </div>
   </div>
 
-  <div id="modal-offline" class="modal-bg hidden">
+  <div id="modal-offline" role="dialog" aria-modal="true" class="modal-bg hidden">
     <div class="modal-sheet">
       <div class="card-hd"><h3 class="card-ttl">استيراد أكواد الإنقاذ الميداني</h3><button class="btn btn-outline btn-xs" type="button" onclick="App.closeModal('modal-offline')">إغلاق</button></div>
       <p class="muted" style="margin-bottom:8px;">الصق كود <code>TAWHID_OFFLINE_V1:...</code> لتصحيحه رسمياً على الخادم:</p>
@@ -1195,7 +1248,7 @@ export function buildShellMarkup(): string {
     </div>
   </div>
 
-  <div id="modal-confirm" class="modal-bg center hidden">
+  <div id="modal-confirm" role="dialog" aria-modal="true" class="modal-bg center hidden">
     <div class="modal-sheet" style="max-width:390px;text-align:center;">
       <h3 class="card-ttl" id="cf-title" style="justify-content:center;margin-bottom:8px;">تأكيد</h3>
       <p class="muted" id="cf-msg" style="margin-bottom:15px;"></p>
@@ -1206,7 +1259,7 @@ export function buildShellMarkup(): string {
     </div>
   </div>
 
-  <div id="modal-prompt" class="modal-bg center hidden">
+  <div id="modal-prompt" role="dialog" aria-modal="true" class="modal-bg center hidden">
     <div class="modal-sheet" style="max-width:410px;text-align:center;">
       <h3 class="card-ttl" id="pr-title" style="justify-content:center;margin-bottom:8px;">إدخال قيمة</h3>
       <p class="muted" id="pr-msg" style="margin-bottom:12px;"></p>
@@ -1218,7 +1271,7 @@ export function buildShellMarkup(): string {
     </div>
   </div>
 
-  <div id="modal-sheet" class="modal-bg hidden">
+  <div id="modal-sheet" role="dialog" aria-modal="true" class="modal-bg hidden">
     <div class="modal-sheet">
       <div class="card-hd"><h3 class="card-ttl" id="ms-title">التفاصيل</h3><button class="btn btn-outline btn-xs" type="button" onclick="App.closeSheetModal()">إغلاق</button></div>
       <div id="ms-body"></div>

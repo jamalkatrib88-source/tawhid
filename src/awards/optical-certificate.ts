@@ -199,7 +199,7 @@ export function buildOpticalCertificateHtml(
   const r = target as StudentResult;
   const pct = Math.max(0, Math.min(100, Number(r.percentage) || 0));
   const customNote = $<HTMLInputElement>('aw-note')?.value || '';
-  const praise = calibratedPedagogicalPraise(pct, customNote);
+  const praise = calibratedPedagogicalPraise(pct, customNote, r.studentName, r.levelId);
   const customTitleIn = ($<HTMLInputElement>('aw-custom-title')?.value || '').trim();
   const customSubIn = ($<HTMLInputElement>('aw-custom-sub')?.value || '').trim();
   const gradeTxt = resolveGradeLabel(pct, r.gradeLabel);
@@ -502,6 +502,8 @@ export function buildOpticalCertificateHtml(
   return { html, W, H, totalPages: 1 };
 }
 
+let activeCertResizeObserver: ResizeObserver | null = null;
+
 export function mountLiveCertificate(
   mode: 'single' | 'group' | 'journey',
   target: unknown,
@@ -512,6 +514,10 @@ export function mountLiveCertificate(
   const host = $('aw-artboard-host');
   const { html, W, H, totalPages } = buildOpticalCertificateHtml(mode, target, arch, ratioStr, pageIdx, true);
   if (!host) return { totalPages };
+  if (activeCertResizeObserver) {
+    try { activeCertResizeObserver.disconnect(); } catch (_) {}
+    activeCertResizeObserver = null;
+  }
   host.innerHTML = html;
   const root = $('aw-artboard-root');
   if (root) {
@@ -527,6 +533,10 @@ export function mountLiveCertificate(
     };
     fit();
     requestAnimationFrame(fit);
+    if (typeof ResizeObserver !== 'undefined') {
+      activeCertResizeObserver = new ResizeObserver(() => fit());
+      activeCertResizeObserver.observe(host);
+    }
   }
   return { totalPages };
 }
@@ -542,7 +552,9 @@ export async function captureOpticalCertificate(
 ): Promise<{ dataUrl: string; W: number; H: number }> {
   await ensureFontsLoaded();
   const { html, W, H } = buildOpticalCertificateHtml(mode, target, arch, ratioStr, pageIdx, false);
+  document.querySelectorAll('.tawhid-cap-sandbox').forEach((n) => n.remove());
   const sandbox = document.createElement('div');
+  sandbox.className = 'tawhid-cap-sandbox';
   sandbox.style.cssText = 'position:fixed;left:-99999px;top:0;width:' + W + 'px;height:' + H + 'px;overflow:hidden;pointer-events:none;z-index:-1;';
   sandbox.innerHTML = html;
   document.body.appendChild(sandbox);

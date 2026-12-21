@@ -24,13 +24,20 @@ export async function exportAnimatedStoryReel(
     toast('تصدير الفيديو المتحرك غير مدعوم على هذا المتصفح — يمكنك مشاركة PDF أو صور 4K.');
     return;
   }
-  const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
-    ? 'video/webm;codecs=vp9'
-    : (MediaRecorder.isTypeSupported('video/webm') ? 'video/webm' : '');
+  const mime = MediaRecorder.isTypeSupported('video/mp4;codecs=avc1')
+    ? 'video/mp4;codecs=avc1'
+    : MediaRecorder.isTypeSupported('video/mp4')
+      ? 'video/mp4'
+      : MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+        ? 'video/webm;codecs=vp9'
+        : (MediaRecorder.isTypeSupported('video/webm') ? 'video/webm' : '');
   if (!mime) {
-    toast('المتصفح لا يدعم ترميز WebM — استخدم تصدير PDF أو PNG.');
+    toast('المتصفح لا يدعم ترميز الفيديو — استخدم تصدير PDF أو PNG.');
     return;
   }
+  const isMp4 = mime.startsWith('video/mp4');
+  const fileExt = isMp4 ? '.mp4' : '.webm';
+  const outMime = isMp4 ? 'video/mp4' : 'video/webm';
 
   setBusy(true, 'جارٍ تجهيز الإطارات وتصوير فيديو Reels السينمائي...');
   try {
@@ -57,7 +64,7 @@ export async function exportAnimatedStoryReel(
     rec.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) chunks.push(ev.data); };
 
     const finished = new Promise<Blob>((resolve) => {
-      rec.onstop = () => resolve(new Blob(chunks, { type: 'video/webm' }));
+      rec.onstop = () => resolve(new Blob(chunks, { type: outMime }));
     });
 
     rec.start();
@@ -109,12 +116,13 @@ export async function exportAnimatedStoryReel(
     rec.stop();
     const videoBlob = await finished;
     stream.getTracks().forEach((tr) => tr.stop());
-    const fname = filePrefix + '_' + Date.now() + '.webm';
+    cv.width = 0; cv.height = 0;
+    const fname = filePrefix + '_' + Date.now() + fileExt;
     setBusy(false);
 
     const arrBuf = await videoBlob.arrayBuffer();
     const u8 = new Uint8Array(arrBuf);
-    const shared = await shareBase64File(fname, uint8ToBase64Chunked(u8), 'video/webm', appState.settings.schoolName, 'فيديو Reels تعليمي متحرك');
+    const shared = await shareBase64File(fname, uint8ToBase64Chunked(u8), outMime, appState.settings.schoolName, 'فيديو Reels تعليمي متحرك');
     if (!shared) triggerBlobDownload(videoBlob, fname);
     toast('تم إنشاء فيديو Story Reel المتحرك بنجاح!');
   } catch (err) {

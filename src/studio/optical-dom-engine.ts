@@ -20,6 +20,12 @@ function formatSignaledText(raw: string): string {
   return safe.replace(/\*\*([^*]+)\*\*/g, '<span class="ab-hl">$1</span>');
 }
 
+let odeSvgUidSeq = 0;
+function nextOdeUid(): string {
+  odeSvgUidSeq = (odeSvgUidSeq + 1) % 999999;
+  return 'o' + odeSvgUidSeq;
+}
+
 function buildWorldSvgArtwork(
   arch: PosterArchId,
   W: number,
@@ -27,6 +33,7 @@ function buildWorldSvgArtwork(
   pCol: string,
   aCol: string
 ): string {
+  const u = nextOdeUid();
   if (arch === 'disney_story') {
     return buildDisneyStorybookBgSvg(W, H);
   }
@@ -47,14 +54,14 @@ function buildWorldSvgArtwork(
     return (
       '<svg viewBox="0 0 ' + W + ' ' + H + '" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;">' +
       '<defs>' +
-      '<radialGradient id="hgGlow" cx="50%" cy="18%" r="60%"><stop offset="0%" stop-color="' + aCol + '" stop-opacity="0.22"/><stop offset="100%" stop-color="#000000" stop-opacity="0"/></radialGradient>' +
-      '<linearGradient id="hgLine" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="' + aCol + '" stop-opacity="0"/><stop offset="50%" stop-color="' + aCol + '" stop-opacity="0.7"/><stop offset="100%" stop-color="' + aCol + '" stop-opacity="0"/></linearGradient>' +
+      '<radialGradient id="hgGlow_' + u + '" cx="50%" cy="18%" r="60%"><stop offset="0%" stop-color="' + aCol + '" stop-opacity="0.22"/><stop offset="100%" stop-color="#000000" stop-opacity="0"/></radialGradient>' +
+      '<linearGradient id="hgLine_' + u + '" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="' + aCol + '" stop-opacity="0"/><stop offset="50%" stop-color="' + aCol + '" stop-opacity="0.7"/><stop offset="100%" stop-color="' + aCol + '" stop-opacity="0"/></linearGradient>' +
       '</defs>' +
-      '<rect width="' + W + '" height="' + H + '" fill="url(#hgGlow)"/>' +
+      '<rect width="' + W + '" height="' + H + '" fill="url(#hgGlow_' + u + ')"/>' +
       '<g transform="translate(' + (W - 140) + ',140)" opacity="0.12" stroke="' + aCol + '" fill="none" stroke-width="1.2">' +
       '<circle r="190"/><circle r="135"/><polygon points="0,-160 113,-113 160,0 113,113 0,160 -113,113 -160,0 -113,-113"/>' +
       '</g>' +
-      '<line x1="64" y1="' + (H - 96) + '" x2="' + (W - 64) + '" y2="' + (H - 96) + '" stroke="url(#hgLine)" stroke-width="1.5"/>' +
+      '<line x1="64" y1="' + (H - 96) + '" x2="' + (W - 64) + '" y2="' + (H - 96) + '" stroke="url(#hgLine_' + u + ')" stroke-width="1.5"/>' +
       '</svg>'
     );
   }
@@ -63,13 +70,13 @@ function buildWorldSvgArtwork(
     return (
       '<svg viewBox="0 0 ' + W + ' ' + H + '" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;">' +
       '<defs>' +
-      '<radialGradient id="knMesh1" cx="15%" cy="15%" r="55%"><stop offset="0%" stop-color="' + pCol + '" stop-opacity="0.34"/><stop offset="100%" stop-color="' + pCol + '" stop-opacity="0"/></radialGradient>' +
-      '<radialGradient id="knMesh2" cx="88%" cy="82%" r="50%"><stop offset="0%" stop-color="' + aCol + '" stop-opacity="0.22"/><stop offset="100%" stop-color="' + aCol + '" stop-opacity="0"/></radialGradient>' +
-      '<linearGradient id="knBeam" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="' + pCol + '" stop-opacity="0"/><stop offset="50%" stop-color="' + aCol + '" stop-opacity="0.85"/><stop offset="100%" stop-color="' + pCol + '" stop-opacity="0"/></linearGradient>' +
+      '<radialGradient id="knMesh1_' + u + '" cx="15%" cy="15%" r="55%"><stop offset="0%" stop-color="' + pCol + '" stop-opacity="0.34"/><stop offset="100%" stop-color="' + pCol + '" stop-opacity="0"/></radialGradient>' +
+      '<radialGradient id="knMesh2_' + u + '" cx="88%" cy="82%" r="50%"><stop offset="0%" stop-color="' + aCol + '" stop-opacity="0.22"/><stop offset="100%" stop-color="' + aCol + '" stop-opacity="0"/></radialGradient>' +
+      '<linearGradient id="knBeam_' + u + '" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="' + pCol + '" stop-opacity="0"/><stop offset="50%" stop-color="' + aCol + '" stop-opacity="0.85"/><stop offset="100%" stop-color="' + pCol + '" stop-opacity="0"/></linearGradient>' +
       '</defs>' +
-      '<rect width="' + W + '" height="' + H + '" fill="url(#knMesh1)"/>' +
-      '<rect width="' + W + '" height="' + H + '" fill="url(#knMesh2)"/>' +
-      '<line x1="56" y1="' + (H - 92) + '" x2="' + (W - 56) + '" y2="' + (H - 92) + '" stroke="url(#knBeam)" stroke-width="2"/>' +
+      '<rect width="' + W + '" height="' + H + '" fill="url(#knMesh1_' + u + ')"/>' +
+      '<rect width="' + W + '" height="' + H + '" fill="url(#knMesh2_' + u + ')"/>' +
+      '<line x1="56" y1="' + (H - 92) + '" x2="' + (W - 56) + '" y2="' + (H - 92) + '" stroke="url(#knBeam_' + u + ')" stroke-width="2"/>' +
       '</svg>'
     );
   }
@@ -78,9 +85,9 @@ function buildWorldSvgArtwork(
     return (
       '<svg viewBox="0 0 ' + W + ' ' + H + '" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;">' +
       '<defs>' +
-      '<pattern id="edGrid" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M 48 0 L 0 0 0 48" fill="none" stroke="currentColor" stroke-opacity="0.04" stroke-width="1"/></pattern>' +
+      '<pattern id="edGrid_' + u + '" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M 48 0 L 0 0 0 48" fill="none" stroke="currentColor" stroke-opacity="0.04" stroke-width="1"/></pattern>' +
       '</defs>' +
-      '<rect width="' + W + '" height="' + H + '" fill="url(#edGrid)"/>' +
+      '<rect width="' + W + '" height="' + H + '" fill="url(#edGrid_' + u + ')"/>' +
       '<circle cx="' + (W - 90) + '" cy="110" r="140" fill="' + pCol + '" opacity="0.07"/>' +
       '</svg>'
     );
@@ -109,13 +116,13 @@ function buildWorldSvgArtwork(
     return (
       '<svg viewBox="0 0 ' + W + ' ' + H + '" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;">' +
       '<defs>' +
-      '<radialGradient id="dnOrb1" cx="12%" cy="12%" r="52%"><stop offset="0%" stop-color="#22D3EE" stop-opacity="0.28"/><stop offset="100%" stop-color="#050712" stop-opacity="0"/></radialGradient>' +
-      '<radialGradient id="dnOrb2" cx="88%" cy="86%" r="52%"><stop offset="0%" stop-color="#A855F7" stop-opacity="0.26"/><stop offset="100%" stop-color="#050712" stop-opacity="0"/></radialGradient>' +
-      '<pattern id="dnDots" width="32" height="32" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="#22D3EE" fill-opacity="0.12"/></pattern>' +
+      '<radialGradient id="dnOrb1_' + u + '" cx="12%" cy="12%" r="52%"><stop offset="0%" stop-color="#22D3EE" stop-opacity="0.28"/><stop offset="100%" stop-color="#050712" stop-opacity="0"/></radialGradient>' +
+      '<radialGradient id="dnOrb2_' + u + '" cx="88%" cy="86%" r="52%"><stop offset="0%" stop-color="#A855F7" stop-opacity="0.26"/><stop offset="100%" stop-color="#050712" stop-opacity="0"/></radialGradient>' +
+      '<pattern id="dnDots_' + u + '" width="32" height="32" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.2" fill="#22D3EE" fill-opacity="0.12"/></pattern>' +
       '</defs>' +
-      '<rect width="' + W + '" height="' + H + '" fill="url(#dnDots)"/>' +
-      '<rect width="' + W + '" height="' + H + '" fill="url(#dnOrb1)"/>' +
-      '<rect width="' + W + '" height="' + H + '" fill="url(#dnOrb2)"/>' +
+      '<rect width="' + W + '" height="' + H + '" fill="url(#dnDots_' + u + ')"/>' +
+      '<rect width="' + W + '" height="' + H + '" fill="url(#dnOrb1_' + u + ')"/>' +
+      '<rect width="' + W + '" height="' + H + '" fill="url(#dnOrb2_' + u + ')"/>' +
       '</svg>'
     );
   }
@@ -124,9 +131,9 @@ function buildWorldSvgArtwork(
     return (
       '<svg viewBox="0 0 ' + W + ' ' + H + '" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;">' +
       '<defs>' +
-      '<radialGradient id="rmGlow" cx="85%" cy="20%" r="55%"><stop offset="0%" stop-color="' + pCol + '" stop-opacity="0.28"/><stop offset="100%" stop-color="' + pCol + '" stop-opacity="0"/></radialGradient>' +
+      '<radialGradient id="rmGlow_' + u + '" cx="85%" cy="20%" r="55%"><stop offset="0%" stop-color="' + pCol + '" stop-opacity="0.28"/><stop offset="100%" stop-color="' + pCol + '" stop-opacity="0"/></radialGradient>' +
       '</defs>' +
-      '<rect width="' + W + '" height="' + H + '" fill="url(#rmGlow)"/>' +
+      '<rect width="' + W + '" height="' + H + '" fill="url(#rmGlow_' + u + ')"/>' +
       '<path d="M ' + (W - 76) + ' 230 L ' + (W - 76) + ' ' + (H - 165) + '" stroke="' + pCol + '" stroke-opacity="0.28" stroke-width="3" stroke-dasharray="8 8"/>' +
       '</svg>'
     );
@@ -135,11 +142,11 @@ function buildWorldSvgArtwork(
   return (
     '<svg viewBox="0 0 ' + W + ' ' + H + '" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;">' +
     '<defs>' +
-    '<radialGradient id="veOrb1" cx="18%" cy="18%" r="45%"><stop offset="0%" stop-color="' + pCol + '" stop-opacity="0.26"/><stop offset="100%" stop-color="' + pCol + '" stop-opacity="0"/></radialGradient>' +
-    '<radialGradient id="veOrb2" cx="85%" cy="85%" r="50%"><stop offset="0%" stop-color="' + aCol + '" stop-opacity="0.20"/><stop offset="100%" stop-color="' + aCol + '" stop-opacity="0"/></radialGradient>' +
+    '<radialGradient id="veOrb1_' + u + '" cx="18%" cy="18%" r="45%"><stop offset="0%" stop-color="' + pCol + '" stop-opacity="0.26"/><stop offset="100%" stop-color="' + pCol + '" stop-opacity="0"/></radialGradient>' +
+    '<radialGradient id="veOrb2_' + u + '" cx="85%" cy="85%" r="50%"><stop offset="0%" stop-color="' + aCol + '" stop-opacity="0.20"/><stop offset="100%" stop-color="' + aCol + '" stop-opacity="0"/></radialGradient>' +
     '</defs>' +
-    '<rect width="' + W + '" height="' + H + '" fill="url(#veOrb1)"/>' +
-    '<rect width="' + W + '" height="' + H + '" fill="url(#veOrb2)"/>' +
+    '<rect width="' + W + '" height="' + H + '" fill="url(#veOrb1_' + u + ')"/>' +
+    '<rect width="' + W + '" height="' + H + '" fill="url(#veOrb2_' + u + ')"/>' +
     '</svg>'
   );
 }
@@ -151,6 +158,88 @@ function getDensityClass(count: number): string {
   if (count === 4) return ' ab-n-4';
   if (count <= 6) return ' ab-n-56';
   return ' ab-n-7p ab-dense-7';
+}
+
+
+function formatAccentHeading(raw: string): string {
+  const safe = esc(raw || '');
+  return safe.replace(/\*([^*\n]{1,42})\*/g, '<span class="ab-word-accent">$1</span>');
+}
+
+function resolvePhotoLutFilter(lut?: string): string {
+  switch (lut) {
+    case 'warm_gold': return 'contrast(1.06) saturate(1.22) sepia(0.18) brightness(1.03)';
+    case 'crimson_luxe': return 'contrast(1.14) saturate(1.28) hue-rotate(-8deg) brightness(0.98)';
+    case 'cinema_teal': return 'contrast(1.12) saturate(1.15) hue-rotate(8deg) brightness(0.96)';
+    case 'bright_pop': return 'contrast(1.08) saturate(1.36) brightness(1.07)';
+    case 'pastel_soft': return 'contrast(0.92) saturate(0.88) brightness(1.10)';
+    case 'noir_gold': return 'grayscale(0.75) sepia(0.28) contrast(1.20) brightness(0.95)';
+    default: return '';
+  }
+}
+
+function buildLightingOverlayHtml(fx: string | undefined, W: number, H: number, pCol: string, aCol: string): string {
+  const u = nextOdeUid();
+  if (!fx || fx === 'none') return '';
+  if (fx === 'rim') {
+    return (
+      '<svg class="ab-light-fx" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">' +
+      '<defs><radialGradient id="lfxRim1_' + u + '" cx="8%" cy="10%" r="48%"><stop offset="0%" stop-color="' + aCol + '" stop-opacity="0.46"/><stop offset="100%" stop-color="' + aCol + '" stop-opacity="0"/></radialGradient>' +
+      '<radialGradient id="lfxRim2_' + u + '" cx="92%" cy="88%" r="48%"><stop offset="0%" stop-color="' + pCol + '" stop-opacity="0.42"/><stop offset="100%" stop-color="' + pCol + '" stop-opacity="0"/></radialGradient></defs>' +
+      '<rect width="' + W + '" height="' + H + '" fill="url(#lfxRim1_' + u + ')"/>' +
+      '<rect width="' + W + '" height="' + H + '" fill="url(#lfxRim2_' + u + ')"/></svg>'
+    );
+  }
+  if (fx === 'godrays') {
+    return (
+      '<svg class="ab-light-fx" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">' +
+      '<defs><linearGradient id="lfxRay_' + u + '" x1="0%" y1="0%" x2="80%" y2="100%"><stop offset="0%" stop-color="#FFFBEB" stop-opacity="0.28"/><stop offset="55%" stop-color="' + aCol + '" stop-opacity="0.10"/><stop offset="100%" stop-color="' + aCol + '" stop-opacity="0"/></linearGradient></defs>' +
+      '<polygon points="0,0 ' + Math.round(W * 0.42) + ',0 ' + Math.round(W * 0.85) + ',' + H + ' ' + Math.round(W * 0.25) + ',' + H + '" fill="url(#lfxRay_' + u + ')"/>' +
+      '<polygon points="' + Math.round(W * 0.52) + ',0 ' + Math.round(W * 0.78) + ',0 ' + W + ',' + Math.round(H * 0.75) + ' ' + Math.round(W * 0.72) + ',' + H + '" fill="url(#lfxRay_' + u + ')" opacity="0.65"/></svg>'
+    );
+  }
+  if (fx === 'bokeh') {
+    return (
+      '<svg class="ab-light-fx" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">' +
+      '<circle cx="' + Math.round(W * 0.14) + '" cy="' + Math.round(H * 0.16) + '" r="88" fill="' + aCol + '" opacity="0.18"/>' +
+      '<circle cx="' + Math.round(W * 0.86) + '" cy="' + Math.round(H * 0.22) + '" r="64" fill="' + pCol + '" opacity="0.17"/>' +
+      '<circle cx="' + Math.round(W * 0.22) + '" cy="' + Math.round(H * 0.82) + '" r="110" fill="' + pCol + '" opacity="0.15"/>' +
+      '<circle cx="' + Math.round(W * 0.78) + '" cy="' + Math.round(H * 0.78) + '" r="76" fill="' + aCol + '" opacity="0.20"/>' +
+      '<circle cx="' + Math.round(W * 0.52) + '" cy="' + Math.round(H * 0.12) + '" r="42" fill="#FFFBEB" opacity="0.16"/></svg>'
+    );
+  }
+  if (fx === 'aurora') {
+    return (
+      '<svg class="ab-light-fx" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">' +
+      '<defs><linearGradient id="lfxAur_' + u + '" x1="0%" y1="0%" x2="100%" y2="40%"><stop offset="0%" stop-color="' + pCol + '" stop-opacity="0.30"/><stop offset="50%" stop-color="' + aCol + '" stop-opacity="0.24"/><stop offset="100%" stop-color="#F43F5E" stop-opacity="0.22"/></linearGradient></defs>' +
+      '<path d="M0,' + Math.round(H * 0.18) + ' Q' + Math.round(W * 0.35) + ',' + Math.round(H * 0.04) + ' ' + Math.round(W * 0.68) + ',' + Math.round(H * 0.22) + ' T' + W + ',' + Math.round(H * 0.12) + ' L' + W + ',0 L0,0 Z" fill="url(#lfxAur_' + u + ')"/></svg>'
+    );
+  }
+  if (fx === 'gold_dust') {
+    const dots = [
+      [0.12, 0.14, 4], [0.24, 0.09, 2.5], [0.44, 0.16, 3.5], [0.76, 0.11, 5], [0.89, 0.22, 3],
+      [0.15, 0.76, 4.5], [0.33, 0.88, 3], [0.68, 0.84, 5], [0.86, 0.72, 3.5], [0.92, 0.90, 4]
+    ].map(([rx, ry, r]) => '<circle cx="' + Math.round(W * rx) + '" cy="' + Math.round(H * ry) + '" r="' + r + '" fill="#FDE68A" opacity="0.72"/>').join('');
+    return '<svg class="ab-light-fx" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">' + dots + '</svg>';
+  }
+  if (fx === 'grain') {
+    return '<div class="ab-grain ab-grain-strong"></div>';
+  }
+  return '';
+}
+
+function buildGoldenBrandBadgeHtml(mode: string | undefined, sigName: string): string {
+  const u = nextOdeUid();
+  if (mode !== 'fb_gold' && mode !== 'camera_gold') return '';
+  const iconSvg = mode === 'fb_gold'
+    ? '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="url(#gFbGold_' + u + ')" stroke="#FFF5CC" stroke-width="1.2"/><path d="M13.6 19v-6.2h2.1l.3-2.4h-2.4V8.8c0-.7.2-1.2 1.2-1.2h1.3V5.4c-.2 0-1-.1-1.9-.1-1.9 0-3.2 1.2-3.2 3.3v1.8H8.9v2.4h2.1V19h2.6z" fill="#0B1324"/><defs><linearGradient id="gFbGold_' + u + '" x1="0" y1="0" x2="24" y2="24"><stop offset="0%" stop-color="#FDE68A"/><stop offset="50%" stop-color="#F59E0B"/><stop offset="100%" stop-color="#B45309"/></linearGradient></defs></svg>'
+    : '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2" y="5" width="20" height="15" rx="4" stroke="#FDE68A" stroke-width="2" fill="rgba(245,196,81,0.16)"/><circle cx="12" cy="12.5" r="3.6" stroke="#F5C451" stroke-width="2"/><path d="M8.5 5L10 3h4l1.5 2" stroke="#FDE68A" stroke-width="1.8"/></svg>';
+  return (
+    '<div class="ab-gold-brand-corner" dir="rtl">' +
+    '<span class="ab-gold-sig-text">' + esc(sigName || 'جمال خالد قطريب') + '</span>' +
+    iconSvg +
+    '</div>'
+  );
 }
 
 export function buildArtboardHtml(
@@ -179,23 +268,47 @@ export function buildArtboardHtml(
   const densityCls = getDensityClass(blocks.length);
   const ce = editable ? ' contenteditable="true" spellcheck="false"' : '';
 
-  const bgHtml = appState.studioBgDataUrl
-    ? arch === 'keynote_3d'
-      ? '<img class="ab-bg-photo" crossorigin="anonymous" style="height:48%;" src="' +
-        appState.studioBgDataUrl +
-        '" alt="" />' +
-        '<div class="ab-bg-scrim" style="background:linear-gradient(180deg,rgba(7,11,22,' +
-        (scrim * 0.42).toFixed(2) +
-        ') 0%,rgba(7,11,22,0.92) 48%,#070B16 100%);"></div>'
-      : '<img class="ab-bg-photo" crossorigin="anonymous" src="' +
-        appState.studioBgDataUrl +
-        '" alt="" />' +
-        '<div class="ab-bg-scrim" style="background:linear-gradient(180deg,rgba(7,11,22,' +
-        (scrim * 0.65).toFixed(2) +
-        ') 0%,rgba(7,11,22,' +
-        Math.min(0.94, scrim + 0.16).toFixed(2) +
-        ') 100%);"></div>'
+  const effectiveBg = sl.bgDataUrl || appState.studioBgDataUrl || '';
+  const photoLutCss = resolvePhotoLutFilter(sl.photoLut);
+  const bgPosY = sl.bgFocusY === 'top' ? 'center top' : sl.bgFocusY === 'bottom' ? 'center bottom' : 'center center';
+  const scrimMode = sl.scrimMode || 'smart_local';
+  const photoExtraStyle = 'object-position:' + bgPosY + ';' + (photoLutCss ? 'filter:' + photoLutCss + ';' : '');
+
+  let scrimCss = '';
+  if (scrimMode === 'none') {
+    scrimCss = 'background:transparent;';
+  } else if (scrimMode === 'vignette') {
+    scrimCss = 'background:radial-gradient(ellipse at 50% 44%,rgba(7,11,22,0.08) 0%,rgba(7,11,22,' + (scrim * 0.82).toFixed(2) + ') 100%);';
+  } else if (scrimMode === 'smart_local') {
+    scrimCss = arch === 'keynote_3d'
+      ? 'background:linear-gradient(180deg,rgba(7,11,22,' + (scrim * 0.26).toFixed(2) + ') 0%,rgba(7,11,22,0.78) 52%,#070B16 100%);'
+      : 'background:linear-gradient(180deg,rgba(7,11,22,' + (scrim * 0.56).toFixed(2) + ') 0%,rgba(7,11,22,' + (scrim * 0.22).toFixed(2) + ') 44%,rgba(7,11,22,' + (scrim * 0.72).toFixed(2) + ') 100%);';
+  } else {
+    scrimCss = 'background:linear-gradient(180deg,rgba(7,11,22,' + (scrim * 0.65).toFixed(2) + ') 0%,rgba(7,11,22,' + Math.min(0.94, scrim + 0.16).toFixed(2) + ') 100%);';
+  }
+
+  const bgHtml = effectiveBg
+    ? '<img class="ab-bg-photo" crossorigin="anonymous" style="' + (arch === 'keynote_3d' ? 'height:50%;' : '') + photoExtraStyle + '" src="' +
+      effectiveBg +
+      '" alt="" />' +
+      '<div class="ab-bg-scrim" style="' + scrimCss + '"></div>'
     : '';
+
+  const titleFontChoice = sl.titleFont || fontChoice;
+  const textFxCls = sl.textFx && sl.textFx !== 'none' ? ' ab-tfx-' + sl.textFx : '';
+  const matCls = sl.cardMaterial && sl.cardMaterial !== 'default' ? ' ab-mat-' + sl.cardMaterial : '';
+  const lightingHtml = buildLightingOverlayHtml(sl.lightingFx, W, H, dynPrimary, dynAccent);
+  const freeLayersHtml = Array.isArray(sl.customLayers) && sl.customLayers.length
+    ? sl.customLayers.map((ly) =>
+        '<div class="ab-free-layer" style="left:' + ly.x + '%;top:' + ly.y + '%;font-size:' + ly.size + 'px;color:' + esc(ly.color) +
+        ';background:' + esc(ly.bg || 'rgba(15,23,42,0.82)') + ';transform:translate(-50%,-50%) rotate(' + (ly.rotate || 0) + 'deg);">' +
+        esc(ly.text) + '</div>'
+      ).join('')
+    : '';
+  const safeGuidesHtml = editable && appState.studioSafeGuides
+    ? '<div class="ab-safe-guides" aria-hidden="true"><span class="ab-sg-lbl">منطقة أمان فيسبوك وريلز (لا تُطبع بالتصدير)</span></div>'
+    : '';
+  const goldCornerHtml = buildGoldenBrandBadgeHtml(sl.brandSignatureMode, appState.settings.signature || 'جمال خالد قطريب');
 
   const shieldSvg =
     '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2L4 5v6c0 5.5 3.4 10.2 8 11 4.6-.8 8-5.5 8-11V5l-8-3z"/><path d="M9 12l2 2 4-4"/></svg>';
@@ -242,7 +355,7 @@ export function buildArtboardHtml(
       (sl.tag
         ? '<span class="ab-kicker ab-editable" data-field="tag"' + ce + '>' + esc(sl.tag) + '</span>'
         : '') +
-      '<h1 class="ab-h1 ab-cover-h1 ab-editable" data-field="heading"' + ce + '>' + esc(sl.heading) + '</h1>' +
+      '<h1 class="ab-h1 ab-cover-h1' + textFxCls + ' ab-editable" data-field="heading"' + ce + '>' + formatAccentHeading(sl.heading) + '</h1>' +
       '<div class="ab-cover-divider"></div>' +
       (sl.subtitle
         ? '<p class="ab-sub ab-cover-sub ab-editable" data-field="subtitle"' + ce + '>' + esc(sl.subtitle) + '</p>'
@@ -309,7 +422,7 @@ export function buildArtboardHtml(
       (sl.tag
         ? '<span class="ab-kicker ab-editable" data-field="tag"' + ce + '>' + esc(sl.tag) + '</span>'
         : '') +
-      '<h1 class="ab-h1 ab-editable" data-field="heading"' + ce + '>' + esc(sl.heading) + '</h1>' +
+      '<h1 class="ab-h1' + textFxCls + ' ab-editable" data-field="heading"' + ce + '>' + formatAccentHeading(sl.heading) + '</h1>' +
       (sl.subtitle && blocks.length <= 5
         ? '<p class="ab-sub ab-editable" data-field="subtitle"' + ce + '>' + esc(sl.subtitle) + '</p>'
         : '') +
@@ -336,6 +449,7 @@ export function buildArtboardHtml(
   const rootStyle =
     'width:' + W + 'px;height:' + H + 'px;' +
     '--ab-primary:' + dynPrimary + ';--ab-accent:' + dynAccent + ';--ab-fscale:' + fScale.toFixed(2) + ';' +
+    "--ab-title-font:'" + titleFontChoice + "','Cairo','Amiri',serif;" +
     "font-family:'" + fontChoice + "','Cairo','IBM Plex Sans Arabic',sans-serif;";
 
   const layerTransform =
@@ -363,15 +477,20 @@ export function buildArtboardHtml(
       : '');
 
   const html =
-    '<div id="st-artboard-root" dir="rtl" class="ab-root ab-modern ab-' + arch + densityCls + '" style="' + rootStyle + '">' +
+    '<div id="st-artboard-root" dir="rtl" class="ab-root ab-modern ab-' + arch + densityCls + matCls + '" style="' + rootStyle + '">' +
     bgHtml +
     (editable ? '<div class="ab-grain"></div>' : '') +
     buildWorldSvgArtwork(arch, W, H, dynPrimary, dynAccent) +
+    lightingHtml +
     '<div class="ab-layer"' + layerTransform + '>' +
     mastHtml +
     bodyHtml +
     (footInner ? '<div class="ab-foot">' + footInner + '</div>' : '') +
-    '</div></div>';
+    '</div>' +
+    freeLayersHtml +
+    goldCornerHtml +
+    safeGuidesHtml +
+    '</div>';
 
   return { html, W, H };
 }
@@ -410,7 +529,19 @@ export function mountLiveArtboard(
       el.addEventListener('paste', (ev) => {
         ev.preventDefault();
         const plain = ev.clipboardData?.getData('text/plain') || '';
-        document.execCommand('insertText', false, plain);
+        const sel = window.getSelection();
+        if (sel && sel.rangeCount > 0) {
+          const range = sel.getRangeAt(0);
+          range.deleteContents();
+          const txtNode = document.createTextNode(plain);
+          range.insertNode(txtNode);
+          range.setStartAfter(txtNode);
+          range.collapse(true);
+          sel.removeAllRanges();
+          sel.addRange(range);
+        } else {
+          el.textContent = (el.textContent || '') + plain;
+        }
       });
       el.addEventListener('focus', () => {
         onBeforeEdit?.();
@@ -474,6 +605,37 @@ export async function captureArtboardToDataUrl(
     return await captureDomNodeCrisp(node, W, H, pixelRatio, mime);
   } catch (_) {
     return renderPosterCanvas(slideIdx, Math.min(pixelRatio, 3), mime, 0.96);
+  } finally {
+    sandbox.remove();
+  }
+}
+
+export async function captureWhatsAppStickerCutout(slideIdx: number): Promise<string> {
+  await ensureFontsLoaded();
+  const sl: PosterSlide | undefined = appState.studioSlides[slideIdx];
+  const heading = (sl?.heading || 'مدرسة التوحيد').trim();
+  const sub = (sl?.subtitle || sl?.blocks?.[0]?.title || '').trim();
+  const dynAccent = appState.customBrandAccent || appState.extractedPalette?.accent || '#F5C451';
+  const dynPrimary = appState.customBrandPrimary || appState.extractedPalette?.primary || '#DC2626';
+  const titleFont = sl?.titleFont || 'Aref Ruqaa';
+
+  const sandbox = document.createElement('div');
+  sandbox.style.cssText = 'position:fixed;left:-99999px;top:0;width:512px;height:512px;pointer-events:none;z-index:-1;';
+  sandbox.innerHTML =
+    '<div dir="rtl" style="width:512px;height:512px;display:flex;align-items:center;justify-content:center;padding:26px;background:transparent;">' +
+    '<div style="width:100%;padding:34px 28px;border-radius:42px;background:linear-gradient(145deg,' + dynPrimary + ' 0%,#0F172A 100%);border:9px solid #FFFFFF;box-shadow:0 18px 34px rgba(0,0,0,0.38);text-align:center;position:relative;">' +
+    '<div style="font-family:\'' + titleFont + '\',Cairo,sans-serif;font-size:44px;font-weight:900;line-height:1.3;color:#FFFBEB;text-shadow:0 4px 0 rgba(0,0,0,0.45);">' +
+    formatAccentHeading(heading) +
+    '</div>' +
+    (sub ? '<div style="margin-top:14px;font-family:Cairo,sans-serif;font-size:21px;font-weight:800;color:' + dynAccent + ';line-height:1.4;">' + esc(sub.slice(0, 72)) + '</div>' : '') +
+    '<div style="margin-top:16px;font-family:\'Aref Ruqaa\',Cairo,serif;font-size:18px;font-weight:700;color:#FDE68A;">' + esc(appState.settings.signature || 'جمال خالد قطريب') + '</div>' +
+    '</div></div>';
+  document.body.appendChild(sandbox);
+  const node = sandbox.firstElementChild as HTMLElement | null;
+  try {
+    if (!node) throw new Error('Missing sticker node');
+    const out = await captureDomNodeCrisp(node, 512, 512, 1, 'image/png');
+    return out.dataUrl;
   } finally {
     sandbox.remove();
   }

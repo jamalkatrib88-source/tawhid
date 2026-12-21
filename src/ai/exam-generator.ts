@@ -27,7 +27,10 @@ export interface GenerateExamParams {
 }
 
 const POSITIONAL_OPTION_RE = /(جميع ما سبق|كل ما سبق|كل ما ذكر|لا شيء مما سبق|أ\s*و\s*ب|الأول والثاني)/;
-const META_PHILOSOPHY_RE = /(التحليل البنيوي|السطر التعريفي|الموضوع بين قوسين|ترتيب القائمة|البنود\s*\(|لو قام باحث|موقف تقويمي|العلاقة الاستنتاجية بين العنوان|عناوين وحدات الدرس|دلالة الترتيب|المعيار الذي صيغت به)/;
+const META_PHILOSOPHY_RE = /(التحليل البنيوي|السطر التعريفي|الموضوع بين قوسين|ترتيب القائمة|البنود\s*\(|لو قام باحث|موقف تقويمي|العلاقة الاستنتاجية بين العنوان|عناوين وحدات الدرس|دلالة الترتيب|المعيار الذي صيغت به|في ضوء قراءتك للفقرة|من المنظور التربوي|تأسيساً على المعطيات|البعد الدلالي|الإطار المفاهيمي|المغزى الضمني من السياق الشكلي|التسلسل الهرمي للبنود|المرجعية الفلسفية|الأثر التراكمي للنمط|المقاربة المنهجية|الدلالة الشكلية|الخطاب المعرفي|البنية النصية|التأويل الفلسفي|صياغة الترويسة|رقم الفقرة|السطر الأول من النص)/;
+const PLACEHOLDER_OPT_RE = /^(خيار\s*\d+|الخطوة\s*\d+|عنصر\s*\d+|إجابة\s*\d+)$/;
+const DOUBLE_NEG_RE = /(ليس غير|ليست غير|لا يُعد غير|لا يمكن عدم|ليس بلا)/;
+const SCRIPTURE_RE = /(قال تعالى|قوله تعالى|قال رسول الله|الحديث الشريف|الآية الكريمة|في سورة)/;
 const DIACRITIC_RE = /[\u064B-\u0652]/;
 
 function normForDedup(text: string): string {
@@ -176,29 +179,129 @@ export function normalizeQuestion(
   };
 }
 
-export function auditQuestionsQuality(questions: Question[], levelId?: LevelId): string[] {
+function bigramJaccard(a: string, b: string): number {
+  const wa = normForDedup(a).split(' ').filter((w) => w.length > 1);
+  const wb = normForDedup(b).split(' ').filter((w) => w.length > 1);
+  if (wa.length < 3 || wb.length < 3) return 0;
+  const setA = new Set<string>();
+  const setB = new Set<string>();
+  for (let i = 0; i < wa.length - 1; i++) setA.add(wa[i] + ' ' + wa[i + 1]);
+  for (let i = 0; i < wb.length - 1; i++) setB.add(wb[i] + ' ' + wb[i + 1]);
+  let inter = 0;
+  setA.forEach((bg) => { if (setB.has(bg)) inter++; });
+  const union = setA.size + setB.size - inter;
+  return union > 0 ? inter / union : 0;
+}
+
+function checkSimpleArithmeticMismatch(q: Question): string | null {
+  if (q.type !== 'mcq' || !q.options.length) return null;
+  const txt = q.text.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+  const m = txt.match(/(?:ناتج|قيمة|احسب|يساوي)\s*[:؟]?\s*(\d+(?:\.\d+)?)\s*([+\-×*÷/])\s*(\d+(?:\.\d+)?)\s*(?:=|؟|$)/);
+  if (!m) return null;
+  const a = Number(m[1]), op = m[2], b = Number(m[3]);
+  if (isNaN(a) || isNaN(b) || (b === 0 && (op === '÷' || op === '/'))) return null;
+  const expected =
+    op === '+' ? a + b : op === '-' ? a - b : (op === '×' || op === '*') ? a * b : a / b;
+  const chosenOpt = String(q.options[q.correctIndex] || '').replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+  const numMatch = chosenOpt.match(/-?\d+(?:\.\d+)?/);
+  if (!numMatch) return null;
+  const chosenVal = Number(numMatch[0]);
+  if (!isNaN(chosenVal) && Math.abs(chosenVal - expected) > 0.01) {
+    return 'تنبيه حسابي: الناتج المحسوب (' + Number(expected.toFixed(2)) + ') يختلف عن الخيار المحدد (' + chosenVal + ')!';
+  }
+  return null;
+}
+
+export function estimateIdealExamMinutes(questions: Question[], isKids = false): number {
+  if (!questions.length) return 10;
+  let totalSec = 0;
+  questions.forEach((q) => {
+    const base =
+      q.type === 'tf' ? 30
+      : q.type === 'mcq' ? 45
+      : q.type === 'short' ? 65
+      : q.type === 'order' ? 75
+      : 80;
+    totalSec += isKids ? Math.round(base * 1.25) : base;
+  });
+  return Math.max(5, Math.min(120, Math.ceil(totalSec / 60)));
+}
+
+export function auditQuestionsQuality(
+  questions: Question[],
+  levelId?: LevelId,
+  sourceContext = ''
+): string[] {
   const warnings: string[] = [];
   const seen = new Set<string>();
+  const priorNorms: string[] = [];
+  const normSource = sourceContext ? normForDedup(sourceContext) : '';
+
   questions.forEach((q, idx) => {
     const n = idx + 1;
-    if (!q.text.trim()) warnings.push('السؤال ' + n + ': نصه فارغ.');
+    if (!q.text.trim()) warnings.push('السؤال ' + n + ': [خطأ] نصه فارغ.');
     const key = normForDedup(q.text);
-    if (key && seen.has(key)) warnings.push('السؤال ' + n + ': مكرر مع سؤال سابق.');
-    if (key) seen.add(key);
+    if (key && seen.has(key)) {
+      warnings.push('السؤال ' + n + ': [خطأ] مكرر حرفياً مع سؤال سابق.');
+    } else if (key) {
+      for (let p = 0; p < priorNorms.length; p++) {
+        if (bigramJaccard(key, priorNorms[p]) >= 0.68) {
+          warnings.push('السؤال ' + n + ': تشابه كبير جداً مع السؤال ' + (p + 1) + ' — يُفضّل استبداله.');
+          break;
+        }
+      }
+      seen.add(key);
+      priorNorms.push(key);
+    }
 
     if (META_PHILOSOPHY_RE.test(q.text)) {
-      warnings.push('السؤال ' + n + ': يحتوي صياغة فلسفية حول شكل النص — اضغط «استبدال» للحصول على سؤال مباشر.');
+      warnings.push('السؤال ' + n + ': صياغة فلسفية/شكلية — اضغط «✂️ مباشر» لتحويله لسؤال مدرسي صافٍ.');
     }
+    if (DOUBLE_NEG_RE.test(q.text)) {
+      warnings.push('السؤال ' + n + ': يحتوي نفياً مزدوجاً مربكاً — أعد صياغته بالإثبات المباشر.');
+    }
+    if (SCRIPTURE_RE.test(q.text)) {
+      warnings.push('السؤال ' + n + ': 📖 اقتباس شرعي — يرجى مطابقة النص القرآني أو الحديثي حرفياً قبل النشر.');
+    }
+
     if (q.type === 'mcq') {
-      const uniq = new Set(q.options.map((x) => x.trim().toLowerCase()));
-      if (uniq.size < q.options.length) warnings.push('السؤال ' + n + ': يوجد خياران متطابقان.');
+      const normOpts = q.options.map((x) => normForDedup(x));
+      if (new Set(normOpts).size < q.options.length) {
+        warnings.push('السؤال ' + n + ': [خطأ] يوجد خياران متطابقان بعد التطبيع الإملائي.');
+      }
+      if (q.options.some((x) => PLACEHOLDER_OPT_RE.test(x.trim()))) {
+        warnings.push('السؤال ' + n + ': [خطأ] يحتوي خياراً وهمياً (خيار 3/4) يجب استبداله قبل النشر.');
+      }
+      const corrOpt = q.options[q.correctIndex] || '';
+      const lens = q.options.map((o) => o.trim().length).filter((l) => l > 0);
+      const minLen = lens.length ? Math.min(...lens) : 0;
+      if (minLen >= 4 && corrOpt.trim().length > minLen * 2.4 && corrOpt.trim().length >= 26) {
+        warnings.push('السؤال ' + n + ': الإجابة الصحيحة أطول بكثير من المشتتات (قد تكشف الحل للطلاب).');
+      }
+      const mathWarn = checkSimpleArithmeticMismatch(q);
+      if (mathWarn) warnings.push('السؤال ' + n + ': [خطأ] ' + mathWarn);
     }
+
     if (q.type === 'short' && !q.correctAnswer.trim() && q.acceptedAnswers.length === 0) {
-      warnings.push('السؤال ' + n + ': سؤال إجابة قصيرة بدون إجابة نموذجية.');
+      warnings.push('السؤال ' + n + ': [خطأ] سؤال إجابة قصيرة بدون إجابة نموذجية.');
+    }
+    if (q.type === 'order' && (q.items.length < 2 || q.items.some((x) => PLACEHOLDER_OPT_RE.test(x.trim())))) {
+      warnings.push('السؤال ' + n + ': [خطأ] خطوات الترتيب ناقصة أو تحتوي نصاً افتراضياً.');
     }
     if (q.type === 'match' && q.pairs.some((p) => !p.left.trim() || !p.right.trim())) {
-      warnings.push('السؤال ' + n + ': يحتوي على زوج مطابقة ناقص.');
+      warnings.push('السؤال ' + n + ': [خطأ] يحتوي على زوج مطابقة ناقص.');
     }
+
+    if (normSource.length > 80 && q.sourceQuote && q.sourceQuote.trim().length >= 12) {
+      const qWords = normForDedup(q.sourceQuote).split(' ').filter((w) => w.length >= 3);
+      if (qWords.length >= 3) {
+        const hit = qWords.filter((w) => normSource.includes(w)).length;
+        if (hit / qWords.length < 0.45) {
+          warnings.push('السؤال ' + n + ': الدليل (sourceQuote) ضعيف التطابق مع نص الدرس — تحقق من التزامه بالمادة.');
+        }
+      }
+    }
+
     if (levelId === 'L1') {
       if (/(ليس|ليست|ما عدا|باستثناء|غير صحيح)/.test(q.text)) {
         warnings.push('السؤال ' + n + ' (5–8 سنوات): يحتوي نفي مركّب لا يناسب عمر 5–8 سنوات.');
@@ -226,6 +329,27 @@ function buildTypeDirective(qTypes: string, optionCount: number): string {
     return 'تفاعلي شامل: mcq (بـ ' + optLbl + ') + tf + ترتيب خطوات (order بحقل items) + مطابقة (match بحقل pairs)';
   }
   return 'متنوع متوازن (mcq بـ ' + optLbl + ' + tf)';
+}
+
+
+function buildSubjectSpecificDirective(subject: string): string {
+  const s = normForDedup(subject || '');
+  if (/(رياضيات|حساب|جبر|هندس)/.test(s)) {
+    return 'تخصص الرياضيات: تأكد من صحة كل عملية حسابية مرتين قبل تثبيت correctIndex، اذكر وحدة القياس بوضوح، واجعل المشتتات نابعة من أخطاء حسابية شائعة للطلاب، واستخدم frac(أ,ب) للكسور و^ للأسس.';
+  }
+  if (/(عربي|نحو|اعراب|املاء|قراءة|لغه عربيه)/.test(s)) {
+    return 'تخصص اللغة العربية: التزم بالضبط النحوي والإملائي التام وحركات الإعراب الصحيحة، واجعل الأسئلة مباشرة على الجمل والقواعد الواردة في الدرس دون فلسفة بلاغية معقدة.';
+  }
+  if (/(اسلامي|قران|فقه|عقيده|توحيد|حديث|سيره)/.test(s)) {
+    return 'تخصص التربية الإسلامية: التزم حرفياً بلفظ الآيات القرآنية والأحاديث النبوية دون أي تحريف أو اختصار مخل، واسأل مباشرة عن الأحكام والمعاني والعبر العملية.';
+  }
+  if (/(علوم|فيزياء|كيمياء|احياء)/.test(s)) {
+    return 'تخصص العلوم والفيزياء والكيمياء: ركّز على المفاهيم العلمية المباشرة، السبب والنتيجة، التجارب، ووحدات القياس بدقة علمية خالية من الغموض.';
+  }
+  if (/(انجليز|english|فرنس|french)/.test(s)) {
+    return 'تخصص اللغات الأجنبية: اجعل القواعد والمفردات مباشرة وواضحة ومطابقة لمستوى الصف، وتجنب الخيارات المتقاربة التي تحتمل أكثر من إجابة صحيحة.';
+  }
+  return 'توجيه مباشر على المادة: التزم حرفياً بمصطلحات الكتاب المدرسي ولا تستبدلها بمرادفات غريبة عن الطالب.';
 }
 
 function buildStyleDirective(style: string, length: string, difficulty: string): string {
@@ -426,11 +550,12 @@ export async function generateGroundedExam(params: GenerateExamParams): Promise<
 
   const safeQCount = Math.max(1, Math.min(100, Number(params.qCount) || 8));
   const optionCount = Math.max(3, Math.min(5, Number(params.optionCount) || 4));
-  const styleRule = buildStyleDirective(
-    params.questionStyle || 'direct',
-    params.questionLength || 'short',
-    params.difficulty || 'balanced'
-  );
+  const styleRule =
+    buildStyleDirective(
+      params.questionStyle || 'direct',
+      params.questionLength || 'short',
+      params.difficulty || 'balanced'
+    ) + '\n' + buildSubjectSpecificDirective(params.subject || params.title || '');
   const vocalizeL1 = params.vocalizeL1 !== false;
 
   let extractedSource = '';
@@ -566,14 +691,15 @@ export async function generateGroundedExam(params: GenerateExamParams): Promise<
 
 export async function transformSingleQuestion(
   q: Question,
-  mode: 'diacritize' | 'deeper' | 'simpler' | 'replace',
+  mode: 'diacritize' | 'deeper' | 'simpler' | 'replace' | 'directify',
   lessonCtx: string
 ): Promise<Question> {
   const instructions: Record<typeof mode, string> = {
     diacritize: 'أضف التشكيل العربي الصحيح الكامل للسؤال وخياراته بدقة دون تغيير المعنى.',
     deeper: 'أعد صياغة هذا السؤال بموقف عملي واقعي أو مقارنة ذكية في صلب الدرس، بلغة واضحة وسلسة بدون فلسفة أو تعقيد.',
     simpler: 'بسّط هذا السؤال ليناسب عمر 5–8 سنوات مع تشكيل كامل واضح وجملة قصيرة جداً (أقل من 11 كلمة).',
-    replace: 'استبدل هذا السؤال بسؤال جديد واضح ومباشر تماماً في صلب نفس الدرس وبمشتتات ذكية من نفس المجال.'
+    replace: 'استبدل هذا السؤال بسؤال جديد واضح ومباشر تماماً في صلب نفس الدرس وبمشتتات ذكية من نفس المجال.',
+    directify: 'أعد كتابة هذا السؤال فوراً ليكون مباشراً جداً في صلب المادة (جملة واحدة قصيرة وواضحة بلا أي فلسفة أو حشو إنشائي أو إشارة لشكل النص)، مع الإبقاء على نفس المعلومة العلمية والإجابة الصحيحة ومشتتات متقاربة الطول.'
   };
   const pr =
     CLASSROOM_CHARTER +

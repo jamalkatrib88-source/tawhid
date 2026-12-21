@@ -116,9 +116,13 @@ export function buildCumulativeDirectory(
 
 function normalizeArabicCompound(norm: string): string {
   return String(norm || '')
-    .replace(/\bعبد\s+/g, 'عبد')
-    .replace(/\bابو\s+/g, 'ابو')
-    .replace(/\bام\s+/g, 'ام')
+    .replace(/(^|\s)عبد\s+/g, '$1عبد')
+    .replace(/(^|\s)ابو\s+/g, '$1ابو')
+    .replace(/(^|\s)ام\s+/g, '$1ام')
+    .replace(/\s+الدين(?=\s|$)/g, 'الدين')
+    .replace(/\s+الاسلام(?=\s|$)/g, 'الاسلام')
+    .replace(/\s+الله(?=\s|$)/g, 'الله')
+    .replace(/\s+العابدين(?=\s|$)/g, 'العابدين')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -474,6 +478,7 @@ export async function exportCumulativeGradebookImage(
       ctx.fillText(W + '×' + H + ' PNG • ' + (rows.length > maxRows ? ('أول ' + maxRows + ' طالب') : 'الكشف الكامل'), padX + 24, fy + 36);
 
       const url = cv.toDataURL('image/png');
+      cv.width = 0; cv.height = 0;
       if (url && url.length > 5000) {
         finalDataUrl = url;
         finalW = W;
@@ -665,6 +670,7 @@ export async function exportStudentTranscriptImage(
       ctx.fillText(W + '×' + H + ' PNG', 82, fy + 40);
 
       const url = cv.toDataURL('image/png');
+      cv.width = 0; cv.height = 0;
       if (url && url.length > 5000) {
         finalDataUrl = url;
         finalW = W;
@@ -697,4 +703,75 @@ export async function exportStudentTranscriptImage(
       'محصّلة الطالب ' + studentName + ' عبر جميع الاختبارات (' + avg + '%)'
     );
   }
+}
+
+export interface LevelMoveSuggestion {
+  studentName: string;
+  norm: string;
+  currentLevel: LevelId;
+  suggestedLevel: LevelId;
+  direction: 'promote' | 'support';
+  recentAvg: number;
+  recentCount: number;
+  reason: string;
+}
+
+export interface LevelComparisonRow {
+  levelId: LevelId;
+  label: string;
+  submissions: number;
+  uniqueStudents: number;
+  avgPct: number;
+  passRate: number;
+  avgTimeSec: number;
+}
+
+export function buildLevelPromotionSuggestions(rows: CumulativeStudentRow[]): LevelMoveSuggestion[] {
+  const out: LevelMoveSuggestion[] = [];
+  rows.forEach((row) => {
+    const subs = (row.submissions || []).slice(0, 3);
+    if (subs.length < 2) return;
+    const recentAvg = Math.round(subs.reduce((s, x) => s + (Number(x.percentage) || 0), 0) / subs.length);
+    if (recentAvg >= 90 && row.levelId === 'L1') {
+      out.push({
+        studentName: row.displayName, norm: row.norm, currentLevel: 'L1', suggestedLevel: 'L2',
+        direction: 'promote', recentAvg, recentCount: subs.length,
+        reason: 'متفوّق بثبات (' + recentAvg + '% في آخر ' + subs.length + ' اختبارات) — جاهز للترقية إلى المستوى المتوسط.'
+      });
+    } else if (recentAvg >= 90 && row.levelId === 'L2') {
+      out.push({
+        studentName: row.displayName, norm: row.norm, currentLevel: 'L2', suggestedLevel: 'L3',
+        direction: 'promote', recentAvg, recentCount: subs.length,
+        reason: 'متفوّق بثبات (' + recentAvg + '% في آخر ' + subs.length + ' اختبارات) — جاهز للترقية إلى المستوى المتقدم.'
+      });
+    } else if (recentAvg < 55 && row.levelId === 'L3') {
+      out.push({
+        studentName: row.displayName, norm: row.norm, currentLevel: 'L3', suggestedLevel: 'L2',
+        direction: 'support', recentAvg, recentCount: subs.length,
+        reason: 'تعثر متكرر (' + recentAvg + '% في آخر ' + subs.length + ' اختبارات) — يُنصح بدعمه في المستوى المتوسط مؤقتاً.'
+      });
+    } else if (recentAvg < 55 && row.levelId === 'L2') {
+      out.push({
+        studentName: row.displayName, norm: row.norm, currentLevel: 'L2', suggestedLevel: 'L1',
+        direction: 'support', recentAvg, recentCount: subs.length,
+        reason: 'يحتاج تأسيساً إضافياً (' + recentAvg + '% في آخر ' + subs.length + ' اختبارات) — يُنصح بدعمه في مستوى التأسيس.'
+      });
+    }
+  });
+  out.sort((a, b) => (a.direction === 'promote' ? -1 : 1) - (b.direction === 'promote' ? -1 : 1) || b.recentAvg - a.recentAvg);
+  return out;
+}
+
+export function computeLevelComparisonStats(results: StudentResult[]): LevelComparisonRow[] {
+  const metas = getActiveLevelMeta();
+  const passMark = Number(appState.settings.defaultPassMark || 60);
+  return (['L1', 'L2', 'L3'] as LevelId[]).map((lvId) => {
+    const sub = results.filter((r) => (appState.levelOverrides[normAr(r.studentName)] || r.levelId || 'L2') === lvId);
+    const uniq = new Set(sub.map((r) => normAr(r.studentName))).size;
+    const avgPct = sub.length ? Math.round(sub.reduce((s, r) => s + (Number(r.percentage) || 0), 0) / sub.length) : 0;
+    const passRate = sub.length ? Math.round((sub.filter((r) => (Number(r.percentage) || 0) >= passMark).length / sub.length) * 100) : 0;
+    const avgTimeSec = sub.length ? Math.round(sub.reduce((s, r) => s + (Number(r.timeSpentSec) || 0), 0) / sub.length) : 0;
+    const label = metas.find((m) => m.id === lvId)?.label || lvId;
+    return { levelId: lvId, label, submissions: sub.length, uniqueStudents: uniq, avgPct, passRate, avgTimeSec };
+  });
 }

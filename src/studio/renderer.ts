@@ -597,8 +597,8 @@ export function renderPosterCanvas(
   }
 
   ctx.restore();
-  return {
-    dataUrl: mime === 'image/jpeg' ? cv.toDataURL('image/jpeg', quality) : cv.toDataURL('image/png'),
-    W: cv.width, H: cv.height
-  };
+  const outW = cv.width, outH = cv.height;
+  const dataUrl = mime === 'image/jpeg' ? cv.toDataURL('image/jpeg', quality) : cv.toDataURL('image/png');
+  cv.width = 0; cv.height = 0;
+  return { dataUrl, W: outW, H: outH };
 }

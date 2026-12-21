@@ -1,9 +1,9 @@
 {
   "name": "tawhid-os-2027",
-  "version": "60.0.0",
+  "version": "67.1.0",
   "private": true,
   "type": "module",
-  "description": "مدرسة التوحيد — Tawhid OS 2027 v60.0 Apex Hardened (IME/Voice Fix + Immediate Wrong-Q Review + Batch Student Merge + PBKDF2 + Persistent IDB)",
+  "description": "مدرسة التوحيد — Tawhid OS 2027 v67.1 Final Stable Release (CI Test#13 Fix + New-Session Server Level Lock + Complete Backup/Restore + Clean Sibling Reset + Cached Level Overrides + Unique ODE SVG IDs + Staggered 4-Grid AI + 38 Unit Tests)",
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",

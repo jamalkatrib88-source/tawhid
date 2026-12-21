@@ -1,10 +1,30 @@
 import { appState, saveQueueOnly } from './state';
 import { toast } from './native-bridge';
+import { recordAppError } from './error-log';
 
 export interface BackendResponse {
   ok: boolean;
   message?: string;
   [key: string]: unknown;
+}
+
+const MAX_QUEUE_LEN = 100;
+const MAX_RETRY_ATTEMPTS = 3;
+const READ_SAFE_ACTIONS = new Set(['syncDashboard', 'listExams', 'getResults', 'listActiveSessions', 'getAuditLog', 'healthCheck', 'liveMonitor']);
+let isFlushingQueue = false;
+
+function nextQueueId(): string {
+  try {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return 'Q_' + crypto.randomUUID();
+    }
+  } catch (_) {}
+  return 'Q_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+}
+
+export function isValidScriptUrl(rawUrl: string): boolean {
+  const u = String(rawUrl || '').trim();
+  return /^https:\/\/script\.google\.com\/macros\/s\/[^/\s]+\/exec(\?.*)?$/i.test(u);
 }
 
 export async function fetchTimeout(url: string, opts: RequestInit, ms = 28000): Promise<Response> {
@@ -27,7 +47,10 @@ export function parseJsonSafe(rawText: string, status: number): Record<string, u
   if (!s) throw new Error('رد فارغ من الخادم (' + status + ').');
   if (s.startsWith('<')) throw new Error('رد غير JSON من الخادم (تأكد من Deploy New version في Apps Script).');
   try { return JSON.parse(s) as Record<string, unknown>; }
-  catch (_) { throw new Error('تعذّرت قراءة استجابة الخادم.'); }
+  catch (err) {
+    recordAppError('cloud.parseJson', err);
+    throw new Error('تعذّرت قراءة استجابة الخادم.');
+  }
 }
 
 export async function cloudPost(payload: Record<string, unknown>, timeoutMs = 30000): Promise<BackendResponse> {
@@ -36,14 +59,30 @@ export async function cloudPost(payload: Record<string, unknown>, timeoutMs = 30
   if (!url) throw new Error('رابط خادم Google Apps Script غير مضبوط.');
   if (!key) throw new Error('أدخل كلمة مرور المعلم السرية في الإعدادات أولاً.');
 
-  const res = await fetchTimeout(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ adminKey: key, auditEnabled: true, ...payload })
-  }, timeoutMs);
-  const data = parseJsonSafe(await res.text(), res.status) as BackendResponse;
-  if (!data || !data.ok) throw new Error(String(data?.message || 'رفض الخادم الطلب.'));
-  return data;
+  const action = String(payload.action || '');
+  const maxTries = READ_SAFE_ACTIONS.has(action) ? 2 : 1;
+  let lastErr: unknown = null;
+
+  for (let attempt = 0; attempt < maxTries; attempt++) {
+    try {
+      const res = await fetchTimeout(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ adminKey: key, auditEnabled: true, ...payload })
+      }, timeoutMs);
+      const data = parseJsonSafe(await res.text(), res.status) as BackendResponse;
+      if (!data || !data.ok) throw new Error(String(data?.message || 'رفض الخادم الطلب.'));
+      return data;
+    } catch (err) {
+      lastErr = err;
+      const msg = String((err as Error)?.message || '');
+      const isAuthOrLogic = msg.includes('كلمة مرور') || msg.includes('غير موجود') || msg.includes('غير صالحة') || msg.includes('مرفوض');
+      if (isAuthOrLogic || attempt + 1 >= maxTries) break;
+      await new Promise((r) => setTimeout(r, 900 * (attempt + 1)));
+    }
+  }
+  recordAppError('cloud:' + action, lastErr);
+  throw lastErr instanceof Error ? lastErr : new Error('تعذّر الاتصال بالخادم السحابي.');
 }
 
 export async function pingCloudLatency(): Promise<{ ok: boolean; latencyMs: number; version: string }> {
@@ -54,31 +93,56 @@ export async function pingCloudLatency(): Promise<{ ok: boolean; latencyMs: numb
     const r = await fetchTimeout(url + '?action=ping', { method: 'GET' }, 12000);
     const d = parseJsonSafe(await r.text(), r.status);
     return { ok: Boolean(d.ok), latencyMs: Math.round(performance.now() - t0), version: String(d.version || '—') };
-  } catch (_) {
+  } catch (err) {
+    recordAppError('cloud.ping', err);
     return { ok: false, latencyMs: Math.round(performance.now() - t0), version: 'غير متصل' };
   }
 }
 
 export function enqueueOfflineMutation(payload: Record<string, unknown>): void {
-  appState.offlineQueue.push({ id: 'Q_' + Date.now(), payload, createdAt: Date.now() });
+  // Deduplicate repeated renameStudent operations targeting the same oldName
+  if (payload.action === 'renameStudent' && payload.oldName) {
+    const prevIdx = appState.offlineQueue.findIndex(
+      (q) => q.payload.action === 'renameStudent' && q.payload.oldName === payload.oldName
+    );
+    if (prevIdx !== -1) appState.offlineQueue.splice(prevIdx, 1);
+  }
+  appState.offlineQueue.push({ id: nextQueueId(), payload, createdAt: Date.now(), attempts: 0 });
+  if (appState.offlineQueue.length > MAX_QUEUE_LEN) {
+    appState.offlineQueue = appState.offlineQueue.slice(-MAX_QUEUE_LEN);
+  }
   saveQueueOnly();
   toast('تم حفظ العملية في طابور المزامنة — ستُرفع تلقائياً عند عودة الإنترنت.');
 }
 
 export async function flushOfflineQueue(): Promise<number> {
-  if (navigator.onLine === false || !appState.offlineQueue.length) return 0;
+  if (isFlushingQueue || navigator.onLine === false || !appState.offlineQueue.length) return 0;
+  isFlushingQueue = true;
   let flushed = 0;
-  const remaining = [];
-  for (const item of appState.offlineQueue) {
-    try {
-      await cloudPost(item.payload, 25000);
-      flushed++;
-    } catch (_) {
-      remaining.push(item);
+  let droppedPoison = 0;
+  const remaining: typeof appState.offlineQueue = [];
+  const snapshot = appState.offlineQueue.slice();
+  try {
+    for (const item of snapshot) {
+      try {
+        await cloudPost(item.payload, 25000);
+        flushed++;
+      } catch (err) {
+        const tries = (Number(item.attempts) || 0) + 1;
+        recordAppError('offlineQueue.flush', err);
+        if (tries >= MAX_RETRY_ATTEMPTS) {
+          droppedPoison++;
+        } else {
+          remaining.push({ ...item, attempts: tries });
+        }
+      }
     }
+    appState.offlineQueue = remaining;
+    saveQueueOnly();
+    if (flushed) toast('تمت مزامنة ' + flushed + ' عملية معلّقة بنجاح ✓');
+    if (droppedPoison) toast('تم استبعاد ' + droppedPoison + ' عملية متعثرة بعد 3 محاولات فاشلة.');
+    return flushed;
+  } finally {
+    isFlushingQueue = false;
   }
-  appState.offlineQueue = remaining;
-  saveQueueOnly();
-  if (flushed) toast('تمت مزامنة ' + flushed + ' عملية معلّقة بنجاح.');
-  return flushed;
 }
