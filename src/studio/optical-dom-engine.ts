@@ -74,7 +74,7 @@ function buildWorldSvgArtwork(
     );
   }
 
-  if (arch === 'swiss_editorial' || arch === 'arabic_editorial' || arch === 'bento_modern' || arch === 'infographic_ribbon') {
+  if (arch === 'arabic_editorial') {
     return (
       '<svg viewBox="0 0 ' + W + ' ' + H + '" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;">' +
       '<defs>' +
