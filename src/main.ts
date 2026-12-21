@@ -11,7 +11,7 @@ import './styles/artboard.css';
 
 import {
   appState, AWARD_ARCHS, DEFAULTS, LEVEL_META, LEVEL_NAMING_PRESETS, getActiveLevelMeta, getPreferredExportQuality, resolveExportPixelRatio, resolveGradeLabel, THEMES, $, esc, normAr, debounce,
-  hydrateAllFromIDB, loadAllLocal, saveExamsCache, saveLevelOverridesOnly, saveModelsOnly, saveQBankOnly, saveResultsCache, saveRostersOnly, saveSettingsOnly
+  hydrateAllFromIDB, loadAllLocal, saveExamsCache, saveLevelOverridesOnly, saveModelsOnly, saveQBankOnly, saveQueueOnly, saveResultsCache, saveRostersOnly, saveSettingsOnly
 } from './core/state';
 import { getStorageUsageSummary, loadCollectionWithMigration, persistCollectionAsync, purgeExpiredAiCache } from './core/storage-idb';
 import { formatErrorReportText, getRecentErrors, installGlobalErrorLogger, recordAppError } from './core/error-log';
@@ -649,6 +649,7 @@ async function renameAndMergeStudent(oldName: string, newName: string): Promise<
   } catch (err) {
     recordAppError('renameStudent', err);
     appState.offlineQueue.push({ id: 'rn_' + Date.now(), payload: { action: 'renameStudent', oldName, newName }, createdAt: Date.now() });
+    saveQueueOnly();
     toast('تم التحديث والدمج محلياً وسيتم إرساله للسحابة تلقائياً فور توفر الإنترنت.');
   }
 
@@ -1817,7 +1818,18 @@ const AppFacade = {
       '<div class="st-row"><span>كلمة مرور المعلم السرية</span><span class="badge ' + (appState.settings.adminKey ? 'b-ok' : 'b-bad') + '">' + (appState.settings.adminKey ? 'مضبوطة' : 'مفقودة') + '</span></div>' +
       '<div class="st-row"><span>مفتاح Gemini API</span><span class="badge ' + (appState.settings.geminiKey || appState.settings.useServerGeminiKey ? 'b-ok' : 'b-warn') + '">' + (appState.settings.geminiKey ? 'مضبوط' : 'مفقود') + '</span></div>' +
       '<div class="st-row"><span>قاعدة IndexedDB</span><span class="badge ' + (isIDBReady() ? 'b-ok' : 'b-warn') + '">' + (isIDBReady() ? 'نشطة' : 'متاحة') + '</span></div>' +
-      '<div class="st-row"><span>أخطاء وقت التشغيل</span><span class="badge ' + (appState.runtimeErrors.length === 0 ? 'b-ok' : 'b-bad') + '">' + appState.runtimeErrors.length + '</span></div>';
+      '<div class="st-row"><span>أخطاء وقت التشغيل (Telemetry)</span><span class="badge ' + ((appState.runtimeErrors.length + getRecentErrors().length) === 0 ? 'b-ok' : 'b-warn') + '">' + (appState.runtimeErrors.length + getRecentErrors().length) + '</span></div>';
+    const errs = getRecentErrors();
+    if (errs.length) {
+      const box = document.createElement('div');
+      box.className = 'q-card';
+      box.style.marginTop = '8px';
+      box.innerHTML = errs.slice(0, 6).map((e) => '<div class="muted" style="font-size:0.72rem;direction:ltr;text-align:left;">[' + esc(e.ts) + '] ' + esc(e.source) + ': ' + esc(e.message) + '</div>').join('');
+      b.appendChild(box);
+    }
+    const copyDiag = makeBtn('📋 نسخ تقرير التشخيص كاملاً', 'btn-outline btn-block btn-xs', () => void copyText(formatErrorReportText('60.0'), 'تم نسخ تقرير التشخيص.'));
+    copyDiag.style.marginTop = '10px';
+    b.appendChild(copyDiag);
   },
   quickLaunchStudio: () => {
     const topic = ($<HTMLInputElement>('home-topic')?.value || '').trim();
