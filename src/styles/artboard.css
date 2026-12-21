@@ -68,7 +68,7 @@
 .ab-body { flex: 1; display: flex; flex-direction: column; justify-content: center; min-height: 0; }
 .ab-grid { display: grid; gap: 18px; width: 100%; align-content: center; }
 .ab-grid.c1 { grid-template-columns: 1fr; }
-.ab-grid.c2 { grid-template-columns: repeat(2, 1fr); }
+.ab-grid.c2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ab-grid.dense { gap: 14px; }
 .ab-item-hero { grid-column: 1 / -1; }
 
@@ -240,7 +240,7 @@
 .ab-visual_roadmap .ab-sign-name { color: #34D399; }
 
 .st-stage-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
-.st-quick-worlds { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; scrollbar-width: none; }
+.st-quick-worlds { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; scrollbar-width: none; min-width: 0; max-width: 100%; }
 .st-quick-worlds::-webkit-scrollbar { display: none; }
 
 /* ==================== WORLD 7: BENTO MODERN (APPLE PRO) ==================== */

@@ -320,3 +320,12 @@ test('40. Sticky Topbar & Interactive Editor Safety: scroll-padding-top >= 80px 
   assert.ok(!comp.includes('.q-card {\n  content-visibility: auto;'), '.q-card form editor cards must not use content-visibility: auto');
   assert.ok(comp.includes('scroll-margin-top: 88px;'), 'inputs and drawers must have scroll-margin-top to avoid .topbar interception');
 });
+
+test('41. RTL Desktop Split-Pane Grid Safety: .split-pane and .grid-2 use minmax(0, ...) and min-width: 0 so Column 2 never overflows viewport', () => {
+  const lay = fs.readFileSync('src/styles/layout.css', 'utf8');
+  const comp = fs.readFileSync('src/styles/components.css', 'utf8');
+  assert.ok(lay.includes('minmax(0, 1.18fr) minmax(0, 0.82fr)'), '.split-pane must use minmax(0, ...) tracks');
+  assert.ok(lay.includes('.split-pane > * { min-width: 0;'), '.split-pane children must have min-width: 0');
+  assert.ok(comp.includes('.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));'), '.grid-2 must use minmax(0, 1fr)');
+  assert.ok(comp.includes('RTL Grid Blowout Guard'), 'Grid children & selects must enforce min-width: 0');
+});
