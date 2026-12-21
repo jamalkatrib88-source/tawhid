@@ -348,9 +348,13 @@ input[type="datetime-local"], input[type="date"] {
 }
 
 /* v64.0 Display & 60fps Stability Upgrades */
-.q-card {
+.item-card {
   content-visibility: auto;
-  contain-intrinsic-size: auto 160px;
+  contain-intrinsic-size: auto 136px;
+}
+input, textarea, select, .q-card, #st-drawer-edit, #st-drawer-style, #st-drawer-director {
+  scroll-margin-top: 88px;
+  scroll-margin-bottom: 112px;
 }
 .modal-sheet {
   overscroll-behavior-y: contain;

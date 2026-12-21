@@ -400,6 +400,17 @@ export function toggleStudioDrawer(name: '' | 'edit' | 'style' | 'director'): vo
   $('st-drawer-director')?.classList.toggle('hidden', appState.studioDrawer !== 'director');
   $('dock-edit')?.classList.toggle('active', appState.studioDrawer === 'edit');
   $('dock-style')?.classList.toggle('active', appState.studioDrawer === 'style');
+  if (appState.studioDrawer) {
+    const targetId = appState.studioDrawer === 'edit'
+      ? 'st-drawer-edit'
+      : appState.studioDrawer === 'style'
+        ? 'st-drawer-style'
+        : 'st-drawer-director';
+    const targetEl = $(targetId);
+    if (targetEl && typeof targetEl.scrollIntoView === 'function') {
+      requestAnimationFrame(() => targetEl.scrollIntoView({ behavior: 'auto', block: 'start' }));
+    }
+  }
 }
 
 export function syncSlideEditorInputs(): void {

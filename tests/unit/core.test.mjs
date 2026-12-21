@@ -312,3 +312,11 @@ test('39. Android WebView Vertical Scroll Safety: never trap vertical scroll on 
   assert.ok(!lay.includes('html, body {'), 'html and body must stay separated to prevent nested scroll container lock');
   assert.ok(lay.includes('overflow-x: clip;') && lay.includes('overflow-y: visible;'), 'body must use overflow-x: clip and overflow-y: visible');
 });
+
+test('40. Sticky Topbar & Interactive Editor Safety: scroll-padding-top >= 80px and no content-visibility:auto on .q-card', () => {
+  const lay = fs.readFileSync('src/styles/layout.css', 'utf8');
+  const comp = fs.readFileSync('src/styles/components.css', 'utf8');
+  assert.ok(lay.includes('scroll-padding-top: 88px;'), 'html must reserve scroll-padding-top for sticky .topbar');
+  assert.ok(!comp.includes('.q-card {\n  content-visibility: auto;'), '.q-card form editor cards must not use content-visibility: auto');
+  assert.ok(comp.includes('scroll-margin-top: 88px;'), 'inputs and drawers must have scroll-margin-top to avoid .topbar interception');
+});
