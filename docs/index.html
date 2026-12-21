@@ -1162,7 +1162,7 @@
         state.examId = examId.trim().toUpperCase();
         state.selectedLevelId = '';
         document.body.classList.remove('kids-mode');
-        document.body.removeAttribute('data-level'); document.body.removeAttribute('data-subj-theme');
+        if (document.body && document.body.removeAttribute) { document.body.removeAttribute('data-level'); document.body.removeAttribute('data-subj-theme'); }
         $('loading-text').textContent = 'جارٍ تحميل بيانات الاختبار...';
         showView('view-loading');
 
@@ -1306,7 +1306,7 @@
           const pw = $('pledge-wrap'); if (pw) pw.classList.toggle('hidden', ac.honorPledge !== true || ac.practiceMode === true || state.teacherPreview);
           const sTxt = String((state.exam && (state.exam.subject + ' ' + state.exam.title)) || '');
           const sTheme = /(رياضيات|حساب|جبر|هندس)/.test(sTxt) ? 'math' : /(اسلامي|إسلامي|قرآن|قران|فقه|توحيد|حديث|سيرة)/.test(sTxt) ? 'islamic' : /(علوم|فيزياء|كيمياء|أحياء|احياء)/.test(sTxt) ? 'science' : /(عربي|نحو|إعراب|إملاء|قراءة)/.test(sTxt) ? 'arabic' : /(إنجليز|انجليز|english|فرنس|french)/i.test(sTxt) ? 'lang' : '';
-          if (sTheme) document.body.setAttribute('data-subj-theme', sTheme);
+          if (sTheme && document.body && document.body.setAttribute) document.body.setAttribute('data-subj-theme', sTheme);
 
         const lvWrap = $('levels-picker-wrap'), lvBox = $('level-cards-container');
         lvBox.innerHTML = '';
@@ -2898,17 +2898,22 @@
         };
       }
       (function initScratchpad() {
-        const cv = $('scratch-cv'); if (!cv || cv.dataset.bound === '1') return;
-        const cx = cv.getContext('2d'); if (!cx) return;
-        cv.dataset.bound = '1'; cv.style.touchAction = 'none';
-        let dn = false, lx = 0, ly = 0;
-        cx.lineWidth = 3; cx.lineCap = 'round'; cx.lineJoin = 'round'; cx.strokeStyle = '#0B1F3A';
-        const pt = (e) => { const r = cv.getBoundingClientRect(); return { x: ((e.clientX - r.left) / Math.max(1, r.width)) * cv.width, y: ((e.clientY - r.top) / Math.max(1, r.height)) * cv.height }; };
-        cv.addEventListener('pointerdown', (e) => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (_) {} dn = true; const p = pt(e); lx = p.x; ly = p.y; cx.beginPath(); cx.moveTo(p.x, p.y); });
-        cv.addEventListener('pointermove', (e) => { if (!dn) return; e.preventDefault(); const p = pt(e); const mx = (lx + p.x) / 2, my = (ly + p.y) / 2; cx.quadraticCurveTo(lx, ly, mx, my); cx.stroke(); cx.beginPath(); cx.moveTo(mx, my); lx = p.x; ly = p.y; });
-        const stopDraw = (e) => { if (!dn) return; dn = false; try { if (cv.hasPointerCapture(e.pointerId)) cv.releasePointerCapture(e.pointerId); } catch (_) {} };
-        cv.addEventListener('pointerup', stopDraw);
-        cv.addEventListener('pointercancel', stopDraw);
+        try {
+          const cv = $('scratch-cv');
+          if (!cv || cv.__bound || (cv.dataset && cv.dataset.bound === '1') || typeof cv.getContext !== 'function') return;
+          const cx = cv.getContext('2d'); if (!cx) return;
+          cv.__bound = true;
+          if (cv.dataset) cv.dataset.bound = '1';
+          if (cv.style) cv.style.touchAction = 'none';
+          let dn = false, lx = 0, ly = 0;
+          cx.lineWidth = 3; cx.lineCap = 'round'; cx.lineJoin = 'round'; cx.strokeStyle = '#0B1F3A';
+          const pt = (e) => { const r = cv.getBoundingClientRect(); return { x: ((e.clientX - r.left) / Math.max(1, r.width)) * cv.width, y: ((e.clientY - r.top) / Math.max(1, r.height)) * cv.height }; };
+          cv.addEventListener('pointerdown', (e) => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (_) {} dn = true; const p = pt(e); lx = p.x; ly = p.y; cx.beginPath(); cx.moveTo(p.x, p.y); });
+          cv.addEventListener('pointermove', (e) => { if (!dn) return; e.preventDefault(); const p = pt(e); const mx = (lx + p.x) / 2, my = (ly + p.y) / 2; cx.quadraticCurveTo(lx, ly, mx, my); cx.stroke(); cx.beginPath(); cx.moveTo(mx, my); lx = p.x; ly = p.y; });
+          const stopDraw = (e) => { if (!dn) return; dn = false; try { if (cv.hasPointerCapture(e.pointerId)) cv.releasePointerCapture(e.pointerId); } catch (_) {} };
+          cv.addEventListener('pointerup', stopDraw);
+          cv.addEventListener('pointercancel', stopDraw);
+        } catch (_) {}
       })();
 
       try { init(); } catch (err) {
