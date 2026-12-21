@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Tawhid OS 2027 v68.0 Pure Core — Full E2E Verification', () => {
+test.describe('Tawhid OS 2027 v69.0 World-Class Card Studio — Full E2E Verification', () => {
   test('Home Bento Dashboard boots cleanly with 3-tab dock (zero Studio), Command Palette & Settings work', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -8,8 +8,8 @@ test.describe('Tawhid OS 2027 v68.0 Pure Core — Full E2E Verification', () => 
     await expect(page.locator('#app-lock')).toBeHidden();
     await expect(page.locator('#page-home')).toBeVisible();
     await expect(page.locator('#home-pulse-card')).toBeVisible();
-    await expect(page.locator('.dock-btn')).toHaveCount(3);
-    await expect(page.locator('#page-studio')).toHaveCount(0);
+    await expect(page.locator('.dock-btn')).toHaveCount(4);
+    await expect(page.locator('#page-studio')).toHaveCount(1);
 
     await page.click('#btn-global-search');
     await expect(page.locator('#modal-sheet')).toBeVisible();
@@ -105,6 +105,29 @@ test.describe('Tawhid OS 2027 v68.0 Pure Core — Full E2E Verification', () => 
       const y = await page.evaluate(() => window.scrollY);
       expect(y).toBeGreaterThan(0);
     }
+    expect(errors).toEqual([]);
+  });
+
+  test('New World-Class Educational Card Studio renders cleanly, switches themes/formats, and edits text with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+    await page.click('.dock-btn[data-tab="studio"]');
+    await expect(page.locator('#page-studio')).toBeVisible();
+    await expect(page.locator('#ec-card-root')).toBeVisible();
+
+    await page.click('#cs-btn-design');
+    await expect(page.locator('#cs-panel-design')).toBeVisible();
+    await page.locator('#cs-theme-grid .cs-theme-btn').nth(1).click();
+    await expect(page.locator('#ec-card-root')).toHaveClass(/ec-t-obsidian_gold/);
+
+    await page.click('#cs-btn-edit');
+    await expect(page.locator('#cs-panel-edit')).toBeVisible();
+    const headIn = page.locator('#cs-ed-heading');
+    await headIn.fill('قواعد *التجويد* الميسّرة');
+    await headIn.press('Backspace');
+    await expect(headIn).toBeFocused();
+    await expect(page.locator('#ec-card-root .ec-h1')).toContainText('قواعد');
     expect(errors).toEqual([]);
   });
 });

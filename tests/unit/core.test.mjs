@@ -27,15 +27,19 @@ test('4. AI Exam Generator enforces grounded 8192 extraction, age specs, and doc
   assert.ok(gen.includes('maxTokens: 8192') && gen.includes('sourceQuote') && gen.includes('buildAgePrecisionSpec') && gen.includes('getCachedDocExtract'));
 });
 
-test('5. Poster Studio is completely neutralized (zero UI, 3-tab dock, empty unpack-safe stubs)', () => {
+test('5. New World-Class Educational Card Studio (src/cards/) is clean, 0 backdrop-filter, 0 transition:all, & old studio stays neutralized', () => {
   const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
-  assert.ok(!sh.includes('id="page-studio"'), '#page-studio must be removed');
-  assert.ok(!sh.includes('data-tab="studio"'), 'Studio dock tab must be removed');
-  for (const stub of ['src/studio/studio-controller.ts', 'src/studio/optical-dom-engine.ts', 'src/ai/art-director.ts', 'src/studio/diagram-visuals.ts', 'src/studio/concept-icons.ts', 'src/studio/palette-extractor.ts', 'src/lms/flashcards.ts']) {
-    const content = fs.readFileSync(stub, 'utf8').trim();
-    assert.ok(content.length < 160 && content.endsWith('export {};'), stub + ' must be neutralized empty stub');
+  assert.ok(sh.includes('id="page-studio"') && sh.includes('id="cs-stage-host"') && sh.includes('class="cs-tool-dock"'));
+  for (const f of ['src/cards/card-types.ts', 'src/cards/card-renderer.ts', 'src/cards/card-ai.ts', 'src/cards/card-studio.ts', 'src/cards/cards.css']) {
+    assert.ok(fs.existsSync(f), 'Missing ' + f);
   }
-  assert.ok(fs.readFileSync('src/styles/layout.css', 'utf8').includes('repeat(3, minmax(0, 1fr))'));
+  const ccss = fs.readFileSync('src/cards/cards.css', 'utf8');
+  assert.ok(!ccss.includes('backdrop-filter') && !ccss.includes('transition: all'), 'cards.css must have 0 backdrop-filter and 0 transition:all');
+  for (const stub of ['src/studio/studio-controller.ts', 'src/studio/optical-dom-engine.ts', 'src/ai/art-director.ts']) {
+    const content = fs.readFileSync(stub, 'utf8').trim();
+    assert.ok(content.length < 160 && content.endsWith('export {};'), stub + ' must remain neutralized');
+  }
+  assert.ok(fs.readFileSync('src/styles/layout.css', 'utf8').includes('repeat(4, minmax(0, 1fr))'));
 });
 
 test('6. Zero backdrop-filter across all CSS files and zero Uint32Array/DataView in crypto-qr', () => {
@@ -189,4 +193,13 @@ test('23. src/main.ts preserves all 14 core module imports (zero TS2304 risk)', 
   for (const mod of ['./core/state', './core/storage-idb', './core/error-log', './core/idb', './core/cloud-adapter', './core/native-bridge', './core/crypto-qr', './ai/gemini-engine', './ai/exam-generator', './analytics/parent-report', './ui/dialogs', './exams/csv-importer', './studio/vector-pdf-exporter']) {
     assert.ok(mn.includes("from '" + mod + "'"), 'src/main.ts must import from ' + mod);
   }
+});
+
+test('24. Card Studio v69.0 exposes 8 high-contrast themes, 5 formats, unique SVG IDs, & clean AI hero framing', () => {
+  const ct = fs.readFileSync('src/cards/card-types.ts', 'utf8');
+  for (const th of ['swiss_ivory', 'obsidian_gold', 'emerald_andalus', 'cobalt_apple', 'crimson_gold', 'kids_sunshine', 'slate_chalk', 'royal_night']) {
+    assert.ok(ct.includes("'" + th + "'"), 'Missing card theme ' + th);
+  }
+  const cr = fs.readFileSync('src/cards/card-renderer.ts', 'utf8');
+  assert.ok(cr.includes('nextCardSvgUid()') && cr.includes('ec-hero-banner') && cr.includes('activeCardResizeObserver'));
 });

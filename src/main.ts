@@ -8,6 +8,7 @@ import '@fontsource/ibm-plex-sans-arabic/600.css';
 import '@fontsource/ibm-plex-sans-arabic/700.css';
 import './styles/components.css';
 import './styles/artboard.css';
+import './cards/cards.css';
 
 import {
   appState, AWARD_ARCHS, DEFAULTS, LEVEL_META, LEVEL_NAMING_PRESETS, getActiveLevelMeta, getPreferredExportQuality, resolveExportPixelRatio, resolveGradeLabel, THEMES, $, esc, normAr, debounce,
@@ -41,6 +42,14 @@ import { buildCumulativeDirectory, buildLevelPromotionSuggestions, computeLevelC
 import { dimsForRatio } from './studio/layout-engine';
 import { exportAttendanceCsvFile, getOrCreateAttendance, getStudentAttendanceStatus, recordMeritPoint, setStudentAttendanceStatus, shareAttendanceReportWhatsApp, type AttendanceStatus } from './lms/attendance';
 import { buildShellMarkup } from './ui/shell-markup';
+import {
+  addCardItem, addCardSlide, buildCardInstantOffline, clearCardHeroImage, deleteCardSlide,
+  downloadCardDeckZip, downloadCardPng, exportCardVectorPdf, generateCardHeroAI, generateCardsFromAI,
+  getCardFilesRef, initCardStudio, loadCardDemoPreset, onCardDesignChange, onCardFieldEdit,
+  openCardGalleryModal, renderCardStudioUI, saveCurrentCardDeck, setCardFiles, setCardHeroImageDataUrl,
+  shareCardDeckPdf, shareCardPng, stepCardSlide, toggleCardPanel, undoCardEdit
+} from './cards/card-studio';
+
 import { bindKeyboardShortcuts, openClassroomProjector, openCommandPalette, openOnboardingWizard, renderHomeSkeleton, setTopProgress } from './ui/modals';
 import { exportAnimatedStoryReel } from './studio/reel-exporter';
 import type { AwardArchId, ExamRecord, LevelId, StudentResult, UploadedFile } from './core/types';
@@ -127,7 +136,7 @@ function applyThemeAndHeader(): void {
   document.body.setAttribute('data-font', appState.settings.fontSize || 'md');
 
   const hs = $('hdr-school'); if (hs) hs.textContent = appState.settings.schoolName || DEFAULTS.schoolName;
-  const ht = $('hdr-teacher'); if (ht) ht.textContent = (appState.settings.signature || DEFAULTS.signature) + ' • v68.1';
+  const ht = $('hdr-teacher'); if (ht) ht.textContent = (appState.settings.signature || DEFAULTS.signature) + ' • v69.0';
   const hm = $('home-model-badge'); if (hm) hm.textContent = appState.settings.lastWorkingModel || appState.settings.geminiModel;
   const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.setAttribute('content', th.status);
   syncStatusBar(th.status, th.id === 'harvard-ivory' || th.id === 'daylight-pure' || th.id === 'sage-academic' || th.id === 'warm-sand');
@@ -148,6 +157,7 @@ function updateContextCrumb(tabId?: string): void {
   const activeTab = tabId || (document.querySelector('.page.active')?.id || 'page-home').replace('page-', '');
   const names: Record<string, string> = {
     home: 'الرئيسية',
+    studio: 'استوديو البطاقات التعليمية',
     exams: 'الاختبارات (' + (appState.examsView === 'create' ? ('صانع الاختبار — خطوة ' + appState.examStep) : (appState.examsView === 'bank' ? 'المنشورة' : 'بنك الأسئلة')) + ')',
     results: 'النتائج والتحليلات',
     settings: 'مركز الإعدادات الشامل'
@@ -936,6 +946,7 @@ async function renameAndMergeStudent(oldName: string, newName: string): Promise<
   saveResultsCache();
   saveRostersOnly();
   renderAllData();
+  void initCardStudio();
   setBusy(false);
   toast(
     (cloudSynced ? '✅ تم التعديل والدمج في السحابة والهاتف (' : '✅ تم التعديل والدمج محلياً (') +
@@ -2355,10 +2366,14 @@ const AppFacade = {
       box.innerHTML = errs.slice(0, 6).map((e) => '<div class="muted" style="font-size:0.72rem;direction:ltr;text-align:left;">[' + esc(e.ts) + '] ' + esc(e.source) + ': ' + esc(e.message) + '</div>').join('');
       b.appendChild(box);
     }
-    const copyDiag = makeBtn('📋 نسخ تقرير التشخيص كاملاً', 'btn-outline btn-block btn-xs', () => void copyText(formatErrorReportText('68.1'), 'تم نسخ تقرير التشخيص.'));
+    const copyDiag = makeBtn('📋 نسخ تقرير التشخيص كاملاً', 'btn-outline btn-block btn-xs', () => void copyText(formatErrorReportText('69.0'), 'تم نسخ تقرير التشخيص.'));
     copyDiag.style.marginTop = '10px';
     b.appendChild(copyDiag);
   },
+  addCardItem, addCardSlide, buildCardInstantOffline, clearCardHeroImage, deleteCardSlide,
+  downloadCardDeckZip, downloadCardPng, exportCardVectorPdf, generateCardHeroAI, generateCardsFromAI,
+  loadCardDemoPreset, onCardDesignChange, onCardFieldEdit, openCardGalleryModal, saveCurrentCardDeck,
+  shareCardDeckPdf, shareCardPng, stepCardSlide, toggleCardPanel, undoCardEdit,
   quickLaunchExam: () => {
     const topic = ($<HTMLInputElement>('home-topic')?.value || '').trim();
     goTab('exams'); AppFacade.setExamsView('create'); AppFacade.setExamStep(1);
@@ -3316,7 +3331,7 @@ const AppFacade = {
   exportBackupJSON: () => {
     const safeSettings = { ...appState.settings, geminiKey: '', adminKey: '' };
     const json = JSON.stringify({
-      version: '68.1',
+      version: '69.0',
       exportedAt: new Date().toISOString(),
       settings: safeSettings,
       exams: appState.exams,
@@ -3328,7 +3343,7 @@ const AppFacade = {
       studentProfiles: appState.studentProfiles,
       waDispatched: appState.waDispatched
     }, null, 2);
-    triggerBlobDownload(new Blob([json], { type: 'application/json;charset=utf-8;' }), 'Tawhid_Backup_v68_1_' + Date.now() + '.json');
+    triggerBlobDownload(new Blob([json], { type: 'application/json;charset=utf-8;' }), 'Tawhid_Backup_v69_' + Date.now() + '.json');
     toast('تم حفظ النسخة الاحتياطية الشاملة (تشمل الإعدادات والنتائج والصفوف والبنك والتصنيفات).');
   }
 };
@@ -3405,6 +3420,21 @@ async function boot(): Promise<void> {
     void handleFilesToTarget(inp.files, appState.examFiles, renderExamFileChips);
     inp.value = '';
   });
+  $<HTMLInputElement>('cs-ai-file')?.addEventListener('change', (e) => {
+    const inp = e.target as HTMLInputElement;
+    const ref = getCardFilesRef();
+    void handleFilesToTarget(inp.files, ref, () => setCardFiles(ref));
+    inp.value = '';
+  });
+  $<HTMLInputElement>('cs-hero-upload')?.addEventListener('change', (e) => {
+    const inp = e.target as HTMLInputElement;
+    const f = inp.files?.[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => setCardHeroImageDataUrl(String(r.result || ''));
+    r.readAsDataURL(f);
+    inp.value = '';
+  });
   $<HTMLInputElement>('aw-bg-picker')?.addEventListener('change', (e) => {
     const inp = e.target as HTMLInputElement; const f = inp.files?.[0]; if (!f) return;
     const r = new FileReader();
@@ -3470,7 +3500,8 @@ async function boot(): Promise<void> {
   bindKeyboardShortcuts({
     onSearch: () => AppFacade.openGlobalSearch(),
     onUndo: () => {
-      if ($('page-exams')?.classList.contains('active') && lastDeletedQuestion) AppFacade.undoDeletedQuestion();
+      if ($('page-studio')?.classList.contains('active')) undoCardEdit();
+      else if ($('page-exams')?.classList.contains('active') && lastDeletedQuestion) AppFacade.undoDeletedQuestion();
     },
     onCloseTopModal: () => {
       const order = ['modal-prompt', 'modal-confirm', 'modal-projector', 'modal-sheet', 'modal-award'];
