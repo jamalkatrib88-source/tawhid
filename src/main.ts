@@ -9,6 +9,28 @@ import '@fontsource/ibm-plex-sans-arabic/700.css';
 import './styles/components.css';
 import './styles/artboard.css';
 
+import {
+  appState, AWARD_ARCHS, DEFAULTS, LEVEL_META, LEVEL_NAMING_PRESETS, getActiveLevelMeta, getPreferredExportQuality, resolveExportPixelRatio, resolveGradeLabel, THEMES, $, esc, normAr, debounce,
+  hydrateAllFromIDB, loadAllLocal, saveAttendanceOnly, saveExamsCache, saveLevelOverridesOnly, saveModelsOnly, saveQBankOnly, saveQueueOnly, saveResultsCache, saveRostersOnly, saveSettingsOnly, saveStudentProfilesOnly, saveWaDispatchedOnly
+} from './core/state';
+import { getStorageUsageSummary, loadCollectionWithMigration, persistCollectionAsync, purgeExpiredAiCache } from './core/storage-idb';
+import { formatErrorReportText, getRecentErrors, installGlobalErrorLogger, recordAppError } from './core/error-log';
+import { clearAllAiDocCache } from './ai/doc-cache';
+import { askConfirm, askConfirmAsync, askPrompt } from './ui/dialogs';
+import { cleanWhatsAppPhone, openCustomWhatsAppReportModal, openWhatsAppDispatchQueue, shareParentReport, shareParentVisualReport, shareStudentMistakesCard } from './analytics/parent-report';
+import { openCsvImportModal } from './exams/csv-importer';
+import { exportVectorAwardPrintPdf } from './studio/vector-pdf-exporter';
+import {
+  csvSafeCell, hashPin, verifyPinHash, sanitizeMediaUrl, buildQrMatrix, buildPdfUint8FromJpegPages, buildZipUint8, dataUrlToUint8, uint8ToBase64Chunked, utf8ToBase64
+} from './core/crypto-qr';
+import { idbDelete, idbGet, idbPut, isIDBReady } from './core/idb';
+import { cloudPost, fetchTimeout, flushOfflineQueue, isValidScriptUrl, parseJsonSafe, pingCloudLatency } from './core/cloud-adapter';
+import {
+  acquireScreenWakeLock, bindAndroidBackButton, copyText, exitAndroidApp, installKeyboardViewportGuard, releaseScreenWakeLock, haptic, setBusy, shareBase64File,
+  sharePlainText, showAlert, syncStatusBar, toast, triggerBlobDownload
+} from './core/native-bridge';
+import { callGeminiSmart, cleanApiKey, hydrateDeadModels } from './ai/gemini-engine';
+import { adaptLevelQuestions, auditQuestionsQuality, batchDiacritizeQuestions, estimateIdealExamMinutes, extractLessonConceptMap, balanceAndShuffleMcqList, generateGroundedExam, normalizeQuestion, transformSingleQuestion } from './ai/exam-generator';
 import { roundRect } from './studio/renderer';
 import { clearSavedSignature, clearSignaturePad, initSignaturePad, saveSignatureFromPad } from './awards/signature-pad';
 import { captureOpticalCertificate, mountLiveCertificate } from './awards/optical-certificate';

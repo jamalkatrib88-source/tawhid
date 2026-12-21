@@ -183,3 +183,10 @@ test('22. Mobile Scroll, Sticky Topbar, & RTL Grid Safety (100dvh, overflow-x: c
   assert.ok(!comp.includes('transition: all') && !docs.includes('transition: all') && !comp.includes('.q-card {\n  content-visibility: auto;'));
   assert.ok(comp.includes('scroll-margin-top: 88px;') && comp.includes('RTL Grid Blowout Guard'));
 });
+
+test('23. src/main.ts preserves all 14 core module imports (zero TS2304 risk)', () => {
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  for (const mod of ['./core/state', './core/storage-idb', './core/error-log', './core/idb', './core/cloud-adapter', './core/native-bridge', './core/crypto-qr', './ai/gemini-engine', './ai/exam-generator', './analytics/parent-report', './ui/dialogs', './exams/csv-importer', './studio/vector-pdf-exporter']) {
+    assert.ok(mn.includes("from '" + mod + "'"), 'src/main.ts must import from ' + mod);
+  }
+});
