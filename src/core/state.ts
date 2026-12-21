@@ -9,6 +9,7 @@ import type {
   Question,
   Roster,
   Settings,
+  StudentProfileMeta,
   StudentResult,
   StudioProject,
   UploadedFile,
