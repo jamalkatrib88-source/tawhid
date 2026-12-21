@@ -407,6 +407,11 @@ export function mountLiveArtboard(
   const sl = appState.studioSlides[slideIdx];
   if (sl) {
     root.querySelectorAll<HTMLElement>('.ab-editable').forEach((el) => {
+      el.addEventListener('paste', (ev) => {
+        ev.preventDefault();
+        const plain = ev.clipboardData?.getData('text/plain') || '';
+        document.execCommand('insertText', false, plain);
+      });
       el.addEventListener('focus', () => {
         onBeforeEdit?.();
         const raw = el.getAttribute('data-raw');

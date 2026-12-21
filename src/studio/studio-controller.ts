@@ -360,7 +360,7 @@ export function copyNeonScenePrompt(): void {
   void copyText(buildDefault3DPrompt(topic, ratio), 'تم نسخ وصف المشهد 3D — الصقه في تطبيق Gemini المدفوع ثم أدرج الصورة هنا.');
 }
 
-export async function refreshStudioStage(): Promise<void> {
+export async function refreshStudioStage(skipEditorSync = false): Promise<void> {
   if (!appState.studioSlides.length) return;
   await ensureFontsLoaded();
   if (appState.studioSlideIdx >= appState.studioSlides.length) appState.studioSlideIdx = appState.studioSlides.length - 1;
@@ -382,14 +382,14 @@ export async function refreshStudioStage(): Promise<void> {
     }
   }
 
-  // Mount Live 60fps Interactive Vector/CSS/SVG Artboard (tap any text directly to edit!)
   renderQuickWorldStrip();
   renderStudioDiagramStrip();
   mountLiveArtboard(idx, () => pushStudioHistory(), () => syncSlideEditorInputs());
-  syncSlideEditorInputs();
+  if (!skipEditorSync) syncSlideEditorInputs();
   updateUndoRedoBtns();
 }
-export const scheduleStudioRender = debounce(() => { void refreshStudioStage(); }, 120);
+export const scheduleStudioRender = debounce(() => { void refreshStudioStage(false); }, 180);
+export const scheduleStudioArtboardOnly = debounce(() => { void refreshStudioStage(true); }, 260);
 
 export function toggleStudioDrawer(name: '' | 'edit' | 'style' | 'director'): void {
   haptic();
@@ -403,11 +403,18 @@ export function toggleStudioDrawer(name: '' | 'edit' | 'style' | 'director'): vo
 
 export function syncSlideEditorInputs(): void {
   const sl = appState.studioSlides[appState.studioSlideIdx]; if (!sl) return;
-  const setV = (id: string, v: string) => { const el = $<HTMLInputElement>(id); if (el) el.value = v; };
+  const active = document.activeElement as HTMLElement | null;
+  const setV = (id: string, v: string) => {
+    const el = $<HTMLInputElement>(id);
+    if (el && el !== active) el.value = v;
+  };
   setV('pe-tag', sl.tag || ''); setV('pe-stat', sl.heroStat || '');
   setV('pe-heading', sl.heading || ''); setV('pe-subtitle', sl.subtitle || ''); setV('pe-takeaway', sl.takeaway || '');
-  const vsel = $<HTMLSelectElement>('st-visual-sel'); if (vsel) vsel.value = sl.visualId || 'auto';
-  const wrap = $('pe-blocks-wrap'); if (!wrap) return; wrap.innerHTML = '';
+  const vsel = $<HTMLSelectElement>('st-visual-sel'); if (vsel && vsel !== active) vsel.value = sl.visualId || 'auto';
+  const wrap = $('pe-blocks-wrap');
+  if (!wrap) return;
+  if (active && wrap.contains(active)) return;
+  wrap.innerHTML = '';
   (sl.blocks || []).forEach((bk, bi) => {
     const d = document.createElement('div'); d.className = 'q-card';
     const hd = document.createElement('div'); hd.className = 'card-hd'; hd.style.marginBottom = '6px';
@@ -425,11 +432,11 @@ export function syncSlideEditorInputs(): void {
     actGrp.append(upBtn, dnBtn, icoBtn, del);
     hd.appendChild(actGrp);
     const tIn = document.createElement('input'); tIn.className = 'input'; tIn.style.marginBottom = '6px'; tIn.placeholder = 'عنوان البطاقة...'; tIn.value = bk.title || '';
-    tIn.oninput = () => { bk.title = tIn.value; scheduleStudioRender(); };
+    tIn.oninput = () => { bk.title = tIn.value; scheduleStudioArtboardOnly(); };
     const bIn = document.createElement('textarea'); bIn.className = 'textarea'; bIn.style.cssText = 'min-height:52px;margin-bottom:6px;'; bIn.placeholder = 'الشرح المختصر...'; bIn.value = bk.text || '';
-    bIn.oninput = () => { bk.text = bIn.value; scheduleStudioRender(); };
+    bIn.oninput = () => { bk.text = bIn.value; scheduleStudioArtboardOnly(); };
     const exIn = document.createElement('input'); exIn.className = 'input'; exIn.placeholder = 'مثال تطبيقي قصير (اختياري)...'; exIn.value = bk.example || '';
-    exIn.oninput = () => { bk.example = exIn.value; scheduleStudioRender(); };
+    exIn.oninput = () => { bk.example = exIn.value; scheduleStudioArtboardOnly(); };
     d.append(hd, tIn, bIn, exIn); wrap.appendChild(d);
   });
 }

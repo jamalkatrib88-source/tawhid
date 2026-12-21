@@ -334,6 +334,18 @@
 }
 .quick-ratio-grp { display: flex; gap: 4px; flex-wrap: wrap; }
 
+/* v60.0 Android WebView / IME / Voice-to-Text Input Protection */
+input, textarea, [contenteditable="true"] {
+  user-select: text !important;
+  -webkit-user-select: text !important;
+  -webkit-touch-callout: default !important;
+  touch-action: manipulation;
+}
+input[type="datetime-local"], input[type="date"] {
+  direction: ltr;
+  text-align: left;
+  unicode-bidi: isolate;
+}
 
 /* MUST ALWAYS REMAIN LAST RULE — GUARANTEED BY PLAYWRIGHT E2E TEST */
 .hidden { display: none !important; }

@@ -1,4 +1,5 @@
 import { idbDelete, idbGet, idbGetAll, idbPut, openIDB } from './idb';
+import { recordAppError } from './error-log';
 
 export type StoreKey =
   | 'exams'
@@ -12,7 +13,8 @@ export type StoreKey =
   | 'examDraft';
 
 const IDB_KEY_PREFIX = 'store_';
-const LS_FALLBACK_MAX_CHARS = 240_000; // Keep localStorage lean (~480KB max per key) to never hit the 5MB Android ceiling
+const LS_FALLBACK_MAX_CHARS = 240_000;
+const AI_CACHE_TTL_MS = 14 * 24 * 60 * 60 * 1000;
 
 interface KvRecord<T = unknown> {
   key: string;
@@ -20,31 +22,39 @@ interface KvRecord<T = unknown> {
   updatedAt: number;
 }
 
+const writeChains: Record<string, Promise<void>> = {};
+
 export function persistCollectionAsync<T>(
   storeKey: StoreKey,
   legacyLsKey: string,
   value: T
 ): void {
-  // Primary durable storage: IndexedDB (hundreds of MB, non-blocking)
-  void idbPut<KvRecord<T>>('kv', {
-    key: IDB_KEY_PREFIX + storeKey,
-    value,
-    updatedAt: Date.now()
-  });
+  const prev = writeChains[storeKey] || Promise.resolve();
+  const next = prev
+    .catch(() => {})
+    .then(async () => {
+      const ok = await idbPut<KvRecord<T>>('kv', {
+        key: IDB_KEY_PREFIX + storeKey,
+        value,
+        updatedAt: Date.now()
+      });
 
-  // Lightweight localStorage mirror ONLY if small; otherwise clear heavy legacy copy to protect the 5MB quota
-  try {
-    const serialized = JSON.stringify(value);
-    if (serialized.length <= LS_FALLBACK_MAX_CHARS) {
-      localStorage.setItem(legacyLsKey, serialized);
-    } else {
-      localStorage.removeItem(legacyLsKey);
-    }
-  } catch (_) {
-    try {
-      localStorage.removeItem(legacyLsKey);
-    } catch (_) {}
-  }
+      try {
+        const serialized = JSON.stringify(value);
+        if (serialized.length <= LS_FALLBACK_MAX_CHARS) {
+          localStorage.setItem(legacyLsKey, serialized);
+        } else if (ok) {
+          localStorage.removeItem(legacyLsKey);
+        }
+      } catch (err) {
+        if (ok) {
+          try { localStorage.removeItem(legacyLsKey); } catch (_) {}
+        } else {
+          recordAppError('storage.ls', err);
+        }
+      }
+    });
+  writeChains[storeKey] = next;
 }
 
 export async function loadCollectionWithMigration<T>(
@@ -57,9 +67,10 @@ export async function loadCollectionWithMigration<T>(
     if (rec && rec.value !== undefined && rec.value !== null) {
       return rec.value;
     }
-  } catch (_) {}
+  } catch (err) {
+    recordAppError('storage.load', err);
+  }
 
-  // Seamless one-time migration from legacy localStorage -> IndexedDB
   try {
     const raw = localStorage.getItem(legacyLsKey);
     if (raw) {
@@ -73,9 +84,34 @@ export async function loadCollectionWithMigration<T>(
         return parsed;
       }
     }
-  } catch (_) {}
+  } catch (err) {
+    recordAppError('storage.migrate', err);
+  }
 
   return fallback;
+}
+
+export async function purgeExpiredAiCache(): Promise<number> {
+  let purged = 0;
+  try {
+    await openIDB();
+    const allKv = await idbGetAll<{ key: string; createdAt?: number }>('kv');
+    const now = Date.now();
+    for (const item of allKv) {
+      if (
+        item.key &&
+        (item.key.startsWith('ai_doc_') || item.key.startsWith('ai_scan_')) &&
+        item.createdAt &&
+        now - item.createdAt > AI_CACHE_TTL_MS
+      ) {
+        await idbDelete('kv', item.key);
+        purged++;
+      }
+    }
+  } catch (err) {
+    recordAppError('storage.gc', err);
+  }
+  return purged;
 }
 
 export async function getStorageUsageSummary(): Promise<{
@@ -83,6 +119,7 @@ export async function getStorageUsageSummary(): Promise<{
   idbEstKB: number;
   lsEstKB: number;
   docCacheCount: number;
+  persisted: boolean;
 }> {
   let lsBytes = 0;
   try {
@@ -95,9 +132,16 @@ export async function getStorageUsageSummary(): Promise<{
   let idbKeys = 0;
   let idbBytes = 0;
   let docCacheCount = 0;
+  let persisted = false;
+  try {
+    if (typeof navigator !== 'undefined' && navigator.storage && typeof navigator.storage.persisted === 'function') {
+      persisted = await navigator.storage.persisted();
+    }
+  } catch (_) {}
+
   try {
     await openIDB();
-    const allKv = await idbGetAll<{ key: string; value?: unknown; dataUrl?: string }>('kv');
+    const allKv = await idbGetAll<{ key: string; value?: unknown }>('kv');
     idbKeys = allKv.length;
     allKv.forEach((item) => {
       if (item.key.startsWith('ai_doc_') || item.key.startsWith('ai_scan_')) docCacheCount++;
@@ -111,7 +155,8 @@ export async function getStorageUsageSummary(): Promise<{
     idbKeys,
     idbEstKB: Math.round(idbBytes / 1024),
     lsEstKB: Math.round(lsBytes / 1024),
-    docCacheCount
+    docCacheCount,
+    persisted
   };
 }
 

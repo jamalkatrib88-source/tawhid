@@ -114,29 +114,71 @@ export function buildCumulativeDirectory(
   return filtered;
 }
 
+function normalizeArabicCompound(norm: string): string {
+  return String(norm || '')
+    .replace(/\bعبد\s+/g, 'عبد')
+    .replace(/\bابو\s+/g, 'ابو')
+    .replace(/\bام\s+/g, 'ام')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 export function detectNearDuplicateStudents(rows: CumulativeStudentRow[]): TypoSuggestion[] {
   const out: TypoSuggestion[] = [];
-  const cap = Math.min(rows.length, 140);
-  for (let i = 0; i < cap; i++) {
-    for (let j = i + 1; j < cap; j++) {
-      const a = rows[i];
-      const b = rows[j];
-      const na = a.norm.replace(/\s+/g, '');
-      const nb = b.norm.replace(/\s+/g, '');
-      if (na.length < 4 || nb.length < 4) continue;
-      const d = levenshtein(na, nb);
-      if (d >= 1 && d <= 2) {
-        out.push({ a, b, distance: d, reason: d === 1 ? 'فرق حرف واحد' : 'فرق حرفين' });
-      } else {
-        const wa = a.norm.split(' ').filter(Boolean);
-        const wb = b.norm.split(' ').filter(Boolean);
-        if (wa.length >= 2 && wb.length >= 2 && wa[0] === wb[0] && wa[wa.length - 1] === wb[wb.length - 1]) {
-          out.push({ a, b, distance: 2, reason: 'تشابه الاسم الأول والأخير' });
+  const cap = Math.min(rows.length, 400);
+  const pre = rows.slice(0, cap).map((r) => {
+    const comp = normalizeArabicCompound(r.norm);
+    const words = comp.split(' ').filter(Boolean);
+    return { row: r, compact: comp.replace(/\s+/g, ''), words };
+  });
+
+  for (let i = 0; i < pre.length; i++) {
+    for (let j = i + 1; j < pre.length; j++) {
+      const pa = pre[i];
+      const pb = pre[j];
+      if (pa.compact.length < 3 || pb.compact.length < 3) continue;
+
+      if (pa.compact === pb.compact) {
+        out.push({ a: pa.row, b: pb.row, distance: 0, reason: 'اختلاف مسافات أو أسماء مركّبة' });
+        continue;
+      }
+
+      const lenDiff = Math.abs(pa.compact.length - pb.compact.length);
+      if (lenDiff <= 2) {
+        const d = levenshtein(pa.compact, pb.compact);
+        if (d >= 1 && d <= 2) {
+          out.push({ a: pa.row, b: pb.row, distance: d, reason: d === 1 ? 'فرق حرف واحد' : 'فرق حرفين' });
+          continue;
         }
       }
-      if (out.length >= 12) return out;
+
+      const wa = pa.words;
+      const wb = pb.words;
+      if (wa.length >= 2 && wb.length >= 2) {
+        const firstClose = wa[0] === wb[0] || (wa[0].length >= 3 && wb[0].length >= 3 && levenshtein(wa[0], wb[0]) <= 1);
+        const lastClose =
+          wa[wa.length - 1] === wb[wb.length - 1] ||
+          (wa[wa.length - 1].length >= 3 && wb[wb.length - 1].length >= 3 && levenshtein(wa[wa.length - 1], wb[wb.length - 1]) <= 1);
+        if (firstClose && lastClose) {
+          out.push({ a: pa.row, b: pb.row, distance: 1, reason: 'نفس الاسم الأول والأخير (اختلاف اسم الأب)' });
+          continue;
+        }
+        if (wa.length === wb.length && wa.slice().sort().join(' ') === wb.slice().sort().join(' ')) {
+          out.push({ a: pa.row, b: pb.row, distance: 1, reason: 'تبديل ترتيب الكلمات' });
+          continue;
+        }
+        const shorter = wa.length < wb.length ? wa : wb;
+        const longer = wa.length < wb.length ? wb : wa;
+        if (shorter.length >= 2 && shorter.every((w) => longer.includes(w))) {
+          out.push({ a: pa.row, b: pb.row, distance: 2, reason: 'اسم ثنائي مطابق لاسم ثلاثي' });
+          continue;
+        }
+      }
+      if (out.length >= 60) break;
     }
+    if (out.length >= 60) break;
   }
+  out.sort((x, y) => x.distance - y.distance);
   return out;
 }
 

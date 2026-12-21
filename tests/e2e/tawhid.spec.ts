@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Tawhid OS 2027 v58.0 Core Overhaul — Full E2E Verification', () => {
+test.describe('Tawhid OS 2027 v60.0 Apex Hardened — Full E2E Verification', () => {
   test('Home Bento Dashboard boots cleanly, Command Palette opens, and Settings 5-tab URLs + Search work', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -37,23 +37,44 @@ test.describe('Tawhid OS 2027 v58.0 Core Overhaul — Full E2E Verification', ()
     await page.click('#btn-st-projector');
     await expect(page.locator('#modal-projector')).toBeVisible({ timeout: 15000 });
     await expect(page.locator('#proj-img')).toHaveAttribute('src', /^data:image\/png;base64,/, { timeout: 15000 });
-    await page.screenshot({ path: 'test-results/02-v58-studio-projector.png', fullPage: false });
+    await page.screenshot({ path: 'test-results/02-v60-studio-projector.png', fullPage: false });
     await page.keyboard.press('Escape');
     expect(errors).toEqual([]);
   });
 
-  test('Unified Optical Certificate Engine renders live with 8K & Vector options & 0 errors', async ({ page }) => {
+  test('Studio text inputs never lose focus or freeze during typing and Backspace deletion', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+    await page.click('.dock-btn[data-tab="studio"]');
+    await page.click('button:has-text("مثال السبع الموبقات")');
+    await page.click('#dock-edit');
+    await expect(page.locator('#st-drawer-edit')).toBeVisible();
+
+    const firstCardInput = page.locator('#pe-blocks-wrap input').first();
+    await firstCardInput.click();
+    await firstCardInput.fill('اختبار الكتابة والحذف');
+    await page.waitForTimeout(350);
+    await firstCardInput.press('Backspace');
+    await firstCardInput.press('Backspace');
+    await page.waitForTimeout(350);
+    await expect(firstCardInput).toBeFocused();
+    await expect(firstCardInput).toHaveValue('اختبار الكتابة والح');
+    expect(errors).toEqual([]);
+  });
+
+  test('Unified Optical Certificate Engine renders live Disney/Adobe organic designs with 0 errors', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto('/');
     await page.click('button:has-text("شهادات هارفارد 2027")');
     await expect(page.locator('#modal-award')).toBeVisible();
     await expect(page.locator('#aw-artboard-root')).toBeVisible();
-    await page.screenshot({ path: 'test-results/03-v58-optical-certificate.png', fullPage: false });
+    await page.screenshot({ path: 'test-results/03-v60-optical-certificate.png', fullPage: false });
     expect(errors).toEqual([]);
   });
 
-  test('Results 4-Tab Flow (Papers, Student Directory 8K, Attendance LMS, Analytics) renders with 0 errors', async ({ page }) => {
+  test('Results 4-Tab Flow (Papers, Student Directory 8K + Batch Merge, Attendance LMS, Analytics) renders with 0 errors', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto('/');
@@ -63,6 +84,9 @@ test.describe('Tawhid OS 2027 v58.0 Core Overhaul — Full E2E Verification', ()
     await page.click('#res-t-classes');
     await expect(page.locator('#res-view-classes')).toBeVisible();
     await expect(page.locator('#cls-search')).toBeVisible();
+    await page.click('button:has-text("دمج الأسماء المتشابهة")');
+    await expect(page.locator('#modal-sheet')).toBeVisible();
+    await page.keyboard.press('Escape');
 
     await page.click('#res-t-lms');
     await expect(page.locator('#res-view-lms')).toBeVisible();
@@ -73,7 +97,7 @@ test.describe('Tawhid OS 2027 v58.0 Core Overhaul — Full E2E Verification', ()
     expect(errors).toEqual([]);
   });
 
-  test('Exams Builder Step 2 manual question + Native Arabic Prompt Modal + Pre-Flight Modal work without browser dialogs', async ({ page }) => {
+  test('Exams Builder manual question typing + Backspace + Native Arabic Prompt Modal + Pre-Flight Modal work smoothly', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto('/');
@@ -83,6 +107,12 @@ test.describe('Tawhid OS 2027 v58.0 Core Overhaul — Full E2E Verification', ()
 
     await page.click('button:has-text("+ سؤال يدوي")');
     await expect(page.locator('#ex-q-list .q-card')).toHaveCount(1);
+
+    const qTextarea = page.locator('#ex-q-list textarea').first();
+    await qTextarea.click();
+    await qTextarea.fill('ما هي عاصمة سوريا؟');
+    await qTextarea.press('Backspace');
+    await expect(qTextarea).toHaveValue('ما هي عاصمة سوريا');
 
     await page.click('button:has-text("توحيد الدرجة")');
     await expect(page.locator('#modal-prompt')).toBeVisible();

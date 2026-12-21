@@ -15,7 +15,7 @@ const CONFIG = {
   SESSIONS_SHEET: 'الجلسات',
   AUDIT_SHEET: 'سجل_التدقيق',
   MEDIA_FOLDER_NAME: 'Tawhid_Exams_Media',
-  VERSION: '56.0.0'
+  VERSION: '60.0.0'
 };
 
 /**
@@ -399,6 +399,8 @@ function doPost(e) {
       case 'syncTeacherMeta': return handleSyncTeacherMeta_(payload);
       case 'bulkRegradeExam': return handleBulkRegradeExam_(payload);
       case 'renameStudent': return handleRenameStudent_(payload);
+      case 'enableFeedbackAllExams': return handleEnableFeedbackAllExams_();
+      case 'healthCheck': return jsonOut_({ ok: true, version: CONFIG.VERSION, ts: Date.now() });
       default: return jsonOut_({ ok: false, error: 'UNKNOWN_ACTION', message: 'أمر غير مدعوم.' });
     }
   } catch (err) {
@@ -750,6 +752,7 @@ function handleStartSession_(payload) {
   const lock = LockService.getScriptLock();
   try {
     lock.waitLock(15000);
+    const isDryRun = payload.dryRun === true;
     const examId = String(payload.examId || '').trim().toUpperCase();
     const studentName = String(payload.studentName || '').trim().replace(/\s+/g, ' ');
     const deviceToken = String(payload.deviceToken || '').trim();
@@ -775,7 +778,7 @@ function handleStartSession_(payload) {
     const resultsRows = resultsSheet.getDataRange().getValues();
     const sessRows = sessionsSheet.getDataRange().getValues();
     const check = evaluateEligibility_(examId, studentName, deviceToken, antiCheat, resultsRows, sessRows, pinGiven);
-    if (!check.ok) return jsonOut_(check);
+    if (!isDryRun && !check.ok) return jsonOut_(check);
 
     const normName = normalizeArabic_(studentName);
     const nowMs = Date.now();
@@ -901,7 +904,7 @@ function handleSubmitExam_(payload) {
       }
     }
 
-    if (matchedSessRow !== -1) {
+    if (!isDryRun && matchedSessRow !== -1) {
       const stMs = Number(sessRows[matchedSessRow][4]) || nowMs;
       const endMs = Number(sessRows[matchedSessRow][5]) || nowMs;
       const lockedLevel = String(sessRows[matchedSessRow][6] || '').trim().toUpperCase();
@@ -1014,7 +1017,7 @@ function handleSubmitExam_(payload) {
       storedCodeCol = (storedCodeCol ? (storedCodeCol + ' | ') : '') + 'تخمين سريع';
     }
 
-    if (antiCheat.practiceMode !== true) {
+    if (!isDryRun && antiCheat.practiceMode !== true) {
       resultsSheet.appendRow([
         submissionId, examId, sanitizeCell_(examTitle), sanitizeCell_(studentName), sanitizeCell_(normName),
         sanitizeCell_(storedCodeCol), sanitizeCell_(deviceToken),
@@ -1022,9 +1025,9 @@ function handleSubmitExam_(payload) {
       ]);
     }
 
-    const showScore = (antiCheat.practiceMode === true) || (antiCheat.showScoreToStudent !== false);
-    const showCard = showScore && (antiCheat.showCardToStudent === true);
-    const showFeedback = (antiCheat.practiceMode === true) || (showScore && (antiCheat.showFeedbackAfterSubmit !== false));
+    const showScore = isDryRun || (antiCheat.practiceMode === true) || (antiCheat.showScoreToStudent !== false);
+    const showCard = !isDryRun && showScore && (antiCheat.showCardToStudent === true);
+    const showFeedback = isDryRun || (antiCheat.practiceMode === true) || (showScore && (antiCheat.showFeedbackAfterSubmit !== false));
     const showExp = antiCheat.showExplanation !== false;
 
     const studentReview = showFeedback
@@ -1848,8 +1851,8 @@ function handleRenameStudent_(payload) {
   const lock = LockService.getScriptLock();
   try {
     lock.waitLock(15000);
-    const oldRaw = String(payload.oldName || '').trim();
-    const newRaw = String(payload.newName || '').trim();
+    const oldRaw = String(payload.oldName || '').trim().replace(/\s+/g, ' ');
+    const newRaw = String(payload.newName || '').trim().replace(/\s+/g, ' ');
     if (!oldRaw || !newRaw) {
       return jsonOut_({ ok: false, error: 'INVALID_NAME', message: 'يجب إدخال الاسم القديم والاسم الجديد.' });
     }
@@ -1859,22 +1862,37 @@ function handleRenameStudent_(payload) {
 
     let updatedResults = 0;
     const rData = resultsSheet.getDataRange().getValues();
-    for (let i = 1; i < rData.length; i++) {
-      const rowNorm = normalizeArabic_(rData[i][4] || rData[i][3] || '');
-      if (rowNorm === oldNorm) {
-        resultsSheet.getRange(i + 1, 4).setValue(newRaw);
-        resultsSheet.getRange(i + 1, 5).setValue(newNorm);
-        updatedResults++;
+    if (rData.length > 1) {
+      const nameCols = [];
+      for (let i = 1; i < rData.length; i++) {
+        const rowNorm = normalizeArabic_(rData[i][4] || rData[i][3] || '');
+        if (rowNorm === oldNorm) {
+          nameCols.push([sanitizeCell_(newRaw), newNorm]);
+          updatedResults++;
+        } else {
+          nameCols.push([rData[i][3], rData[i][4]]);
+        }
+      }
+      if (updatedResults > 0) {
+        resultsSheet.getRange(2, 4, nameCols.length, 2).setValues(nameCols);
       }
     }
 
     let updatedSessions = 0;
     const sData = sessionsSheet.getDataRange().getValues();
-    for (let s = 1; s < sData.length; s++) {
-      const sNorm = normalizeArabic_(sData[s][2] || '');
-      if (sNorm === oldNorm) {
-        sessionsSheet.getRange(s + 1, 3).setValue(newNorm);
-        updatedSessions++;
+    if (sData.length > 1) {
+      const sessCol = [];
+      for (let s = 1; s < sData.length; s++) {
+        const sNorm = normalizeArabic_(sData[s][2] || '');
+        if (sNorm === oldNorm) {
+          sessCol.push([newNorm]);
+          updatedSessions++;
+        } else {
+          sessCol.push([sData[s][2]]);
+        }
+      }
+      if (updatedSessions > 0) {
+        sessionsSheet.getRange(2, 3, sessCol.length, 1).setValues(sessCol);
       }
     }
 
@@ -1886,6 +1904,40 @@ function handleRenameStudent_(payload) {
       updatedResults: updatedResults,
       updatedSessions: updatedSessions
     });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * تفعيل عرض الأسئلة التي أخطأ فيها الطالب + التوضيح لجميع الاختبارات السابقة دفعة واحدة بـ setValues()
+ */
+function handleEnableFeedbackAllExams_() {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(15000);
+    const { examsSheet } = getSheets_();
+    const data = examsSheet.getDataRange().getValues();
+    let updated = 0;
+    if (data.length > 1) {
+      const antiCol = [];
+      for (let i = 1; i < data.length; i++) {
+        const examId = String(data[i][0] || '').trim().toUpperCase();
+        const ac = safeJsonParse_(data[i][6], {});
+        if (ac.showFeedbackAfterSubmit !== true || ac.showExplanation !== true) {
+          ac.showFeedbackAfterSubmit = true;
+          ac.showExplanation = true;
+          updated++;
+          invalidateExamCache_(examId);
+        }
+        antiCol.push([JSON.stringify(ac)]);
+      }
+      if (updated > 0) {
+        examsSheet.getRange(2, 7, antiCol.length, 1).setValues(antiCol);
+      }
+    }
+    logAudit_('ENABLE_FEEDBACK_ALL', 'ALL_EXAMS', 'updated:' + updated);
+    return jsonOut_({ ok: true, updated: updated, total: Math.max(0, data.length - 1) });
   } finally {
     lock.releaseLock();
   }

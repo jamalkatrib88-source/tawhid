@@ -1,4 +1,5 @@
 import { appState, saveAttendanceOnly } from '../core/state';
+import { csvSafeCell } from '../core/crypto-qr';
 import { sharePlainText, triggerBlobDownload, toast } from '../core/native-bridge';
 import type { AttendanceRecord, PosterSlide, Question } from '../core/types';
 
@@ -83,7 +84,7 @@ export function exportAttendanceCsvFile(dateStr: string, rosterName: string, ros
   const rec = getOrCreateAttendance(dateStr, rosterId);
   const rows = [['التاريخ', 'الصف', 'اسم الطالب', 'الحالة', 'نجوم التميّز'].join(',')];
   const labelMap: Record<string, string> = { present: 'حاضر', late: 'متأخر', absent: 'غائب', '': 'غير مرصود' };
-  const safe = (v: unknown) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const safe = csvSafeCell;
   names.forEach((n) => {
     const st = getStudentAttendanceStatus(rec, n);
     rows.push([dateStr, rosterName, n, labelMap[st], rec.merits[n] || 0].map(safe).join(','));

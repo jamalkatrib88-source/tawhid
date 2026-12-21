@@ -20,7 +20,7 @@ export function buildShellMarkup(): string {
         <div class="brand-emblem">${ICONS.shield}</div>
         <div class="brand-info">
           <h1 class="brand-title" id="hdr-school">مدرسة التوحيد</h1>
-          <p class="brand-sub"><span id="net-dot" class="status-dot"></span><span id="hdr-teacher">جمال خالد قطريب • v59.0</span></p>
+          <p class="brand-sub"><span id="net-dot" class="status-dot"></span><span id="hdr-teacher">جمال خالد قطريب • v60.0</span></p>
         </div>
       </div>
       <div class="top-actions">
@@ -132,7 +132,7 @@ export function buildShellMarkup(): string {
       </div>
 
       <details class="drawer">
-        <summary><span>أدوات المسابقة والإنقاذ والتشخيص</span><span class="badge b-accent">v59.0 Organic Studio</span></summary>
+        <summary><span>أدوات المسابقة والإنقاذ والتشخيص</span><span class="badge b-accent">v60.0 Apex Hardened</span></summary>
         <div class="drawer-body">
           <div class="btn-row" style="margin-bottom:8px;">
             <button class="btn btn-outline btn-xs" type="button" onclick="App.toggleJudgeDemoMode()">تفعيل / إيقاف وضع التحكيم</button>
@@ -465,7 +465,7 @@ export function buildShellMarkup(): string {
           <div class="grid-2">
             <div class="field">
               <label for="ex-qcount">عدد الأسئلة (من 1 إلى 100)</label>
-              <input id="ex-qcount" class="input" type="number" min="1" max="100" value="10" />
+              <input id="ex-qcount" class="input" inputmode="numeric" type="number" min="1" max="100" value="10" />
             </div>
             <div class="field"><label for="ex-qtypes">أنماط الأسئلة</label><select id="ex-qtypes" class="select"><option value="mixed" selected>متنوع (mcq + tf)</option><option value="mcq">اختيار من متعدد</option><option value="tf">صح أو خطأ</option><option value="full">شامل (+ إجابة قصيرة)</option><option value="interactive">تفاعلي (+ ترتيب ومطابقة)</option></select></div>
           </div>
@@ -626,7 +626,7 @@ export function buildShellMarkup(): string {
         <div id="ex-step-3" class="card hidden">
           <div class="card-hd"><h3 class="card-ttl">النزاهة والضبط الكامل والنشر</h3></div>
           <div class="grid-2">
-            <div class="field"><label for="ex-duration">المدة (دقيقة)</label><input id="ex-duration" class="input" type="number" value="15" min="1" max="180" /></div>
+            <div class="field"><label for="ex-duration">المدة (دقيقة)</label><input id="ex-duration" class="input" inputmode="numeric" type="number" value="15" min="1" max="180" /></div>
             <div class="field"><label for="ac-max-dev">طلاب لكل هاتف</label><select id="ac-max-dev" class="select"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="5">5</option><option value="10" selected>10</option><option value="0">غير محدود</option></select></div>
           </div>
           <div class="field"><label for="ac-roster-sel">تقييد بصف محفوظ من الدفتر (اختياري)</label><select id="ac-roster-sel" class="select" onchange="App.applyRosterToExam()"><option value="">— مفتوح للجميع بالاسم الثلاثي —</option></select></div>
@@ -660,11 +660,11 @@ export function buildShellMarkup(): string {
               <div class="toggle-row"><div><span class="t-lbl">وضع التدريب الحر (بلا قفل أو وقت)</span></div><label class="switch"><input id="ac-practice" type="checkbox" /><span class="slider"></span></label></div>
               <div class="grid-2" style="margin-top:8px;">
                 <div class="field"><label for="ac-maxwarn">الحد الأقصى للخروج</label><select id="ac-maxwarn" class="select"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="0">رصد فقط</option></select></div>
-                <div class="field"><label for="ac-pin">رمز الحصة PIN</label><input id="ac-pin" class="input ltr" type="text" maxlength="6" placeholder="اختياري" /></div>
+                <div class="field"><label for="ac-pin">رمز الحصة PIN</label><input id="ac-pin" class="input ltr" dir="ltr" inputmode="numeric" autocomplete="off" type="text" maxlength="6" placeholder="اختياري" /></div>
               </div>
               <div class="grid-2">
-                <div class="field"><label for="ac-open">فتح تلقائي</label><input id="ac-open" class="input ltr" type="datetime-local" /></div>
-                <div class="field"><label for="ac-close">إغلاق تلقائي</label><input id="ac-close" class="input ltr" type="datetime-local" /></div>
+                <div class="field"><label for="ac-open">فتح تلقائي</label><input id="ac-open" class="input ltr" dir="ltr" type="datetime-local" /></div>
+                <div class="field"><label for="ac-close">إغلاق تلقائي</label><input id="ac-close" class="input ltr" dir="ltr" type="datetime-local" /></div>
               </div>
               <div class="field"><label for="ac-end-msg">رسالة ختامية للطالب</label><input id="ac-end-msg" class="input" type="text" placeholder="أحسنت! وصلت ورقتك للأستاذ جمال..." /></div>
               <div class="field"><label for="ac-allowed">أسماء معتمدة فقط (سطر لكل طالب)</label><textarea id="ac-allowed" class="textarea" style="min-height:58px;"></textarea></div>
@@ -791,6 +791,7 @@ export function buildShellMarkup(): string {
           </div>
           <div class="btn-row" style="margin-bottom:10px;">
             <button class="btn btn-gold btn-xs" type="button" onclick="App.exportCumulativeImage('download')">حفظ كشف 8K PNG على الجهاز</button>
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.openBatchMergeModal()">🔍 دمج الأسماء المتشابهة تلقائياً</button>
           </div>
           <div class="grid-2" style="margin-bottom:8px;">
             <input id="cls-search" class="input" type="search" placeholder="🔍 ابحث باسم الطالب (نور، جمال...)" oninput="App.renderAutoClasses()" />
@@ -816,7 +817,7 @@ export function buildShellMarkup(): string {
             <span id="lms-summary-badge" class="badge b-ok">0 حاضر</span>
           </div>
           <div class="grid-2" style="margin-bottom:8px;">
-            <div class="field"><label for="lms-date">تاريخ الحصة</label><input id="lms-date" class="input ltr" type="date" onchange="App.renderAttendanceLms()" /></div>
+            <div class="field"><label for="lms-date">تاريخ الحصة</label><input id="lms-date" class="input ltr" dir="ltr" type="date" onchange="App.renderAttendanceLms()" /></div>
             <div class="field"><label for="lms-roster-sel">اختر الصف أو القائمة</label><select id="lms-roster-sel" class="select" onchange="App.renderAttendanceLms()"><option value="__auto__">جميع طلاب قاعدة البيانات</option></select></div>
           </div>
           <div class="btn-row" style="margin-bottom:10px;">
@@ -960,6 +961,7 @@ export function buildShellMarkup(): string {
           <div class="toggle-row"><div><span class="t-lbl">إظهار الأسئلة التي أخطأ فيها الطالب فور التسليم افتراضياً</span></div><label class="switch"><input id="set-def-feedback" type="checkbox" checked /><span class="slider"></span></label></div>
           <div class="toggle-row" style="margin-bottom:10px;"><div><span class="t-lbl">إظهار البطاقة التشجيعية للطالب افتراضياً</span></div><label class="switch"><input id="set-def-show-card" type="checkbox" checked /><span class="slider"></span></label></div>
           <button class="btn btn-primary btn-block btn-sm" type="button" onclick="App.saveSettings()">حفظ وتطبيق إعدادات الاختبارات</button>
+          <button class="btn btn-success btn-block btn-xs" style="margin-top:8px;" type="button" onclick="App.enableFeedbackAllExams()">✅ تفعيل عرض الأسئلة الخاطئة لجميع الاختبارات السابقة في السحابة</button>
         </div>
       </div>
 

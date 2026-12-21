@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://fonts.googleapis.com https://fonts.gstatic.com;" />
   <meta name="theme-color" content="#0B1F3A" />
   <link rel="manifest" href="manifest.json" />
   <meta property="og:title" content="بوابة اختبارات مدرسة التوحيد — Tawhid OS 2027" />
@@ -41,6 +43,7 @@
       background: var(--bg); color: var(--text); line-height: 1.65;
     }
     body.exam-locked { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    input, textarea, [contenteditable="true"] { user-select: text !important; -webkit-user-select: text !important; -webkit-touch-callout: default !important; }
 
     .top-banner {
       background: linear-gradient(145deg, var(--navy) 0%, var(--navy-mid) 58%, var(--navy-soft) 100%);
@@ -478,7 +481,7 @@
         </svg>
       </div>
       <h1 class="brand-title">مدرسة التوحيد</h1>
-      <p class="brand-sub">بوابة الاختبارات الذكية • Tawhid OS 2027 (v5.0)</p>
+      <p class="brand-sub">بوابة الاختبارات الذكية • Tawhid OS 2027 (v60.0)</p>
     </div>
   </header>
 
@@ -688,6 +691,11 @@
         ✅ تم تسجيل إجاباتك وإرسالها بنجاح إلى تطبيق الأستاذ جمال خالد قطريب.
       </div>
 
+      <div id="review-section" class="hidden" style="margin:14px 0 18px;">
+        <h3 class="section-title" style="font-size:1.08rem; margin-bottom:10px;">📌 الأسئلة التي أخطأت فيها ومراجعة إجاباتك</h3>
+        <div id="review-list"></div>
+      </div>
+
       <div class="cert-preview-wrap hidden" id="cert-preview-wrap">
         <img id="cert-img" alt="بطاقة نتيجة الطالب" />
       </div>
@@ -701,11 +709,6 @@
       <button id="btn-another-brother" class="btn btn-primary hidden" type="button" style="margin-bottom:10px;">
         👨‍👩‍👧‍👦 دخول أخ / طالب آخر من نفس الهاتف
       </button>
-
-      <div id="review-section" class="hidden" style="margin-top:20px;">
-        <h3 class="section-title" style="font-size:1.04rem; margin-bottom:12px;">📋 مراجعة إجاباتك</h3>
-        <div id="review-list"></div>
-      </div>
     </section>
 
   </main>
@@ -1509,7 +1512,7 @@
         e.preventDefault();
         showToast('🛡️ يُمنع لصق النصوص المنسوخة أثناء الاختبار — اكتب إجابتك بنفسك.');
       });
-      document.addEventListener('contextmenu', (e) => { if (state.session && !state.session.submitted) e.preventDefault(); });
+      document.addEventListener('contextmenu', (e) => { const tg = (e.target && e.target.tagName || '').toUpperCase(); if (tg === 'INPUT' || tg === 'TEXTAREA') return; if (state.session && !state.session.submitted) e.preventDefault(); });
       document.addEventListener('copy', (e) => { if (state.session && !state.session.submitted) e.preventDefault(); });
 
       // إعادة الإرسال التلقائي فور عودة الإنترنت (التوصية #55)
@@ -1775,8 +1778,15 @@
           shortWrap.classList.remove('hidden');
           shortInput.value = existingVal !== undefined ? String(existingVal) : '';
           nextBtn.disabled = shortInput.value.trim().length === 0;
-          shortInput.oninput = () => { const v = shortInput.value.trim(); s.answers[q.id] = v; nextBtn.disabled = v.length === 0; persistSession(); };
-          shortInput.onkeydown = (ev) => { if (ev.key === 'Enter' && !nextBtn.disabled) handleNextClick(); };
+          let _shortSaveT = null;
+          shortInput.oninput = () => {
+            const v = shortInput.value;
+            s.answers[q.id] = v.trim();
+            nextBtn.disabled = v.trim().length === 0;
+            clearTimeout(_shortSaveT);
+            _shortSaveT = setTimeout(persistSession, 320);
+          };
+          shortInput.onkeydown = (ev) => { if (ev.isComposing) return; if (ev.key === 'Enter' && !nextBtn.disabled) handleNextClick(); };
         } else if (q.type === 'order') {
           orderWrap.classList.remove('hidden');
           let curOrder = Array.isArray(existingVal) && existingVal.length === q.items.length ? existingVal.slice() : q.items.slice();
@@ -1964,6 +1974,20 @@
         if (state.teacherPreview) {
           const answeredCnt = Object.keys(s.answers || {}).length;
           const totCnt = (s.questions || []).length;
+          try {
+            const dryRes = await apiPost({ ...payload, dryRun: true });
+            if (dryRes && dryRes.ok && dryRes.result) {
+              state.isSubmitting = false;
+              safeRemove(sessionKey(state.examId));
+              renderResultScreen({
+                ...dryRes.result,
+                scoreHidden: false,
+                practiceMode: true,
+                customEndMessage: '👁️ معاينة المعلم الحية (تصحيح حقيقي بدون حفظ في جدول النتائج) — هذا بالضبط ما يراه الطالب من درجته وأخطائه.'
+              });
+              return;
+            }
+          } catch (_) {}
           state.isSubmitting = false;
           safeRemove(sessionKey(state.examId));
           renderResultScreen({
@@ -1971,9 +1995,9 @@
             levelId: s.levelId, levelLabel: s.levelLabel,
             submittedAt: new Date().toLocaleDateString('ar-SY'),
             school: state.exam.school, signature: state.exam.signature,
-            scoreHidden: true, showCard: false,
-            customEndMessage: '✅ انتهت المعاينة الحية بنجاح! استعرضت ' + answeredCnt + ' من أصل ' + totCnt + ' سؤالاً دون تسجيل أي بيانات في جدول النتائج.',
-            allowAnotherOnDevice: true, score: answeredCnt, totalPoints: totCnt, percentage: 100, gradeLabel: 'معاينة مكتملة'
+            scoreHidden: false, showCard: false, practiceMode: true,
+            customEndMessage: '👁️ انتهت المعاينة (' + answeredCnt + '/' + totCnt + ') دون تسجيل بالجدول — لتشغيل التصحيح الحي داخل المعاينة حدّث Code_v300_2027.gs في Apps Script.',
+            allowAnotherOnDevice: true, score: answeredCnt, totalPoints: totCnt, percentage: 100, gradeLabel: 'معاينة المعلم', review: []
           });
           return;
         }
