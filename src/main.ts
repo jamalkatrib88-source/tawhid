@@ -409,6 +409,7 @@ function goTab(tabId: string): void {
   $('page-' + tabId)?.classList.add('active');
   document.querySelectorAll('.dock-btn').forEach((b) => b.classList.toggle('active', b.getAttribute('data-tab') === tabId));
   if (tabId === 'results' && appState.resultsView === 'analytics') requestAnimationFrame(() => renderAnalyticsView());
+  if (tabId === 'studio') renderCardStudioUI();
   updateContextCrumb(tabId);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -946,7 +947,6 @@ async function renameAndMergeStudent(oldName: string, newName: string): Promise<
   saveResultsCache();
   saveRostersOnly();
   renderAllData();
-  void initCardStudio();
   setBusy(false);
   toast(
     (cloudSynced ? '✅ تم التعديل والدمج في السحابة والهاتف (' : '✅ تم التعديل والدمج محلياً (') +
@@ -3402,6 +3402,7 @@ async function boot(): Promise<void> {
 
   initSignaturePad();
   renderAllData();
+  void initCardStudio();
 
   const ab = await idbGet<{ key: string; dataUrl: string }>('kv', 'award_bg');
   if (ab?.dataUrl) {
