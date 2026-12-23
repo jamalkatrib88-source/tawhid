@@ -139,3 +139,62 @@ export async function generateCardHeroIllustration(
   const out = await generateImageWithGemini(prompt, onProgress, '16:9');
   return { dataUrl: out.dataUrl, provider: out.provider };
 }
+
+
+import { applyCardScopeSlice, verifyCardScopeGrounding, type CardScopeConfig } from './card-scope';
+
+export async function generateScopedEduCardsWithAI(params: {
+  title: string;
+  subject: string;
+  sourceText: string;
+  files: UploadedFile[];
+  format: CardFormat;
+  slideCount: number;
+  scope: CardScopeConfig;
+  onProgress?: (m: string) => void;
+}): Promise<{
+  title: string;
+  subject: string;
+  scopeSummary: string;
+  warnings: string[];
+  slides: EduCardSlide[];
+}> {
+  const sliced = applyCardScopeSlice(params.sourceText, params.scope);
+  const modeLabel =
+    params.scope.extractionMode === 'literal'
+      ? 'التزام حرفي صارم بالنطاق المحدد فقط دون إضافة خارج السطور.'
+      : params.scope.extractionMode === 'bilingual_gloss'
+        ? 'استخراج دقيق من النطاق مع شرح مصطلحات مختصر.'
+        : 'صياغة تعليمية مبسّطة ومباشرة مستخلصة من النطاق المحدد فقط.';
+
+  const scopedParams = {
+    ...params,
+    title: params.title || params.scope.bookLabel || 'بطاقة نطاق محدد',
+    sourceText:
+      `النطاق المحدد: ${sliced.scopeSummary}\n` +
+      `وضع الاستخراج: ${modeLabel}\n` +
+      (params.scope.vocalizeArabic ? 'أضف التشكيل العربي الواضح على العناوين والنصوص.\n' : '') +
+      `المحتوى المقتطع:\n${sliced.scopedText || params.sourceText}`
+  };
+
+  const baseOut = await generateEduCardsWithAI(scopedParams);
+  const groundedSlides = baseOut.slides.map((sl) => {
+    const sample = [sl.heading, ...(sl.items || []).map((i) => i.title + ' ' + i.text)].join(' ');
+    const check = verifyCardScopeGrounding(sample, sliced.scopedText || params.sourceText);
+    const note = params.scope.includeSourceQuote
+      ? `${sliced.scopeSummary} • دقة الالتزام: ${Math.round(check.score * 100)}%`
+      : '';
+    return {
+      ...sl,
+      subtitle: sl.subtitle || note
+    };
+  });
+
+  return {
+    title: baseOut.title,
+    subject: baseOut.subject,
+    scopeSummary: sliced.scopeSummary,
+    warnings: sliced.warnings,
+    slides: groundedSlides
+  };
+}

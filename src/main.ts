@@ -45,7 +45,7 @@ import { buildShellMarkup } from './ui/shell-markup';
 import {
   addCardItem, addCardSlide, buildCardInstantOffline, clearCardHeroImage, deleteCardSlide,
   downloadCardDeckZip, downloadCardPng, exportCardVectorPdf, generateCardHeroAI, generateCardsFromAI,
-  getCardFilesRef, initCardStudio, loadCardDemoPreset, onCardDesignChange, onCardFieldEdit,
+  generateScopedCardsFromStudio, getCardFilesRef, initCardStudio, loadCardDemoPreset, onCardDesignChange, onCardFieldEdit, refreshScopePreviewUI, updateCardScopeField,
   openCardGalleryModal, renderCardStudioUI, saveCurrentCardDeck, setCardFiles, setCardHeroImageDataUrl,
   shareCardDeckPdf, shareCardPng, stepCardSlide, toggleCardPanel, undoCardEdit
 } from './cards/card-studio';
@@ -2372,7 +2372,7 @@ const AppFacade = {
   },
   addCardItem, addCardSlide, buildCardInstantOffline, clearCardHeroImage, deleteCardSlide,
   downloadCardDeckZip, downloadCardPng, exportCardVectorPdf, generateCardHeroAI, generateCardsFromAI,
-  loadCardDemoPreset, onCardDesignChange, onCardFieldEdit, openCardGalleryModal, saveCurrentCardDeck,
+  generateScopedCardsFromStudio, loadCardDemoPreset, onCardDesignChange, onCardFieldEdit, openCardGalleryModal, saveCurrentCardDeck, updateCardScopeField,
   shareCardDeckPdf, shareCardPng, stepCardSlide, toggleCardPanel, undoCardEdit,
   quickLaunchExam: () => {
     const topic = ($<HTMLInputElement>('home-topic')?.value || '').trim();

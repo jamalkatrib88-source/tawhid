@@ -16,7 +16,8 @@ import {
   type EduCardDeck
 } from './card-types';
 import { buildEduCardHtml, captureEduCardToDataUrl, mountLiveEduCard } from './card-renderer';
-import { generateCardHeroIllustration, generateEduCardsWithAI, parseTextToEduSlide } from './card-ai';
+import { generateCardHeroIllustration, generateEduCardsWithAI, generateScopedEduCardsWithAI, parseTextToEduSlide } from './card-ai';
+import { applyCardScopeSlice, defaultCardScope, formatNumberedLinesPreview, type CardScopeConfig, type ExtractionMode } from './card-scope';
 import cardsCssRaw from './cards.css?raw';
 
 const GALLERY_IDB_KEY = 'edu_card_gallery_v1';
@@ -652,6 +653,83 @@ export async function downloadCardDeckZip(): Promise<void> {
   } catch (err) {
     setBusy(false);
     toast('تعذّر التصدير: ' + (err as Error).message);
+  }
+}
+
+
+let activeScope: CardScopeConfig = defaultCardScope();
+
+export function getActiveCardScope(): CardScopeConfig {
+  return activeScope;
+}
+
+export function updateCardScopeField(field: keyof CardScopeConfig, value: string | boolean | number): void {
+  if (field === 'strictScope' || field === 'vocalizeArabic' || field === 'includeSourceQuote') {
+    (activeScope as Record<string, unknown>)[field] = Boolean(value);
+  } else if (field === 'pageStart' || field === 'pageEnd' || field === 'lineStart' || field === 'lineEnd') {
+    const n = Number(value);
+    (activeScope as Record<string, unknown>)[field] = n > 0 ? Math.floor(n) : undefined;
+  } else if (field === 'extractionMode') {
+    activeScope.extractionMode = (value as ExtractionMode) || 'literal';
+  } else {
+    (activeScope as Record<string, unknown>)[field] = String(value || '');
+  }
+  refreshScopePreviewUI();
+}
+
+export function refreshScopePreviewUI(): void {
+  const src = ($<HTMLTextAreaElement>('cs-ai-source')?.value || '').trim();
+  const sliced = applyCardScopeSlice(src, activeScope);
+  const badge = $('cs-scope-summary');
+  if (badge) badge.textContent = sliced.scopeSummary;
+  const prev = $('cs-scope-preview');
+  if (prev) {
+    prev.textContent = sliced.selectedLines.length
+      ? formatNumberedLinesPreview(sliced.selectedLines, 40)
+      : 'أدخل نص الدرس أو الصق مقطعاً من الكتاب لمعاينة الأسطر المرقّمة قبل التوليد.';
+  }
+  const warnEl = $('cs-scope-warnings');
+  if (warnEl) {
+    if (sliced.warnings.length) {
+      warnEl.textContent = '⚠️ ' + sliced.warnings.join(' | ');
+      warnEl.classList.remove('hidden');
+    } else {
+      warnEl.classList.add('hidden');
+    }
+  }
+}
+
+export async function generateScopedCardsFromStudio(): Promise<void> {
+  const title = ($<HTMLInputElement>('cs-ai-title')?.value || '').trim();
+  const subj = ($<HTMLInputElement>('cs-ai-subject')?.value || '').trim();
+  const src = ($<HTMLTextAreaElement>('cs-ai-source')?.value || '').trim();
+  const slideCnt = Number($<HTMLSelectElement>('cs-ai-slides')?.value || 1);
+  const files = getCardFilesRef();
+  if (!title && !src && !files.length) {
+    toast('اكتب نص الدرس أو حدّد نطاق الكتاب أولاً.');
+    return;
+  }
+  setBusy(true, '🎯 جارٍ استخراج البطاقات وفق النطاق المحدد بدقة...');
+  try {
+    const out = await generateScopedEduCardsWithAI({
+      title, subject: subj, sourceText: src, files,
+      format: activeDeck.format, slideCount: slideCnt,
+      scope: activeScope,
+      onProgress: (m) => setBusy(true, m)
+    });
+    pushUndo();
+    activeDeck.title = out.title;
+    activeDeck.subject = out.subject;
+    activeDeck.slides = out.slides;
+    activeSlideIdx = 0;
+    activePanel = '';
+    scheduleSaveDraft();
+    renderCardStudioUI();
+    toast(`✅ تم توليد ${out.slides.length} بطاقة من النطاق: ${out.scopeSummary}`);
+  } catch (err) {
+    toast((err as Error).message);
+  } finally {
+    setBusy(false);
   }
 }
 

@@ -111,3 +111,22 @@ export function cardDimsForRatio(ratio: CardRatio): { W: number; H: number } {
   if (ratio === '16:9') return { W: 1600, H: 900 };
   return { W: 1080, H: 1350 };
 }
+
+export interface CardTypographyConfig {
+  headingScale: number;
+  bodyScale: number;
+  lineHeight: number;
+  cardPadding: number;
+  showNumbers: boolean;
+  showScopeBadge: boolean;
+}
+
+export interface CardScopeMeta {
+  bookLabel?: string;
+  pageRange?: string;
+  lineRange?: string;
+  anchorRange?: string;
+  strictScope?: boolean;
+  sourceQuote?: string;
+  groundedScore?: number;
+}

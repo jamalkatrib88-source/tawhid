@@ -187,6 +187,31 @@ export function buildShellMarkup(): string {
               <div class="field"><label for="cs-ai-subject">المادة</label><input id="cs-ai-subject" class="input" type="text" placeholder="التربية الإسلامية" /></div>
             </div>
             <div class="field"><label for="cs-ai-source">نص الدرس أو النقاط (اختياري)</label><textarea id="cs-ai-source" class="textarea" placeholder="الصق نص الدرس أو النقاط المرقّمة هنا..."></textarea></div>
+            <div class="cs-scope-box">
+              <div class="cs-scope-head">
+                <span>🎯 تحديد نطاق الكتاب / الصفحة / السطر</span>
+                <span id="cs-scope-summary" class="cs-scope-chip">النطاق الكامل المحدد</span>
+              </div>
+              <div class="grid-2">
+                <div class="field" style="margin-bottom:6px;"><label for="cs-sc-book">اسم الكتاب أو المرجع</label><input id="cs-sc-book" class="input" type="text" placeholder="مثال: الفقه الميسر" oninput="App.updateCardScopeField('bookLabel', this.value)" /></div>
+                <div class="field" style="margin-bottom:6px;"><label for="cs-sc-mode">دقة الاستخراج</label><select id="cs-sc-mode" class="select" onchange="App.updateCardScopeField('extractionMode', this.value)"><option value="literal" selected>حرفي مقيّد بالنطاق</option><option value="guided">مبسّط من النطاق فقط</option><option value="bilingual_gloss">شرح مصطلحات النطاق</option></select></div>
+              </div>
+              <div class="grid-2">
+                <div class="field" style="margin-bottom:6px;"><label for="cs-sc-pstart">من صفحة</label><input id="cs-sc-pstart" class="input" type="number" min="1" placeholder="مثال: 14" oninput="App.updateCardScopeField('pageStart', this.value)" /></div>
+                <div class="field" style="margin-bottom:6px;"><label for="cs-sc-pend">إلى صفحة</label><input id="cs-sc-pend" class="input" type="number" min="1" placeholder="مثال: 15" oninput="App.updateCardScopeField('pageEnd', this.value)" /></div>
+              </div>
+              <div class="grid-2">
+                <div class="field" style="margin-bottom:6px;"><label for="cs-sc-lstart">من سطر</label><input id="cs-sc-lstart" class="input" type="number" min="1" placeholder="مثال: 3" oninput="App.updateCardScopeField('lineStart', this.value)" /></div>
+                <div class="field" style="margin-bottom:6px;"><label for="cs-sc-lend">إلى سطر</label><input id="cs-sc-lend" class="input" type="number" min="1" placeholder="مثال: 9" oninput="App.updateCardScopeField('lineEnd', this.value)" /></div>
+              </div>
+              <div class="grid-2">
+                <div class="field" style="margin-bottom:6px;"><label for="cs-sc-astart">عبارة البداية</label><input id="cs-sc-astart" class="input" type="text" placeholder="أول كلمات الفقرة..." oninput="App.updateCardScopeField('anchorStart', this.value)" /></div>
+                <div class="field" style="margin-bottom:6px;"><label for="cs-sc-aend">عبارة النهاية</label><input id="cs-sc-aend" class="input" type="text" placeholder="آخر كلمات الفقرة..." oninput="App.updateCardScopeField('anchorEnd', this.value)" /></div>
+              </div>
+              <div class="toggle-row" style="padding:6px 0;"><div><span class="t-lbl">تشكيل الحروف العربية تلقائياً</span></div><label class="switch"><input id="cs-sc-voc" type="checkbox" onchange="App.updateCardScopeField('vocalizeArabic', this.checked)" /><span class="slider"></span></label></div>
+              <div id="cs-scope-warnings" class="alert alert-warn hidden" style="margin-top:6px;margin-bottom:4px;"></div>
+              <div id="cs-scope-preview" class="cs-line-preview">أدخل نص الدرس أو الصق مقطعاً من الكتاب لمعاينة الأسطر المرقّمة قبل التوليد.</div>
+            </div>
             <input id="cs-ai-file" type="file" accept="image/*,application/pdf" multiple class="hidden" />
             <div class="grid-2" style="margin-bottom:8px;">
               <button class="btn btn-outline btn-sm" type="button" onclick="document.getElementById('cs-ai-file').click()">📎 إرفاق صورة كتاب / PDF</button>
@@ -198,7 +223,7 @@ export function buildShellMarkup(): string {
             </div>
             <div id="cs-files-chips" class="file-chips"></div>
             <div class="grid-2" style="margin-bottom:12px;">
-              <button class="btn btn-primary btn-sm" type="button" onclick="App.generateCardsFromAI()">✨ توليد بالذكاء</button>
+              <button class="btn btn-primary btn-sm" type="button" onclick="App.generateScopedCardsFromStudio()">🎯 توليد من النطاق المحدد</button>
               <button class="btn btn-outline btn-sm" type="button" onclick="App.buildCardInstantOffline()">⚡ تنسيق فوري محلي</button>
             </div>
 

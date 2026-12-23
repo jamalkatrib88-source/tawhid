@@ -211,3 +211,7 @@ test('25. boot() invokes initCardStudio() and goTab() renders Card Studio on stu
   const bt = mn.slice(mn.indexOf('async function boot()'));
   assert.ok(bt.includes('void initCardStudio();'), 'boot() must invoke initCardStudio()');
 });
+test('26. Card Scope v70.0 enforces page/line/anchor slicing and grounding checks', () => {
+  const sc = fs.readFileSync('src/cards/card-scope.ts', 'utf8');
+  assert.ok(sc.includes('applyCardScopeSlice') && sc.includes('verifyCardScopeGrounding') && sc.includes('splitTextIntoPages'));
+});

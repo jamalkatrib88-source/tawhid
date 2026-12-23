@@ -1,4 +1,6 @@
 :root {
+  --warm-banner-bg: linear-gradient(135deg, #B45309 0%, #D97706 60%, #92400E 100%);
+  --warm-card-ring: rgba(217, 119, 6, 0.22);
   --bg: #060B16;
   --bg-grad: radial-gradient(circle at 85% 0%, #14274E 0%, #060B16 55%);
   --surface: #0D1629;
