@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Tawhid OS 2027 v69.0 World-Class Card Studio — Full E2E Verification', () => {
+test.describe('Tawhid OS 2027 v72.0 3D Visual System & 100x100 Card Studio — Full E2E Verification', () => {
   test('Home Bento Dashboard boots cleanly with 3-tab dock (zero Studio), Command Palette & Settings work', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -128,6 +128,28 @@ test.describe('Tawhid OS 2027 v69.0 World-Class Card Studio — Full E2E Verific
     await headIn.press('Backspace');
     await expect(headIn).toBeFocused();
     await expect(page.locator('#ec-card-root .ec-h1')).toContainText('قواعد');
+    expect(errors).toEqual([]);
+  });
+
+  test('v72.0 Quick Session Modes (20 3D themes) and 100x100 Card Studio + Lesson/Paragraph Explorer work with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+    await page.click('#btn-quick-modes');
+    await expect(page.locator('#modal-quick-modes')).toBeVisible();
+    await expect(page.locator('#qm-theme-mini .theme-opt')).toHaveCount(20);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#modal-quick-modes')).toBeHidden();
+
+    await page.click('.dock-btn[data-tab="studio"]');
+    await page.click('#cs-btn-design');
+    await expect(page.locator('#cs-fmt-grid .cs-fmt-btn')).toHaveCount(100);
+    await expect(page.locator('#cs-theme-grid .cs-theme-btn')).toHaveCount(100);
+
+    await page.click('#cs-btn-ai');
+    await expect(page.locator('#cs-sc-lesson')).toBeVisible();
+    await page.fill('#cs-sc-lesson', 'أحكام الذبح');
+    await expect(page.locator('#cs-scope-summary')).toContainText('أحكام الذبح');
     expect(errors).toEqual([]);
   });
 });

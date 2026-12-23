@@ -28,8 +28,12 @@ export const DEFAULTS: Settings = {
   geminiModel: 'gemini-3.5-flash-lite',
   imageModel: 'gemini-2.5-flash-image',
   lastWorkingModel: '',
-  theme: 'cobalt-2027',
+  theme: 'royal-sand-3d',
   fontSize: 'md',
+  ui3dCards: true,
+  uiTransition: 'slide3d',
+  uiPerfMode: false,
+  uiSwipeTabs: true,
   appPinHash: '',
   schoolLogoDataUrl: '',
   signatureDataUrl: '',
@@ -118,17 +122,37 @@ export const FALLBACK_MODELS = [
   'gemini-4-neon'
 ];
 
-export const THEMES = [
-  { id: 'cobalt-2027',    name: 'كوبالت نيون 2027',   dot: '#38BDF8', status: '#060B16' },
-  { id: 'harvard-ivory',  name: 'عاجي هارفارد الملكي', dot: '#6B0F1A', status: '#F6F1E7' },
-  { id: 'obsidian-gold',  name: 'أوبسيديان والذهب',    dot: '#F5C451', status: '#070709' },
-  { id: 'daylight-pure',  name: 'النهار الصافي',       dot: '#0B1F3A', status: '#F2F5FA' },
-  { id: 'emerald-slate',  name: 'الزمرد المعماري',     dot: '#34D399', status: '#041310' },
-  { id: 'midnight-royal', name: 'الكحلي الملكي',       dot: '#60A5FA', status: '#090E1E' },
-  { id: 'oxford-royal',   name: 'أكسفورد الملكي',      dot: '#C9A227', status: '#0B162C' },
-  { id: 'sage-academic',  name: 'الزيتوني الأكاديمي',  dot: '#15803D', status: '#F4F7F4' },
-  { id: 'aurora-pro',     name: 'أورورا 2027 الفائق',  dot: '#A855F7', status: '#080818' },
-  { id: 'warm-sand',      name: 'الرملي الأكاديمي',    dot: '#B45309', status: '#FAF6F0' }
+export interface AppThemeMeta {
+  id: string;
+  name: string;
+  desc: string;
+  dot: string;
+  dots: [string, string, string];
+  status: string;
+  dark: boolean;
+}
+
+export const THEMES: AppThemeMeta[] = [
+  { id: 'royal-sand-3d',      name: 'رملي ذهبي ملكي 3D',  desc: 'الرملي الفاخر والذهبي الدافئ 3D',      dot: '#D97706', dots: ['#F59E0B', '#B45309', '#EFE6D5'], status: '#9A430B', dark: false },
+  { id: 'ceramic-emerald-3d', name: 'خزفي زمردي 3D',      desc: 'أبيض خزفي نقي ولمسات زمردية بارزة',    dot: '#059669', dots: ['#10B981', '#047857', '#E6F4EE'], status: '#065F46', dark: false },
+  { id: 'apricot-clay-3d',    name: 'مشمشي طيني 3D',      desc: 'طيني ناعم دافئ وأزرار مشمشية 3D',      dot: '#EA580C', dots: ['#FB923C', '#C2410C', '#FCECE2'], status: '#9A3412', dark: false },
+  { id: 'sky-glass-3d',       name: 'سماوي زجاجي 3D',     desc: 'أزرق سماوي صافي بلمعان عصري 3D',       dot: '#0284C7', dots: ['#38BDF8', '#0369A1', '#E6F3FB'], status: '#075985', dark: false },
+  { id: 'mint-breeze-3d',     name: 'نسيم النعناع 3D',    desc: 'نعناعي هادئ مريح للعين طوال اليوم',    dot: '#0D9488', dots: ['#2DD4BF', '#0F766E', '#E6F7F4'], status: '#115E59', dark: false },
+  { id: 'lavender-silk-3d',   name: 'حرير اللافندر 3D',   desc: 'بنفسجي ناعم وبريق لؤلؤي عصري',         dot: '#7C3AED', dots: ['#A78BFA', '#6D28D9', '#F1EBFE'], status: '#5B21B6', dark: false },
+  { id: 'coral-glow-3d',      name: 'شفق المرجان 3D',     desc: 'مرجاني حيوي مع سطوح عاجية صافية',      dot: '#E11D48', dots: ['#FB7185', '#BE123C', '#FDECEF'], status: '#9F1239', dark: false },
+  { id: 'turquoise-water-3d', name: 'فيروزي مائي 3D',     desc: 'صفاء مائي ولمسات فيروزية نافرة 3D',    dot: '#0891B2', dots: ['#22D3EE', '#0E7490', '#E6F7FA'], status: '#155E75', dark: false },
+  { id: 'harvard-ivory',      name: 'عاجي هارفارد 3D',    desc: 'عاجي أكاديمي ملكي بقرمزي عميق',        dot: '#6B0F1A', dots: ['#9B1B30', '#B88628', '#F6F1E7'], status: '#6B0F1A', dark: false },
+  { id: 'daylight-pure',      name: 'النهار الصافي 3D',   desc: 'أبيض نقي مع كحلي أكاديمي متزن',        dot: '#1D4ED8', dots: ['#2563EB', '#0B1F3A', '#EEF3FA'], status: '#0B1F3A', dark: false },
+  { id: 'sage-academic',      name: 'الزيتوني الأكاديمي', desc: 'أخضر زيتوني هادئ ومريح للدراسة',       dot: '#15803D', dots: ['#22C55E', '#166534', '#ECF4EE'], status: '#166534', dark: false },
+  { id: 'warm-sand',          name: 'الرملي الأكاديمي',   desc: 'تباين دافئ نظيف بلمسات تركوازية',      dot: '#B45309', dots: ['#D97706', '#0F766E', '#F5F7FA'], status: '#92400E', dark: false },
+  { id: 'obsidian-gold',      name: 'أوبسيديان والذهب',   desc: 'أسود فاخر مع إضاءة ذهبية ملكية',       dot: '#F5C451', dots: ['#F5C451', '#C8942E', '#191920'], status: '#070709', dark: true },
+  { id: 'cobalt-2027',        name: 'كوبالت نيون 2027',   desc: 'كحلي ليلي عصري بسماوي مشرق',           dot: '#38BDF8', dots: ['#38BDF8', '#F5C451', '#13203B'], status: '#060B16', dark: true },
+  { id: 'emerald-slate',      name: 'الزمرد المعماري',    desc: 'زمردي ليلي عميق ومريح للعين',          dot: '#34D399', dots: ['#34D399', '#F5C451', '#0F2E27'], status: '#041310', dark: true },
+  { id: 'midnight-royal',     name: 'الكحلي الملكي',      desc: 'منتصف الليل الملكي بلمسات ذهبية',      dot: '#60A5FA', dots: ['#60A5FA', '#F5C451', '#19284C'], status: '#090E1E', dark: true },
+  { id: 'oxford-royal',       name: 'أكسفورد الملكي',     desc: 'أكاديمي ليلي بذهب أكسفورد الأصيل',     dot: '#C9A227', dots: ['#F5C451', '#38BDF8', '#182C54'], status: '#0B162C', dark: true },
+  { id: 'aurora-pro',         name: 'أورورا 2027 الفائق', desc: 'بنفسجي فضائي بوميض سماوي',             dot: '#A855F7', dots: ['#A855F7', '#38BDF8', '#18183A'], status: '#080818', dark: true },
+  { id: 'espresso-gold-3d',   name: 'إسبريسو وذهب 3D',    desc: 'قهوة دافئة ليلية بلمعان ذهبي 3D',      dot: '#F59E0B', dots: ['#FBBF24', '#B45309', '#241811'], status: '#160E09', dark: true },
+  { id: 'velvet-plum-3d',     name: 'مخمل التوت 3D',      desc: 'مخمل داكن أنيق بلمسة وردية ذهبية',     dot: '#F472B6', dots: ['#F472B6', '#F5C451', '#26142A'], status: '#140917', dark: true }
 ];
 
 export const LEVEL_META: Array<{ id: LevelId; label: string; ageRange: string }> = [

@@ -15,5 +15,6 @@ export const ICONS = {
   undo:   svg('<path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/>', 16),
   redo:   svg('<path d="M15 14l5-5-5-5"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/>', 16),
   search: svg('<circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>', 17),
+  bolt:   svg('<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>', 18),
   lock:   svg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 1 1 8 0v4"/>', 28)
 };

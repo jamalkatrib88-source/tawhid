@@ -43,11 +43,12 @@ import { dimsForRatio } from './studio/layout-engine';
 import { exportAttendanceCsvFile, getOrCreateAttendance, getStudentAttendanceStatus, recordMeritPoint, setStudentAttendanceStatus, shareAttendanceReportWhatsApp, type AttendanceStatus } from './lms/attendance';
 import { buildShellMarkup } from './ui/shell-markup';
 import {
-  addCardItem, addCardSlide, buildCardInstantOffline, clearCardHeroImage, deleteCardSlide,
-  downloadCardDeckZip, downloadCardPng, exportCardVectorPdf, generateCardHeroAI, generateCardsFromAI,
-  generateScopedCardsFromStudio, getCardFilesRef, initCardStudio, loadCardDemoPreset, onCardDesignChange, onCardFieldEdit, refreshScopePreviewUI, updateCardScopeField,
-  openCardGalleryModal, renderCardStudioUI, saveCurrentCardDeck, setCardFiles, setCardHeroImageDataUrl,
-  shareCardDeckPdf, shareCardPng, stepCardSlide, toggleCardPanel, undoCardEdit
+  addCardItem, addCardSlide, applySmartCardMatch, buildCardInstantOffline, clearCardHeroImage, clearSelectedSegments, deleteCardSlide,
+  downloadCardDeckZip, downloadCardPng, exportCardVectorPdf, extractCardFileOutline, filterCardPaletteCat, filterCardStyleFamily,
+  generateCardHeroAI, generateCardsFromAI, generateScopedCardsFromStudio, getCardFilesRef, initCardStudio, loadCardDemoPreset,
+  onCardDesignChange, onCardFieldEdit, openCardGalleryModal, randomizeCardStyleAndColor, refreshScopePreviewUI, renderCardStudioUI,
+  rewriteActiveCardAI, saveCurrentCardDeck, searchCardPalettes, searchCardStyles, setCardFiles, setCardHeroImageDataUrl,
+  shareCardDeckPdf, shareCardPng, stepCardSlide, toggleCardPanel, undoCardEdit, updateCardScopeField
 } from './cards/card-studio';
 
 import { bindKeyboardShortcuts, openClassroomProjector, openCommandPalette, openOnboardingWizard, renderHomeSkeleton, setTopProgress } from './ui/modals';
@@ -129,14 +130,16 @@ function formatMathPreviewHtml(raw: string): string {
 
 function applyThemeAndHeader(): void {
   const th = THEMES.find((t) => t.id === appState.settings.theme) || THEMES[0];
-  // Apply to BOTH <html> and <body> so light themes NEVER show a dark bottom band!
   document.documentElement.setAttribute('data-theme', th.id);
   document.documentElement.setAttribute('data-font', appState.settings.fontSize || 'md');
   document.body.setAttribute('data-theme', th.id);
   document.body.setAttribute('data-font', appState.settings.fontSize || 'md');
+  document.body.classList.toggle('ui-3d', appState.settings.ui3dCards !== false);
+  document.body.classList.toggle('perf-mode', Boolean(appState.settings.uiPerfMode));
+  document.body.setAttribute('data-trans', appState.settings.uiTransition || 'slide3d');
 
   const hs = $('hdr-school'); if (hs) hs.textContent = appState.settings.schoolName || DEFAULTS.schoolName;
-  const ht = $('hdr-teacher'); if (ht) ht.textContent = (appState.settings.signature || DEFAULTS.signature) + ' • v69.0';
+  const ht = $('hdr-teacher'); if (ht) ht.textContent = (appState.settings.signature || DEFAULTS.signature) + ' • v72.0';
   const hm = $('home-model-badge'); if (hm) hm.textContent = appState.settings.lastWorkingModel || appState.settings.geminiModel;
   const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.setAttribute('content', th.status);
   syncStatusBar(th.status, th.id === 'harvard-ivory' || th.id === 'daylight-pure' || th.id === 'sage-academic' || th.id === 'warm-sand');
@@ -171,15 +174,153 @@ function updateContextCrumb(tabId?: string): void {
   $('btn-crumb-home')?.classList.toggle('hidden', activeTab === 'home');
 }
 
-function renderThemeGrid(): void {
-  const g = $('theme-grid'); if (!g) return; g.innerHTML = '';
+function populateThemeButtonsInto(containerId: string): void {
+  const g = $(containerId); if (!g) return; g.innerHTML = '';
   THEMES.forEach((t) => {
     const b = document.createElement('button'); b.type = 'button';
-    b.className = 'theme-opt' + (appState.settings.theme === t.id ? ' active' : '');
-    b.innerHTML = '<span class="t-dot" style="background:' + t.dot + ';"></span><span>' + t.name + '</span>';
-    b.onclick = () => { haptic(); appState.settings.theme = t.id; saveSettingsOnly(); applyThemeAndHeader(); toast('السمة: ' + t.name); };
+    const act = appState.settings.theme === t.id;
+    b.className = 'theme-opt' + (act ? ' active' : '');
+    b.innerHTML =
+      '<div class="theme-opt-top"><span class="theme-opt-name">' + esc(t.name) + (act ? ' ✓' : '') + '</span>' +
+      '<span class="theme-dots"><i style="background:' + t.dots[0] + ';"></i><i style="background:' + t.dots[1] + ';"></i><i style="background:' + t.dots[2] + ';"></i></span></div>' +
+      '<span class="theme-opt-desc">' + esc(t.desc) + '</span>';
+    b.onclick = () => {
+      haptic();
+      appState.settings.theme = t.id;
+      saveSettingsOnly();
+      applyThemeAndHeader();
+      renderThemeGrid();
+      syncQuickModesUI();
+      toast('السمة 3D: ' + t.name);
+    };
     g.appendChild(b);
   });
+}
+
+function renderThemeGrid(): void {
+  populateThemeButtonsInto('theme-grid');
+  populateThemeButtonsInto('qm-theme-mini');
+}
+
+function syncQuickModesUI(): void {
+  const curTh = THEMES.find((t) => t.id === appState.settings.theme) || THEMES[0];
+  $('qm-dark')?.classList.toggle('on', curTh.dark);
+  const dSub = $('qm-dark-sub'); if (dSub) dSub.textContent = curTh.dark ? 'ليلي فاخر ✓ — اضغط للفاتح' : 'فاتح 3D ✓ — اضغط لليلي';
+
+  const is3d = appState.settings.ui3dCards !== false;
+  $('qm-3d')?.classList.toggle('on', is3d);
+  const s3d = $('qm-3d-sub'); if (s3d) s3d.textContent = is3d ? 'طافية نافرة 3D ✓' : 'مسطّحة هادئة';
+
+  const isPerf = Boolean(appState.settings.uiPerfMode);
+  $('qm-perf')?.classList.toggle('on', isPerf);
+  const sPerf = $('qm-perf-sub'); if (sPerf) sPerf.textContent = isPerf ? 'مفعّل (60fps + توفير بطارية)' : 'متوازن — اضغط للتفعيل';
+
+  const trLabels: Record<string, string> = {
+    slide3d: 'انزلاق 3D ناعم',
+    spring: 'قفزة حيوية 3D',
+    fade: 'تلاشي هادئ',
+    instant: 'فوري بلا حركة'
+  };
+  const tr = appState.settings.uiTransition || 'slide3d';
+  $('qm-trans')?.classList.toggle('on', tr !== 'instant');
+  const sTr = $('qm-trans-sub'); if (sTr) sTr.textContent = trLabels[tr] || 'انزلاق 3D ناعم';
+
+  const sw = appState.settings.uiSwipeTabs !== false;
+  $('qm-swipe')?.classList.toggle('on', sw);
+  const sSw = $('qm-swipe-sub'); if (sSw) sSw.textContent = sw ? 'مفعّل ✓ (اسحب يميناً/يساراً)' : 'متوقف';
+}
+
+function openQuickModes(): void {
+  haptic();
+  renderThemeGrid();
+  syncQuickModesUI();
+  $('modal-quick-modes')?.classList.remove('hidden');
+}
+
+function toggleDarkLightQuick(): void {
+  haptic();
+  const curTh = THEMES.find((t) => t.id === appState.settings.theme) || THEMES[0];
+  appState.settings.theme = curTh.dark ? 'royal-sand-3d' : 'espresso-gold-3d';
+  saveSettingsOnly();
+  applyThemeAndHeader();
+  renderThemeGrid();
+  syncQuickModesUI();
+  toast(curTh.dark ? '☀️ تم التبديل للسمة الرملية الذهبية 3D' : '🌙 تم التبديل للسمة الليلية الذهبية 3D');
+}
+
+function toggleUi3dCards(): void {
+  haptic();
+  appState.settings.ui3dCards = appState.settings.ui3dCards === false;
+  saveSettingsOnly();
+  applyThemeAndHeader();
+  syncQuickModesUI();
+}
+
+function togglePerfMode(): void {
+  haptic();
+  appState.settings.uiPerfMode = !appState.settings.uiPerfMode;
+  saveSettingsOnly();
+  applyThemeAndHeader();
+  syncQuickModesUI();
+}
+
+function cycleUiTransition(): void {
+  haptic();
+  const order: Array<'slide3d' | 'spring' | 'fade' | 'instant'> = ['slide3d', 'spring', 'fade', 'instant'];
+  const cur = appState.settings.uiTransition || 'slide3d';
+  appState.settings.uiTransition = order[(order.indexOf(cur) + 1) % order.length];
+  saveSettingsOnly();
+  applyThemeAndHeader();
+  syncQuickModesUI();
+}
+
+function toggleSwipeTabs(): void {
+  haptic();
+  appState.settings.uiSwipeTabs = appState.settings.uiSwipeTabs === false;
+  saveSettingsOnly();
+  syncQuickModesUI();
+}
+
+function scrollToTopSmooth(): void {
+  haptic();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function installInteractiveShellGestures(): void {
+  const fab = $('btn-scroll-top');
+  if (fab) {
+    window.addEventListener('scroll', () => {
+      fab.classList.toggle('hidden', window.scrollY < 280);
+    }, { passive: true });
+  }
+
+  let sx = 0, sy = 0, tracking = false;
+  const tabOrder = ['home', 'studio', 'exams', 'results'];
+  document.addEventListener('touchstart', (ev) => {
+    if (appState.settings.uiSwipeTabs === false) return;
+    const t = ev.target as HTMLElement | null;
+    if (!t || t.closest('input,textarea,select,canvas,.cs-cat-strip,.set-tabs-strip,.modal-bg,.sheet-bg,.cs-stage-frame,[contenteditable="true"]')) return;
+    const touch = ev.touches[0];
+    if (!touch) return;
+    sx = touch.clientX; sy = touch.clientY; tracking = true;
+  }, { passive: true });
+
+  document.addEventListener('touchend', (ev) => {
+    if (!tracking) return;
+    tracking = false;
+    const touch = ev.changedTouches[0];
+    if (!touch) return;
+    const dx = touch.clientX - sx;
+    const dy = touch.clientY - sy;
+    if (Math.abs(dx) < 88 || Math.abs(dx) < Math.abs(dy) * 1.9) return;
+    const activePage = document.querySelector('.page.active')?.id?.replace('page-', '') || '';
+    const idx = tabOrder.indexOf(activePage);
+    if (idx < 0) return;
+    const nextIdx = dx > 0 ? idx + 1 : idx - 1;
+    if (nextIdx >= 0 && nextIdx < tabOrder.length) {
+      goTab(tabOrder[nextIdx]);
+    }
+  }, { passive: true });
 }
 
 function populateModelDropdown(): void {
@@ -2366,14 +2507,16 @@ const AppFacade = {
       box.innerHTML = errs.slice(0, 6).map((e) => '<div class="muted" style="font-size:0.72rem;direction:ltr;text-align:left;">[' + esc(e.ts) + '] ' + esc(e.source) + ': ' + esc(e.message) + '</div>').join('');
       b.appendChild(box);
     }
-    const copyDiag = makeBtn('📋 نسخ تقرير التشخيص كاملاً', 'btn-outline btn-block btn-xs', () => void copyText(formatErrorReportText('69.0'), 'تم نسخ تقرير التشخيص.'));
+    const copyDiag = makeBtn('📋 نسخ تقرير التشخيص كاملاً', 'btn-outline btn-block btn-xs', () => void copyText(formatErrorReportText('72.0'), 'تم نسخ تقرير التشخيص.'));
     copyDiag.style.marginTop = '10px';
     b.appendChild(copyDiag);
   },
-  addCardItem, addCardSlide, buildCardInstantOffline, clearCardHeroImage, deleteCardSlide,
-  downloadCardDeckZip, downloadCardPng, exportCardVectorPdf, generateCardHeroAI, generateCardsFromAI,
-  generateScopedCardsFromStudio, loadCardDemoPreset, onCardDesignChange, onCardFieldEdit, openCardGalleryModal, saveCurrentCardDeck, updateCardScopeField,
-  shareCardDeckPdf, shareCardPng, stepCardSlide, toggleCardPanel, undoCardEdit,
+  addCardItem, addCardSlide, applySmartCardMatch, buildCardInstantOffline, clearCardHeroImage, clearSelectedSegments, deleteCardSlide,
+  downloadCardDeckZip, downloadCardPng, exportCardVectorPdf, extractCardFileOutline, filterCardPaletteCat, filterCardStyleFamily,
+  generateCardHeroAI, generateCardsFromAI, generateScopedCardsFromStudio, loadCardDemoPreset, onCardDesignChange, onCardFieldEdit,
+  openCardGalleryModal, randomizeCardStyleAndColor, rewriteActiveCardAI, saveCurrentCardDeck, searchCardPalettes, searchCardStyles,
+  shareCardDeckPdf, shareCardPng, stepCardSlide, toggleCardPanel, undoCardEdit, updateCardScopeField,
+  openQuickModes, toggleDarkLightQuick, toggleUi3dCards, togglePerfMode, cycleUiTransition, toggleSwipeTabs, scrollToTopSmooth,
   quickLaunchExam: () => {
     const topic = ($<HTMLInputElement>('home-topic')?.value || '').trim();
     goTab('exams'); AppFacade.setExamsView('create'); AppFacade.setExamStep(1);
@@ -3331,7 +3474,7 @@ const AppFacade = {
   exportBackupJSON: () => {
     const safeSettings = { ...appState.settings, geminiKey: '', adminKey: '' };
     const json = JSON.stringify({
-      version: '69.0',
+      version: '72.0',
       exportedAt: new Date().toISOString(),
       settings: safeSettings,
       exams: appState.exams,
@@ -3343,7 +3486,7 @@ const AppFacade = {
       studentProfiles: appState.studentProfiles,
       waDispatched: appState.waDispatched
     }, null, 2);
-    triggerBlobDownload(new Blob([json], { type: 'application/json;charset=utf-8;' }), 'Tawhid_Backup_v69_' + Date.now() + '.json');
+    triggerBlobDownload(new Blob([json], { type: 'application/json;charset=utf-8;' }), 'Tawhid_Backup_v72_' + Date.now() + '.json');
     toast('تم حفظ النسخة الاحتياطية الشاملة (تشمل الإعدادات والنتائج والصفوف والبنك والتصنيفات).');
   }
 };
@@ -3381,7 +3524,7 @@ async function boot(): Promise<void> {
   await loadExamDraftLocal();
   void purgeExpiredAiCache();
   void hydrateDeadModels();
-  ['modal-sheet', 'modal-award', 'modal-qr', 'modal-bulk', 'modal-offline'].forEach((mid) => {
+  ['modal-quick-modes', 'modal-sheet', 'modal-award', 'modal-qr', 'modal-bulk', 'modal-offline'].forEach((mid) => {
     const mEl = $(mid);
     if (mEl) {
       mEl.addEventListener('click', (ev) => {
@@ -3403,6 +3546,7 @@ async function boot(): Promise<void> {
   initSignaturePad();
   renderAllData();
   void initCardStudio();
+  installInteractiveShellGestures();
 
   const ab = await idbGet<{ key: string; dataUrl: string }>('kv', 'award_bg');
   if (ab?.dataUrl) {
@@ -3505,7 +3649,7 @@ async function boot(): Promise<void> {
       else if ($('page-exams')?.classList.contains('active') && lastDeletedQuestion) AppFacade.undoDeletedQuestion();
     },
     onCloseTopModal: () => {
-      const order = ['modal-prompt', 'modal-confirm', 'modal-projector', 'modal-sheet', 'modal-award'];
+      const order = ['modal-prompt', 'modal-confirm', 'modal-quick-modes', 'modal-projector', 'modal-sheet', 'modal-award'];
       for (const id of order) {
         const el = $(id);
         if (el && !el.classList.contains('hidden')) {

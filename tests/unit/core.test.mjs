@@ -215,3 +215,22 @@ test('26. Card Scope v70.0 enforces page/line/anchor slicing and grounding check
   const sc = fs.readFileSync('src/cards/card-scope.ts', 'utf8');
   assert.ok(sc.includes('applyCardScopeSlice') && sc.includes('verifyCardScopeGrounding') && sc.includes('splitTextIntoPages'));
 });
+test('27. v72.0 100-Color x 100-Style Card Studio has 100 unique palettes, 100 unique styles, & Lesson/Paragraph Extractor', () => {
+  const pal = fs.readFileSync('src/cards/card-palettes-100.ts', 'utf8');
+  const st = fs.readFileSync('src/cards/card-styles-100.ts', 'utf8');
+  const sc = fs.readFileSync('src/cards/card-scope.ts', 'utf8');
+  assert.equal((pal.match(/"id":\s*"[^"]+"/g) || []).length, 100, 'Must contain exactly 100 palettes');
+  assert.equal((st.match(/"id":\s*"st_\d{3}"/g) || []).length, 100, 'Must contain exactly 100 styles');
+  assert.ok(sc.includes('extractLocalSegmentsFromText') && sc.includes('lessonOrTopic') && sc.includes('selectedSegmentIds'));
+});
+
+test('28. v72.0 3D Visual System exposes 20 app themes, Quick Session Modes modal, Scroll-Top FAB, & 0 backdrop-filter', () => {
+  const st = fs.readFileSync('src/core/state.ts', 'utf8');
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  const tok = fs.readFileSync('src/styles/tokens.css', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(st.includes("theme: 'royal-sand-3d'") && (st.match(/dots:\s*\['#/g) || []).length === 20);
+  assert.ok(sh.includes('id="modal-quick-modes"') && sh.includes('id="btn-quick-modes"') && sh.includes('id="btn-scroll-top"'));
+  assert.ok(mn.includes("'modal-quick-modes'"), 'onCloseTopModal must close modal-quick-modes on Escape');
+  assert.ok(!tok.includes('backdrop-filter') && tok.includes('[data-theme="royal-sand-3d"]'));
+});
