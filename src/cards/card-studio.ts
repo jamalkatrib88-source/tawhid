@@ -664,19 +664,51 @@ export function getActiveCardScope(): CardScopeConfig {
 }
 
 export function updateCardScopeField(field: keyof CardScopeConfig, value: string | boolean | number): void {
-  if (field === 'strictScope' || field === 'vocalizeArabic' || field === 'includeSourceQuote') {
-    (activeScope as Record<string, unknown>)[field] = Boolean(value);
-  } else if (field === 'pageStart' || field === 'pageEnd' || field === 'lineStart' || field === 'lineEnd') {
-    const n = Number(value);
-    (activeScope as Record<string, unknown>)[field] = n > 0 ? Math.floor(n) : undefined;
-  } else if (field === 'extractionMode') {
-    activeScope.extractionMode = (value as ExtractionMode) || 'literal';
-  } else {
-    (activeScope as Record<string, unknown>)[field] = String(value || '');
+  switch (field) {
+    case 'strictScope':
+      activeScope.strictScope = Boolean(value);
+      break;
+    case 'vocalizeArabic':
+      activeScope.vocalizeArabic = Boolean(value);
+      break;
+    case 'includeSourceQuote':
+      activeScope.includeSourceQuote = Boolean(value);
+      break;
+    case 'pageStart': {
+      const n = Number(value);
+      activeScope.pageStart = n > 0 ? Math.floor(n) : undefined;
+      break;
+    }
+    case 'pageEnd': {
+      const n = Number(value);
+      activeScope.pageEnd = n > 0 ? Math.floor(n) : undefined;
+      break;
+    }
+    case 'lineStart': {
+      const n = Number(value);
+      activeScope.lineStart = n > 0 ? Math.floor(n) : undefined;
+      break;
+    }
+    case 'lineEnd': {
+      const n = Number(value);
+      activeScope.lineEnd = n > 0 ? Math.floor(n) : undefined;
+      break;
+    }
+    case 'extractionMode':
+      activeScope.extractionMode = (value as ExtractionMode) || 'literal';
+      break;
+    case 'bookLabel':
+      activeScope.bookLabel = String(value || '');
+      break;
+    case 'anchorStart':
+      activeScope.anchorStart = String(value || '');
+      break;
+    case 'anchorEnd':
+      activeScope.anchorEnd = String(value || '');
+      break;
   }
   refreshScopePreviewUI();
 }
-
 export function refreshScopePreviewUI(): void {
   const src = ($<HTMLTextAreaElement>('cs-ai-source')?.value || '').trim();
   const sliced = applyCardScopeSlice(src, activeScope);
