@@ -1,0 +1,11 @@
+{
+  "name": "بوابة اختبارات مدرسة التوحيد 2027",
+  "short_name": "اختبارات التوحيد",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#060B16",
+  "theme_color": "#0B1F3A",
+  "description": "بوابة الاختبارات التفاعلية الذكية — تعمل بكفاءة حتى على الشبكات الضعيفة"
+}

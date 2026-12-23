@@ -1,0 +1,755 @@
+import { appState, $, esc, getPreferredExportQuality, resolveExportPixelRatio } from '../core/state';
+import { idbGet, idbPut } from '../core/idb';
+import { buildPdfUint8FromJpegPages, buildZipUint8, dataUrlToUint8, uint8ToBase64Chunked } from '../core/crypto-qr';
+import { haptic, setBusy, shareBase64File, toast, triggerBlobDownload } from '../core/native-bridge';
+import type { UploadedFile } from '../core/types';
+import {
+  CARD_AI_STYLES,
+  CARD_FORMATS,
+  CARD_THEMES,
+  cardDimsForRatio,
+  type CardFormat,
+  type CardHeroStyle,
+  type CardRatio,
+  type CardSignMode,
+  type CardThemeId,
+  type EduCardDeck
+} from './card-types';
+import { buildEduCardHtml, captureEduCardToDataUrl, mountLiveEduCard } from './card-renderer';
+import { generateCardHeroIllustration, generateEduCardsWithAI, generateScopedEduCardsWithAI, parseTextToEduSlide } from './card-ai';
+import { applyCardScopeSlice, defaultCardScope, formatNumberedLinesPreview, type CardScopeConfig, type ExtractionMode } from './card-scope';
+import cardsCssRaw from './cards.css?raw';
+
+const GALLERY_IDB_KEY = 'edu_card_gallery_v1';
+const DRAFT_IDB_KEY = 'edu_card_draft_v1';
+
+let activeDeck: EduCardDeck = createDefaultShowcaseDeck('summary');
+let activeSlideIdx = 0;
+let activePanel: '' | 'ai' | 'design' | 'edit' | 'export' = '';
+let undoStack: string[] = [];
+let cardFiles: UploadedFile[] = [];
+
+export function createDefaultShowcaseDeck(preset: 'summary' | 'compare' | 'quote' = 'summary'): EduCardDeck {
+  if (preset === 'compare') {
+    return {
+      id: 'DK_' + Date.now().toString(36),
+      title: 'الفرق بين الجملة الاسمية والفعلية',
+      subject: 'قواعد اللغة العربية',
+      format: 'compare',
+      theme: 'cobalt_apple',
+      ratio: '4:5',
+      font: 'Cairo',
+      fontScale: 1,
+      signMode: 'school',
+      heroStyle: 'top_banner',
+      slides: [{
+        badge: 'مقارنة نحوية سريعة',
+        heading: 'الجملة *الاسمية* مقابل *الفعلية*',
+        subtitle: 'ميّز بين نوعي الجملة العربية في 30 ثانية',
+        rightTitle: 'الجملة الاسمية',
+        leftTitle: 'الجملة الفعلية',
+        items: [
+          { title: 'بمَ تبدأ؟', text: 'تبدأ باسم صريح أو ضمير.' },
+          { title: 'أركانها الأساسية', text: 'تتكون من *المبتدأ* و*الخبر*.' },
+          { title: 'مثال واضح', text: 'العلمُ نورٌ يهدي العقول.' },
+          { title: 'بمَ تبدأ؟', text: 'تبدأ بفعل ماضٍ أو مضارع أو أمر.' },
+          { title: 'أركانها الأساسية', text: 'تتكون من *الفعل* و*الفاعل*.' },
+          { title: 'مثال واضح', text: 'يقرأُ الطالبُ الدرسَ بإتقان.' }
+        ],
+        takeaway: 'انظر دائماً إلى أول كلمة في الجملة لتعرف نوعها فوراً!'
+      }]
+    };
+  }
+  if (preset === 'quote') {
+    return {
+      id: 'DK_' + Date.now().toString(36),
+      title: 'حكمة في طلب العلم',
+      subject: 'إضاءة تربوية',
+      format: 'quote',
+      theme: 'obsidian_gold',
+      ratio: '1:1',
+      font: 'Amiri',
+      fontScale: 1,
+      signMode: 'fb_gold',
+      heroStyle: 'top_banner',
+      slides: [{
+        badge: 'حكمة اليوم',
+        heading: 'مَن سلك طريقاً يلتمسُ فيه *علماً* سهّل اللهُ له به طريقاً إلى الجنة',
+        subtitle: 'كل دقيقة تقضيها في تعلّم نافع هي خطوة مباركة ترفع قدرك في الدنيا والآخرة.',
+        items: [],
+        takeaway: ''
+      }]
+    };
+  }
+  return {
+    id: 'DK_' + Date.now().toString(36),
+    title: 'أحكام الذبح وأنواعه',
+    subject: 'التربية الإسلامية',
+    format: 'summary',
+    theme: 'emerald_andalus',
+    ratio: '4:5',
+    font: 'Cairo',
+    fontScale: 1,
+    signMode: 'school',
+    heroStyle: 'top_banner',
+    slides: [{
+      badge: 'أحكام العقيدة والفقه',
+      heading: 'الذبح *عبادة عظيمة* لله وحده',
+      subtitle: 'خلاصة منظّمة وواضحة لأهم أحكام الذبح الشرعي',
+      items: [
+        { title: 'حكم الذبح لله', text: 'عبادة جليلة يتقرّب بها المسلم لربه، لقوله تعالى: *فصلِّ لربّك وانحر*.' },
+        { title: 'الذبح لله مع ذكر اسمه', text: 'تقرّب مشروع وعبادة مقبولة، مثل *الأضحية والعقيقة*.' },
+        { title: 'الذبح لغير الله', text: 'صرف العبادة لغير الله *شرك أكبر* يخرج من الملة والعياذ بالله.' },
+        { title: 'آداب الذبح الشرعي', text: 'التسمية، وإحسان الذبحة، والرفق بالذبيحة وإحداد الشفرة.' }
+      ],
+      takeaway: 'الذبح عبادة قلبية وبدنية لا تُصرف إلا لله وحده لا شريك له.'
+    }]
+  };
+}
+
+function pushUndo(): void {
+  try {
+    undoStack.push(JSON.stringify(activeDeck));
+    if (undoStack.length > 15) undoStack.shift();
+  } catch (_) {}
+}
+
+let saveDraftTimer: ReturnType<typeof setTimeout> | null = null;
+function scheduleSaveDraft(): void {
+  if (saveDraftTimer) clearTimeout(saveDraftTimer);
+  saveDraftTimer = setTimeout(() => {
+    void idbPut('kv', { key: DRAFT_IDB_KEY, deck: activeDeck, updatedAt: Date.now() });
+  }, 600);
+}
+
+export async function initCardStudio(): Promise<void> {
+  try {
+    const saved = await idbGet<{ key: string; deck?: EduCardDeck }>('kv', DRAFT_IDB_KEY);
+    if (saved?.deck && Array.isArray(saved.deck.slides) && saved.deck.slides.length) {
+      activeDeck = saved.deck;
+      activeSlideIdx = 0;
+    }
+  } catch (_) {}
+  renderCardStudioUI();
+}
+
+export function renderCardStudioUI(): void {
+  if (!activeDeck.slides.length) activeDeck = createDefaultShowcaseDeck('summary');
+  if (activeSlideIdx >= activeDeck.slides.length) activeSlideIdx = activeDeck.slides.length - 1;
+  if (activeSlideIdx < 0) activeSlideIdx = 0;
+
+  const cntEl = $('cs-slide-counter');
+  if (cntEl) cntEl.textContent = 'بطاقة ' + (activeSlideIdx + 1) + ' / ' + activeDeck.slides.length;
+
+  const pager = $('cs-pager');
+  if (pager) pager.classList.toggle('hidden', activeDeck.slides.length <= 1);
+  const pagerLbl = $('cs-pager-lbl');
+  if (pagerLbl) pagerLbl.textContent = 'الشريحة ' + (activeSlideIdx + 1) + ' من ' + activeDeck.slides.length;
+
+  mountLiveEduCard(activeDeck, activeSlideIdx, () => {
+    scheduleSaveDraft();
+    syncCardTextInputsIfIdle();
+  });
+  renderCardDesignSwatches();
+  syncCardTextInputsIfIdle();
+  syncCardPanelVisibility();
+}
+
+function syncCardPanelVisibility(): void {
+  (['ai', 'design', 'edit', 'export'] as const).forEach((p) => {
+    $('cs-panel-' + p)?.classList.toggle('hidden', activePanel !== p);
+    $('cs-btn-' + p)?.classList.toggle('active', activePanel === p);
+  });
+}
+
+export function toggleCardPanel(panel: '' | 'ai' | 'design' | 'edit' | 'export'): void {
+  haptic();
+  activePanel = activePanel === panel ? '' : panel;
+  syncCardPanelVisibility();
+  if (activePanel === 'edit') syncCardTextInputsIfIdle(true);
+  if (activePanel === 'design') renderCardDesignSwatches();
+  if (activePanel) {
+    const el = $('cs-panel-' + activePanel);
+    if (el && typeof el.scrollIntoView === 'function') {
+      requestAnimationFrame(() => el.scrollIntoView({ behavior: 'auto', block: 'nearest' }));
+    }
+  }
+}
+
+function renderCardDesignSwatches(): void {
+  const thBox = $('cs-theme-grid');
+  if (thBox) {
+    thBox.innerHTML = '';
+    CARD_THEMES.forEach((t) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cs-theme-btn' + (activeDeck.theme === t.id ? ' active' : '');
+      b.innerHTML = '<span class="cs-swatch" style="background:' + t.swatch + ';"></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(t.name) + '</span>';
+      b.onclick = () => {
+        pushUndo();
+        activeDeck.theme = t.id;
+        scheduleSaveDraft();
+        renderCardStudioUI();
+      };
+      thBox.appendChild(b);
+    });
+  }
+  const fmBox = $('cs-fmt-grid');
+  if (fmBox) {
+    fmBox.innerHTML = '';
+    CARD_FORMATS.forEach((f) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cs-fmt-btn' + (activeDeck.format === f.id ? ' active' : '');
+      b.innerHTML = '<span style="font-size:1.1rem;">' + f.icon + '</span><span>' + esc(f.name) + '</span>';
+      b.onclick = () => {
+        pushUndo();
+        activeDeck.format = f.id;
+        scheduleSaveDraft();
+        renderCardStudioUI();
+      };
+      fmBox.appendChild(b);
+    });
+  }
+  const setSel = (id: string, val: string) => { const el = $<HTMLSelectElement>(id); if (el) el.value = val; };
+  setSel('cs-ratio', activeDeck.ratio);
+  setSel('cs-font', activeDeck.font);
+  setSel('cs-sign-mode', activeDeck.signMode);
+  setSel('cs-hero-style', activeDeck.heroStyle);
+  const fRng = $<HTMLInputElement>('cs-fscale');
+  if (fRng) fRng.value = String(activeDeck.fontScale || 1);
+  const fLbl = $('cs-fscale-lbl');
+  if (fLbl) fLbl.textContent = Math.round((activeDeck.fontScale || 1) * 100) + '%';
+
+  const aiStyleSel = $<HTMLSelectElement>('cs-ai-style');
+  if (aiStyleSel && !aiStyleSel.options.length) {
+    CARD_AI_STYLES.forEach((s) => {
+      const o = document.createElement('option');
+      o.value = s.id; o.textContent = s.name;
+      aiStyleSel.appendChild(o);
+    });
+  }
+}
+
+function syncCardTextInputsIfIdle(force = false): void {
+  const sl = activeDeck.slides[activeSlideIdx];
+  if (!sl) return;
+  const active = document.activeElement as HTMLElement | null;
+  const setV = (id: string, val: string) => {
+    const el = $<HTMLInputElement>(id);
+    if (el && (force || el !== active)) el.value = val;
+  };
+  setV('cs-ed-subject', activeDeck.subject || '');
+  setV('cs-ed-badge', sl.badge || '');
+  setV('cs-ed-heading', sl.heading || '');
+  setV('cs-ed-subtitle', sl.subtitle || '');
+  setV('cs-ed-takeaway', sl.takeaway || '');
+
+  const wrap = $('cs-ed-items');
+  if (!wrap) return;
+  if (!force && active && wrap.contains(active)) return;
+  wrap.innerHTML = '';
+  (sl.items || []).forEach((it, idx) => {
+    const row = document.createElement('div');
+    row.className = 'q-card';
+    row.style.padding = '10px';
+    const hd = document.createElement('div');
+    hd.className = 'card-hd';
+    hd.style.marginBottom = '6px';
+    hd.innerHTML = '<span class="badge b-primary">نقطة ' + (idx + 1) + '</span>';
+    const del = document.createElement('button');
+    del.type = 'button'; del.className = 'btn btn-danger btn-xs'; del.textContent = 'حذف';
+    del.onclick = () => { pushUndo(); sl.items.splice(idx, 1); scheduleSaveDraft(); renderCardStudioUI(); };
+    hd.appendChild(del);
+
+    const tIn = document.createElement('input');
+    tIn.type = 'text'; tIn.className = 'input'; tIn.style.marginBottom = '6px';
+    tIn.placeholder = 'عنوان النقطة...'; tIn.value = it.title || '';
+    tIn.oninput = () => { it.title = tIn.value; scheduleSaveDraft(); mountLiveEduCard(activeDeck, activeSlideIdx); };
+
+    const bIn = document.createElement('textarea');
+    bIn.className = 'textarea'; bIn.style.minHeight = '54px';
+    bIn.placeholder = 'الشرح المختصر (ضع كلمة بين *نجمتين* لإبرازها)...'; bIn.value = it.text || '';
+    bIn.oninput = () => { it.text = bIn.value; scheduleSaveDraft(); mountLiveEduCard(activeDeck, activeSlideIdx); };
+
+    row.append(hd, tIn, bIn);
+    wrap.appendChild(row);
+  });
+}
+
+export function onCardDesignChange(prop: string, val: string): void {
+  pushUndo();
+  if (prop === 'ratio') activeDeck.ratio = (val as CardRatio) || '4:5';
+  else if (prop === 'font') activeDeck.font = val || 'Cairo';
+  else if (prop === 'signMode') activeDeck.signMode = (val as CardSignMode) || 'school';
+  else if (prop === 'heroStyle') activeDeck.heroStyle = (val === 'subtle_bg' ? 'subtle_bg' : 'top_banner') as CardHeroStyle;
+  else if (prop === 'fontScale') activeDeck.fontScale = Math.max(0.75, Math.min(1.35, Number(val) || 1));
+  scheduleSaveDraft();
+  renderCardStudioUI();
+}
+
+export function onCardFieldEdit(): void {
+  const sl = activeDeck.slides[activeSlideIdx];
+  if (!sl) return;
+  activeDeck.subject = $<HTMLInputElement>('cs-ed-subject')?.value || '';
+  sl.badge = $<HTMLInputElement>('cs-ed-badge')?.value || '';
+  sl.heading = $<HTMLInputElement>('cs-ed-heading')?.value || '';
+  sl.subtitle = $<HTMLInputElement>('cs-ed-subtitle')?.value || '';
+  sl.takeaway = $<HTMLInputElement>('cs-ed-takeaway')?.value || '';
+  scheduleSaveDraft();
+  mountLiveEduCard(activeDeck, activeSlideIdx);
+}
+
+export function addCardItem(): void {
+  const sl = activeDeck.slides[activeSlideIdx];
+  if (!sl) return;
+  if (sl.items.length >= 8) { toast('الحد الأقصى للوضوح البصري هو 8 نقاط في البطاقة الواحدة.'); return; }
+  pushUndo();
+  sl.items.push({ title: 'نقطة جديدة ' + (sl.items.length + 1), text: 'شرح مختصر ومباشر للفكرة.' });
+  scheduleSaveDraft();
+  renderCardStudioUI();
+}
+
+export function addCardSlide(): void {
+  if (activeDeck.slides.length >= 10) { toast('الحد الأقصى 10 بطاقات في السلسلة.'); return; }
+  pushUndo();
+  activeDeck.slides.push({
+    badge: activeDeck.subject || 'بطاقة جديدة',
+    heading: 'عنوان البطاقة ' + (activeDeck.slides.length + 1),
+    subtitle: '',
+    items: [{ title: 'الفكرة الأولى', text: 'شرح واضح ومباشر.' }, { title: 'الفكرة الثانية', text: 'مثال تطبيقي بسيط.' }],
+    takeaway: ''
+  });
+  activeSlideIdx = activeDeck.slides.length - 1;
+  scheduleSaveDraft();
+  renderCardStudioUI();
+}
+
+export function deleteCardSlide(): void {
+  if (activeDeck.slides.length <= 1) { toast('يجب بقاء بطاقة واحدة على الأقل.'); return; }
+  pushUndo();
+  activeDeck.slides.splice(activeSlideIdx, 1);
+  activeSlideIdx = Math.max(0, activeSlideIdx - 1);
+  scheduleSaveDraft();
+  renderCardStudioUI();
+}
+
+export function stepCardSlide(delta: number): void {
+  const next = activeSlideIdx + delta;
+  if (next >= 0 && next < activeDeck.slides.length) {
+    activeSlideIdx = next;
+    renderCardStudioUI();
+  }
+}
+
+export function undoCardEdit(): void {
+  const prev = undoStack.pop();
+  if (!prev) { toast('لا يوجد تعديل سابق للتراجع عنه.'); return; }
+  try {
+    activeDeck = JSON.parse(prev) as EduCardDeck;
+    scheduleSaveDraft();
+    renderCardStudioUI();
+    toast('↩ تم التراجع.');
+  } catch (_) {}
+}
+
+export function loadCardDemoPreset(preset: 'summary' | 'compare' | 'quote'): void {
+  pushUndo();
+  activeDeck = createDefaultShowcaseDeck(preset);
+  activeSlideIdx = 0;
+  scheduleSaveDraft();
+  renderCardStudioUI();
+  toast('تم تحميل النموذج الجاهز — انقر على أي نص لتعديله مباشرةً.');
+}
+
+export function setCardFiles(files: UploadedFile[]): void {
+  cardFiles = files;
+  const box = $('cs-files-chips');
+  if (!box) return;
+  box.innerHTML = '';
+  cardFiles.forEach((f, idx) => {
+    const ch = document.createElement('div');
+    ch.className = 'file-chip';
+    ch.innerHTML = '<span>📎 ' + esc(f.name.slice(0, 22)) + ' (' + f.sizeKB + 'KB)</span>';
+    const x = document.createElement('button');
+    x.type = 'button'; x.textContent = '✕';
+    x.onclick = () => { cardFiles.splice(idx, 1); setCardFiles(cardFiles); };
+    ch.appendChild(x);
+    box.appendChild(ch);
+  });
+}
+
+export function getCardFilesRef(): UploadedFile[] {
+  return cardFiles;
+}
+
+export function buildCardInstantOffline(): void {
+  const title = ($<HTMLInputElement>('cs-ai-title')?.value || '').trim();
+  const subj = ($<HTMLInputElement>('cs-ai-subject')?.value || '').trim();
+  const src = ($<HTMLTextAreaElement>('cs-ai-source')?.value || '').trim();
+  if (!title && !src) { toast('اكتب عنوان الدرس أو نقاطه أولاً.'); return; }
+  pushUndo();
+  activeDeck.title = title || activeDeck.title;
+  activeDeck.subject = subj || activeDeck.subject;
+  activeDeck.slides = [parseTextToEduSlide(src, title, subj)];
+  activeSlideIdx = 0;
+  activePanel = '';
+  scheduleSaveDraft();
+  renderCardStudioUI();
+  toast('✅ تم تنسيق بطاقتك فوراً!');
+}
+
+export async function generateCardsFromAI(): Promise<void> {
+  const title = ($<HTMLInputElement>('cs-ai-title')?.value || '').trim();
+  const subj = ($<HTMLInputElement>('cs-ai-subject')?.value || '').trim();
+  const src = ($<HTMLTextAreaElement>('cs-ai-source')?.value || '').trim();
+  const slideCnt = Number($<HTMLSelectElement>('cs-ai-slides')?.value || 1);
+  if (!title && !src && !cardFiles.length) {
+    toast('اكتب موضوع الدرس أو أرفق صورة صفحة كتاب / PDF أولاً.');
+    return;
+  }
+  setBusy(true, '✨ جارٍ بناء بطاقات تعليمية احترافية بالذكاء الصنعي...');
+  try {
+    const out = await generateEduCardsWithAI({
+      title, subject: subj, sourceText: src, files: cardFiles,
+      format: activeDeck.format, slideCount: slideCnt,
+      onProgress: (m) => setBusy(true, m)
+    });
+    pushUndo();
+    activeDeck.title = out.title;
+    activeDeck.subject = out.subject;
+    activeDeck.slides = out.slides;
+    activeSlideIdx = 0;
+    activePanel = '';
+    scheduleSaveDraft();
+    renderCardStudioUI();
+    toast('✅ تم تصميم ' + out.slides.length + ' بطاقة تعليمية احترافية!');
+  } catch (err) {
+    toast((err as Error).message);
+  } finally {
+    setBusy(false);
+  }
+}
+
+export async function generateCardHeroAI(): Promise<void> {
+  const sl = activeDeck.slides[activeSlideIdx];
+  if (!sl) return;
+  const topic = ($<HTMLInputElement>('cs-ai-title')?.value || sl.heading || activeDeck.title || 'درس تعليمي').trim();
+  const styleId = $<HTMLSelectElement>('cs-ai-style')?.value || 'glass_3d';
+  setBusy(true, '🎨 جارٍ توليد صورة إيضاحية نظيفة لإطار البطاقة...');
+  try {
+    const { dataUrl, provider } = await generateCardHeroIllustration(topic, styleId, (m) => setBusy(true, m));
+    pushUndo();
+    sl.heroImage = dataUrl;
+    activeDeck.heroStyle = 'top_banner';
+    scheduleSaveDraft();
+    renderCardStudioUI();
+    toast('✅ تم دمج الصورة الإيضاحية بأمان (' + provider + ') مع الحفاظ على نقاء النص 100%!');
+  } catch (err) {
+    toast((err as Error).message);
+  } finally {
+    setBusy(false);
+  }
+}
+
+export function setCardHeroImageDataUrl(dataUrl: string): void {
+  const sl = activeDeck.slides[activeSlideIdx];
+  if (!sl) return;
+  pushUndo();
+  sl.heroImage = dataUrl;
+  scheduleSaveDraft();
+  renderCardStudioUI();
+  toast('✅ تم إدراج الصورة في البطاقة.');
+}
+
+export function clearCardHeroImage(): void {
+  const sl = activeDeck.slides[activeSlideIdx];
+  if (!sl || !sl.heroImage) { toast('لا توجد صورة لإزالتها.'); return; }
+  pushUndo();
+  sl.heroImage = undefined;
+  scheduleSaveDraft();
+  renderCardStudioUI();
+  toast('تمت إزالة الصورة.');
+}
+
+export async function saveCurrentCardDeck(): Promise<void> {
+  try {
+    const rec = await idbGet<{ key: string; list?: EduCardDeck[] }>('kv', GALLERY_IDB_KEY);
+    const list = Array.isArray(rec?.list) ? rec.list.slice() : [];
+    const snap: EduCardDeck = JSON.parse(JSON.stringify(activeDeck));
+    snap.id = 'DK_' + Date.now().toString(36);
+    snap.savedAt = new Date().toLocaleDateString('ar-SY');
+    list.unshift(snap);
+    await idbPut('kv', { key: GALLERY_IDB_KEY, list: list.slice(0, 30), updatedAt: Date.now() });
+    toast('💾 تم حفظ البطاقة في معرض بطاقاتك بنجاح ✓');
+  } catch (_) {
+    toast('تعذّر الحفظ في المعرض.');
+  }
+}
+
+export async function openCardGalleryModal(): Promise<void> {
+  const t = $('ms-title'), b = $('ms-body');
+  if (!t || !b) return;
+  t.textContent = '🗂️ معرض البطاقات التعليمية المحفوظة';
+  b.innerHTML = '<div class="muted">جارٍ فتح المعرض...</div>';
+  $('modal-sheet')?.classList.remove('hidden');
+
+  const rec = await idbGet<{ key: string; list?: EduCardDeck[] }>('kv', GALLERY_IDB_KEY);
+  const list = Array.isArray(rec?.list) ? rec.list : [];
+  b.innerHTML = '';
+
+  const demoRow = document.createElement('div');
+  demoRow.className = 'btn-row';
+  demoRow.style.marginBottom = '10px';
+  const mkDemo = (lbl: string, p: 'summary' | 'compare' | 'quote') => {
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'btn btn-outline btn-xs'; btn.textContent = lbl;
+    btn.onclick = () => { $('modal-sheet')?.classList.add('hidden'); loadCardDemoPreset(p); };
+    return btn;
+  };
+  demoRow.append(mkDemo('نموذج ملخص', 'summary'), mkDemo('نموذج مقارنة VS', 'compare'), mkDemo('نموذج حكمة', 'quote'));
+  b.appendChild(demoRow);
+
+  if (!list.length) {
+    const emp = document.createElement('div');
+    emp.className = 'empty';
+    emp.textContent = 'لا توجد بطاقات محفوظة بعد — صمّم بطاقة واضغط «حفظ بالمعرض».';
+    b.appendChild(emp);
+    return;
+  }
+
+  list.forEach((dk, idx) => {
+    const card = document.createElement('div');
+    card.className = 'q-card';
+    card.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">' +
+      '<strong>' + esc(dk.slides[0]?.heading || dk.title) + '</strong>' +
+      '<span class="badge b-primary">' + dk.slides.length + ' بطاقة</span></div>' +
+      '<div class="muted" style="font-size:0.74rem;margin-bottom:8px;">' + esc(dk.subject || '') + (dk.savedAt ? ' • ' + esc(dk.savedAt) : '') + '</div>';
+    const br = document.createElement('div');
+    br.className = 'btn-row';
+    const bOpen = document.createElement('button');
+    bOpen.type = 'button'; bOpen.className = 'btn btn-primary btn-xs'; bOpen.textContent = 'فتح وتحرير';
+    bOpen.onclick = () => {
+      pushUndo();
+      activeDeck = JSON.parse(JSON.stringify(dk));
+      activeSlideIdx = 0;
+      $('modal-sheet')?.classList.add('hidden');
+      renderCardStudioUI();
+      toast('تم فتح البطاقة.');
+    };
+    const bDel = document.createElement('button');
+    bDel.type = 'button'; bDel.className = 'btn btn-danger btn-xs'; bDel.textContent = 'حذف';
+    bDel.onclick = async () => {
+      list.splice(idx, 1);
+      await idbPut('kv', { key: GALLERY_IDB_KEY, list, updatedAt: Date.now() });
+      void openCardGalleryModal();
+      toast('تم حذف البطاقة من المعرض.');
+    };
+    br.append(bOpen, bDel);
+    card.appendChild(br);
+    b.appendChild(card);
+  });
+}
+
+function resolveCardExportPR(): { pr: number; label: string } {
+  const q = getPreferredExportQuality();
+  const { W, H } = cardDimsForRatio(activeDeck.ratio);
+  return { pr: resolveExportPixelRatio(W, H, q), label: q.toUpperCase() };
+}
+
+export async function shareCardPng(): Promise<void> {
+  const { pr, label } = resolveCardExportPR();
+  setBusy(true, 'جارٍ تصدير البطاقة بدقة ' + label + '...');
+  try {
+    const out = await captureEduCardToDataUrl(activeDeck, activeSlideIdx, 'image/png', pr);
+    setBusy(false);
+    const fname = 'Tawhid_Card_' + label + '_' + out.W + 'x' + out.H + '.png';
+    await shareBase64File(fname, out.dataUrl.split(',')[1], 'image/png', activeDeck.title, activeDeck.slides[activeSlideIdx]?.heading || activeDeck.title);
+  } catch (err) {
+    setBusy(false);
+    toast('تعذّرت المشاركة: ' + (err as Error).message);
+  }
+}
+
+export async function downloadCardPng(): Promise<void> {
+  const { pr, label } = resolveCardExportPR();
+  setBusy(true, 'جارٍ حفظ البطاقة بدقة ' + label + '...');
+  try {
+    const out = await captureEduCardToDataUrl(activeDeck, activeSlideIdx, 'image/png', pr);
+    const fname = 'Tawhid_Card_' + label + '_' + out.W + 'x' + out.H + '.png';
+    triggerBlobDownload(new Blob([dataUrlToUint8(out.dataUrl) as BlobPart], { type: 'image/png' }), fname);
+    toast('✅ تم حفظ البطاقة بدقة ' + out.W + '×' + out.H + ' بنجاح!');
+  } catch (err) {
+    toast('تعذّر الحفظ: ' + (err as Error).message);
+  } finally {
+    setBusy(false);
+  }
+}
+
+export function exportCardVectorPdf(allSlides = false): void {
+  const idxs = allSlides ? activeDeck.slides.map((_, i) => i) : [activeSlideIdx];
+  let W = 1080, H = 1350;
+  const pages = idxs.map((i) => {
+    const o = buildEduCardHtml(activeDeck, i, false);
+    W = o.W; H = o.H;
+    return o.html;
+  });
+  const isLand = W > H;
+  const mmW = isLand ? 285 : 198, mmH = isLand ? 198 : 285;
+  const scale = Math.min((mmW * 3.7795) / W, (mmH * 3.7795) / H);
+  const sheets = pages.map((inner) =>
+    '<section class="vs"><div class="vf" style="width:' + Math.round(W * scale) + 'px;height:' + Math.round(H * scale) + 'px;"><div style="width:' + W + 'px;height:' + H + 'px;transform:scale(' + scale.toFixed(5) + ');transform-origin:top right;position:relative;">' +
+    inner + '</div></div></section>'
+  ).join('');
+
+  const html =
+    '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>' + esc(activeDeck.title) + ' — PDF متجه</title>' +
+    '<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Aref+Ruqaa:wght@700&family=Cairo:wght@600;700;800;900&display=swap" rel="stylesheet"/>' +
+    '<style>' + cardsCssRaw +
+    '\n@page{size:A4 ' + (isLand ? 'landscape' : 'portrait') + ';margin:6mm;}body{margin:0;background:#0F172A;font-family:Cairo,sans-serif;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}' +
+    '.vb{position:sticky;top:0;z-index:50;padding:12px;background:#0B1220;color:#fff;text-align:center;}.vb button{padding:9px 22px;border:none;border-radius:10px;background:#10B981;color:#fff;font-weight:900;font-family:inherit;cursor:pointer;}' +
+    '.vs{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;page-break-after:always;}.vf{position:relative;overflow:hidden;border-radius:14px;}.ec-root{position:relative!important;transform:none!important;}' +
+    '@media print{.vb{display:none!important;}body{background:#fff;}.vs{min-height:auto;padding:0;}}' +
+    '</style></head><body><div class="vb"><button type="button" onclick="window.print()">🖨️ حفظ كملف PDF متجه (دقة طباعة ∞)</button></div>' + sheets + '</body></html>';
+
+  triggerBlobDownload(new Blob([html], { type: 'text/html;charset=utf-8' }), 'Tawhid_Vector_Card_' + Date.now() + '.html');
+  toast('✅ تم تصدير البطاقة المتجهة (افتحها واضغط حفظ PDF بدقة طباعة ∞).');
+}
+
+export async function shareCardDeckPdf(): Promise<void> {
+  setBusy(true, 'جارٍ بناء ملف PDF (' + activeDeck.slides.length + ' بطاقة)...');
+  try {
+    const pages: Array<{ bytes: Uint8Array; w: number; h: number }> = [];
+    for (let i = 0; i < activeDeck.slides.length; i++) {
+      setBusy(true, 'تجهيز الصفحة ' + (i + 1) + ' / ' + activeDeck.slides.length + '...');
+      const o = await captureEduCardToDataUrl(activeDeck, i, 'image/jpeg', 2);
+      pages.push({ bytes: dataUrlToUint8(o.dataUrl), w: o.W, h: o.H });
+      await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 16)));
+    }
+    const pdf = buildPdfUint8FromJpegPages(pages);
+    setBusy(false);
+    await shareBase64File('Tawhid_Cards_' + Date.now() + '.pdf', uint8ToBase64Chunked(pdf), 'application/pdf', activeDeck.title, 'بطاقات تعليمية PDF (0% ضغط)');
+  } catch (err) {
+    setBusy(false);
+    toast('تعذّر تصدير PDF: ' + (err as Error).message);
+  }
+}
+
+export async function downloadCardDeckZip(): Promise<void> {
+  setBusy(true, 'جارٍ حزم ' + activeDeck.slides.length + ' بطاقة PNG في ZIP...');
+  try {
+    const files: Array<{ name: string; bytes: Uint8Array }> = [];
+    for (let i = 0; i < activeDeck.slides.length; i++) {
+      setBusy(true, 'تصيير بطاقة ' + (i + 1) + ' / ' + activeDeck.slides.length + '...');
+      const o = await captureEduCardToDataUrl(activeDeck, i, 'image/png', 2);
+      files.push({ name: 'Card_' + String(i + 1).padStart(2, '0') + '.png', bytes: dataUrlToUint8(o.dataUrl) });
+      await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 16)));
+    }
+    const zipBytes = buildZipUint8(files);
+    setBusy(false);
+    triggerBlobDownload(new Blob([zipBytes as BlobPart], { type: 'application/zip' }), 'Tawhid_Cards_Deck_' + Date.now() + '.zip');
+    toast('✅ تم حفظ حزمة البطاقات (' + files.length + ' صورة PNG)!');
+  } catch (err) {
+    setBusy(false);
+    toast('تعذّر التصدير: ' + (err as Error).message);
+  }
+}
+
+
+let activeScope: CardScopeConfig = defaultCardScope();
+
+export function getActiveCardScope(): CardScopeConfig {
+  return activeScope;
+}
+
+export function updateCardScopeField(field: keyof CardScopeConfig, value: string | boolean | number): void {
+  if (field === 'strictScope') {
+    activeScope.strictScope = Boolean(value);
+  } else if (field === 'vocalizeArabic') {
+    activeScope.vocalizeArabic = Boolean(value);
+  } else if (field === 'includeSourceQuote') {
+    activeScope.includeSourceQuote = Boolean(value);
+  } else if (field === 'pageStart') {
+    const n = Number(value);
+    activeScope.pageStart = n > 0 ? Math.floor(n) : undefined;
+  } else if (field === 'pageEnd') {
+    const n = Number(value);
+    activeScope.pageEnd = n > 0 ? Math.floor(n) : undefined;
+  } else if (field === 'lineStart') {
+    const n = Number(value);
+    activeScope.lineStart = n > 0 ? Math.floor(n) : undefined;
+  } else if (field === 'lineEnd') {
+    const n = Number(value);
+    activeScope.lineEnd = n > 0 ? Math.floor(n) : undefined;
+  } else if (field === 'extractionMode') {
+    activeScope.extractionMode = (value as ExtractionMode) || 'literal';
+  } else if (field === 'bookLabel') {
+    activeScope.bookLabel = String(value || '');
+  } else if (field === 'anchorStart') {
+    activeScope.anchorStart = String(value || '');
+  } else if (field === 'anchorEnd') {
+    activeScope.anchorEnd = String(value || '');
+  }
+  refreshScopePreviewUI();
+}
+
+export function refreshScopePreviewUI(): void {
+  const src = ($<HTMLTextAreaElement>('cs-ai-source')?.value || '').trim();
+  const sliced = applyCardScopeSlice(src, activeScope);
+  const badge = $('cs-scope-summary');
+  if (badge) badge.textContent = sliced.scopeSummary;
+  const prev = $('cs-scope-preview');
+  if (prev) {
+    prev.textContent = sliced.selectedLines.length
+      ? formatNumberedLinesPreview(sliced.selectedLines, 40)
+      : 'أدخل نص الدرس أو الصق مقطعاً من الكتاب لمعاينة الأسطر المرقّمة قبل التوليد.';
+  }
+  const warnEl = $('cs-scope-warnings');
+  if (warnEl) {
+    if (sliced.warnings.length) {
+      warnEl.textContent = '⚠️ ' + sliced.warnings.join(' | ');
+      warnEl.classList.remove('hidden');
+    } else {
+      warnEl.classList.add('hidden');
+    }
+  }
+}
+
+export async function generateScopedCardsFromStudio(): Promise<void> {
+  const title = ($<HTMLInputElement>('cs-ai-title')?.value || '').trim();
+  const subj = ($<HTMLInputElement>('cs-ai-subject')?.value || '').trim();
+  const src = ($<HTMLTextAreaElement>('cs-ai-source')?.value || '').trim();
+  const slideCnt = Number($<HTMLSelectElement>('cs-ai-slides')?.value || 1);
+  const files = getCardFilesRef();
+  if (!title && !src && !files.length) {
+    toast('اكتب نص الدرس أو حدّد نطاق الكتاب أولاً.');
+    return;
+  }
+  setBusy(true, '🎯 جارٍ استخراج البطاقات وفق النطاق المحدد بدقة...');
+  try {
+    const out = await generateScopedEduCardsWithAI({
+      title, subject: subj, sourceText: src, files,
+      format: activeDeck.format, slideCount: slideCnt,
+      scope: activeScope,
+      onProgress: (m) => setBusy(true, m)
+    });
+    pushUndo();
+    activeDeck.title = out.title;
+    activeDeck.subject = out.subject;
+    activeDeck.slides = out.slides;
+    activeSlideIdx = 0;
+    activePanel = '';
+    scheduleSaveDraft();
+    renderCardStudioUI();
+    toast(`✅ تم توليد ${out.slides.length} بطاقة من النطاق: ${out.scopeSummary}`);
+  } catch (err) {
+    toast((err as Error).message);
+  } finally {
+    setBusy(false);
+  }
+}
+
+export function getActiveCardDeck(): EduCardDeck {
+  return activeDeck;
+}

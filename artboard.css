@@ -1,0 +1,15 @@
+/* Certificate & Podium Optical Viewport (Poster Studio Purged in v68.0) */
+.artboard-viewport {
+  position: relative;
+  width: 100%;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #060913;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.34);
+  margin-bottom: 12px;
+  direction: rtl;
+}
+.artboard-scaler { position: relative; width: 100%; overflow: hidden; }
+.ab-editable { outline: none; border-radius: 10px; transition: box-shadow 0.16s ease, background 0.16s ease; }
+.ab-editable:focus { box-shadow: 0 0 0 3px rgba(245, 196, 81, 0.85); background: rgba(245, 196, 81, 0.14); }
