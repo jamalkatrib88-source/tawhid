@@ -193,11 +193,11 @@ export function buildShellMarkup(): string {
                 <span id="cs-scope-summary" class="cs-scope-chip">النطاق الكامل المحدد</span>
               </div>
               <div class="grid-2">
-                <div class="field" style="margin-bottom:6px;"><label for="cs-sc-book">اسم الكتاب أو المرجع</label><input id="cs-sc-book" class="input" type="text" placeholder="مثال: الفقه الميسر" oninput="App.updateCardScopeField('bookLabel', this.value)" /></div>
+                <div class="field" style="margin-bottom:6px;"><label for="cs-sc-book">اسم الكتاب أو المرجع</label><input id="cs-sc-book" class="input" type="text" placeholder="اسم الدرس أو الفقرة (مثال: أحكام الذبح)" oninput="App.updateCardScopeField('bookLabel', this.value)" /></div>
                 <div class="field" style="margin-bottom:6px;"><label for="cs-sc-mode">دقة الاستخراج</label><select id="cs-sc-mode" class="select" onchange="App.updateCardScopeField('extractionMode', this.value)"><option value="literal" selected>حرفي مقيّد بالنطاق</option><option value="guided">مبسّط من النطاق فقط</option><option value="bilingual_gloss">شرح مصطلحات النطاق</option></select></div>
               </div>
               <div class="grid-2">
-                <div class="field" style="margin-bottom:6px;"><label for="cs-sc-pstart">من صفحة</label><input id="cs-sc-pstart" class="input" type="number" min="1" placeholder="مثال: 14" oninput="App.updateCardScopeField('pageStart', this.value)" /></div>
+                <div class="field" style="margin-bottom:6px;"><label for="cs-sc-pstart">من صفحة</label><input id="cs-sc-pstart" class="input" type="number" min="1" placeholder="اختياري" oninput="App.updateCardScopeField('pageStart', this.value)" /></div>
                 <div class="field" style="margin-bottom:6px;"><label for="cs-sc-pend">إلى صفحة</label><input id="cs-sc-pend" class="input" type="number" min="1" placeholder="مثال: 15" oninput="App.updateCardScopeField('pageEnd', this.value)" /></div>
               </div>
               <div class="grid-2">
