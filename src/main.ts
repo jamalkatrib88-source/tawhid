@@ -2212,7 +2212,7 @@ function renderAward100DesignsGrid(): void {
         haptic();
         appState.awardDesignId = d.id;
         appState.awardPaletteId = d.defaultPalette;
-        if (d.family === 'animals') appState.awardMascotId = d.defaultMascot;
+        appState.awardMascotId = d.defaultMascot;
         renderAward100DesignsGrid();
         renderAwardNow();
       };
@@ -2656,6 +2656,7 @@ function openAwardModal(r: StudentResult): void {
   appState.awardDesignId = smartPick.designId;
   appState.awardPaletteId = smartPick.paletteId;
   appState.awardMascotId = smartPick.mascotId;
+  activeAwardDesignFam = 'all';
   activeAwardArchCat = 'all';
   (['all', 'encourage', 'honor', 'badges'] as const).forEach((c) => $('aw-cat-' + c)?.classList.toggle('active', c === 'all'));
   populateAwardStudentPicker(copy);

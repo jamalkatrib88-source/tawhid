@@ -93,9 +93,9 @@ export const DEFAULTS: Settings = {
     g60: 'جيد',
     gLow: 'يحتاج متابعة'
   },
-  exportQuality: '8k',
+  exportQuality: '8k' as '2k' | '4k' | '8k',
   awardTierThresholds: { ...DEFAULT_AWARD_THRESHOLDS },
-  requireAwardApproval: true as '2k' | '4k' | '8k',
+  requireAwardApproval: true,
   studioPresets: [
     { id: 'pre_islamic', name: 'شرعيات وتراث ذهبي', arch: 'heritage_gold', primary: '#D4A037', accent: '#FDE68A', font: 'Amiri', ratio: '4:5', scrim: '0.7' },
     { id: 'pre_sci', name: 'علوم ورياضيات عصري', arch: 'bento_modern', primary: '#2563EB', accent: '#38BDF8', font: 'IBM Plex Sans Arabic', ratio: '4:5', scrim: '0.7' },
