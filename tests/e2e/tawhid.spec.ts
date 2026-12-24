@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Tawhid OS 2027 v83.0 Exam Results Motivational Card Generator (100 Exam Templates + 7 Tiers + Approval Gate) & 100x100 Card Studio — Full E2E Verification', () => {
+test.describe('Tawhid OS 2027 v84.0 Ground-Up Honor Card Studio (Twin of Card Studio + 100x100 + AI Co-Designer) & 100x100 Card Studio — Full E2E Verification', () => {
   test('Home Bento Dashboard boots cleanly with 3-tab dock (zero Studio), Command Palette & Settings work', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -214,7 +214,6 @@ test.describe('Tawhid OS 2027 v83.0 Exam Results Motivational Card Generator (10
     await expect(page.locator('#aw-artboard-root')).toBeVisible();
     await expect(page.locator('#aw-designs-grid .cs-fmt-btn')).toHaveCount(100);
 
-    await page.click('#aw-tbtn-colors');
     await expect(page.locator('#aw-mascots-strip .aw-mascot-pill')).toHaveCount(16);
     await expect(page.locator('#aw-colors-grid .cs-theme-btn')).toHaveCount(100);
 

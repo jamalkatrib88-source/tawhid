@@ -277,7 +277,7 @@ test('32. v74.0 Elite Level 2 adds semantic ARIA-live Toast feedback & focus-vis
 test('33. v76.0 ships Teacher App Offline-First Service Worker, manifest, & offline-manager', () => {
   assert.ok(fs.existsSync('public/sw.js') && fs.existsSync('public/manifest.json') && fs.existsSync('src/core/offline-manager.ts'));
   const sw = fs.readFileSync('public/sw.js', 'utf8');
-  assert.ok(sw.includes('tawhid-teacher-os-v83') && sw.includes('generativelanguage.googleapis.com'));
+  assert.ok(sw.includes('tawhid-teacher-os-v84') && sw.includes('generativelanguage.googleapis.com'));
   const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
   assert.ok(sh.includes('id="offline-status-bar"') && sh.includes('id="offline-sync-now-btn"'));
 });
@@ -337,7 +337,7 @@ test('41. v78.0 surfaces all 4 Levels directly on Home Hub (#home-levels-hub) & 
 test('42. v78.0 auto-applies 3D Royal Sand look once on in-place APK upgrades & purges stale SW in Capacitor native APK', () => {
   const st = fs.readFileSync('src/core/state.ts', 'utf8');
   const om = fs.readFileSync('src/core/offline-manager.ts', 'utf8');
-  assert.ok(st.includes('tawhid_3d_look_v83') && st.includes("theme = 'royal-sand-3d'"));
+  assert.ok(st.includes('tawhid_3d_look_v84') && st.includes("theme = 'royal-sand-3d'"));
   assert.ok(om.includes('isNativePlatform') && om.includes('unregister'));
 });
 test('43. v79.0 upgrades src/ui/icons.ts into a unified 32-icon vector system replacing home emojis', () => {
@@ -380,21 +380,19 @@ test('48. v79.0 upgrades Command Palette (Ctrl+K) with Hybrid Local Search, High
   assert.ok(md.includes('searchPersonalTawhidLocal') && md.includes('getLocalSearchHistory') && md.includes('highlightedHtml'));
   assert.ok(rui.includes('openHybridResearchCenterModal') && rui.includes('sr-btn-bench') && rui.includes('sr-btn-providers'));
 });
-test('49. v83.0 enforces 24 classic exam-result designs + 100 exam-result templates with ZERO non-exam categories', () => {
+test('49. v84.0 rebuilds Honor Card Studio from scratch (honor.css + unified buildHonorCard100x100Html + 100 exam templates)', () => {
   const st = fs.readFileSync('src/core/state.ts', 'utf8');
   const oc = fs.readFileSync('src/awards/optical-certificate.ts', 'utf8');
   const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
-  assert.equal((st.match(/cat:\s*'(?:encourage|honor|badges)'/g) || []).length, 24, 'Must define 24 classic exam-result designs');
-  for (const id of ['exam_perfect_100', 'exam_excellence_90', 'exam_improvement_up', 'exam_perseverance', 'exam_completion', 'cert_emerald_diploma']) {
-    assert.ok(oc.includes(id + ':'), 'Missing exam-result design ' + id);
-  }
-  assert.ok(sh.includes('id="aw-cat-encourage"') && sh.includes('id="aw-student-pick"'));
+  assert.equal((st.match(/cat:\s*'(?:encourage|honor|badges)'/g) || []).length, 24, 'Must define 24 award presets in state');
+  assert.ok(fs.existsSync('src/awards/honor.css') && oc.includes('buildHonorCard100x100Html'));
+  assert.ok(sh.includes('class="hs-modal-sheet"') && sh.includes('id="aw-student-pick"'));
 });
 
 test('50. v80.0 binds live student picker & exact Score/Max/Pct editor with BiDi-isolated mark pill across ALL award templates', () => {
   const oc = fs.readFileSync('src/awards/optical-certificate.ts', 'utf8');
   const mn = fs.readFileSync('src/main.ts', 'utf8');
-  assert.ok(oc.includes('scorePillHtml') && oc.includes('<bdi dir="ltr">') && oc.includes('العلامة:'));
+  assert.ok(fs.readFileSync('src/awards/award-studio-100.ts', 'utf8').includes('hc-mark-pill') && fs.readFileSync('src/awards/award-studio-100.ts', 'utf8').includes('<bdi dir="ltr">') && fs.readFileSync('src/awards/award-studio-100.ts', 'utf8').includes('العلامة:'));
   assert.ok(mn.includes('populateAwardStudentPicker') && mn.includes('onAwardStudentPick') && mn.includes('onAwardDataInput'));
 });
 
@@ -438,7 +436,7 @@ test('55. v81.0 Honor Card Studio ships 100 distinct designs, 100 palettes, & 16
 test('56. v81.0 implements 5-Tier Growth-Mindset Score Signaling (Goal-Gradient meter + stars + giant mark & name)', () => {
   const a100 = fs.readFileSync('src/awards/award-studio-100.ts', 'utf8');
   assert.ok(a100.includes('resolveScoreTierVisual') && a100.includes('buildHonorCard100x100Html'));
-  assert.ok(a100.includes('font-size:78px') && a100.includes('العلامة: <bdi dir="ltr">') && a100.includes('التعلم رحلة من المحاولات'));
+  assert.ok(a100.includes('hc-pct-giant') && a100.includes('العلامة: <bdi dir="ltr">') && a100.includes('التعلم رحلة من المحاولات'));
 });
 
 test('57. v81.0 integrates Gemini AI Praise Writer & 3D Cartoon Animal Generator right inside Honor Card Studio', () => {
@@ -451,7 +449,7 @@ test('57. v81.0 integrates Gemini AI Praise Writer & 3D Cartoon Animal Generator
 test('58. v81.0 pins Live Honor Card Preview ABOVE editing controls (aw-top-preview-zone before aw-controls-scroll)', () => {
   const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
   const iPrev = sh.indexOf('id="aw-artboard-host"');
-  const iCtrl = sh.indexOf('class="aw-controls-scroll"');
+  const iCtrl = sh.indexOf('id="aw-pane-designs"');
   assert.ok(iPrev > 0 && iCtrl > iPrev, 'Live preview MUST appear ABOVE editing controls!');
   assert.ok(sh.includes('id="aw-designs-grid"') && sh.includes('id="aw-colors-grid"') && sh.includes('id="aw-mascots-strip"'));
 });
@@ -514,4 +512,32 @@ test('66. v83.0 enforces Teacher Approval Gate before sharing & saves cards to S
   assert.ok(a100.includes('saveAwardToAchievementLog') && a100.includes('listStudentAchievementLog'));
   assert.ok(mn.includes('checkTeacherAwardApprovalGate') && mn.includes('saveCurrentAwardRecord') && mn.includes('openAwardAchievementHistory'));
   assert.ok(sh.includes('id="aw-teacher-approved"') && sh.includes('id="aw-subject"') && sh.includes('id="aw-grade"') && sh.includes('id="aw-date"'));
+});
+test('67. v84.0 ships dedicated src/awards/honor.css with CSS variables (--hc-*), 0 backdrop-filter, & 0 transition:all', () => {
+  assert.ok(fs.existsSync('src/awards/honor.css'));
+  const hc = fs.readFileSync('src/awards/honor.css', 'utf8');
+  assert.ok(hc.includes('--hc-bg') && hc.includes('.hs-stage-frame') && !hc.includes('backdrop-filter') && !hc.includes('transition: all'));
+  assert.ok(fs.readFileSync('src/main.ts', 'utf8').includes("import './awards/honor.css';"));
+});
+
+test('68. v84.0 gives Honor Card Studio full Card-Studio-parity controls (Font, Scale, SignMode, Undo, Favorites, 7 Toggles)', () => {
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  for (const id of ['aw-font', 'aw-fscale', 'aw-sign-mode', 'aw-fav-bar', 'aw-show-meter', 'aw-show-stars', 'aw-show-mascot', 'aw-show-delta', 'aw-show-cw', 'aw-show-qr']) {
+    assert.ok(sh.includes('id="' + id + '"'), 'Missing control ' + id);
+  }
+  assert.ok(mn.includes('undoHonorEdit') && mn.includes('toggleHonorFavorite') && mn.includes('onHonorDesignChange') && mn.includes('onHonorVisToggle'));
+});
+
+test('69. v84.0 adds Full AI Co-Designer (aiAutoDesignHonorCardWithAI) with 4 tones & 6 art styles locked to real exam DB', () => {
+  const a100 = fs.readFileSync('src/awards/award-studio-100.ts', 'utf8');
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  assert.ok(a100.includes('aiAutoDesignHonorCardWithAI') && a100.includes('HONOR_AI_ART_STYLES') && a100.includes('safeParseAIJson'));
+  assert.ok(sh.includes('id="aw-ai-tone"') && sh.includes('id="aw-ai-style"') && sh.includes('App.aiAutoDesignHonorCard()'));
+});
+
+test('70. v84.0 keeps optical-certificate.ts lean (<20KB) with zero legacy inline single-card duplication', () => {
+  const oc = fs.readFileSync('src/awards/optical-certificate.ts', 'utf8');
+  assert.ok(oc.length < 20000, 'optical-certificate.ts must stay lean and delegate single cards to award-studio-100.ts');
+  assert.ok(!oc.includes('BESPOKE_AWARDS') && oc.includes('buildHonorCard100x100Html'));
 });

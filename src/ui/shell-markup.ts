@@ -21,9 +21,9 @@ export function buildShellMarkup(): string {
         <div class="brand-info">
           <div class="brand-title-row">
             <h1 class="brand-title" id="hdr-school">مدرسة التوحيد</h1>
-            <span class="ver-pill">v83.0</span>
+            <span class="ver-pill">v84.0</span>
           </div>
-          <p class="brand-sub"><span id="net-dot" class="status-dot"></span><span id="hdr-teacher">جمال خالد قطريب • v83.0</span></p>
+          <p class="brand-sub"><span id="net-dot" class="status-dot"></span><span id="hdr-teacher">جمال خالد قطريب • v84.0</span></p>
         </div>
       </div>
       <div class="top-actions">
@@ -218,7 +218,7 @@ export function buildShellMarkup(): string {
       </div>
 
       <details class="drawer">
-        <summary><span>أدوات سريعة (التشخيص، المستويات، واتساب، الإنقاذ)</span><span class="badge b-accent">v83.0</span></summary>
+        <summary><span>أدوات سريعة (التشخيص، المستويات، واتساب، الإنقاذ)</span><span class="badge b-accent">v84.0</span></summary>
         <div class="drawer-body">
           <div class="btn-row" style="margin-bottom:8px;">
             <button class="btn btn-gold btn-xs" type="button" onclick="App.openLevelPromotionRadar()">📊 رادار المستويات</button>
@@ -238,7 +238,7 @@ export function buildShellMarkup(): string {
       </details>
     </section>
 
-    <!-- ==================== 2. استوديو البطاقات التعليمية العالمي (v83.0 — 100 لون × 100 نمط) ==================== -->
+    <!-- ==================== 2. استوديو البطاقات التعليمية العالمي (v84.0 — 100 لون × 100 نمط) ==================== -->
     <section id="page-studio" class="page">
       <div class="split-pane">
         <div>
@@ -1180,7 +1180,7 @@ export function buildShellMarkup(): string {
           </div>
                     <div id="set-live-preview" class="set-live-prev">
             <div style="font-weight:900;margin-bottom:2px;">👁️ معاينة حيّة للخط والتباين (WCAG AA + BiDi)</div>
-            <div style="font-size:0.86rem;">قواعد التجويد و <bdi dir="ltr">Tawhid OS v83.0</bdi> • العلامة: <bdi dir="ltr">19 / 20 (95%)</bdi> — <span class="badge b-ok">ممتاز ✓</span></div>
+            <div style="font-size:0.86rem;">قواعد التجويد و <bdi dir="ltr">Tawhid OS v84.0</bdi> • العلامة: <bdi dir="ltr">19 / 20 (95%)</bdi> — <span class="badge b-ok">ممتاز ✓</span></div>
           </div>
           <div id="theme-grid" class="theme-grid" style="margin-top:10px;"></div>
           <div style="border-top:1px solid var(--border);margin-top:12px;padding-top:10px;">
@@ -1234,193 +1234,280 @@ export function buildShellMarkup(): string {
 
   <!-- ==================== النوافذ المنبثقة الكاملة ==================== -->
   <div id="modal-award" role="dialog" aria-modal="true" class="modal-bg hidden">
-    <div class="modal-sheet aw-studio-sheet">
-      <!-- TOP PINNED ZONE: ALWAYS VISIBLE LIVE PREVIEW! -->
-      <div id="aw-top-zone" class="aw-top-preview-zone">
-        <div class="aw-hdr-compact">
-          <h3 class="card-ttl" id="aw-title">بطاقة نتيجة اختبار</h3>
-          <div class="aw-hdr-acts">
-            <button class="btn btn-gold btn-xs" type="button" onclick="App.applySmartAwardAI()" title="اختيار تلقائي ذكي حسب النتيجة والتحسن">✨ ذكي</button>
-            <button class="btn btn-outline btn-xs" type="button" onclick="App.randomizeAward100x100()" title="تبديل عشوائي ضمن فئة النتيجة">🎲</button>
-            <button id="aw-zoom-btn" class="btn btn-outline btn-xs" type="button" onclick="App.toggleAwardPreviewZoom()" title="تكبير/تصغير المعاينة">🔍</button>
-            <button class="btn btn-outline btn-xs" type="button" onclick="App.closeModal('modal-award')" aria-label="إغلاق">✕</button>
-          </div>
+    <div class="hs-modal-sheet">
+      <div class="cs-topbar" style="margin-bottom:8px;">
+        <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+          <h3 class="card-ttl" id="aw-title" style="font-size:0.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">صانع بطاقات التكريم 2027</h3>
         </div>
-
-        <div id="aw-student-nav" class="aw-student-nav">
-          <button class="btn btn-outline btn-xs" type="button" onclick="App.stepAwardStudent(-1)" aria-label="الطالب السابق">▶</button>
-          <select id="aw-student-pick" class="select" onchange="App.onAwardStudentPick(this.value)">
-            <option value="__manual__">✍️ إدخال نتيجة اختبار يدوياً</option>
-          </select>
-          <button class="btn btn-outline btn-xs" type="button" onclick="App.stepAwardStudent(1)" aria-label="الطالب التالي">◀</button>
-        </div>
-
-        <div id="aw-exam-ctx-bar" class="muted" style="font-size:0.71rem;font-weight:800;text-align:center;margin-bottom:5px;padding:4px 8px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border);">📊 مرتبطة بنتائج الاختبارات الفعلية</div>
-
-        <div class="artboard-viewport"><div id="aw-artboard-host" class="artboard-scaler"></div></div>
-
-        <div id="aw-pager" class="pager-row hidden" style="margin-bottom:6px;">
-          <button class="btn btn-outline btn-xs" type="button" onclick="App.stepAwardPage(-1)">الصفحة السابقة</button>
-          <span id="aw-pager-txt" class="muted" style="font-weight:800;">صفحة 1 من 1</span>
-          <button class="btn btn-outline btn-xs" type="button" onclick="App.stepAwardPage(1)">الصفحة التالية</button>
-        </div>
-
-        <div class="aw-tab-bar">
-          <button id="aw-tbtn-designs" class="aw-tab-pill active" type="button" onclick="App.setAwardToolTab('designs')">🎨 100 قالب</button>
-          <button id="aw-tbtn-colors" class="aw-tab-pill" type="button" onclick="App.setAwardToolTab('colors')">🌈 100 لون</button>
-          <button id="aw-tbtn-ai" class="aw-tab-pill" type="button" onclick="App.setAwardToolTab('ai')">✨ ذكاء AI</button>
-          <button id="aw-tbtn-data" class="aw-tab-pill" type="button" onclick="App.setAwardToolTab('data')">✏️ النتيجة والإرسال</button>
+        <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+          <button class="btn btn-outline btn-xs" type="button" onclick="App.undoHonorEdit()" aria-label="تراجع">↩ تراجع</button>
+          <button class="btn btn-gold btn-xs" type="button" onclick="App.applySmartAwardAI()">✨ ذكي</button>
+          <button class="btn btn-outline btn-xs" type="button" onclick="App.closeModal('modal-award')" aria-label="إغلاق">إغلاق</button>
         </div>
       </div>
 
-      <!-- SCROLLABLE BOTTOM EDITING ZONE -->
-      <div class="aw-controls-scroll">
-        <div id="aw-pane-designs">
-          <div class="card-hd" style="margin-bottom:6px;">
-            <strong style="font-size:0.79rem;">🎨 100 قالب لنتائج الاختبارات (10 فئات حصرية)</strong>
-            <span id="aw-design-count" class="badge b-primary">100 / 100 بطاقة</span>
-          </div>
-          <input id="aw-design-search" class="input" type="search" style="margin-bottom:6px;" placeholder="ابحث في 100 قالب (علامة كاملة، تفوق، ممتاز، جيد، تحسن، مثابرة، إكمال...)" oninput="App.searchAwardDesigns100(this.value)" />
-          <div id="aw-design-cats" class="cs-cat-strip"></div>
-          <div id="aw-designs-grid" class="cs-fmt-grid" style="max-height:240px;"></div>
+      <div id="aw-student-nav" class="aw-student-nav">
+        <button class="btn btn-outline btn-xs" type="button" onclick="App.stepAwardStudent(-1)" aria-label="الطالب السابق">▶</button>
+        <select id="aw-student-pick" class="select" onchange="App.onAwardStudentPick(this.value)">
+          <option value="__manual__">✍️ إدخال نتيجة اختبار يدوياً</option>
+        </select>
+        <button class="btn btn-outline btn-xs" type="button" onclick="App.stepAwardStudent(1)" aria-label="الطالب التالي">◀</button>
+      </div>
 
-          <details class="more-actions-drawer">
-            <summary><span>🏆 قوالب شهادات الاختبارات الكلاسيكية (24)</span><span>▾</span></summary>
-            <div style="margin-top:8px;">
-              <div id="aw-cat-strip" class="cs-cat-strip" style="margin-bottom:6px;">
-                <button id="aw-cat-all" class="cs-cat-pill active" type="button" onclick="App.filterAwardArchCat('all')">الكل (24)</button>
-                <button id="aw-cat-encourage" class="cs-cat-pill" type="button" onclick="App.filterAwardArchCat('encourage')">💯 فئات النتائج (10)</button>
-                <button id="aw-cat-honor" class="cs-cat-pill" type="button" onclick="App.filterAwardArchCat('honor')">🏆 شهادات رسمية (10)</button>
-                <button id="aw-cat-badges" class="cs-cat-pill" type="button" onclick="App.filterAwardArchCat('badges')">🎀 أوسمة النتائج (4)</button>
-              </div>
-              <div id="aw-arch-strip" class="h-strip"></div>
-            </div>
-          </details>
+      <div class="hs-stage-frame">
+        <div id="aw-artboard-host" class="hs-stage-scaler"></div>
+      </div>
+
+      <div id="aw-exam-ctx-bar" class="hs-ctx-strip">📊 مرتبطة بنتائج الاختبارات الفعلية</div>
+
+      <div id="aw-pager" class="cs-pager hidden">
+        <button class="btn btn-outline btn-xs" type="button" onclick="App.stepAwardPage(-1)">الصفحة السابقة</button>
+        <span id="aw-pager-txt" class="muted" style="font-weight:800;">صفحة 1 من 1</span>
+        <button class="btn btn-outline btn-xs" type="button" onclick="App.stepAwardPage(1)">الصفحة التالية</button>
+      </div>
+
+      <div class="cs-tool-dock">
+        <button id="aw-tbtn-ai" class="cs-tool-btn" type="button" onclick="App.setAwardToolTab('ai')"><span class="cs-tool-ico">✨</span><span>ذكاء AI</span></button>
+        <button id="aw-tbtn-designs" class="cs-tool-btn active" type="button" onclick="App.setAwardToolTab('designs')"><span class="cs-tool-ico">🎨</span><span>100×100</span></button>
+        <button id="aw-tbtn-data" class="cs-tool-btn" type="button" onclick="App.setAwardToolTab('data')"><span class="cs-tool-ico">✏️</span><span>النتيجة والنصوص</span></button>
+        <button id="aw-tbtn-export" class="cs-tool-btn" type="button" onclick="App.setAwardToolTab('export')"><span class="cs-tool-ico">📤</span><span>تصدير وسجل</span></button>
+      </div>
+
+      <div id="aw-pane-ai" class="card hidden">
+        <div class="card-hd">
+          <h3 class="card-ttl">✨ الذكاء الاصطناعي لبطاقات نتائج الاختبارات</h3>
+          <button class="btn btn-outline btn-xs" type="button" onclick="App.setAwardToolTab('')">إغلاق</button>
+        </div>
+        <div class="muted" style="font-size:0.74rem;margin-bottom:10px;line-height:1.55;">يقرأ الذكاء النتيجة الرسمية من قاعدة بيانات الاختبارات (دون تعديل أي درجة) ليصمّم لك القالب واللون والشخصية والعبارة الأنسب للطالب.</div>
+
+        <button class="btn btn-gold btn-block btn-sm" style="margin-bottom:10px;" type="button" onclick="App.aiAutoDesignHonorCard()">✨ تصميم بطاقة تكريم كاملة بالذكاء (قالب + لون + عبارة)</button>
+
+        <div class="grid-2" style="margin-bottom:8px;">
+          <div class="field" style="margin-bottom:0;">
+            <label for="aw-ai-tone">أسلوب العبارة التحفيزية</label>
+            <select id="aw-ai-tone" class="select">
+              <option value="warm" selected>تحفيزي دافئ (عقلية النمو)</option>
+              <option value="formal">رسمي أكاديمي رصين</option>
+              <option value="kids">مبسّط ومبهج للبراعم</option>
+              <option value="growth">احتفاء بالتحسّن والتطوّر</option>
+            </select>
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="aw-ai-style">أسلوب الرسم التوليدي</label>
+            <select id="aw-ai-style" class="select">
+              <option value="pixar3d" selected>بيكسار 3D سينمائي</option>
+              <option value="disney_story">ديزني قصصي مبهج</option>
+              <option value="watercolor">ألوان مائية فنية</option>
+              <option value="royal_gold">شعار ملكي ذهبي 3D</option>
+              <option value="cosmic_space">فضاء ونجوم متألّقة</option>
+              <option value="flat_vector">فيكتور عصري نظيف</option>
+            </select>
+          </div>
         </div>
 
-        <div id="aw-pane-colors" class="hidden">
-          <div style="font-weight:900;font-size:0.79rem;margin-bottom:6px;">🦁 16 شخصية كرتونية تحفيزية لنتائج الاختبارات (8K أوفلاين):</div>
-          <div id="aw-mascots-strip" class="aw-mascot-strip"></div>
+        <div class="grid-2" style="margin-bottom:8px;">
+          <button class="btn btn-primary btn-sm" type="button" onclick="App.generateAwardPraiseAI()">✍️ كتابة عبارة بالذكاء</button>
+          <button class="btn btn-outline btn-sm" type="button" onclick="App.generateAwardMascotAI()">🎨 توليد رسم AI 3D</button>
+        </div>
+        <div class="grid-2" style="margin-bottom:8px;">
+          <button class="btn btn-outline btn-sm" type="button" onclick="document.getElementById('aw-bg-picker').click()">🖼️ رفع صورة من الهاتف</button>
+          <button class="btn btn-outline btn-sm" type="button" onclick="App.copyNeonAwardPrompt()">📋 نسخ أمر لـ Gemini</button>
+        </div>
+        <button id="aw-bg-clr" class="btn btn-danger btn-block btn-xs hidden" type="button" onclick="App.clearAwardBackdrop()">🗑️ إزالة الصورة المخصصة والعودة للكرتون المدمج</button>
+        <input id="aw-bg-picker" type="file" accept="image/*" class="hidden" />
+      </div>
 
-          <div class="card-hd" style="margin-bottom:6px;">
-            <strong style="font-size:0.79rem;">🌈 100 لوحة ألوان متباينة (WCAG 2.2 AA ✓)</strong>
-            <span id="aw-color-count" class="badge b-accent">100 / 100 لون</span>
-          </div>
-          <input id="aw-color-search" class="input" type="search" style="margin-bottom:6px;" placeholder="ابحث في 100 لون (ذهبي، زمردي، سماوي، دافئ، سبورة...)" oninput="App.searchAwardColors100(this.value)" />
-          <div id="aw-color-cats" class="cs-cat-strip"></div>
-          <div id="aw-colors-grid" class="cs-theme-grid" style="max-height:240px;"></div>
+      <div id="aw-pane-designs" class="card">
+        <div class="card-hd">
+          <h3 class="card-ttl">🎨 استوديو 100 قالب × 100 لون + التحكم الكامل</h3>
+          <button class="btn btn-outline btn-xs" type="button" onclick="App.setAwardToolTab('')">إغلاق</button>
         </div>
 
-        <div id="aw-pane-ai" class="hidden">
-          <div class="aw-editor-box">
-            <div style="font-weight:900;font-size:0.82rem;margin-bottom:6px;">✨ مساعد الذكاء الاصطناعي لبطاقات نتائج الاختبارات</div>
-            <div class="muted" style="font-size:0.73rem;margin-bottom:10px;line-height:1.5;">يقترح الذكاء التصميم واللون والعبارة الإيجابية والشخصية الكرتونية بناءً على النتيجة الحقيقية المخزّنة في قاعدة بيانات الاختبارات فقط دون تعديل أي درجة.</div>
-            <div class="grid-2" style="margin-bottom:8px;">
-              <button class="btn btn-gold btn-sm" type="button" onclick="App.generateAwardMascotAI()">🎨 توليد رسم تحفيزي AI 3D</button>
-              <button class="btn btn-primary btn-sm" type="button" onclick="App.generateAwardPraiseAI()">✍️ صياغة رسالة إيجابية بالذكاء</button>
-            </div>
-            <div class="grid-2" style="margin-bottom:8px;">
-              <button class="btn btn-outline btn-sm" type="button" onclick="App.applySmartAwardAI()">✨ اختيار ذكي للنتيجة والتحسن</button>
-              <button class="btn btn-outline btn-sm" type="button" onclick="document.getElementById('aw-bg-picker').click()">🖼️ رفع رسم من الهاتف</button>
-            </div>
-            <div class="btn-row">
-              <button id="aw-bg-clr" class="btn btn-danger btn-xs hidden" type="button" onclick="App.clearAwardBackdrop()">🗑️ إزالة الرسم المخصص</button>
-              <button class="btn btn-outline btn-xs" type="button" onclick="App.copyNeonAwardPrompt()">📋 نسخ أمر لـ Gemini</button>
-            </div>
-          </div>
-          <input id="aw-bg-picker" type="file" accept="image/*" class="hidden" />
+        <div class="btn-row" style="margin-bottom:8px;">
+          <button class="btn btn-gold btn-xs" type="button" onclick="App.applySmartAwardAI()">✨ اقتراح ذكي</button>
+          <button class="btn btn-outline btn-xs" type="button" onclick="App.randomizeAward100x100()">🎲 مفاجأة مبهرة</button>
+          <button class="btn btn-outline btn-xs" type="button" onclick="App.toggleHonorFavorite()">⭐ حفظ بالمفضلة</button>
         </div>
+        <div id="aw-fav-bar" class="cs-fav-bar hidden"></div>
 
-        <div id="aw-pane-data" class="hidden">
-          <div id="aw-student-editor" class="aw-editor-box">
-            <div class="grid-2" style="margin-bottom:6px;">
-              <input id="aw-st-name" class="input" type="text" placeholder="اسم الطالب الثلاثي..." oninput="App.onAwardDataInput('name')" />
-              <input id="aw-exam-title" class="input" type="text" placeholder="اسم الاختبار..." oninput="App.onAwardDataInput('exam')" />
-            </div>
-            <div class="grid-2" style="margin-bottom:6px;">
-              <input id="aw-subject" class="input" type="text" placeholder="المادة الدراسية..." oninput="App.renderAwardNow()" />
-              <input id="aw-grade" class="input" type="text" placeholder="الصف / المستوى..." oninput="App.renderAwardNow()" />
-            </div>
-            <div class="aw-score-grid">
-              <div class="field" style="margin-bottom:0;"><label for="aw-score-val">الدرجة</label><input id="aw-score-val" class="input ltr" type="number" step="0.5" min="0" value="10" oninput="App.onAwardDataInput('score')" /></div>
-              <div class="field" style="margin-bottom:0;"><label for="aw-score-max">الكلية</label><input id="aw-score-max" class="input ltr" type="number" step="0.5" min="1" value="10" oninput="App.onAwardDataInput('max')" /></div>
-              <div class="field" style="margin-bottom:0;"><label for="aw-score-pct">النسبة %</label><input id="aw-score-pct" class="input ltr" type="number" min="0" max="100" value="100" oninput="App.onAwardDataInput('pct')" /></div>
-            </div>
-          </div>
+        <div class="card-hd" style="margin-bottom:6px;">
+          <strong style="font-size:0.82rem;">📐 قوالب نتائج الاختبارات (100 قالب • 10 فئات)</strong>
+          <span id="aw-design-count" class="badge b-primary">100 / 100 بطاقة</span>
+        </div>
+        <input id="aw-design-search" class="input" type="search" style="margin-bottom:6px;" placeholder="ابحث في 100 قالب (علامة كاملة، تفوق، ممتاز، جيد، تحسن، مثابرة...)" oninput="App.searchAwardDesigns100(this.value)" />
+        <div id="aw-design-cats" class="cs-cat-strip"></div>
+        <div id="aw-designs-grid" class="cs-fmt-grid"></div>
 
-          <div class="grid-2" style="margin-bottom:8px;">
-            <select id="aw-ratio" class="select" onchange="App.renderAwardNow()">
-              <option value="1:1" selected>1:1 مربع (واتساب)</option>
-              <option value="4:5">4:5 عمودي فاخر</option>
+        <div style="font-weight:900;font-size:0.8rem;margin:8px 0 6px;">🦁 الشخصيات الكرتونية التحفيزية (16 شخصية 8K أوفلاين):</div>
+        <div id="aw-mascots-strip" class="aw-mascot-strip"></div>
+
+        <div class="card-hd" style="margin-bottom:6px;">
+          <strong style="font-size:0.82rem;">🌈 لوحات الألوان (100 لون • WCAG 2.2 AA ✓)</strong>
+          <span id="aw-color-count" class="badge b-accent">100 / 100 لون</span>
+        </div>
+        <input id="aw-color-search" class="input" type="search" style="margin-bottom:6px;" placeholder="ابحث في 100 لون (ذهبي، زمردي، سماوي، سبورة، دافئ...)" oninput="App.searchAwardColors100(this.value)" />
+        <div id="aw-color-cats" class="cs-cat-strip"></div>
+        <div id="aw-colors-grid" class="cs-theme-grid"></div>
+
+        <div class="grid-2" style="margin-top:8px;">
+          <div class="field">
+            <label for="aw-ratio">المقاس</label>
+            <select id="aw-ratio" class="select" onchange="App.onHonorDesignChange('ratio', this.value)">
+              <option value="1:1" selected>1:1 مربع (واتساب/فيسبوك)</option>
+              <option value="4:5">4:5 عمودي (ممتاز للجوال)</option>
               <option value="9:16">9:16 ستوري وريلز</option>
-              <option value="a4_land">A4 أفقية للطباعة</option>
-            </select>
-            <select id="aw-praise-sel" class="select" onchange="App.applyAwardPraisePreset()">
-              <option value="">✨ عبارة تلقائية حسب نتيجة الاختبار</option>
-              <option value="علامة كاملة! أنت نجم متألق!">💯 100%: علامة كاملة! أنت نجم متألق!</option>
-              <option value="إنجاز مذهل، تستحق الفخر!">💯 100%: إنجاز مذهل، تستحق الفخر!</option>
-              <option value="أبدعت وأثبت أنك قادر على التميز!">💯 100%: أبدعت وأثبت أنك قادر على التميز!</option>
-              <option value="تفوق رائع، استمر في الإبداع!">🌟 90–99%: تفوق رائع، استمر في الإبداع!</option>
-              <option value="أنت قريب جداً من القمة!">🌟 90–99%: أنت قريب جداً من القمة!</option>
-              <option value="نتيجة تستحق التصفيق!">🌟 90–99%: نتيجة تستحق التصفيق!</option>
-              <option value="أداء ممتاز، واصل تقدمك!">🏅 80–89%: أداء ممتاز، واصل تقدمك!</option>
-              <option value="أنت تتقدم بخطوات رائعة!">🏅 80–89%: أنت تتقدم بخطوات رائعة!</option>
-              <option value="عمل مميز، أحسنت!">🏅 80–89%: عمل مميز، أحسنت!</option>
-              <option value="أحسنت، أنت تسير في الاتجاه الصحيح!">📈 70–79%: أحسنت، أنت تسير في الاتجاه الصحيح!</option>
-              <option value="لديك إمكانيات رائعة!">📈 70–79%: لديك إمكانيات رائعة!</option>
-              <option value="واصل التدريب وستصل إلى الأفضل!">📈 70–79%: واصل التدريب وستصل إلى الأفضل!</option>
-              <option value="نتيجة جيدة، تستطيع تحقيق المزيد!">✅ 60–69%: نتيجة جيدة، تستطيع تحقيق المزيد!</option>
-              <option value="كل اختبار فرصة جديدة للتقدم!">✅ 60–69%: كل اختبار فرصة جديدة للتقدم!</option>
-              <option value="استمر، فأنت قادر على التحسن!">✅ 60–69%: استمر، فأنت قادر على التحسن!</option>
-              <option value="بداية موفقة، والقادم أجمل!">🌱 50–59%: بداية موفقة، والقادم أجمل!</option>
-              <option value="لا تتوقف، فكل محاولة تعلم جديد!">🌱 50–59%: لا تتوقف، فكل محاولة تعلم جديد!</option>
-              <option value="ثق بنفسك، أنت تستطيع التقدم!">🌱 50–59%: ثق بنفسك، أنت تستطيع التقدم!</option>
-              <option value="لا بأس، التعلم رحلة من المحاولات!">💪 &lt;50%: لا بأس، التعلم رحلة من المحاولات!</option>
-              <option value="كل خطأ يساعدك على التعلم!">💪 &lt;50%: كل خطأ يساعدك على التعلم!</option>
-              <option value="حاول مرة أخرى، نحن نؤمن بقدرتك!">💪 &lt;50%: حاول مرة أخرى، نحن نؤمن بقدرتك!</option>
-              <option value="اليوم نتعلم، وغداً نتقدم!">💪 &lt;50%: اليوم نتعلم، وغداً نتقدم!</option>
-              <option value="رائع! لقد تحسنت عن المرة السابقة!">🚀 تحسن: رائع! لقد تحسنت عن المرة السابقة!</option>
-              <option value="تقدمك يستحق الاحتفال!">🚀 تحسن: تقدمك يستحق الاحتفال!</option>
-              <option value="أنت تثبت أن الاجتهاد يصنع الفرق!">🚀 تحسن: أنت تثبت أن الاجتهاد يصنع الفرق!</option>
+              <option value="a4_land">A4 شهادة أفقية للطباعة</option>
             </select>
           </div>
-          <div class="grid-2" style="margin-bottom:6px;"><input id="aw-custom-title" class="input" type="text" placeholder="عنوان البطاقة (اختياري)..." oninput="App.renderAwardNow()" /><input id="aw-date" class="input" type="text" placeholder="تاريخ الاختبار..." oninput="App.renderAwardNow()" /></div>
-          <div class="grid-2" style="margin-bottom:6px;"><input id="aw-school-ov" class="input" type="text" placeholder="اسم المدرسة (اختياري)..." oninput="App.renderAwardNow()" /><input id="aw-teacher-ov" class="input" type="text" placeholder="اسم المعلم (اختياري)..." oninput="App.renderAwardNow()" /></div>
-          <input id="aw-custom-sub" class="input hidden" type="text" oninput="App.renderAwardNow()" />
-          <div id="aw-note-wrap" class="field" style="margin-bottom:6px;"><input id="aw-note" class="input" type="text" placeholder="العبارة التشجيعية لنتيجة الاختبار (اتركه فارغاً للتلقائية)..." oninput="App.renderAwardNow()" /></div>
-          <div class="toggle-row" style="margin-bottom:6px;"><div><span class="t-lbl">إخفاء الرقم وإظهار تصنيف النتيجة والنجوم فقط</span></div><label class="switch"><input id="aw-hide-score" type="checkbox" onchange="App.toggleAwardHideScore()" /><span class="slider"></span></label></div>
-          <div class="toggle-row" style="margin-bottom:8px;padding:6px 9px;border-radius:12px;background:var(--accent-soft);border:1.5px solid var(--primary);"><div><span class="t-lbl">✓ اعتماد المعلم للبطاقة قبل الإرسال والمشاركة</span></div><label class="switch"><input id="aw-teacher-approved" type="checkbox" /><span class="slider"></span></label></div>
+          <div class="field">
+            <label for="aw-font">الخط العربي</label>
+            <select id="aw-font" class="select" onchange="App.onHonorDesignChange('font', this.value)">
+              <option value="Cairo" selected>Cairo عصري</option>
+              <option value="IBM Plex Sans Arabic">IBM Plex أكاديمي</option>
+              <option value="Amiri">Amiri كلاسيكي</option>
+              <option value="Tajawal">Tajawal ناعم</option>
+              <option value="Aref Ruqaa">Aref Ruqaa خطّي</option>
+            </select>
+          </div>
+        </div>
 
-          <div id="aw-skill-wrap" class="field hidden mb-8">
-            <select id="aw-skill-sel" class="select" onchange="App.onAwardSkillChange()">
-              <option value="وسام العلامة الكاملة 100%">وسام: العلامة الكاملة 100%</option>
-              <option value="وسام التفوّق والتميّز في الاختبار">وسام: التفوّق والتميّز في الاختبار</option>
-              <option value="وسام التحسّن الملموس بين الاختبارات">وسام: التحسّن الملموس بين الاختبارات</option>
-              <option value="وسام المثابرة وإكمال الاختبار">وسام: المثابرة وإكمال الاختبار</option>
-            </select>
+        <div class="field">
+          <label for="aw-fscale">حجم الخط (<span id="aw-fscale-lbl">100%</span>)</label>
+          <div class="hs-scale-row">
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.nudgeHonorFontScale(-0.05)" aria-label="تصغير الخط">−</button>
+            <input id="aw-fscale" type="range" min="0.80" max="1.30" step="0.05" value="1" oninput="App.onHonorDesignChange('fontScale', this.value)" />
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.nudgeHonorFontScale(0.05)" aria-label="تكبير الخط">+</button>
           </div>
+        </div>
 
-          <div class="grid-2" style="margin-bottom:8px;">
-            <button class="btn btn-gold btn-sm" type="button" onclick="App.saveCurrentAwardRecord()">💾 حفظ بسجل إنجازات الطالب</button>
-            <button class="btn btn-outline btn-sm" type="button" onclick="App.openAwardAchievementHistory()">📜 سجل إنجازات الطلاب</button>
+        <div class="field">
+          <label for="aw-sign-mode">نمط التوقيع السفلي</label>
+          <select id="aw-sign-mode" class="select" onchange="App.onHonorDesignChange('signMode', this.value)">
+            <option value="school" selected>توقيع المدرسة والمعلم</option>
+            <option value="fb_gold">توقيع ذهبي + شعار فيسبوك</option>
+            <option value="cam_gold">توقيع ذهبي + شعار كاميرا</option>
+            <option value="none">بدون توقيع</option>
+          </select>
+        </div>
+
+        <div style="font-weight:900;font-size:0.79rem;margin-top:8px;">🎛️ إظهار وإخفاء عناصر البطاقة (تحكّم كامل):</div>
+        <div class="hs-toggle-grid">
+          <label class="hs-tog-chip"><span>إخفاء الرقم (التصنيف فقط)</span><input id="aw-hide-score" type="checkbox" onchange="App.toggleAwardHideScore()" /></label>
+          <label class="hs-tog-chip"><span>شريط التقدّم البصري</span><input id="aw-show-meter" type="checkbox" checked onchange="App.onHonorVisToggle('showMeter', this.checked)" /></label>
+          <label class="hs-tog-chip"><span>النجوم التقييمية</span><input id="aw-show-stars" type="checkbox" checked onchange="App.onHonorVisToggle('showStars', this.checked)" /></label>
+          <label class="hs-tog-chip"><span>الشخصية / الرسم</span><input id="aw-show-mascot" type="checkbox" checked onchange="App.onHonorVisToggle('showMascot', this.checked)" /></label>
+          <label class="hs-tog-chip"><span>مقارنة الاختبار السابق</span><input id="aw-show-delta" type="checkbox" checked onchange="App.onHonorVisToggle('showDelta', this.checked)" /></label>
+          <label class="hs-tog-chip"><span>عدد الصحيحة والخاطئة</span><input id="aw-show-cw" type="checkbox" checked onchange="App.onHonorVisToggle('showCorrectWrong', this.checked)" /></label>
+          <label class="hs-tog-chip"><span>رمز التحقق QR</span><input id="aw-show-qr" type="checkbox" checked onchange="App.onHonorVisToggle('showQr', this.checked)" /></label>
+        </div>
+      </div>
+
+      <div id="aw-pane-data" class="card hidden">
+        <div class="card-hd">
+          <h3 class="card-ttl">✏️ تعديل النتيجة والنصوص والبيانات</h3>
+          <button class="btn btn-outline btn-xs" type="button" onclick="App.setAwardToolTab('')">إغلاق</button>
+        </div>
+        <div class="muted" style="font-size:0.73rem;margin-bottom:8px;">💡 ضع أي كلمة في العبارة بين نجمتين <b>*مثل هذا*</b> لإبرازها بلون متباين أنيق.</div>
+
+        <div id="aw-student-editor" class="aw-editor-box">
+          <div class="grid-2" style="margin-bottom:6px;">
+            <input id="aw-st-name" class="input" type="text" placeholder="اسم الطالب الثلاثي..." oninput="App.onAwardDataInput('name')" />
+            <input id="aw-exam-title" class="input" type="text" placeholder="اسم الاختبار..." oninput="App.onAwardDataInput('exam')" />
           </div>
-          <div class="grid-2" style="margin-bottom:8px;">
-            <select id="aw-export-res" class="select" onchange="App.onChangeExportQuality(this.value)">
-              <option value="8k" selected>Ultra-HD أقصى دقة آمنة</option>
-              <option value="4k">4K حقيقية (3840px)</option>
-              <option value="2k">دقة 2K سريعة (2160px)</option>
-            </select>
-            <button class="btn btn-success btn-sm" type="button" onclick="App.shareAwardPng()">📲 مشاركة PNG 8K</button>
+          <div class="grid-2" style="margin-bottom:6px;">
+            <input id="aw-subject" class="input" type="text" placeholder="المادة الدراسية..." oninput="App.renderAwardNow()" />
+            <input id="aw-grade" class="input" type="text" placeholder="الصف / المستوى..." oninput="App.renderAwardNow()" />
           </div>
-          <div class="grid-2" style="margin-bottom:8px;">
-            <button class="btn btn-primary btn-sm" type="button" onclick="App.downloadAwardPng()">💾 حفظ PNG 8K</button>
-            <button class="btn btn-outline btn-sm" type="button" onclick="App.shareAwardPdf()">📄 مشاركة PDF</button>
+          <div class="aw-score-grid">
+            <div class="field" style="margin-bottom:0;"><label for="aw-score-val">الدرجة</label><input id="aw-score-val" class="input ltr" type="number" step="0.5" min="0" value="10" oninput="App.onAwardDataInput('score')" /></div>
+            <div class="field" style="margin-bottom:0;"><label for="aw-score-max">الكلية</label><input id="aw-score-max" class="input ltr" type="number" step="0.5" min="1" value="10" oninput="App.onAwardDataInput('max')" /></div>
+            <div class="field" style="margin-bottom:0;"><label for="aw-score-pct">النسبة %</label><input id="aw-score-pct" class="input ltr" type="number" min="0" max="100" value="100" oninput="App.onAwardDataInput('pct')" /></div>
           </div>
-          <div class="btn-row">
-            <button class="btn btn-outline btn-xs" type="button" onclick="App.exportVectorAwardPdf()">🖨️ طباعة PDF متجه ∞</button>
-            <button class="btn btn-outline btn-xs" type="button" onclick="App.exportAwardReel()">🎬 فيديو Reels</button>
-            <button class="btn btn-outline btn-xs" type="button" onclick="App.openClassroomProjector('award')">📽️ السبورة</button>
-          </div>
+        </div>
+
+        <div class="field" style="margin-bottom:8px;">
+          <label for="aw-praise-sel">مكتبة عبارات نتائج الاختبارات الجاهزة</label>
+          <select id="aw-praise-sel" class="select" onchange="App.applyAwardPraisePreset()">
+            <option value="">✨ عبارة تلقائية ذكية حسب نتيجة الاختبار</option>
+            <option value="علامة كاملة! أنت *نجم متألق*!">💯 100%: علامة كاملة! أنت نجم متألق!</option>
+            <option value="*إنجاز مذهل*، تستحق الفخر!">💯 100%: إنجاز مذهل، تستحق الفخر!</option>
+            <option value="أبدعت وأثبت أنك *قادر على التميز*!">💯 100%: أبدعت وأثبت أنك قادر على التميز!</option>
+            <option value="*تفوق رائع*، استمر في الإبداع!">🌟 90–99%: تفوق رائع، استمر في الإبداع!</option>
+            <option value="أنت *قريب جداً من القمة*!">🌟 90–99%: أنت قريب جداً من القمة!</option>
+            <option value="نتيجة *تستحق التصفيق*!">🌟 90–99%: نتيجة تستحق التصفيق!</option>
+            <option value="*أداء ممتاز*، واصل تقدمك!">🏅 80–89%: أداء ممتاز، واصل تقدمك!</option>
+            <option value="أنت تتقدم *بخطوات رائعة*!">🏅 80–89%: أنت تتقدم بخطوات رائعة!</option>
+            <option value="*عمل مميز*، أحسنت!">🏅 80–89%: عمل مميز، أحسنت!</option>
+            <option value="أحسنت، أنت تسير في *الاتجاه الصحيح*!">📈 70–79%: أحسنت، أنت تسير في الاتجاه الصحيح!</option>
+            <option value="لديك *إمكانيات رائعة*!">📈 70–79%: لديك إمكانيات رائعة!</option>
+            <option value="واصل التدريب وستصل إلى *الأفضل*!">📈 70–79%: واصل التدريب وستصل إلى الأفضل!</option>
+            <option value="نتيجة جيدة، تستطيع *تحقيق المزيد*!">✅ 60–69%: نتيجة جيدة، تستطيع تحقيق المزيد!</option>
+            <option value="كل اختبار *فرصة جديدة* للتقدم!">✅ 60–69%: كل اختبار فرصة جديدة للتقدم!</option>
+            <option value="استمر، فأنت *قادر على التحسن*!">✅ 60–69%: استمر، فأنت قادر على التحسن!</option>
+            <option value="*بداية موفقة*، والقادم أجمل!">🌱 50–59%: بداية موفقة، والقادم أجمل!</option>
+            <option value="لا تتوقف، فكل محاولة *تعلم جديد*!">🌱 50–59%: لا تتوقف، فكل محاولة تعلم جديد!</option>
+            <option value="ثق بنفسك، أنت *تستطيع التقدم*!">🌱 50–59%: ثق بنفسك، أنت تستطيع التقدم!</option>
+            <option value="لا بأس، التعلم *رحلة من المحاولات*!">💪 &lt;50%: لا بأس، التعلم رحلة من المحاولات!</option>
+            <option value="كل خطأ يساعدك على *التعلم*!">💪 &lt;50%: كل خطأ يساعدك على التعلم!</option>
+            <option value="حاول مرة أخرى، نحن *نؤمن بقدرتك*!">💪 &lt;50%: حاول مرة أخرى، نحن نؤمن بقدرتك!</option>
+            <option value="اليوم نتعلم، وغداً *نتقدم*!">💪 &lt;50%: اليوم نتعلم، وغداً نتقدم!</option>
+            <option value="رائع! لقد *تحسنت* عن المرة السابقة!">🚀 تحسن: رائع! لقد تحسنت عن المرة السابقة!</option>
+            <option value="تقدمك *يستحق الاحتفال*!">🚀 تحسن: تقدمك يستحق الاحتفال!</option>
+            <option value="أنت تثبت أن *الاجتهاد يصنع الفرق*!">🚀 تحسن: أنت تثبت أن الاجتهاد يصنع الفرق!</option>
+          </select>
+        </div>
+
+        <div id="aw-note-wrap" class="field" style="margin-bottom:8px;">
+          <label for="aw-note">العبارة التشجيعية (اتركه فارغاً للعبارة التلقائية)</label>
+          <input id="aw-note" class="input" type="text" placeholder="اكتب عبارتك أو عدّلها هنا..." oninput="App.renderAwardNow()" />
+        </div>
+        <div class="grid-2" style="margin-bottom:6px;">
+          <input id="aw-custom-title" class="input" type="text" placeholder="عنوان البطاقة (اختياري)..." oninput="App.renderAwardNow()" />
+          <input id="aw-custom-sub" class="input" type="text" placeholder="ديباجة الإهداء (اختياري)..." oninput="App.renderAwardNow()" />
+        </div>
+        <div class="grid-2" style="margin-bottom:6px;">
+          <input id="aw-date" class="input" type="text" placeholder="تاريخ الاختبار..." oninput="App.renderAwardNow()" />
+          <input id="aw-school-ov" class="input" type="text" placeholder="اسم المدرسة (اختياري)..." oninput="App.renderAwardNow()" />
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <input id="aw-teacher-ov" class="input" type="text" placeholder="اسم المعلم / التوقيع (اختياري)..." oninput="App.renderAwardNow()" />
+        </div>
+        <div id="aw-skill-wrap" class="field hidden"><select id="aw-skill-sel" class="select" onchange="App.onAwardSkillChange()"><option value="وسام نتيجة الاختبار">وسام نتيجة الاختبار</option></select></div>
+        <div id="aw-cat-strip" class="hidden"><div id="aw-arch-strip"></div></div>
+      </div>
+
+      <div id="aw-pane-export" class="card hidden">
+        <div class="card-hd">
+          <h3 class="card-ttl">📤 الاعتماد، سجل الإنجازات، والتصدير 8K</h3>
+          <button class="btn btn-outline btn-xs" type="button" onclick="App.setAwardToolTab('')">إغلاق</button>
+        </div>
+
+        <div class="toggle-row" style="margin-bottom:10px;padding:8px 11px;border-radius:14px;background:var(--accent-soft);border:1.5px solid var(--primary);">
+          <div><span class="t-lbl">✓ اعتماد المعلم للبطاقة قبل الإرسال والمشاركة</span></div>
+          <label class="switch"><input id="aw-teacher-approved" type="checkbox" /><span class="slider"></span></label>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:8px;">
+          <button class="btn btn-gold btn-sm" type="button" onclick="App.saveCurrentAwardRecord()">💾 حفظ بسجل إنجازات الطالب</button>
+          <button class="btn btn-outline btn-sm" type="button" onclick="App.openAwardAchievementHistory()">📜 سجل إنجازات الطلاب</button>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:8px;">
+          <select id="aw-export-res" class="select" onchange="App.onChangeExportQuality(this.value)">
+            <option value="8k" selected>Ultra-HD أقصى دقة آمنة</option>
+            <option value="4k">4K حقيقية (3840px)</option>
+            <option value="2k">دقة 2K سريعة (2160px)</option>
+          </select>
+          <button class="btn btn-success btn-sm" type="button" onclick="App.shareAwardPng()">📲 مشاركة PNG 8K</button>
+        </div>
+        <div class="grid-2" style="margin-bottom:8px;">
+          <button class="btn btn-primary btn-sm" type="button" onclick="App.downloadAwardPng()">💾 حفظ PNG 8K</button>
+          <button class="btn btn-outline btn-sm" type="button" onclick="App.shareAwardPdf()">📄 مشاركة PDF</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-outline btn-xs" type="button" onclick="App.exportVectorAwardPdf()">🖨️ طباعة PDF متجه ∞</button>
+          <button class="btn btn-outline btn-xs" type="button" onclick="App.exportAwardReel()">🎬 فيديو Reels</button>
+          <button class="btn btn-outline btn-xs" type="button" onclick="App.openClassroomProjector('award')">📽️ السبورة</button>
         </div>
       </div>
     </div>

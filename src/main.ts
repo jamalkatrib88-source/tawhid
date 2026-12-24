@@ -9,6 +9,7 @@ import '@fontsource/ibm-plex-sans-arabic/700.css';
 import './styles/components.css';
 import './styles/artboard.css';
 import './cards/cards.css';
+import './awards/honor.css';
 
 import {
   appState, AWARD_ARCHS, type AwardArchCat, DEFAULTS, LEVEL_META, LEVEL_NAMING_PRESETS, getActiveLevelMeta, getPreferredExportQuality, resolveExportPixelRatio, resolveGradeLabel, THEMES, $, esc, normAr, debounce,
@@ -36,11 +37,15 @@ import { roundRect } from './studio/renderer';
 import { clearSavedSignature, clearSignaturePad, initSignaturePad, saveSignatureFromPad } from './awards/signature-pad';
 import { captureOpticalCertificate, mountLiveCertificate } from './awards/optical-certificate';
 import {
+  aiAutoDesignHonorCardWithAI,
   AWARD_DESIGNS_100, AWARD_DESIGN_FAMILIES, AWARD_MASCOTS_16,
   buildExamCardContext, generateAwardMascotWithAI, generateAwardPraiseWithAI,
-  getActiveAwardThresholds, listStudentAchievementLog, saveAwardToAchievementLog,
+  getActiveAwardThresholds, listHonorFavorites, listStudentAchievementLog,
+  saveAwardToAchievementLog, saveHonorFavorites,
   smartMatchAwardCombo, smartSelectExamCard,
-  type AwardDesignFamily, type AwardMascotId
+  type AwardDesignFamily, type AwardMascotId,
+  type HonorAiArtStyle, type HonorAiTone, type HonorFavoriteCombo,
+  type HonorSignMode, type HonorVisibilityFlags
 } from './awards/award-studio-100';
 import { CARD_PALETTES_100, CARD_PALETTE_CATS, type CardPaletteCat } from './cards/card-palettes-100';
 
@@ -161,7 +166,7 @@ function applyThemeAndHeader(): void {
   document.body.setAttribute('data-trans', appState.settings.uiTransition || 'slide3d');
 
   const hs = $('hdr-school'); if (hs) hs.textContent = appState.settings.schoolName || DEFAULTS.schoolName;
-  const ht = $('hdr-teacher'); if (ht) ht.textContent = (appState.settings.signature || DEFAULTS.signature) + ' • v83.0';
+  const ht = $('hdr-teacher'); if (ht) ht.textContent = (appState.settings.signature || DEFAULTS.signature) + ' • v84.0';
   const emb = document.querySelector('.brand-emblem');
   if (emb) {
     const srcLogo = appState.settings.schoolLogoDataUrl || './icon-512.png';
@@ -2156,7 +2161,7 @@ async function runTransformQ(idx: number, mode: 'diacritize' | 'deeper' | 'simpl
 
 // ================= Award Studio (Single + Podium 3D + Visual Journey) =================
 
-let activeAwardToolTab: 'designs' | 'colors' | 'ai' | 'data' = 'designs';
+let activeAwardToolTab: 'designs' | 'ai' | 'data' | 'export' | '' = 'designs';
 let activeAwardDesignFam: AwardDesignFamily = 'all';
 let awardDesignSearchQ = '';
 let activeAwardColorCat: CardPaletteCat = 'all';
@@ -2164,15 +2169,194 @@ let awardColorSearchQ = '';
 let lastAwDesignKey = '';
 let lastAwColorKey = '';
 
-function setAwardToolTab(tab: 'designs' | 'colors' | 'ai' | 'data'): void {
-  haptic();
-  activeAwardToolTab = tab;
-  (['designs', 'colors', 'ai', 'data'] as const).forEach((t) => {
-    $('aw-pane-' + t)?.classList.toggle('hidden', t !== tab);
-    $('aw-tbtn-' + t)?.classList.toggle('active', t === tab);
+interface HonorUndoSnap {
+  designId: string;
+  paletteId: string;
+  mascotId: string;
+  font: string;
+  fontScale: number;
+  signMode: HonorSignMode;
+  note: string;
+  customTitle: string;
+  customSub: string;
+}
+
+const honorUndoStack: HonorUndoSnap[] = [];
+let honorFavsCache: HonorFavoriteCombo[] = [];
+
+function pushHonorUndo(): void {
+  honorUndoStack.push({
+    designId: appState.awardDesignId,
+    paletteId: appState.awardPaletteId,
+    mascotId: appState.awardMascotId,
+    font: appState.awardFont || 'Cairo',
+    fontScale: appState.awardFontScale || 1,
+    signMode: appState.awardSignMode || 'school',
+    note: $<HTMLInputElement>('aw-note')?.value || '',
+    customTitle: $<HTMLInputElement>('aw-custom-title')?.value || '',
+    customSub: $<HTMLInputElement>('aw-custom-sub')?.value || ''
   });
-  if (tab === 'designs') renderAward100DesignsGrid();
-  if (tab === 'colors') { renderAwardMascotsStrip(); renderAward100ColorsGrid(); }
+  if (honorUndoStack.length > 20) honorUndoStack.shift();
+}
+
+function undoHonorEdit(): void {
+  const prev = honorUndoStack.pop();
+  if (!prev) { toast('لا توجد خطوة سابقة للتراجع.', 'info'); return; }
+  haptic();
+  appState.awardDesignId = prev.designId;
+  appState.awardPaletteId = prev.paletteId;
+  appState.awardMascotId = prev.mascotId;
+  appState.awardFont = prev.font;
+  appState.awardFontScale = prev.fontScale;
+  appState.awardSignMode = prev.signMode;
+  const nEl = $<HTMLInputElement>('aw-note'); if (nEl) nEl.value = prev.note;
+  const tEl = $<HTMLInputElement>('aw-custom-title'); if (tEl) tEl.value = prev.customTitle;
+  const sEl = $<HTMLInputElement>('aw-custom-sub'); if (sEl) sEl.value = prev.customSub;
+  syncHonorDesignControlsUI();
+  renderAward100DesignsGrid();
+  renderAwardMascotsStrip();
+  renderAward100ColorsGrid();
+  renderAwardNow();
+  toast('↩ تم التراجع عن آخر تعديل.', 'ok');
+}
+
+function syncHonorDesignControlsUI(): void {
+  const fSel = $<HTMLSelectElement>('aw-font'); if (fSel) fSel.value = appState.awardFont || 'Cairo';
+  const fsIn = $<HTMLInputElement>('aw-fscale'); if (fsIn) fsIn.value = String(appState.awardFontScale || 1);
+  const fsLbl = $('aw-fscale-lbl'); if (fsLbl) fsLbl.textContent = Math.round((appState.awardFontScale || 1) * 100) + '%';
+  const smSel = $<HTMLSelectElement>('aw-sign-mode'); if (smSel) smSel.value = appState.awardSignMode || 'school';
+  const v = appState.awardVisibility || { showMeter: true, showStars: true, showMascot: true, showDelta: true, showCorrectWrong: true, showQr: true };
+  const setChk = (id: string, val: boolean) => { const el = $<HTMLInputElement>(id); if (el) el.checked = val; };
+  setChk('aw-show-meter', v.showMeter !== false);
+  setChk('aw-show-stars', v.showStars !== false);
+  setChk('aw-show-mascot', v.showMascot !== false);
+  setChk('aw-show-delta', v.showDelta !== false);
+  setChk('aw-show-cw', v.showCorrectWrong !== false);
+  setChk('aw-show-qr', v.showQr !== false);
+}
+
+function onHonorDesignChange(field: 'ratio' | 'font' | 'fontScale' | 'signMode', val: string): void {
+  pushHonorUndo();
+  if (field === 'font') appState.awardFont = val || 'Cairo';
+  else if (field === 'fontScale') {
+    appState.awardFontScale = Math.max(0.8, Math.min(1.3, Number(val) || 1));
+    const lbl = $('aw-fscale-lbl'); if (lbl) lbl.textContent = Math.round(appState.awardFontScale * 100) + '%';
+  } else if (field === 'signMode') {
+    appState.awardSignMode = (val as HonorSignMode) || 'school';
+  }
+  renderAwardNow();
+}
+
+function nudgeHonorFontScale(delta: number): void {
+  const cur = Number(appState.awardFontScale) || 1;
+  const next = Math.max(0.8, Math.min(1.3, Number((cur + delta).toFixed(2))));
+  appState.awardFontScale = next;
+  const fsIn = $<HTMLInputElement>('aw-fscale'); if (fsIn) fsIn.value = String(next);
+  const lbl = $('aw-fscale-lbl'); if (lbl) lbl.textContent = Math.round(next * 100) + '%';
+  renderAwardNow();
+}
+
+function onHonorVisToggle(key: keyof HonorVisibilityFlags, checked: boolean): void {
+  haptic();
+  appState.awardVisibility = { ...appState.awardVisibility, [key]: Boolean(checked) };
+  renderAwardNow();
+}
+
+function renderHonorFavoritesBar(): void {
+  const bar = $('aw-fav-bar');
+  if (!bar) return;
+  if (!honorFavsCache.length) { bar.classList.add('hidden'); bar.innerHTML = ''; return; }
+  bar.classList.remove('hidden');
+  bar.innerHTML = '';
+  honorFavsCache.forEach((fav) => {
+    const ch = document.createElement('button');
+    ch.type = 'button';
+    ch.className = 'cs-fav-chip';
+    ch.textContent = '⭐ ' + fav.label;
+    ch.onclick = () => {
+      pushHonorUndo();
+      appState.awardDesignId = fav.designId;
+      appState.awardPaletteId = fav.paletteId;
+      appState.awardMascotId = fav.mascotId;
+      appState.awardFont = fav.font || 'Cairo';
+      syncHonorDesignControlsUI();
+      renderAward100DesignsGrid();
+      renderAwardMascotsStrip();
+      renderAward100ColorsGrid();
+      renderAwardNow();
+    };
+    bar.appendChild(ch);
+  });
+}
+
+async function toggleHonorFavorite(): Promise<void> {
+  haptic();
+  const key = appState.awardDesignId + '|' + appState.awardPaletteId + '|' + appState.awardMascotId;
+  const idx = honorFavsCache.findIndex((f) => (f.designId + '|' + f.paletteId + '|' + f.mascotId) === key);
+  if (idx >= 0) {
+    honorFavsCache.splice(idx, 1);
+    toast('تمت إزالة التوليفة من المفضلة.', 'info');
+  } else {
+    const dName = AWARD_DESIGNS_100.find((d) => d.id === appState.awardDesignId)?.name || 'بطاقة';
+    honorFavsCache.unshift({
+      id: 'HFAV_' + Date.now().toString(36),
+      designId: appState.awardDesignId,
+      paletteId: appState.awardPaletteId,
+      mascotId: (appState.awardMascotId || 'auto') as AwardMascotId,
+      font: appState.awardFont || 'Cairo',
+      label: dName.slice(0, 18)
+    });
+    honorFavsCache = honorFavsCache.slice(0, 12);
+    toast('⭐ تم حفظ توليفة بطاقة التكريم في المفضلة!', 'ok');
+  }
+  await saveHonorFavorites(honorFavsCache);
+  renderHonorFavoritesBar();
+}
+
+async function aiAutoDesignHonorCard(): Promise<void> {
+  if (appState.awardMode !== 'single' || !appState.awardTarget) return;
+  const r = appState.awardTarget as StudentResult;
+  const ctx = buildExamCardContext(r, appState.results, appState.exams, {
+    subject: $<HTMLInputElement>('aw-subject')?.value || '',
+    grade: $<HTMLInputElement>('aw-grade')?.value || ''
+  });
+  const tone = ($<HTMLSelectElement>('aw-ai-tone')?.value || 'warm') as HonorAiTone;
+  pushHonorUndo();
+  setBusy(true, '✨ جارٍ تصميم بطاقة التكريم كاملة بالذكاء الاصطناعي...');
+  try {
+    const res = await aiAutoDesignHonorCardWithAI(ctx, tone, (m) => setBusy(true, m));
+    appState.awardDesignId = res.designId;
+    appState.awardPaletteId = res.paletteId;
+    appState.awardMascotId = res.mascotId;
+    const tEl = $<HTMLInputElement>('aw-custom-title'); if (tEl && res.customTitle) tEl.value = res.customTitle;
+    const nEl = $<HTMLInputElement>('aw-note'); if (nEl) nEl.value = res.phrase;
+    activeAwardDesignFam = 'all';
+    renderAward100DesignsGrid();
+    renderAwardMascotsStrip();
+    renderAward100ColorsGrid();
+    renderAwardNow();
+    toast('✅ ' + res.summary, 'ok');
+  } catch (err) {
+    toast((err as Error).message, 'err');
+  } finally {
+    setBusy(false);
+  }
+}
+
+function setAwardToolTab(tab: 'designs' | 'ai' | 'data' | 'export' | ''): void {
+  haptic();
+  activeAwardToolTab = activeAwardToolTab === tab && tab !== '' ? '' : tab;
+  (['designs', 'ai', 'data', 'export'] as const).forEach((t) => {
+    $('aw-pane-' + t)?.classList.toggle('hidden', t !== activeAwardToolTab);
+    $('aw-tbtn-' + t)?.classList.toggle('active', t === activeAwardToolTab);
+  });
+  if (activeAwardToolTab === 'designs') {
+    renderAward100DesignsGrid();
+    renderAwardMascotsStrip();
+    renderAward100ColorsGrid();
+    renderHonorFavoritesBar();
+    syncHonorDesignControlsUI();
+  }
 }
 
 function renderAward100DesignsGrid(): void {
@@ -2370,7 +2554,8 @@ function checkTeacherAwardApprovalGate(): boolean {
   if (appState.settings.requireAwardApproval === false) return true;
   const approved = Boolean($<HTMLInputElement>('aw-teacher-approved')?.checked);
   if (!approved) {
-    setAwardToolTab('data');
+    activeAwardToolTab = '';
+    setAwardToolTab('export');
     toast('⚠️ فعّل خيار «اعتماد المعلم للبطاقة» قبل إرسالها أو مشاركتها.', 'warn');
     return false;
   }
@@ -2476,6 +2661,7 @@ async function generateAwardPraiseAI(): Promise<void> {
       totalPoints: ctx.totalPoints,
       percentage: ctx.percentage,
       deltaPct: ctx.comparable ? ctx.deltaPct : null,
+      tone: ($<HTMLSelectElement>('aw-ai-tone')?.value || 'warm') as HonorAiTone,
       onProgress: (m) => setBusy(true, m)
     });
     const noteEl = $<HTMLInputElement>('aw-note');
@@ -2498,6 +2684,7 @@ async function generateAwardMascotAI(): Promise<void> {
       mascotId: (appState.awardMascotId || 'auto') as AwardMascotId,
       percentage: Number(r.percentage) || 0,
       examTitle: r.examTitle || '',
+      artStyle: ($<HTMLSelectElement>('aw-ai-style')?.value || 'pixar3d') as HonorAiArtStyle,
       onProgress: (m) => setBusy(true, m)
     });
     appState.awardAiMascotDataUrl = out.dataUrl;
@@ -2565,10 +2752,6 @@ function resetAwardTransientOverrides(): void {
 
 function toggleAwardPreviewZoom(): void {
   haptic();
-  const z = $('aw-top-zone');
-  const zoomed = z ? z.classList.toggle('aw-zoomed') : false;
-  const zb = $('aw-zoom-btn');
-  if (zb) zb.textContent = zoomed ? '🔎' : '🔍';
   requestAnimationFrame(() => renderAwardNow());
 }
 
@@ -2660,6 +2843,9 @@ function openAwardModal(r: StudentResult): void {
   activeAwardArchCat = 'all';
   (['all', 'encourage', 'honor', 'badges'] as const).forEach((c) => $('aw-cat-' + c)?.classList.toggle('active', c === 'all'));
   populateAwardStudentPicker(copy);
+  syncHonorDesignControlsUI();
+  void listHonorFavorites().then((list) => { honorFavsCache = list; renderHonorFavoritesBar(); });
+  activeAwardToolTab = '';
   setAwardToolTab('designs');
   renderAwardArchStrip(); renderAwardNow();
   $('modal-award')?.classList.remove('hidden');
@@ -3299,7 +3485,7 @@ const AppFacade = {
       box.innerHTML = errs.slice(0, 6).map((e) => '<div class="muted" style="font-size:0.72rem;direction:ltr;text-align:left;">[' + esc(e.ts) + '] ' + esc(e.source) + ': ' + esc(e.message) + '</div>').join('');
       b.appendChild(box);
     }
-    const copyDiag = makeBtn('📋 نسخ تقرير التشخيص كاملاً', 'btn-outline btn-block btn-xs', () => void copyText(formatErrorReportText('83.0'), 'تم نسخ تقرير التشخيص.'));
+    const copyDiag = makeBtn('📋 نسخ تقرير التشخيص كاملاً', 'btn-outline btn-block btn-xs', () => void copyText(formatErrorReportText('84.0'), 'تم نسخ تقرير التشخيص.'));
     copyDiag.style.marginTop = '10px';
     b.appendChild(copyDiag);
   },
@@ -3312,6 +3498,7 @@ const AppFacade = {
   openAppearanceAndIcons, openWebResearchModal, openBackupHistoryModal, openDataIntegrityModal, toggleDashboardSection, setAutoBackupFreq, triggerPendingSyncNow,
   filterAwardArchCat, onAwardStudentPick, onAwardDataInput, toggleFocusMode, clearSettingsSearch,
   setAwardToolTab, searchAwardDesigns100, searchAwardColors100, stepAwardStudent, randomizeAward100x100, applySmartAwardAI, generateAwardPraiseAI, generateAwardMascotAI, toggleAwardPreviewZoom, saveCurrentAwardRecord, openAwardAchievementHistory,
+  undoHonorEdit, onHonorDesignChange, nudgeHonorFontScale, onHonorVisToggle, toggleHonorFavorite, aiAutoDesignHonorCard,
   quickLaunchExam: () => {
     const topic = ($<HTMLInputElement>('home-topic')?.value || '').trim();
     goTab('exams'); AppFacade.setExamsView('create'); AppFacade.setExamStep(1);

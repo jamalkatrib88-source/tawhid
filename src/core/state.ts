@@ -485,6 +485,17 @@ export const appState = {
   awardPaletteId: 'emerald_andalus',
   awardMascotId: 'auto' as string,
   awardAiMascotDataUrl: '',
+  awardFont: 'Cairo',
+  awardFontScale: 1,
+  awardSignMode: 'school' as 'school' | 'fb_gold' | 'cam_gold' | 'none',
+  awardVisibility: {
+    showMeter: true,
+    showStars: true,
+    showMascot: true,
+    showDelta: true,
+    showCorrectWrong: true,
+    showQr: true
+  },
   awardSkillBadge: 'نجم التحسّن والتفوّق',
   customBrandPrimary: '',
   customBrandAccent: '',
@@ -570,10 +581,10 @@ export function loadAllLocal(): void {
       if (!THEMES.some((t) => t.id === appState.settings.theme)) appState.settings.theme = 'royal-sand-3d';
     }
     // One-time non-destructive visual upgrade for in-place APK updates from pre-3D dark themes
-    if (localStorage.getItem('tawhid_3d_look_v83') !== '1') {
+    if (localStorage.getItem('tawhid_3d_look_v84') !== '1') {
       appState.settings.theme = 'royal-sand-3d';
       appState.settings.ui3dCards = true;
-      localStorage.setItem('tawhid_3d_look_v83', '1');
+      localStorage.setItem('tawhid_3d_look_v84', '1');
       localStorage.setItem('tawhid_settings_v1', JSON.stringify(appState.settings));
     }
     const ex = JSON.parse(localStorage.getItem('tawhid_cache_exams_v1') || '[]'); if (Array.isArray(ex)) appState.exams = ex;

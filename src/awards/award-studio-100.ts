@@ -1,4 +1,4 @@
-import { callGeminiSmart, generateImageWithGemini } from '../ai/gemini-engine';
+import { callGeminiSmart, generateImageWithGemini, safeParseAIJson } from '../ai/gemini-engine';
 import { CARD_PALETTES_100, getCardPaletteById, type CardPalette100 } from '../cards/card-palettes-100';
 import { idbGet, idbPut } from '../core/idb';
 import { appState, DEFAULT_AWARD_THRESHOLDS, esc, getActiveLevelMeta, normAr } from '../core/state';
@@ -127,7 +127,40 @@ export interface StudentAchievementEntry {
   savedAtIso: string;
 }
 
+
+export type HonorSignMode = 'school' | 'fb_gold' | 'cam_gold' | 'none';
+export type HonorAiTone = 'warm' | 'formal' | 'kids' | 'growth';
+export type HonorAiArtStyle = 'pixar3d' | 'disney_story' | 'watercolor' | 'royal_gold' | 'cosmic_space' | 'flat_vector';
+
+export interface HonorVisibilityFlags {
+  showMeter: boolean;
+  showStars: boolean;
+  showMascot: boolean;
+  showDelta: boolean;
+  showCorrectWrong: boolean;
+  showQr: boolean;
+}
+
+export interface HonorFavoriteCombo {
+  id: string;
+  designId: string;
+  paletteId: string;
+  mascotId: AwardMascotId;
+  font: string;
+  label: string;
+}
+
+export const HONOR_AI_ART_STYLES: Array<{ id: HonorAiArtStyle; name: string; promptCue: string }> = [
+  { id: 'pixar3d',      name: 'بيكسار 3D سينمائي',     promptCue: 'Pixar 3D animated studio character illustration, soft cinematic lighting, ultra crisp 8k' },
+  { id: 'disney_story', name: 'ديزني قصصي مبهج',       promptCue: 'Disney storybook whimsical 3D illustration, warm magical sparkles, joyful colors' },
+  { id: 'watercolor',   name: 'ألوان مائية فنية',      promptCue: 'delicate artistic watercolor and gouache children book illustration, soft warm paper glow' },
+  { id: 'royal_gold',   name: 'شعار ملكي ذهبي 3D',     promptCue: 'sculpted 24k gold and emerald 3D academic medallion emblem, museum-grade studio lighting' },
+  { id: 'cosmic_space', name: 'فضاء ونجوم متألّقة',    promptCue: 'vibrant futuristic cosmic nebula and glowing stars 3D illustration, inspiring educational wonder' },
+  { id: 'flat_vector',  name: 'فيكتور عصري نظيف',      promptCue: 'clean modern editorial flat vector illustration, bold harmonious colors, crisp shapes' }
+];
+
 const ACHIEVEMENT_LOG_IDB_KEY = 'student_award_history_v1';
+const HONOR_FAVS_IDB_KEY = 'honor_studio_favs_v1';
 
 // ==================== EXACT 10 EXAM-RESULT CATEGORIES (ZERO NON-EXAM CATEGORIES!) ====================
 export const AWARD_DESIGN_FAMILIES: Array<{ id: AwardDesignFamily; name: string; icon: string }> = [
@@ -1781,6 +1814,80 @@ function buildSerialCode(r: StudentResult): string {
   return 'EX-' + yr + '-' + String(seed).padStart(4, '0');
 }
 
+function formatRichHonorText(raw: string): string {
+  const safe = esc(raw || '');
+  return safe
+    .replace(/\*\*([^*\n]{1,50})\*\*/g, '<span class="hc-hl">$1</span>')
+    .replace(/\*([^*\n]{1,42})\*/g, '<span class="hc-hl">$1</span>');
+}
+
+function buildHonorCssVars(
+  pal: CardPalette100,
+  tier: ScoreTierVisual,
+  font: string,
+  fontScale: number
+): string {
+  const outerInk = ensureWcagInk(pal.titleInk, pal.bg, 4.5);
+  const outerMuted = ensureWcagInk(pal.muted, pal.bg2, 4.5);
+  const cardTitle = ensureWcagInk(pal.cardTitle, pal.cardBg, 7.0);
+  const cardBody = ensureWcagInk(pal.cardText, pal.cardBg, 4.5);
+  const accentBtnInk = ensureWcagInk('#FFFFFF', pal.accent, 4.5);
+  const meterInk = ensureWcagInk('#FFFFFF', tier.meterColor, 4.5);
+  const scoreBg = pal.dark ? 'rgba(255,255,255,0.06)' : '#F8FAFC';
+
+  return [
+    '--hc-bg:' + pal.bg,
+    '--hc-bg2:' + pal.bg2,
+    '--hc-outer-ink:' + outerInk,
+    '--hc-outer-muted:' + outerMuted,
+    '--hc-rule:' + pal.rule,
+    '--hc-accent:' + pal.accent,
+    '--hc-accent-2:' + pal.accent2,
+    '--hc-accent-soft:' + pal.accentSoft,
+    '--hc-accent-btn-ink:' + accentBtnInk,
+    '--hc-hl-bg:' + pal.hlBg,
+    '--hc-hl-ink:' + ensureWcagInk(pal.hlInk, pal.hlBg, 4.5),
+    '--hc-card-bg:' + pal.cardBg,
+    '--hc-card-border:' + pal.cardBorder,
+    '--hc-card-title:' + cardTitle,
+    '--hc-card-body:' + cardBody,
+    '--hc-meter:' + tier.meterColor,
+    '--hc-meter-glow:' + tier.meterGlow,
+    '--hc-meter-ink:' + meterInk,
+    '--hc-score-bg:' + scoreBg,
+    "--hc-font:'" + (font || 'Cairo') + "'",
+    '--hc-scale:' + Math.max(0.8, Math.min(1.3, Number(fontScale) || 1)).toFixed(2)
+  ].join(';') + ';';
+}
+
+function buildSignatureFooterHtml(
+  signMode: HonorSignMode,
+  sigName: string,
+  dateStr: string,
+  serialId: string
+): string {
+  if (signMode === 'none') {
+    return (
+      '<div class="hc-footer">' +
+      '<div class="hc-date-serial">' + esc(dateStr) + ' &nbsp;•&nbsp; <bdi dir="ltr">' + esc(serialId) + '</bdi></div>' +
+      '<div></div></div>'
+    );
+  }
+  const fbBadge =
+    '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.51 1.49-3.9 3.78-3.9 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.44 2.89h-2.34v6.99A10 10 0 0 0 22 12z"/></svg>';
+  const camBadge =
+    '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>';
+
+  const isGold = signMode === 'fb_gold' || signMode === 'cam_gold';
+  const ico = signMode === 'fb_gold' ? fbBadge : (signMode === 'cam_gold' ? camBadge : '');
+  return (
+    '<div class="hc-footer">' +
+    '<div class="hc-date-serial">' + esc(dateStr) + ' &nbsp;•&nbsp; <bdi dir="ltr">' + esc(serialId) + '</bdi></div>' +
+    '<div class="hc-sign' + (isGold ? ' is-gold' : '') + '">' + ico + '<span>' + esc(sigName) + '</span></div>' +
+    '</div>'
+  );
+}
+
 export function buildHonorCard100x100Html(params: {
   result: StudentResult;
   designId: string;
@@ -1788,6 +1895,10 @@ export function buildHonorCard100x100Html(params: {
   mascotId: AwardMascotId;
   aiMascotDataUrl?: string;
   ratio: string;
+  font?: string;
+  fontScale?: number;
+  signMode?: HonorSignMode;
+  visibility?: Partial<HonorVisibilityFlags>;
   customTitle: string;
   customSub: string;
   customNote: string;
@@ -1814,6 +1925,18 @@ export function buildHonorCard100x100Html(params: {
   const design = getAwardDesignById(params.designId);
   const pal = getCardPaletteById(params.paletteId || design.defaultPalette);
 
+  const vis: HonorVisibilityFlags = {
+    showMeter: params.visibility?.showMeter !== false,
+    showStars: params.visibility?.showStars !== false,
+    showMascot: params.visibility?.showMascot !== false,
+    showDelta: params.visibility?.showDelta !== false,
+    showCorrectWrong: params.visibility?.showCorrectWrong !== false,
+    showQr: params.visibility?.showQr !== false
+  };
+
+  const font = params.font || 'Cairo';
+  const fontScale = Math.max(0.8, Math.min(1.3, Number(params.fontScale) || 1));
+  const signMode: HonorSignMode = params.signMode || 'school';
   const pct = ctx.percentage;
   const markFrac = ctx.score + ' / ' + ctx.totalPoints;
   const tier = ctx.tier;
@@ -1822,40 +1945,30 @@ export function buildHonorCard100x100Html(params: {
   const resolvedMascot: Exclude<AwardMascotId, 'auto'> =
     params.mascotId === 'auto' ? tier.autoMascot : params.mascotId;
 
-  const outerTitleInk = ensureWcagInk(pal.titleInk, pal.bg, 4.5);
-  const outerMutedInk = ensureWcagInk(pal.muted, pal.bg2, 4.5);
-  const cardTitleInk = ensureWcagInk(pal.cardTitle, pal.cardBg, 7.0);
-  const cardBodyInk = ensureWcagInk(pal.cardText, pal.cardBg, 4.5);
-  const accentBtnInk = ensureWcagInk('#FFFFFF', pal.accent, 4.5);
-  const meterBtnInk = ensureWcagInk('#FFFFFF', tier.meterColor, 4.5);
-
   const ce = params.editable ? ' contenteditable="true" spellcheck="false"' : '';
   const schoolName = (params.customSchool || appState.settings.schoolName || 'مدرسة التوحيد').trim();
   const sigName = (params.customTeacher || appState.settings.signature || 'جمال خالد قطريب').trim();
   const titleStr = params.customTitle.trim() || design.name;
   const subStr = params.customSub.trim() || (isFem ? 'بطاقة نتيجة اختبار للطالبة:' : 'بطاقة نتيجة اختبار للطالب:');
-  const praiseStr = params.customNote.trim() || pickExamMotivationalPhrase(ctx);
+  const praiseHtml = formatRichHonorText(params.customNote.trim() || pickExamMotivationalPhrase(ctx));
   const serialId = buildSerialCode(r);
 
-  // Real exam telemetry chips: Subject + Grade + Correct/Wrong + Previous Exam Delta!
-  const metaParts: string[] = [];
-  if (ctx.subject) metaParts.push('📚 ' + esc(ctx.subject));
-  if (ctx.grade) metaParts.push('🎓 ' + esc(ctx.grade));
-  if (ctx.correctCount !== null && ctx.wrongCount !== null) {
-    metaParts.push('✓ صحيحة: <bdi dir="ltr">' + ctx.correctCount + '</bdi> • خاطئة: <bdi dir="ltr">' + ctx.wrongCount + '</bdi>');
+  const metaChips: string[] = [];
+  if (ctx.subject) metaChips.push('📚 ' + esc(ctx.subject));
+  if (ctx.grade) metaChips.push('🎓 ' + esc(ctx.grade));
+  if (vis.showCorrectWrong && ctx.correctCount !== null && ctx.wrongCount !== null) {
+    metaChips.push('✓ صحيحة: <bdi dir="ltr">' + ctx.correctCount + '</bdi> • خاطئة: <bdi dir="ltr">' + ctx.wrongCount + '</bdi>');
   }
   const examMetaLine =
-    '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;font-size:21px;font-weight:800;color:' + cardBodyInk + ';">' +
-    '<span class="ab-editable"' + ce + ' style="padding:5px 18px;border-radius:999px;background:' + pal.accentSoft + ';color:' + cardTitleInk + ';">📝 ' + esc(ctx.examTitle) + '</span>' +
-    metaParts.map((mp) => '<span style="padding:5px 14px;border-radius:999px;border:1.5px solid ' + pal.cardBorder + ';background:' + pal.cardBg + ';color:' + cardBodyInk + ';">' + mp + '</span>').join('') +
+    '<div class="hc-meta-row">' +
+    '<span class="hc-meta-exam ab-editable"' + ce + '>📝 ' + esc(ctx.examTitle) + '</span>' +
+    metaChips.map((mp) => '<span class="hc-meta-chip">' + mp + '</span>').join('') +
     '</div>';
 
-  // Delta Comparison Badge (ONLY shown when real prior exam exists!)
+  const deltaBg = ctx.comparable && (ctx.deltaPct || 0) > 0 ? '#059669' : (ctx.comparable && (ctx.deltaPct || 0) < 0 ? '#D97706' : pal.accent);
   const deltaBadgeHtml =
-    ctx.previousResult && ctx.deltaPct !== null
-      ? '<div style="display:inline-flex;align-items:center;gap:8px;padding:6px 18px;border-radius:999px;background:' +
-        (ctx.comparable && ctx.deltaPct > 0 ? '#059669' : (ctx.comparable && ctx.deltaPct < 0 ? '#D97706' : pal.accent)) +
-        ';color:#FFFFFF;font-size:20px;font-weight:900;">' +
+    vis.showDelta && ctx.previousResult && ctx.deltaPct !== null
+      ? '<div class="hc-delta-pill" style="background:' + deltaBg + ';">' +
         (ctx.comparable && ctx.deltaPct > 0
           ? '🚀 تحسّن <bdi dir="ltr">+' + ctx.deltaPct + '%</bdi> عن الاختبار السابق (<bdi dir="ltr">' + ctx.previousResult.percentage + '%</bdi>)'
           : ctx.comparable && ctx.deltaPct < 0
@@ -1865,219 +1978,207 @@ export function buildHonorCard100x100Html(params: {
       : '';
 
   const logoHtml = appState.settings.schoolLogoDataUrl
-    ? '<img src="' + appState.settings.schoolLogoDataUrl + '" style="width:76px;height:76px;border-radius:20px;object-fit:cover;border:2.5px solid ' + pal.accent + ';box-shadow:0 6px 14px rgba(0,0,0,0.16);flex-shrink:0;" alt=""/>'
-    : '<div style="width:76px;height:76px;border-radius:20px;background:' + pal.cardBg + ';border:2.5px solid ' + pal.accent + ';display:flex;align-items:center;justify-content:center;font-size:36px;flex-shrink:0;">' + design.icon + '</div>';
+    ? '<img class="hc-logo-img" src="' + appState.settings.schoolLogoDataUrl + '" alt=""/>'
+    : '<div class="hc-logo-ico">' + design.icon + '</div>';
 
-  const qrBoxHtml = params.qrSvg
-    ? '<div style="background:#FFFFFF;padding:6px;border-radius:12px;border:1.5px solid rgba(15,23,42,0.15);display:inline-flex;flex-shrink:0;box-shadow:0 4px 12px rgba(0,0,0,0.14);">' + params.qrSvg + '</div>'
-    : '<div style="width:76px;flex-shrink:0;"></div>';
+  const qrBoxHtml = vis.showQr && params.qrSvg
+    ? '<div class="hc-qr-box">' + params.qrSvg + '</div>'
+    : '<div class="hc-qr-spacer"></div>';
 
-  const makeMascot = (sz: number) =>
-    params.aiMascotDataUrl
-      ? '<div style="width:' + sz + 'px;height:' + sz + 'px;border-radius:50%;overflow:hidden;border:6px solid ' + pal.accent + ';box-shadow:0 14px 30px rgba(0,0,0,0.22);margin:0 auto;flex-shrink:0;background:' + pal.cardBg + ';"><img crossorigin="anonymous" src="' + params.aiMascotDataUrl + '" style="width:100%;height:100%;object-fit:cover;display:block;" alt=""/></div>'
+  const makeMascot = (sz: number) => {
+    if (!vis.showMascot) return '';
+    return params.aiMascotDataUrl
+      ? '<div class="hc-ai-avatar" style="width:' + sz + 'px;height:' + sz + 'px;"><img crossorigin="anonymous" src="' + params.aiMascotDataUrl + '" alt=""/></div>'
       : buildCartoonMascotSvg(resolvedMascot, sz);
+  };
 
-  const starsHtml = (sz = 36) =>
-    [1, 2, 3, 4, 5].map((n) => {
-      const active = n <= Math.floor(tier.starsFilled);
-      const half = !active && n - 0.5 <= tier.starsFilled;
-      const col = active || half ? '#F59E0B' : 'rgba(148,163,184,0.40)';
-      return '<span style="font-size:' + sz + 'px;line-height:1;color:' + col + ';">' + (active || half ? '★' : '☆') + '</span>';
-    }).join('');
+  const starsHtml = (sz = 36) => {
+    if (!vis.showStars) return '';
+    return '<div class="hc-stars">' +
+      [1, 2, 3, 4, 5].map((n) => {
+        const active = n <= Math.floor(tier.starsFilled);
+        const half = !active && n - 0.5 <= tier.starsFilled;
+        const col = active || half ? '#F59E0B' : 'rgba(148,163,184,0.40)';
+        return '<span style="font-size:' + sz + 'px;color:' + col + ';">' + (active || half ? '★' : '☆') + '</span>';
+      }).join('') +
+      '</div>';
+  };
 
-  const meterBarHtml = (widthPct = Math.max(8, pct)) =>
-    '<div style="width:100%;height:18px;border-radius:999px;background:rgba(148,163,184,0.25);overflow:hidden;border:1.5px solid rgba(148,163,184,0.38);">' +
-      '<div style="width:' + widthPct + '%;height:100%;border-radius:999px;background:linear-gradient(90deg,' + tier.meterColor + ' 0%,' + pal.accent + ' 100%);"></div>' +
-    '</div>';
+  const meterBarHtml = vis.showMeter
+    ? '<div class="hc-meter-track"><div class="hc-meter-fill" style="width:' + Math.max(8, pct) + '%;"></div></div>'
+    : '';
 
   const scorePlaqueHtml = params.hideScore
-    ? '<div style="width:100%;max-width:780px;padding:16px 26px;border-radius:26px;background:' + pal.accentSoft + ';border:2.5px solid ' + pal.accent + ';display:flex;align-items:center;justify-content:space-between;gap:14px;">' +
-        '<span style="font-size:32px;font-weight:900;color:' + cardTitleInk + ';">' + esc(tier.badgeText) + '</span>' +
-        '<div style="display:flex;gap:5px;">' + starsHtml(38) + '</div>' +
+    ? '<div class="hc-hidden-score-box">' +
+        '<span style="font-size:calc(30px * var(--hc-scale,1));font-weight:900;color:var(--hc-card-title);">' + esc(tier.badgeText) + '</span>' +
+        starsHtml(36) +
       '</div>'
-    : '<div style="width:100%;max-width:830px;padding:16px 24px;border-radius:26px;background:' + (pal.dark ? 'rgba(255,255,255,0.06)' : '#F8FAFC') + ';border:3px solid ' + tier.meterColor + ';box-shadow:0 10px 24px ' + tier.meterGlow + ';display:flex;flex-direction:column;gap:10px;">' +
-        '<div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;">' +
-          '<div style="display:flex;align-items:center;gap:16px;">' +
-            '<span style="font-size:78px;font-weight:900;line-height:0.95;color:' + tier.meterColor + ';"><bdi dir="ltr">' + pct + '%</bdi></span>' +
+    : '<div class="hc-score-box">' +
+        '<div class="hc-score-top">' +
+          '<div class="hc-score-num-grp">' +
+            '<span class="hc-pct-giant"><bdi dir="ltr">' + pct + '%</bdi></span>' +
             '<div style="display:flex;flex-direction:column;align-items:flex-start;gap:4px;">' +
-              '<span style="padding:6px 18px;border-radius:999px;background:' + tier.meterColor + ';color:' + meterBtnInk + ';font-size:26px;font-weight:900;">العلامة: <bdi dir="ltr">' + esc(markFrac) + '</bdi></span>' +
-              '<span style="font-size:21px;font-weight:800;color:' + cardBodyInk + ';">' + esc(gradeTxt) + '</span>' +
+              '<span class="hc-mark-pill">العلامة: <bdi dir="ltr">' + esc(markFrac) + '</bdi></span>' +
+              '<span class="hc-grade-lbl">' + esc(gradeTxt) + '</span>' +
             '</div>' +
           '</div>' +
           '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">' +
-            '<div style="display:flex;gap:4px;">' + starsHtml(36) + '</div>' +
-            '<span style="font-size:20px;font-weight:900;color:' + cardTitleInk + ';">' + esc(tier.badgeText) + '</span>' +
+            starsHtml(36) +
+            '<span class="hc-tier-lbl">' + esc(tier.badgeText) + '</span>' +
           '</div>' +
         '</div>' +
-        meterBarHtml() +
+        meterBarHtml +
       '</div>';
 
   const mastheadHtml =
-    '<div style="position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:16px;">' +
+    '<div class="hc-mast">' +
       logoHtml +
-      '<div style="flex:1;text-align:center;min-width:0;">' +
-        '<div style="font-size:32px;font-weight:900;font-family:Amiri,Cairo,serif;color:' + outerTitleInk + ';line-height:1.2;">' + esc(schoolName) + '</div>' +
-        '<div style="display:inline-flex;align-items:center;gap:8px;padding:7px 26px;border-radius:999px;background:' + pal.accent + ';color:' + accentBtnInk + ';font-size:24px;font-weight:900;margin-top:6px;box-shadow:0 6px 16px rgba(0,0,0,0.16);">' +
-          '<span>' + design.icon + '</span><span class="ab-editable"' + ce + '>' + esc(titleStr) + '</span>' +
-        '</div>' +
+      '<div class="hc-mast-mid">' +
+        '<div class="hc-school">' + esc(schoolName) + '</div>' +
+        '<div class="hc-ribbon-pill"><span>' + design.icon + '</span><span class="ab-editable"' + ce + '>' + esc(titleStr) + '</span></div>' +
       '</div>' +
       qrBoxHtml +
     '</div>';
 
-  const footerHtml =
-    '<div style="position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:14px;padding-top:12px;border-top:2px solid ' + pal.rule + ';">' +
-      '<div style="font-size:20px;font-weight:800;color:' + outerMutedInk + ';">' + esc(ctx.examDate) + ' &nbsp;•&nbsp; <bdi dir="ltr">' + esc(serialId) + '</bdi></div>' +
-      '<div style="font-family:Aref Ruqaa,Amiri,serif;font-size:34px;font-weight:700;color:' + outerTitleInk + ';line-height:1.1;">' + esc(sigName) + '</div>' +
-    '</div>';
-
-  const nameSz = fitNameFontSize(ctx.studentName, isLand ? 66 : 70);
+  const footerHtml = buildSignatureFooterHtml(signMode, sigName, ctx.examDate, serialId);
+  const namePx = Math.round(fitNameFontSize(ctx.studentName, isLand ? 66 : 70) * fontScale);
   const lay = isLand ? 'editorial_split' : design.layout;
   let bodyContent = '';
 
   if (lay === 'editorial_split') {
-    const sideInk = ensureWcagInk('#FFFFFF', tier.meterColor, 4.5);
     bodyContent =
-      '<div style="position:relative;z-index:3;flex:1;display:grid;grid-template-columns:340px minmax(0,1fr);border-radius:34px;overflow:hidden;border:3px solid ' + pal.accent + ';box-shadow:0 20px 48px rgba(0,0,0,0.18);">' +
-        '<div style="background:linear-gradient(165deg,' + tier.meterColor + ' 0%,' + pal.accent2 + ' 100%);color:' + sideInk + ';padding:26px 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;">' +
-          makeMascot(182) +
+      '<div class="hc-split">' +
+        '<div class="hc-split-side">' +
+          makeMascot(176) +
           (params.hideScore
-            ? '<div style="font-size:32px;font-weight:900;">' + esc(gradeTxt) + '</div>'
-            : '<div style="font-size:84px;font-weight:900;line-height:0.95;"><bdi dir="ltr">' + pct + '%</bdi></div>' +
-              '<div style="padding:7px 22px;border-radius:999px;background:rgba(255,255,255,0.22);border:2px solid rgba(255,255,255,0.55);font-size:26px;font-weight:900;">العلامة: <bdi dir="ltr">' + esc(markFrac) + '</bdi></div>') +
-          '<div style="display:flex;gap:4px;">' + starsHtml(34) + '</div>' +
-          '<div style="font-size:20px;font-weight:900;">' + esc(tier.labelAr) + '</div>' +
+            ? '<div style="font-size:30px;font-weight:900;">' + esc(gradeTxt) + '</div>'
+            : '<div style="font-size:calc(82px * var(--hc-scale,1));font-weight:900;line-height:0.95;"><bdi dir="ltr">' + pct + '%</bdi></div>' +
+              '<div style="padding:7px 22px;border-radius:999px;background:rgba(255,255,255,0.22);border:2px solid rgba(255,255,255,0.55);font-size:calc(25px * var(--hc-scale,1));font-weight:900;">العلامة: <bdi dir="ltr">' + esc(markFrac) + '</bdi></div>') +
+          starsHtml(32) +
+          '<div style="font-size:calc(19px * var(--hc-scale,1));font-weight:900;">' + esc(tier.labelAr) + '</div>' +
         '</div>' +
-        '<div style="background:' + pal.cardBg + ';padding:30px 34px;display:flex;flex-direction:column;justify-content:center;gap:14px;text-align:right;">' +
-          '<div style="font-size:22px;font-weight:800;color:' + cardBodyInk + ';">' + esc(subStr) + '</div>' +
-          '<h2 class="ab-editable"' + ce + ' style="margin:0;font-size:' + fitNameFontSize(ctx.studentName, 64) + 'px;font-weight:900;font-family:Amiri,Cairo,serif;color:' + cardTitleInk + ';line-height:1.18;">' + esc(ctx.studentName) + '</h2>' +
+        '<div class="hc-split-main">' +
+          '<div class="hc-sub">' + esc(subStr) + '</div>' +
+          '<h2 class="hc-student ab-editable"' + ce + ' style="font-size:' + Math.round(fitNameFontSize(ctx.studentName, 62) * fontScale) + 'px;">' + esc(ctx.studentName) + '</h2>' +
           examMetaLine +
           deltaBadgeHtml +
-          meterBarHtml() +
-          '<p class="ab-editable"' + ce + ' style="margin:4px 0 0;font-size:25px;font-weight:700;color:' + cardBodyInk + ';line-height:1.58;">' + esc(praiseStr) + '</p>' +
+          meterBarHtml +
+          '<p class="hc-praise ab-editable"' + ce + '>' + praiseHtml + '</p>' +
         '</div>' +
       '</div>';
   } else if (lay === 'storybook_poster') {
     bodyContent =
-      '<div style="position:relative;z-index:3;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:space-between;border-radius:44px;background:' + pal.cardBg + ';border:4px solid ' + pal.accent + ';box-shadow:0 20px 48px rgba(0,0,0,0.16);overflow:hidden;">' +
-        '<div style="width:100%;background:linear-gradient(135deg,' + pal.accent + ' 0%,' + pal.accent2 + ' 100%);padding:18px 32px 54px;text-align:center;">' +
-          '<div style="font-size:25px;font-weight:900;color:' + accentBtnInk + ';">' + esc(tier.badgeText) + '</div>' +
-        '</div>' +
-        '<div style="margin-top:-74px;position:relative;z-index:4;">' + makeMascot(176) + '</div>' +
-        '<div style="flex:1;width:100%;padding:10px 34px 22px;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;text-align:center;gap:8px;">' +
-          '<h2 class="ab-editable"' + ce + ' style="margin:0;font-size:' + nameSz + 'px;font-weight:900;font-family:Amiri,Cairo,serif;color:' + cardTitleInk + ';line-height:1.15;">' + esc(ctx.studentName) + '</h2>' +
+      '<div class="hc-poster">' +
+        '<div class="hc-poster-top">' + esc(tier.badgeText) + '</div>' +
+        (vis.showMascot ? '<div class="hc-poster-mascot">' + makeMascot(172) + '</div>' : '') +
+        '<div class="hc-poster-body">' +
+          '<h2 class="hc-student ab-editable"' + ce + ' style="font-size:' + namePx + 'px;">' + esc(ctx.studentName) + '</h2>' +
           examMetaLine +
           deltaBadgeHtml +
           scorePlaqueHtml +
-          '<p class="ab-editable"' + ce + ' style="margin:0;max-width:780px;font-size:24px;font-weight:700;color:' + cardBodyInk + ';line-height:1.56;">' + esc(praiseStr) + '</p>' +
+          '<p class="hc-praise ab-editable"' + ce + '>' + praiseHtml + '</p>' +
         '</div>' +
       '</div>';
   } else if (lay === 'hero_score_banner') {
     bodyContent =
-      '<div style="position:relative;z-index:3;flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:14px;">' +
-        '<div style="display:grid;grid-template-columns:240px minmax(0,1fr);gap:16px;align-items:stretch;">' +
-          '<div style="background:' + pal.cardBg + ';border:3px solid ' + pal.accent + ';border-radius:30px;padding:16px;display:flex;align-items:center;justify-content:center;">' +
-            makeMascot(180) +
-          '</div>' +
-          '<div style="background:' + pal.cardBg + ';border:3px solid ' + tier.meterColor + ';border-radius:30px;padding:20px 26px;display:flex;flex-direction:column;justify-content:center;gap:10px;">' +
+      '<div class="hc-hero-wrap">' +
+        '<div class="hc-hero-row' + (vis.showMascot ? '' : ' no-mascot') + '">' +
+          (vis.showMascot ? '<div class="hc-hero-tile" style="align-items:center;">' + makeMascot(176) + '</div>' : '') +
+          '<div class="hc-hero-tile is-meter">' +
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
-              '<span style="font-size:23px;font-weight:900;color:' + cardTitleInk + ';">' + esc(tier.badgeText) + '</span>' +
-              '<div style="display:flex;gap:4px;">' + starsHtml(34) + '</div>' +
+              '<span class="hc-tier-lbl" style="font-size:calc(22px * var(--hc-scale,1));">' + esc(tier.badgeText) + '</span>' +
+              starsHtml(34) +
             '</div>' +
             (params.hideScore
-              ? '<div style="font-size:44px;font-weight:900;color:' + tier.meterColor + ';">' + esc(gradeTxt) + '</div>'
+              ? '<div style="font-size:44px;font-weight:900;color:var(--hc-meter);">' + esc(gradeTxt) + '</div>'
               : '<div style="display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;">' +
-                  '<span style="font-size:84px;font-weight:900;line-height:0.95;color:' + tier.meterColor + ';"><bdi dir="ltr">' + pct + '%</bdi></span>' +
-                  '<span style="padding:7px 20px;border-radius:999px;background:' + tier.meterColor + ';color:' + meterBtnInk + ';font-size:26px;font-weight:900;">العلامة: <bdi dir="ltr">' + esc(markFrac) + '</bdi></span>' +
+                  '<span class="hc-pct-giant" style="font-size:calc(82px * var(--hc-scale,1));"><bdi dir="ltr">' + pct + '%</bdi></span>' +
+                  '<span class="hc-mark-pill">العلامة: <bdi dir="ltr">' + esc(markFrac) + '</bdi></span>' +
                 '</div>') +
-            meterBarHtml() +
+            meterBarHtml +
           '</div>' +
         '</div>' +
-        '<div style="flex:1;background:' + pal.cardBg + ';border:3px solid ' + pal.accent + ';border-radius:32px;padding:22px 32px;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;text-align:center;gap:8px;">' +
-          '<div style="font-size:21px;font-weight:800;color:' + cardBodyInk + ';">' + esc(subStr) + '</div>' +
-          '<h2 class="ab-editable"' + ce + ' style="margin:0;font-size:' + nameSz + 'px;font-weight:900;font-family:Amiri,Cairo,serif;color:' + cardTitleInk + ';line-height:1.15;">' + esc(ctx.studentName) + '</h2>' +
+        '<div class="hc-hero-bottom">' +
+          '<div class="hc-sub">' + esc(subStr) + '</div>' +
+          '<h2 class="hc-student ab-editable"' + ce + ' style="font-size:' + namePx + 'px;">' + esc(ctx.studentName) + '</h2>' +
           examMetaLine +
           deltaBadgeHtml +
-          '<p class="ab-editable"' + ce + ' style="margin:0;max-width:820px;font-size:24px;font-weight:700;color:' + cardBodyInk + ';line-height:1.56;">' + esc(praiseStr) + '</p>' +
+          '<p class="hc-praise ab-editable"' + ce + '>' + praiseHtml + '</p>' +
         '</div>' +
       '</div>';
   } else if (lay === 'modern_bento') {
     bodyContent =
-      '<div style="position:relative;z-index:3;flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:14px;">' +
-        '<div style="background:' + pal.cardBg + ';border:2.5px solid ' + pal.cardBorder + ';border-radius:28px;padding:20px 26px;display:flex;align-items:center;gap:20px;">' +
-          makeMascot(148) +
+      '<div class="hc-bento">' +
+        '<div class="hc-bento-head">' +
+          makeMascot(144) +
           '<div style="flex:1;min-width:0;text-align:right;">' +
-            '<div style="font-size:20px;font-weight:800;color:' + cardBodyInk + ';margin-bottom:4px;">' + esc(subStr) + '</div>' +
-            '<h2 class="ab-editable"' + ce + ' style="margin:0 0 6px;font-size:' + fitNameFontSize(ctx.studentName, 62) + 'px;font-weight:900;font-family:Amiri,Cairo,serif;color:' + cardTitleInk + ';line-height:1.14;">' + esc(ctx.studentName) + '</h2>' +
+            '<div class="hc-sub" style="margin-bottom:4px;">' + esc(subStr) + '</div>' +
+            '<h2 class="hc-student ab-editable"' + ce + ' style="font-size:' + Math.round(fitNameFontSize(ctx.studentName, 60) * fontScale) + 'px;margin-bottom:6px;">' + esc(ctx.studentName) + '</h2>' +
             examMetaLine +
           '</div>' +
         '</div>' +
-        '<div style="display:grid;grid-template-columns:1.15fr 0.85fr;gap:14px;">' +
-          '<div style="background:' + pal.cardBg + ';border:3px solid ' + tier.meterColor + ';border-radius:26px;padding:18px 22px;display:flex;flex-direction:column;justify-content:center;gap:10px;">' +
+        '<div class="hc-bento-metrics">' +
+          '<div class="hc-bento-card is-meter">' +
             (params.hideScore
-              ? '<div style="font-size:36px;font-weight:900;color:' + tier.meterColor + ';">' + esc(gradeTxt) + '</div>'
+              ? '<div style="font-size:36px;font-weight:900;color:var(--hc-meter);">' + esc(gradeTxt) + '</div>'
               : '<div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;">' +
-                  '<span style="font-size:74px;font-weight:900;line-height:0.95;color:' + tier.meterColor + ';"><bdi dir="ltr">' + pct + '%</bdi></span>' +
-                  '<span style="padding:6px 16px;border-radius:999px;background:' + tier.meterColor + ';color:' + meterBtnInk + ';font-size:24px;font-weight:900;"><bdi dir="ltr">' + esc(markFrac) + '</bdi></span>' +
+                  '<span class="hc-pct-giant"><bdi dir="ltr">' + pct + '%</bdi></span>' +
+                  '<span class="hc-mark-pill"><bdi dir="ltr">' + esc(markFrac) + '</bdi></span>' +
                 '</div>') +
-            meterBarHtml() +
+            meterBarHtml +
           '</div>' +
-          '<div style="background:' + pal.cardBg + ';border:2.5px solid ' + pal.accent + ';border-radius:26px;padding:18px 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;">' +
-            '<div style="display:flex;gap:4px;">' + starsHtml(34) + '</div>' +
-            '<div style="font-size:22px;font-weight:900;color:' + cardTitleInk + ';">' + esc(tier.labelAr) + '</div>' +
-            (deltaBadgeHtml || '<div style="font-size:19px;font-weight:800;color:' + cardBodyInk + ';">' + esc(ctx.subject) + '</div>') +
+          '<div class="hc-bento-card" style="align-items:center;text-align:center;border-color:var(--hc-accent);">' +
+            starsHtml(34) +
+            '<div class="hc-tier-lbl" style="font-size:calc(21px * var(--hc-scale,1));">' + esc(tier.labelAr) + '</div>' +
+            (deltaBadgeHtml || '<div class="hc-grade-lbl">' + esc(ctx.subject) + '</div>') +
           '</div>' +
         '</div>' +
-        '<div style="flex:1;background:' + pal.cardBg + ';border:2.5px solid ' + pal.cardBorder + ';border-right:10px solid ' + pal.accent + ';border-radius:26px;padding:20px 26px;display:flex;align-items:center;">' +
-          '<p class="ab-editable"' + ce + ' style="margin:0;font-size:25px;font-weight:700;color:' + cardBodyInk + ';line-height:1.58;">' + esc(praiseStr) + '</p>' +
+        '<div class="hc-bento-card is-praise">' +
+          '<p class="hc-praise ab-editable"' + ce + '>' + praiseHtml + '</p>' +
         '</div>' +
       '</div>';
   } else if (lay === 'growth_journey') {
     const th = getActiveAwardThresholds();
     const steps = [
-      { lbl: 'بداية',  min: th.goodStart },
-      { lbl: 'جيد',    min: th.good },
-      { lbl: 'ممتاز',  min: th.excellent },
-      { lbl: 'تفوّق',  min: th.excellence }
+      { lbl: 'بداية', min: th.goodStart },
+      { lbl: 'جيد',   min: th.good },
+      { lbl: 'ممتاز', min: th.excellent },
+      { lbl: 'تفوّق', min: th.excellence }
     ];
     const ladderHtml =
-      '<div style="width:100%;max-width:820px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px;">' +
-      steps.map((st, idx) => {
-        const lit = pct >= st.min;
-        const bgS = lit ? tier.meterColor : 'rgba(148,163,184,0.18)';
-        const inkS = lit ? meterBtnInk : cardBodyInk;
-        return '<div style="padding:10px 8px;border-radius:16px;background:' + bgS + ';color:' + inkS + ';font-size:20px;font-weight:900;text-align:center;border:2px solid ' + (lit ? tier.meterColor : 'rgba(148,163,184,0.3)') + ';">' + (idx + 1) + '. ' + st.lbl + (lit ? ' ✓' : '') + '</div>';
-      }).join('') +
+      '<div class="hc-ladder">' +
+      steps.map((st, idx) =>
+        '<div class="hc-step' + (pct >= st.min ? ' lit' : '') + '">' + (idx + 1) + '. ' + st.lbl + (pct >= st.min ? ' ✓' : '') + '</div>'
+      ).join('') +
       '</div>';
 
     bodyContent =
-      '<div style="position:relative;z-index:3;flex:1;background:' + pal.cardBg + ';border:3px solid ' + tier.meterColor + ';border-radius:36px;padding:22px 32px;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;text-align:center;gap:10px;">' +
-        makeMascot(162) +
-        '<h2 class="ab-editable"' + ce + ' style="margin:0;font-size:' + nameSz + 'px;font-weight:900;font-family:Amiri,Cairo,serif;color:' + cardTitleInk + ';line-height:1.14;">' + esc(ctx.studentName) + '</h2>' +
+      '<div class="hc-panel-center" style="border-color:var(--hc-meter);">' +
+        makeMascot(158) +
+        '<h2 class="hc-student ab-editable"' + ce + ' style="font-size:' + namePx + 'px;">' + esc(ctx.studentName) + '</h2>' +
         examMetaLine +
         deltaBadgeHtml +
         scorePlaqueHtml +
         ladderHtml +
-        '<p class="ab-editable"' + ce + ' style="margin:0;max-width:800px;font-size:24px;font-weight:700;color:' + cardBodyInk + ';line-height:1.56;">' + esc(praiseStr) + '</p>' +
+        '<p class="hc-praise ab-editable"' + ce + '>' + praiseHtml + '</p>' +
       '</div>';
   } else {
-    const isDiploma = lay === 'luxury_diploma';
-    const isArch = lay === 'andalus_archway';
-    const cardBorderCss = isDiploma ? '4px double ' + pal.accent : '3px solid ' + pal.accent;
-    const cardRadCss = isArch ? '130px 130px 36px 36px' : (isDiploma ? '24px' : '40px');
+    const cls = lay === 'luxury_diploma' ? ' is-diploma' : (lay === 'andalus_archway' ? ' is-arch' : '');
     bodyContent =
-      '<div style="position:relative;z-index:3;flex:1;background:' + pal.cardBg + ';border:' + cardBorderCss + ';border-radius:' + cardRadCss + ';padding:24px 36px;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;text-align:center;gap:10px;">' +
-        makeMascot(170) +
-        '<div style="font-size:21px;font-weight:800;color:' + cardBodyInk + ';">' + esc(subStr) + '</div>' +
-        '<h2 class="ab-editable"' + ce + ' style="margin:0;font-size:' + nameSz + 'px;font-weight:900;font-family:Amiri,Cairo,serif;color:' + cardTitleInk + ';line-height:1.14;">' + esc(ctx.studentName) + '</h2>' +
+      '<div class="hc-panel-center' + cls + '">' +
+        makeMascot(168) +
+        '<div class="hc-sub">' + esc(subStr) + '</div>' +
+        '<h2 class="hc-student ab-editable"' + ce + ' style="font-size:' + namePx + 'px;">' + esc(ctx.studentName) + '</h2>' +
         examMetaLine +
         deltaBadgeHtml +
         scorePlaqueHtml +
-        '<p class="ab-editable"' + ce + ' style="margin:0;max-width:800px;font-size:24px;font-weight:700;color:' + cardBodyInk + ';line-height:1.56;">' + esc(praiseStr) + '</p>' +
+        '<p class="hc-praise ab-editable"' + ce + '>' + praiseHtml + '</p>' +
       '</div>';
   }
 
+  const vars = buildHonorCssVars(pal, tier, font, fontScale);
   const html =
-    '<div id="aw-artboard-root" style="position:relative;width:' + W + 'px;height:' + H + 'px;direction:rtl;letter-spacing:0;font-family:Cairo,sans-serif;background:linear-gradient(155deg,' + pal.bg + ' 0%,' + pal.bg2 + ' 100%);color:' + outerTitleInk + ';padding:46px 52px 42px;display:flex;flex-direction:column;justify-content:space-between;gap:16px;overflow:hidden;">' +
+    '<div id="aw-artboard-root" class="hc-card" style="width:' + W + 'px;height:' + H + 'px;' + vars + '">' +
     buildSafeFrameSvg(design.frame, pal, W, H) +
     mastheadHtml +
     bodyContent +
@@ -2087,7 +2188,6 @@ export function buildHonorCard100x100Html(params: {
   return { html, W, H };
 }
 
-// ==================== SMART EXAM-RESULT CARD SELECTION ENGINE ====================
 export function smartSelectExamCard(ctx: ExamCardContext): {
   category: Exclude<AwardDesignFamily, 'all'>;
   designId: string;
@@ -2100,7 +2200,6 @@ export function smartSelectExamCard(ctx: ExamCardContext): {
   let pool = AWARD_DESIGNS_100.filter((d) => d.family === cat);
   if (!pool.length) pool = AWARD_DESIGNS_100.slice(0, 10);
 
-  // Age/Level visual adaptation (L1 -> storybook_poster/growth_journey; L3 -> editorial_split/luxury_diploma)
   const levelPreferred =
     ctx.levelId === 'L1'
       ? pool.filter((d) => d.layout === 'storybook_poster' || d.layout === 'growth_journey')
@@ -2157,7 +2256,21 @@ export function smartMatchAwardCombo(
   return { designId: s.designId, paletteId: s.paletteId, mascotId: s.mascotId, summary: s.summary };
 }
 
-// ==================== STUDENT ACHIEVEMENT LOG (INDEXEDDB PERSISTENCE) ====================
+export async function listHonorFavorites(): Promise<HonorFavoriteCombo[]> {
+  try {
+    const rec = await idbGet<{ key: string; list?: HonorFavoriteCombo[] }>('kv', HONOR_FAVS_IDB_KEY);
+    return Array.isArray(rec?.list) ? rec.list : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+export async function saveHonorFavorites(list: HonorFavoriteCombo[]): Promise<void> {
+  try {
+    await idbPut('kv', { key: HONOR_FAVS_IDB_KEY, list: list.slice(0, 16), updatedAt: Date.now() });
+  } catch (_) {}
+}
+
 export async function listStudentAchievementLog(studentNameFilter?: string): Promise<StudentAchievementEntry[]> {
   try {
     const rec = await idbGet<{ key: string; list?: StudentAchievementEntry[] }>('kv', ACHIEVEMENT_LOG_IDB_KEY);
@@ -2182,7 +2295,70 @@ export async function saveAwardToAchievementLog(entry: Omit<StudentAchievementEn
   return full;
 }
 
-// ==================== AI ASSISTANCE (STRICTLY GROUNDED TO REAL EXAM RESULT DB!) ====================
+export async function aiAutoDesignHonorCardWithAI(
+  ctx: ExamCardContext,
+  tone: HonorAiTone = 'warm',
+  onProgress?: (m: string) => void
+): Promise<{
+  designId: string;
+  paletteId: string;
+  mascotId: AwardMascotId;
+  customTitle: string;
+  phrase: string;
+  summary: string;
+}> {
+  const cat = ctx.recommendedCategory;
+  const catDesigns = AWARD_DESIGNS_100.filter((d) => d.family === cat);
+  const designListStr = catDesigns.map((d) => d.id + ':' + d.name + '(' + d.layout + ')').join(', ');
+  const palSample = CARD_PALETTES_100.slice(0, 30).map((p) => p.id + ':' + p.name).join(', ');
+  const fem = isFeminineArabicStudent(ctx.studentName);
+  const toneDesc: Record<HonorAiTone, string> = {
+    warm: 'تحفيزي دافئ بعقلية النمو يمدح الجهد والاستراتيجية',
+    formal: 'رسمي أكاديمي رصين ووقور',
+    kids: 'مبسّط ومبهج لطلاب المرحلة التأسيسية (6–10 كلمات)',
+    growth: 'مركّز على مقدار التحسن والتطور مقارنة بالاختبار السابق'
+  };
+
+  const prompt =
+    'أنت مخرج فني وتربوي خبير في تصميم بطاقات نتائج الاختبارات. اختر أنسب تصميم ولون وشخصية وعنوان وعبارة لهذه النتيجة الحقيقية (ممنوع تغيير النتيجة أو اختلاق درجات):\n' +
+    '- الطالب/ة: ' + ctx.studentName + (fem ? ' (مؤنث)' : ' (مذكر)') + '\n' +
+    '- الاختبار: ' + ctx.examTitle + ' | المادة: ' + ctx.subject + '\n' +
+    '- الدرجة الرسمية الثابتة: ' + ctx.score + ' / ' + ctx.totalPoints + ' (' + ctx.percentage + '%)\n' +
+    '- تصنيف النتيجة: ' + ctx.tier.labelAr + (ctx.comparable && ctx.deltaPct !== null ? ' | الفرق عن السابق: ' + (ctx.deltaPct >= 0 ? '+' : '') + ctx.deltaPct + '%' : '') + '\n' +
+    '- الأسلوب المطلوب: ' + toneDesc[tone] + '\n' +
+    '- القوالب المتاحة لهذه الفئة: ' + designListStr + '\n' +
+    '- عينة لوحات الألوان: ' + palSample + '\n' +
+    '- الشخصيات المتاحة: lion, falcon, owl, fox, panda, dolphin, gazelle, bunny, turtle, rocket, trophy, crown, lantern, sprout, star\n' +
+    'أعد JSON صالحاً فقط بهذا الشكل: {"designId":"aw_001","paletteId":"emerald_andalus","mascotId":"falcon","customTitle":"عنوان قصير من 3-5 كلمات","phrase":"عبارة تشجيعية من 10-16 كلمة ويمكن وضع كلمة مهمة بين *نجمتين* لإبرازها"}';
+
+  const res = await callGeminiSmart([{ text: prompt }], {
+    isJson: true,
+    maxTokens: 350,
+    temperature: 0.45,
+    timeoutMs: 28000,
+    onProgress
+  });
+
+  const parsed = safeParseAIJson(res.text) as unknown as Record<string, unknown> | null;
+  const fallback = smartSelectExamCard(ctx);
+  const pickedDesign = catDesigns.find((d) => d.id === String(parsed?.designId || ''))?.id || fallback.designId;
+  const pickedPal = CARD_PALETTES_100.find((p) => p.id === String(parsed?.paletteId || ''))?.id || fallback.paletteId;
+  const validMascots = new Set(AWARD_MASCOTS_16.map((m) => m.id));
+  const rawM = String(parsed?.mascotId || '') as AwardMascotId;
+  const pickedMascot: AwardMascotId = validMascots.has(rawM) ? rawM : fallback.mascotId;
+  const customTitle = String(parsed?.customTitle || '').trim().slice(0, 48);
+  const phrase = String(parsed?.phrase || '').trim().replace(/^["«']+|["»']+$/g, '') || fallback.phrase;
+
+  return {
+    designId: pickedDesign,
+    paletteId: pickedPal,
+    mascotId: pickedMascot,
+    customTitle,
+    phrase,
+    summary: 'تم تصميم البطاقة كاملة بالذكاء (' + getAwardDesignById(pickedDesign).name + ')'
+  };
+}
+
 export async function generateAwardPraiseWithAI(params: {
   studentName: string;
   examTitle: string;
@@ -2191,25 +2367,32 @@ export async function generateAwardPraiseWithAI(params: {
   totalPoints: number;
   percentage: number;
   deltaPct?: number | null;
+  tone?: HonorAiTone;
   onProgress?: (m: string) => void;
 }): Promise<string> {
   const tier = classifyExamResult(params.percentage);
   const fem = isFeminineArabicStudent(params.studentName);
+  const toneMap: Record<HonorAiTone, string> = {
+    warm: 'تحفيزي دافئ يمدح الجهد',
+    formal: 'رسمي أكاديمي رصين',
+    kids: 'بسيط ومبهج للبراعم',
+    growth: 'احتفاء بالتطور والمثابرة'
+  };
   const deltaLine =
     typeof params.deltaPct === 'number' && params.deltaPct > 0
       ? '- مقدار التحسن عن الاختبار السابق: +' + params.deltaPct + ' نقطة مئوية\n'
       : '';
   const prompt =
-    'أنت معلم عربي تربوي. اكتب عبارة تشجيعية لنتيجة اختبار فقط (8 إلى 15 كلمة بالعربية الفصيحة، إيجابية تحفظ كرامة الطالب وثقته بنفسه):\n' +
+    'أنت معلم عربي تربوي. اكتب عبارة تشجيعية لنتيجة اختبار فقط (8 إلى 15 كلمة بالعربية الفصيحة، بأسلوب ' + toneMap[params.tone || 'warm'] + '):\n' +
     '- اسم الطالب/ة: ' + params.studentName + (fem ? ' (مؤنث)' : ' (مذكر)') + '\n' +
     '- الاختبار: ' + params.examTitle + (params.subject ? ' (المادة: ' + params.subject + ')' : '') + '\n' +
-    '- الدرجة الرسمية من قاعدة البيانات (ممنوع تغييرها أو اختلاق غيرها): ' + params.score + ' / ' + params.totalPoints + ' (' + params.percentage + '%)\n' +
+    '- الدرجة الرسمية من قاعدة البيانات (ممنوع تغييرها): ' + params.score + ' / ' + params.totalPoints + ' (' + params.percentage + '%)\n' +
     deltaLine +
     '- تصنيف النتيجة: ' + tier.labelAr + '\n' +
     'ممنوع تماماً استخدام أي وصف سلبي أو محرج أو مقارنات مسيئة بالآخرين، وركّز حصراً على نتيجة الاختبار ومقدار التحسّن والمحاولة. أرجع العبارة فقط بلا علامات تنصيص.';
   const res = await callGeminiSmart([{ text: prompt }], {
     isJson: false,
-    maxTokens: 150,
+    maxTokens: 160,
     temperature: 0.4,
     timeoutMs: 25000,
     onProgress: params.onProgress
@@ -2221,16 +2404,18 @@ export async function generateAwardMascotWithAI(params: {
   mascotId: AwardMascotId;
   percentage: number;
   examTitle: string;
+  artStyle?: HonorAiArtStyle;
   onProgress?: (m: string) => void;
 }): Promise<{ dataUrl: string; provider: string }> {
   const tier = classifyExamResult(params.percentage);
   const effId: Exclude<AwardMascotId, 'auto'> = params.mascotId === 'auto' ? tier.autoMascot : params.mascotId;
   const mObj = AWARD_MASCOTS_16.find((m) => m.id === effId) || AWARD_MASCOTS_16[1];
+  const stObj = HONOR_AI_ART_STYLES.find((s) => s.id === params.artStyle) || HONOR_AI_ART_STYLES[0];
   const prompt =
-    'Pixar and Disney 3D animated studio character illustration, ' +
+    stObj.promptCue + ', ' +
     mObj.aiSubject + ', ' +
     tier.aiScenePrompt + ', ' +
-    'centered square portrait composition, warm joyful vibrant colors, soft cinematic studio lighting, ultra-crisp 8k render, family-safe modest educational atmosphere, ZERO text, ZERO letters, ZERO numbers, ZERO watermarks, ZERO logos';
+    'centered square portrait composition, warm joyful vibrant colors, family-safe modest educational atmosphere, ZERO text, ZERO letters, ZERO numbers, ZERO watermarks, ZERO logos';
   const out = await generateImageWithGemini(prompt, params.onProgress, '1:1');
   return { dataUrl: out.dataUrl, provider: out.provider };
 }

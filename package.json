@@ -1,9 +1,9 @@
 {
   "name": "tawhid-os-2027",
-  "version": "83.0.0",
+  "version": "84.0.0",
   "private": true,
   "type": "module",
-  "description": "مدرسة التوحيد — Tawhid OS 2027 v83.0 EXAM RESULTS MOTIVATIONAL CARD GENERATOR (100 Exam-Result Templates x 10 Exam Categories + Configurable 7-Tier Thresholds + Previous-Exam Delta & Comparability + Teacher Approval Gate + Student Achievement Log)",
+  "description": "مدرسة التوحيد — Tawhid OS 2027 v84.0 (Ground-Up Honor Card Studio: Twin of Card Studio + honor.css + 100 Exam Templates x 100 WCAG Palettes x 16 Mascots + Full AI Co-Designer + Undo/Favorites/Toggles + 20 Islamic 3D Icons)",
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",
