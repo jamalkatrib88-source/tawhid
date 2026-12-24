@@ -44,6 +44,7 @@ import cardsCssRaw from './cards.css?raw';
 
 const GALLERY_IDB_KEY = 'edu_card_gallery_v1';
 const DRAFT_IDB_KEY = 'edu_card_draft_v1';
+const FAVS_IDB_KEY = 'edu_card_favs_v1';
 
 let activeDeck: EduCardDeck = createDefaultShowcaseDeck('summary');
 let activeSlideIdx = 0;
@@ -55,6 +56,9 @@ let activePaletteCat: CardPaletteCat = 'all';
 let paletteSearchQuery = '';
 let activeStyleFamily: CardStyleFamily = 'all';
 let styleSearchQuery = '';
+let lastStyleRenderKey = '';
+let lastPaletteRenderKey = '';
+let favCombos: Array<{ id: string; styleId: string; paletteId: string; label: string }> = [];
 
 let activeScope: CardScopeConfig = defaultCardScope();
 let extractedSegments: ExtractedSegment[] = [];
@@ -149,6 +153,11 @@ function pushUndo(): void {
 }
 
 let saveDraftTimer: ReturnType<typeof setTimeout> | null = null;
+export function flushCardDraftNow(): void {
+  if (saveDraftTimer) { clearTimeout(saveDraftTimer); saveDraftTimer = null; }
+  void idbPut('kv', { key: DRAFT_IDB_KEY, deck: activeDeck, updatedAt: Date.now() });
+}
+
 function scheduleSaveDraft(): void {
   if (saveDraftTimer) clearTimeout(saveDraftTimer);
   saveDraftTimer = setTimeout(() => {
@@ -164,6 +173,10 @@ export async function initCardStudio(): Promise<void> {
       if (!activeDeck.styleId) activeDeck.styleId = 'st_001';
       activeSlideIdx = 0;
     }
+  } catch (_) {}
+  try {
+    const fRec = await idbGet<{ key: string; list?: typeof favCombos }>('kv', FAVS_IDB_KEY);
+    if (Array.isArray(fRec?.list)) favCombos = fRec.list;
   } catch (_) {}
   renderCardStudioUI();
 }
@@ -261,22 +274,78 @@ export function randomizeCardStyleAndColor(): void {
   toast('🎲 ' + st.name + ' • ' + pal.name);
 }
 
-function renderCardDesignSwatches(): void {
-  const stCats = $('cs-style-cats');
-  if (stCats) {
-    stCats.innerHTML = '';
-    CARD_STYLE_FAMILIES.forEach((f) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'cs-cat-pill' + (activeStyleFamily === f.id ? ' active' : '');
-      b.textContent = f.icon + ' ' + f.name;
-      b.onclick = () => filterCardStyleFamily(f.id);
-      stCats.appendChild(b);
-    });
+function renderFavoritesBar(): void {
+  const bar = $('cs-fav-bar');
+  if (!bar) return;
+  bar.innerHTML = '';
+  if (!favCombos.length) {
+    bar.classList.add('hidden');
+    return;
   }
+  bar.classList.remove('hidden');
+  favCombos.forEach((fav) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'cs-fav-chip';
+    b.textContent = '⭐ ' + fav.label;
+    b.onclick = () => {
+      haptic();
+      pushUndo();
+      const st = getCardStyleById(fav.styleId);
+      activeDeck.styleId = st.id;
+      activeDeck.format = st.family;
+      activeDeck.theme = fav.paletteId;
+      scheduleSaveDraft();
+      renderCardStudioUI();
+      toast('⭐ تم تطبيق التوليفة المفضلة: ' + fav.label, 'ok');
+    };
+    bar.appendChild(b);
+  });
+}
 
+export function toggleCurrentCardFavorite(): void {
+  haptic();
+  const stId = activeDeck.styleId || 'st_001';
+  const palId = activeDeck.theme || 'swiss_ivory';
+  const comboKey = stId + '__' + palId;
+  const idx = favCombos.findIndex((f) => f.id === comboKey);
+  if (idx >= 0) {
+    favCombos.splice(idx, 1);
+    toast('تمت إزالة التوليفة من المفضلة.', 'info');
+  } else {
+    const st = getCardStyleById(stId);
+    const pal = CARD_PALETTES_100.find((p) => p.id === palId) || CARD_PALETTES_100[0];
+    favCombos.unshift({ id: comboKey, styleId: stId, paletteId: palId, label: st.name.slice(0, 16) + ' • ' + pal.name.slice(0, 14) });
+    if (favCombos.length > 16) favCombos = favCombos.slice(0, 16);
+    toast('⭐ تم حفظ التوليفة في مفضلتك الخاصة!', 'ok');
+  }
+  void idbPut('kv', { key: FAVS_IDB_KEY, list: favCombos, updatedAt: Date.now() });
+  renderFavoritesBar();
+}
+
+function renderCardDesignSwatches(): void {
+  renderFavoritesBar();
+
+  const curStyleId = activeDeck.styleId || 'st_001';
+  const curThemeId = activeDeck.theme || 'swiss_ivory';
+  const styleKey = activeStyleFamily + '|' + styleSearchQuery;
+  const palKey = activePaletteCat + '|' + paletteSearchQuery;
+
+  const stCats = $('cs-style-cats');
   const fmBox = $('cs-fmt-grid');
-  if (fmBox) {
+  if (fmBox && (lastStyleRenderKey !== styleKey || !fmBox.childElementCount)) {
+    lastStyleRenderKey = styleKey;
+    if (stCats) {
+      stCats.innerHTML = '';
+      CARD_STYLE_FAMILIES.forEach((f) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'cs-cat-pill' + (activeStyleFamily === f.id ? ' active' : '');
+        b.textContent = f.icon + ' ' + f.name;
+        b.onclick = () => filterCardStyleFamily(f.id);
+        stCats.appendChild(b);
+      });
+    }
     fmBox.innerHTML = '';
     const list = CARD_STYLES_100.filter((s) => {
       if (activeStyleFamily !== 'all' && s.family !== activeStyleFamily) return false;
@@ -286,11 +355,12 @@ function renderCardDesignSwatches(): void {
     const stCnt = $('cs-style-count');
     if (stCnt) stCnt.textContent = list.length + ' / 100 نمط';
 
+    const frag = document.createDocumentFragment();
     list.forEach((st) => {
       const b = document.createElement('button');
       b.type = 'button';
-      const isAct = (activeDeck.styleId || 'st_001') === st.id;
-      b.className = 'cs-fmt-btn' + (isAct ? ' active' : '');
+      b.dataset.stId = st.id;
+      b.className = 'cs-fmt-btn' + (curStyleId === st.id ? ' active' : '');
       b.innerHTML = '<span style="font-size:1.05rem;flex-shrink:0;">' + st.icon + '</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(st.name) + '</span>';
       b.onclick = () => {
         haptic();
@@ -300,25 +370,30 @@ function renderCardDesignSwatches(): void {
         scheduleSaveDraft();
         renderCardStudioUI();
       };
-      fmBox.appendChild(b);
+      frag.appendChild(b);
+    });
+    fmBox.appendChild(frag);
+  } else if (fmBox) {
+    fmBox.querySelectorAll<HTMLButtonElement>('.cs-fmt-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.stId === curStyleId);
     });
   }
 
   const palCats = $('cs-pal-cats');
-  if (palCats) {
-    palCats.innerHTML = '';
-    CARD_PALETTE_CATS.forEach((c) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'cs-cat-pill' + (activePaletteCat === c.id ? ' active' : '');
-      b.textContent = c.name;
-      b.onclick = () => filterCardPaletteCat(c.id);
-      palCats.appendChild(b);
-    });
-  }
-
   const thBox = $('cs-theme-grid');
-  if (thBox) {
+  if (thBox && (lastPaletteRenderKey !== palKey || !thBox.childElementCount)) {
+    lastPaletteRenderKey = palKey;
+    if (palCats) {
+      palCats.innerHTML = '';
+      CARD_PALETTE_CATS.forEach((c) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'cs-cat-pill' + (activePaletteCat === c.id ? ' active' : '');
+        b.textContent = c.name;
+        b.onclick = () => filterCardPaletteCat(c.id);
+        palCats.appendChild(b);
+      });
+    }
     thBox.innerHTML = '';
     const plist = CARD_PALETTES_100.filter((p) => {
       if (activePaletteCat !== 'all' && p.cat !== activePaletteCat) return false;
@@ -328,10 +403,12 @@ function renderCardDesignSwatches(): void {
     const pCnt = $('cs-pal-count');
     if (pCnt) pCnt.textContent = plist.length + ' / 100 لون';
 
+    const frag = document.createDocumentFragment();
     plist.forEach((t) => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'cs-theme-btn' + (activeDeck.theme === t.id ? ' active' : '');
+      b.dataset.thId = t.id;
+      b.className = 'cs-theme-btn' + (curThemeId === t.id ? ' active' : '');
       b.innerHTML = '<span class="cs-swatch" style="background:' + t.swatch + ';"></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(t.name) + '</span>';
       b.onclick = () => {
         haptic();
@@ -340,7 +417,12 @@ function renderCardDesignSwatches(): void {
         scheduleSaveDraft();
         renderCardStudioUI();
       };
-      thBox.appendChild(b);
+      frag.appendChild(b);
+    });
+    thBox.appendChild(frag);
+  } else if (thBox) {
+    thBox.querySelectorAll<HTMLButtonElement>('.cs-theme-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.thId === curThemeId);
     });
   }
 
@@ -985,4 +1067,111 @@ export async function generateScopedCardsFromStudio(): Promise<void> {
 
 export function getActiveCardDeck(): EduCardDeck {
   return activeDeck;
+}
+
+
+export function duplicateCardSlide(): void {
+  if (activeDeck.slides.length >= 10) { toast('الحد الأقصى 10 بطاقات في السلسلة.', 'warn'); return; }
+  const cur = activeDeck.slides[activeSlideIdx];
+  if (!cur) return;
+  pushUndo();
+  const clone = JSON.parse(JSON.stringify(cur));
+  activeDeck.slides.splice(activeSlideIdx + 1, 0, clone);
+  activeSlideIdx += 1;
+  scheduleSaveDraft();
+  renderCardStudioUI();
+  toast('✅ تم تكرار الشريحة الحالية بنجاح.', 'ok');
+}
+
+export function moveCardSlide(delta: number): void {
+  const target = activeSlideIdx + delta;
+  if (target < 0 || target >= activeDeck.slides.length) return;
+  pushUndo();
+  const [item] = activeDeck.slides.splice(activeSlideIdx, 1);
+  activeDeck.slides.splice(target, 0, item);
+  activeSlideIdx = target;
+  scheduleSaveDraft();
+  renderCardStudioUI();
+}
+
+export async function exportCardStudioBackupData(): Promise<{
+  gallery: EduCardDeck[];
+  draft: EduCardDeck;
+  favorites: Array<{ id: string; styleId: string; paletteId: string; label: string }>;
+}> {
+  let gallery: EduCardDeck[] = [];
+  try {
+    const rec = await idbGet<{ key: string; list?: EduCardDeck[] }>('kv', GALLERY_IDB_KEY);
+    if (Array.isArray(rec?.list)) gallery = rec.list;
+  } catch (_) {}
+  return {
+    gallery,
+    draft: JSON.parse(JSON.stringify(activeDeck)) as EduCardDeck,
+    favorites: favCombos.slice()
+  };
+}
+
+export async function restoreCardStudioBackupData(data: {
+  gallery?: EduCardDeck[];
+  draft?: EduCardDeck;
+  favorites?: Array<{ id: string; styleId: string; paletteId: string; label: string }>;
+}): Promise<void> {
+  try {
+    if (Array.isArray(data?.gallery)) {
+      await idbPut('kv', { key: GALLERY_IDB_KEY, list: data.gallery.slice(0, 30), updatedAt: Date.now() });
+    }
+    if (Array.isArray(data?.favorites)) {
+      favCombos = data.favorites.slice(0, 16);
+      await idbPut('kv', { key: FAVS_IDB_KEY, list: favCombos, updatedAt: Date.now() });
+    }
+    if (data?.draft && Array.isArray(data.draft.slides) && data.draft.slides.length) {
+      activeDeck = data.draft;
+      activeSlideIdx = 0;
+      await idbPut('kv', { key: DRAFT_IDB_KEY, deck: activeDeck, updatedAt: Date.now() });
+      renderCardStudioUI();
+    }
+  } catch (_) {}
+}
+
+export function loadReviewDeckFromQuestions(
+  title: string,
+  subject: string,
+  qaPairs: Array<{ q: string; a: string }>
+): void {
+  const clean = qaPairs.filter((x) => x.q || x.a).slice(0, 24);
+  if (!clean.length) {
+    toast('لا توجد أسئلة كافية لتحويلها إلى بطاقات مراجعة.', 'warn');
+    return;
+  }
+  pushUndo();
+  const slides: EduCardDeck['slides'] = [];
+  for (let i = 0; i < clean.length; i += 4) {
+    const chunk = clean.slice(i, i + 4);
+    slides.push({
+      badge: subject || 'بطاقة مراجعة',
+      heading: title + (clean.length > 4 ? ' — الجزء ' + (Math.floor(i / 4) + 1) : ''),
+      subtitle: 'مراجعة سريعة لأهم أسئلة وإجابات الاختبار',
+      items: chunk.map((pair) => ({ title: pair.q, text: pair.a })),
+      takeaway: 'تدرّب على الإجابة شفهياً قبل قراءة الحل النموذجي.'
+    });
+  }
+  activeDeck = {
+    id: 'DK_' + Date.now().toString(36),
+    title: title || 'بطاقات مراجعة الاختبار',
+    subject: subject || 'مراجعة شاملة',
+    format: 'qa',
+    styleId: 'st_061',
+    theme: 'emerald_andalus',
+    ratio: '4:5',
+    font: 'Cairo',
+    fontScale: 1,
+    signMode: 'school',
+    heroStyle: 'top_banner',
+    slides
+  };
+  activeSlideIdx = 0;
+  activePanel = '';
+  scheduleSaveDraft();
+  renderCardStudioUI();
+  toast('✅ تم تحويل ' + clean.length + ' سؤالاً إلى ' + slides.length + ' بطاقة مراجعة جاهزة للنشر!', 'ok');
 }

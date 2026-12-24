@@ -18,12 +18,22 @@ export function bindKeyboardShortcuts(handlers: {
   onSearch: () => void;
   onUndo: () => void;
   onCloseTopModal: () => void;
+  onSwitchTab?: (tabId: string) => void;
+  onQuickSave?: () => void;
 }): void {
   window.addEventListener('keydown', (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    const k = e.key.toLowerCase();
+    if ((e.ctrlKey || e.metaKey) && k === 'k') {
       e.preventDefault();
       handlers.onSearch();
-    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+    } else if ((e.ctrlKey || e.metaKey) && k === 's' && handlers.onQuickSave) {
+      e.preventDefault();
+      handlers.onQuickSave();
+    } else if (e.altKey && handlers.onSwitchTab && ['1', '2', '3', '4', '5'].includes(e.key)) {
+      e.preventDefault();
+      const map: Record<string, string> = { '1': 'home', '2': 'studio', '3': 'exams', '4': 'results', '5': 'settings' };
+      handlers.onSwitchTab(map[e.key]);
+    } else if ((e.ctrlKey || e.metaKey) && k === 'z' && !e.shiftKey) {
       const tag = (document.activeElement?.tagName || '').toUpperCase();
       if (tag !== 'INPUT' && tag !== 'TEXTAREA' && !document.activeElement?.getAttribute('contenteditable')) {
         e.preventDefault();
@@ -45,6 +55,9 @@ export function openCommandPalette(actions: {
   toggleUiMode?: () => void;
   openStudentProfile?: (name: string) => void;
   openExamResults?: (examId: string) => void;
+  openWebResearch?: (initialQuery?: string) => void;
+  openBackupHistory?: () => void;
+  openQuickModes?: () => void;
 }): void {
   const t = $('ms-title'), b = $('ms-body'); if (!t || !b) return;
   t.textContent = 'لوحة الأوامر والبحث الشامل (Ctrl+K)';
@@ -59,6 +72,9 @@ export function openCommandPalette(actions: {
   $('modal-sheet')?.classList.remove('hidden');
 
   const quickCmds: Array<{ label: string; run: () => void }> = [
+    ...(actions.openWebResearch ? [{ label: '🌐 بحث ذكي حي في الإنترنت (بمصادر موثّقة)', run: () => { $('modal-sheet')?.classList.add('hidden'); actions.openWebResearch?.(inp.value.trim()); } }] : []),
+    ...(actions.openBackupHistory ? [{ label: '🛡️ خزنة النسخ الاحتياطية ونقاط الأمان المحلية', run: () => { $('modal-sheet')?.classList.add('hidden'); actions.openBackupHistory?.(); } }] : []),
+    ...(actions.openQuickModes ? [{ label: '⚡ أوضاع الجلسة السريعة وتخصيص لوحة الرئيسية', run: () => { $('modal-sheet')?.classList.add('hidden'); actions.openQuickModes?.(); } }] : []),
     { label: 'أمر سريع: إنشاء اختبار 3 مستويات جديد', run: () => { $('modal-sheet')?.classList.add('hidden'); actions.goTab('exams'); } },
     { label: 'أمر سريع: قاعدة بيانات الطلاب وتصحيح/دمج الأسماء', run: () => { $('modal-sheet')?.classList.add('hidden'); actions.openStudentDirectory?.(); } },
     { label: 'أمر سريع: تصدير الكشف التراكمي الشامل صورة 8K', run: () => { $('modal-sheet')?.classList.add('hidden'); actions.exportCumulative8K?.(); } },

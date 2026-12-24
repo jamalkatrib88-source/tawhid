@@ -21,9 +21,9 @@ export function buildShellMarkup(): string {
         <div class="brand-info">
           <div class="brand-title-row">
             <h1 class="brand-title" id="hdr-school">مدرسة التوحيد</h1>
-            <span class="ver-pill">v72.0</span>
+            <span class="ver-pill">v76.0</span>
           </div>
-          <p class="brand-sub"><span id="net-dot" class="status-dot"></span><span id="hdr-teacher">جمال خالد قطريب • v72.0</span></p>
+          <p class="brand-sub"><span id="net-dot" class="status-dot"></span><span id="hdr-teacher">جمال خالد قطريب • v76.0</span></p>
         </div>
       </div>
       <div class="top-actions">
@@ -36,6 +36,10 @@ export function buildShellMarkup(): string {
   </header>
 
   <main class="shell">
+    <div id="offline-status-bar" class="offline-bar hidden" role="status" aria-live="polite">
+      <span id="offline-status-txt">📡 وضع العمل دون إنترنت مفعّل</span>
+      <button id="offline-sync-now-btn" class="btn btn-primary btn-xs hidden" type="button" onclick="App.triggerPendingSyncNow()">🔄 مزامنة الآن</button>
+    </div>
     <div id="ctx-crumb" class="ctx-crumb">
       <div class="ctx-crumb-path" id="ctx-crumb-txt">أنت هنا: <strong>الرئيسية</strong></div>
       <div class="ctx-crumb-acts">
@@ -80,6 +84,15 @@ export function buildShellMarkup(): string {
           <span class="qm-tile-sub">تحديث السحابة الآن</span>
         </button>
       </div>
+      <div style="border-top:1px solid var(--border);padding-top:10px;margin-bottom:12px;">
+        <div style="font-weight:900;font-size:0.8rem;margin-bottom:6px;">🧩 تخصيص أقسام الشاشة الرئيسية (اختياري):</div>
+        <div class="dash-pref-grid">
+          <button id="dp-quickLaunch" class="qm-tile on" style="padding:8px 10px;" type="button" onclick="App.toggleDashboardSection('quickLaunch')"><span class="qm-tile-title">⚡ بطاقة الإطلاق السريع</span></button>
+          <button id="dp-bento" class="qm-tile on" style="padding:8px 10px;" type="button" onclick="App.toggleDashboardSection('bento')"><span class="qm-tile-title">🗂️ البلاطات الأربع</span></button>
+          <button id="dp-pulse" class="qm-tile on" style="padding:8px 10px;" type="button" onclick="App.toggleDashboardSection('pulse')"><span class="qm-tile-title">📊 نبض الصف والأوائل</span></button>
+          <button id="dp-recent" class="qm-tile on" style="padding:8px 10px;" type="button" onclick="App.toggleDashboardSection('recent')"><span class="qm-tile-title">🕒 أحدث النتائج</span></button>
+        </div>
+      </div>
       <div style="font-weight:900;font-size:0.8rem;margin-bottom:8px;">🎨 اختيار سريع من 20 سمة 3D حديثة:</div>
       <div id="qm-theme-mini" class="theme-grid" style="max-height:220px;overflow-y:auto;"></div>
     </div>
@@ -95,7 +108,7 @@ export function buildShellMarkup(): string {
       <div id="warn-admin" class="alert alert-bad hidden">أدخل <strong>كلمة مرور المعلم السرية</strong> و<strong>رابط خادم Apps Script</strong> لجلب اختباراتك ونتائجك. <button class="btn btn-outline btn-xs mt-8" type="button" onclick="App.openOnboardingWizard()">فتح معالج الإعداد السريع</button></div>
       <div id="warn-sync-err" class="alert alert-bad hidden"></div>
 
-      <div class="hero-panel">
+      <div id="home-sec-quick" class="hero-panel">
         <div class="hero-top">
           <h2 class="hero-h">إنشاء اختبار جديد بضغطة</h2>
           <span class="badge b-primary" id="home-model-badge">gemini-3.5-flash-lite</span>
@@ -105,11 +118,12 @@ export function buildShellMarkup(): string {
         <input id="home-file" type="file" accept="image/*,application/pdf" multiple class="hidden" />
         <div class="btn-row">
           <button class="btn btn-primary btn-sm" type="button" onclick="App.quickLaunchExam()">${ICONS.exam} اختبار 3 مستويات</button>
-          <button class="btn btn-gold btn-sm" type="button" onclick="App.goTab('studio')">🎨 استوديو البطاقات</button>
+          <button class="btn btn-gold btn-sm" type="button" onclick="App.quickLaunchCards()">🎨 استوديو البطاقات</button>
+          <button class="btn btn-outline btn-sm" type="button" onclick="App.openWebResearchModal()">🌐 بحث حي بمصادر</button>
         </div>
       </div>
 
-      <div class="bento-launch">
+      <div id="home-sec-bento" class="bento-launch">
         <button class="bento-tile t-exam" type="button" onclick="App.goTab('exams');App.setExamsView('bank')">
           <span class="bento-ico">📚</span>
           <span class="bento-t">بنك الاختبارات</span>
@@ -159,7 +173,7 @@ export function buildShellMarkup(): string {
 
       <div id="home-at-risk" class="alert alert-warn hidden"></div>
 
-      <div class="card">
+      <div id="home-sec-recent" class="card">
         <div class="card-hd">
           <h3 class="card-ttl">${ICONS.award} أحدث النتائج الواصلة</h3>
           <button class="btn btn-outline btn-xs" type="button" onclick="App.goTab('results')">عرض الكل</button>
@@ -168,7 +182,7 @@ export function buildShellMarkup(): string {
       </div>
 
       <details class="drawer">
-        <summary><span>أدوات سريعة (التشخيص، المستويات، واتساب، الإنقاذ)</span><span class="badge b-accent">v72.0</span></summary>
+        <summary><span>أدوات سريعة (التشخيص، المستويات، واتساب، الإنقاذ)</span><span class="badge b-accent">v76.0</span></summary>
         <div class="drawer-body">
           <div class="btn-row" style="margin-bottom:8px;">
             <button class="btn btn-gold btn-xs" type="button" onclick="App.openLevelPromotionRadar()">📊 رادار المستويات</button>
@@ -188,7 +202,7 @@ export function buildShellMarkup(): string {
       </details>
     </section>
 
-    <!-- ==================== 2. استوديو البطاقات التعليمية العالمي (v72.0 — 100 لون × 100 نمط) ==================== -->
+    <!-- ==================== 2. استوديو البطاقات التعليمية العالمي (v76.0 — 100 لون × 100 نمط) ==================== -->
     <section id="page-studio" class="page">
       <div class="split-pane">
         <div>
@@ -345,10 +359,12 @@ export function buildShellMarkup(): string {
               <button class="btn btn-outline btn-xs" type="button" onclick="App.toggleCardPanel('')">إغلاق</button>
             </div>
 
-            <div class="grid-2" style="margin-bottom:10px;">
-              <button class="btn btn-gold btn-xs" type="button" onclick="App.applySmartCardMatch()">✨ اقتراح ذكي للنمط واللون</button>
-              <button class="btn btn-outline btn-xs" type="button" onclick="App.randomizeCardStyleAndColor()">🎲 مفاجأة مبهرة (10,000 توليفة)</button>
+            <div class="btn-row" style="margin-bottom:8px;">
+              <button class="btn btn-gold btn-xs" type="button" onclick="App.applySmartCardMatch()">✨ اقتراح ذكي</button>
+              <button class="btn btn-outline btn-xs" type="button" onclick="App.randomizeCardStyleAndColor()">🎲 مفاجأة مبهرة</button>
+              <button class="btn btn-outline btn-xs" type="button" onclick="App.toggleCurrentCardFavorite()">⭐ حفظ بالمفضلة</button>
             </div>
+            <div id="cs-fav-bar" class="cs-fav-bar hidden"></div>
 
             <div class="card-hd" style="margin-bottom:6px;">
               <strong style="font-size:0.82rem;">📐 الأنماط التصميمية (100 نمط)</strong>
@@ -379,6 +395,9 @@ export function buildShellMarkup(): string {
               <h3 class="card-ttl">✏️ تحرير النصوص والشرائح</h3>
               <div style="display:flex;gap:5px;">
                 <button class="btn btn-outline btn-xs" type="button" onclick="App.addCardSlide()">+ شريحة</button>
+                <button class="btn btn-outline btn-xs" type="button" onclick="App.duplicateCardSlide()" title="تكرار الشريحة">⧉ تكرار</button>
+                <button class="btn btn-outline btn-xs" type="button" onclick="App.moveCardSlide(-1)" title="تقديم الشريحة">▶</button>
+                <button class="btn btn-outline btn-xs" type="button" onclick="App.moveCardSlide(1)" title="تأخير الشريحة">◀</button>
                 <button class="btn btn-danger btn-xs" type="button" onclick="App.deleteCardSlide()">حذف</button>
                 <button class="btn btn-outline btn-xs" type="button" onclick="App.toggleCardPanel('')">إغلاق</button>
               </div>
@@ -600,6 +619,7 @@ export function buildShellMarkup(): string {
           </div>
           <div class="grid-2" style="margin-bottom:8px;">
             <button class="btn btn-outline btn-sm" type="button" onclick="App.addManualQuestion()">+ سؤال يدوي</button>
+            <button class="btn btn-gold btn-xs" type="button" onclick="App.convertExamToReviewCards()">🎨 تحويل لبطاقات مراجعة</button>
             <button class="btn btn-primary btn-sm" type="button" onclick="App.generateMoreQuestions(5)">+ توليد 5 إضافية</button>
             <button class="btn btn-outline btn-sm" type="button" onclick="App.bulkSetQuestionPoints()">توحيد الدرجة</button>
             <button class="btn btn-gold btn-sm" type="button" onclick="App.openInstantStudentPreview()">👁️ معاينة كطالب</button>
@@ -1100,18 +1120,43 @@ export function buildShellMarkup(): string {
               <select id="set-font-sz" class="select" onchange="App.applyDisplayLive()"><option value="sm">صغير</option><option value="md" selected>متوسط</option><option value="lg">كبير</option></select>
             </div>
           </div>
-          <div id="theme-grid" class="theme-grid"></div>
+                    <div id="theme-grid" class="theme-grid"></div>
+          <div style="border-top:1px solid var(--border);margin-top:12px;padding-top:10px;">
+            <div class="card-hd" style="margin-bottom:8px;">
+              <strong style="font-size:0.84rem;">🛡️ حزمة الأيقونات الخارجية المتميزة (6 تصاميم 3D)</strong>
+              <span class="badge b-accent">تحديث بلا حذف النسخة ✓</span>
+            </div>
+            <div class="muted" style="font-size:0.73rem;margin-bottom:8px;">الأيقونة الأولى مُثبّتة كأيقونة تطبيق أندرويد الخارجية (<code>assets/icon-512.png</code>)، وبقية التصاميم محفوظة في <code>assets/launcher-icons/</code>. اضغط أي أيقونة لاعتمادها فوراً كشعار داخل التطبيق والشهادات:</div>
+            <div id="launcher-icon-grid" class="theme-grid"></div>
+          </div>
         </div>
 
         <div class="card set-card">
-          <div class="card-hd"><h3 class="card-ttl">النسخ الاحتياطي وتصدير البيانات</h3></div>
-          <div class="btn-row" style="margin-bottom:8px;">
-            <button class="btn btn-success btn-sm" type="button" onclick="App.exportResultsCSV()">تصدير إكسل CSV</button>
-            <button class="btn btn-outline btn-sm" type="button" onclick="App.exportBackupJSON()">حفظ نسخة احتياطية JSON</button>
+          <div class="card-hd">
+            <h3 class="card-ttl">🛡️ خزنة النسخ الاحتياطي والاسترداد الآمن</h3>
+            <span class="badge b-ok">تحقق Checksum ✓</span>
           </div>
+          <div class="btn-row" style="margin-bottom:8px;">
+            <button class="btn btn-primary btn-xs" type="button" onclick="App.exportBackupJSON('full')">💾 نسخة شاملة كاملة</button>
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.exportBackupJSON('personal_data')">📚 بياناتي فقط</button>
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.exportBackupJSON('settings_only')">⚙️ الإعدادات فقط</button>
+            <button class="btn btn-success btn-xs" type="button" onclick="App.exportResultsCSV()">📊 إكسل CSV</button>
+          </div>
+          <div class="grid-2" style="margin-bottom:8px;">
+            <button class="btn btn-outline btn-sm" type="button" onclick="document.getElementById('restore-file').click()">📥 استعادة مع فحص الأمان</button>
+            <button class="btn btn-gold btn-sm" type="button" onclick="App.openBackupHistoryModal()">🕒 سجل نقاط الأمان (5)</button>
+          </div>
+          <button class="btn btn-outline btn-block btn-xs" style="margin-bottom:8px;" type="button" onclick="App.openDataIntegrityModal()">🩺 فحص سلامة البيانات والتخزين المحلي</button>
           <input id="restore-file" type="file" accept="application/json" class="hidden" />
-          <button class="btn btn-outline btn-block btn-sm" type="button" onclick="document.getElementById('restore-file').click()">استعادة نسخة احتياطية JSON</button>
-          <div id="set-storage-info" class="muted" style="margin:10px 0 8px;font-size:0.76rem;text-align:center;">مساحة التخزين المحلي: جارٍ الحساب...</div>
+          <div class="field" style="margin-bottom:6px;">
+            <label for="set-auto-backup">تكرار نقطة الأمان التلقائية المحلية (IndexedDB)</label>
+            <select id="set-auto-backup" class="select" onchange="App.setAutoBackupFreq(this.value)">
+              <option value="daily" selected>يومياً تلقائياً (موصى به)</option>
+              <option value="weekly">أسبوعياً تلقائياً</option>
+              <option value="off">يدوياً فقط</option>
+            </select>
+          </div>
+          <div id="set-storage-info" class="muted" style="margin:8px 0 8px;font-size:0.76rem;text-align:center;">مساحة التخزين المحلي: جارٍ الحساب...</div>
           <button class="btn btn-danger btn-block btn-xs" type="button" onclick="App.resetPreferencesSafe()">إعادة ضبط التفضيلات للافتراضي (مع حفظ المفاتيح والروابط)</button>
         </div>
       </div>

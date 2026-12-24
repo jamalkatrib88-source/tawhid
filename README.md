@@ -1,19 +1,24 @@
-# مدرسة التوحيد — Tawhid OS 2027 (v61.0)
+# مدرسة التوحيد — Tawhid OS 2027 (v76.0 — Ultimate Level 4 Master Edition)
 
-منظومة تعليمية متكاملة للمعلم والطالب تعمل كتطبيق أندرويد (Capacitor APK) وبوابة ويب للطلاب (GitHub Pages) مع خادم سحابي على Google Apps Script وGoogle Sheets.
+منظومة تعليمية شخصية متكاملة للمعلم والطالب تعمل بتقنية **Offline-First** كتطبيق أندرويد أصلي (`Capacitor APK` بمعرّف ثابت `com.tawhid.exams` للتحديث المباشر فوق النسخ السابقة دون فقدان البيانات) وبوابة ويب للطلاب (`docs/` عبر GitHub Pages) مع مزامنة اختيارية على Google Apps Script.
 
-## المتطلبات التقنية
-- Node.js 22+
-- Java 17 (لبناء حزمة أندرويد APK عبر Capacitor/Gradle)
-- حساب Google Sheets + Apps Script للنشر السحابي
+## المعمارية والوحدات الرئيسية (`src/`)
+- **الواجهة التفاعلية 3D (`src/styles/`, `src/ui/`):** 20 سمة 3D حديثة (`royal-sand-3d` افتراضياً)، نافذة الأوضاع السريعة (`⚡`)، تخصيص أقسام الرئيسية، اختصارات (`Ctrl+K`, `Ctrl+S`, `Alt+1..5`, `Escape`)، 0 استخدام لـ `backdrop-filter` و`transition: all`.
+- **استوديو البطاقات التعليمية العالمي (`src/cards/`):** 100 لوحة ألوان × 100 نمط تصميمي (= 10,000 توليفة) مع تخزين مؤقت `O(1)`، مستكشف الدروس والفقرات التفاعلي للملفات المرفقة (`card-scope.ts`)، مفضلة محفوظة، وتكرار/ترتيب الشرائح وتصدير PNG / PDF متجه / ZIP.
+- **الذكاء الصنعي والبحث الحي (`src/ai/`):** محرك `gemini-engine.ts` مع تهدئة ذكية ضد `HTTP 429` + دعم اختياري للبحث الحي عبر `google_search` بمصادر موثّقة (`web-research.ts`) باستخدام مفتاح Gemini API الخاص بالمعلم فقط.
+- **الاستقلالية والأمان والنسخ الاحتياطي (`src/core/`):**
+  - عامل خدمة مستقل لتطبيق المعلم (`public/sw.js` + `public/manifest.json`) ومدير حالة عدم الاتصال (`offline-manager.ts`).
+  - خزنة نسخ احتياطي موثّقة ببصمة سلامة (`backup-vault.ts`): 3 أوضاع تصدير (`full`, `personal_data`, `settings_only`)، 5 نقاط أمان محلية تلقائية في IndexedDB، ونقطة أمان إلزامية قبل أي استعادة.
+  - فاحص سلامة البيانات غير المدمّر (`integrity-health.ts`) وتنقيح الأسرار التلقائي في السجلات (`error-log.ts`).
+- **الأيقونات الخارجية (`assets/` و`public/`):** 6 أيقونات 3D متميزة بدقة عالية (`assets/icon-512.png` و`assets/icon-1024.png` و`assets/launcher-icons/`).
 
-## الأوامر الأساسية
+## الأوامر الأساسية والبناء
 - `npm run typecheck` — فحص TypeScript الصارم (`tsc --noEmit`)
 - `npm run build` — بناء حزمة الإنتاج داخل `www/`
-- `npm test` — تشغيل اختبارات الوحدة الـ 18 وفحص بوابة الطالب والخادم السحابي
-- `npm run test:e2e` — تشغيل اختبارات المتصفح الحقيقي Playwright
+- `npm run test:unit` — تشغيل اختبارات الوحدة الـ 40 وفحص بوابة الطالب والخادم السحابي
+- `npm run test:e2e` — تشغيل اختبارات المتصفح الحقيقي Playwright (8 سيناريوهات شاملة)
+- `npm run qa` — تشغيل البوابة الكاملة (typecheck + build + 40 unit tests + 8 E2E tests)
 
-## تحديث الخادم السحابي (Google Apps Script)
-1. انسخ محتوى `backend/Code_v300_2027.gs` إلى `Code.gs` في مشروع Apps Script.
-2. ضع كلمة المرور السرية في `CONFIG.ADMIN_KEY` أو عبر دالة `setSecureAdminKey`.
-3. احفظ ثم اختر: **Deploy → Manage deployments → Edit (✏️) → Version: New version → Deploy**.
+## النسخ الاحتياطي ونقل البيانات لجهاز آخر (Portability)
+1. افتح **الإعدادات ← خزنة النسخ الاحتياطي** واختر **«💾 نسخة شاملة كاملة»** لتنزيل ملف JSON محمي ببصمة `integrityHash` (دون تضمين مفاتيحك السرية للأمان).
+2. على الجهاز الجديد، افتح التطبيق واضغط **«📥 استعادة مع فحص الأمان»** واختر الملف، ثم أعد إدخال مفتاح Gemini وكلمة مرور المعلم السرية في الإعدادات.

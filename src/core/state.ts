@@ -34,6 +34,8 @@ export const DEFAULTS: Settings = {
   uiTransition: 'slide3d',
   uiPerfMode: false,
   uiSwipeTabs: true,
+  autoBackupFreq: 'daily',
+  dashboardPrefs: { quickLaunch: true, bento: true, pulse: true, recent: true },
   appPinHash: '',
   schoolLogoDataUrl: '',
   signatureDataUrl: '',
@@ -116,10 +118,11 @@ export function resolveGradeLabel(pct: number, fallback?: string): string {
 }
 
 export const FALLBACK_MODELS = [
+  'gemini-2.5-flash-lite',
+  'gemini-2.5-flash',
   'gemini-3.5-flash-lite',
   'gemini-3.8-flash',
-  'gemini-4-hydrogen',
-  'gemini-4-neon'
+  'gemini-4-hydrogen'
 ];
 
 export interface AppThemeMeta {

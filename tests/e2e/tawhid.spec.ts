@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Tawhid OS 2027 v72.0 3D Visual System & 100x100 Card Studio — Full E2E Verification', () => {
+test.describe('Tawhid OS 2027 v76.0 Ultimate Level 4 Master Edition & 100x100 Card Studio — Full E2E Verification', () => {
   test('Home Bento Dashboard boots cleanly with 3-tab dock (zero Studio), Command Palette & Settings work', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -150,6 +150,35 @@ test.describe('Tawhid OS 2027 v72.0 3D Visual System & 100x100 Card Studio — F
     await expect(page.locator('#cs-sc-lesson')).toBeVisible();
     await page.fill('#cs-sc-lesson', 'أحكام الذبح');
     await expect(page.locator('#cs-scope-summary')).toContainText('أحكام الذبح');
+    expect(errors).toEqual([]);
+  });
+
+  test('v76.0 Level 4 Backup Vault, Data Integrity Health, Live Web Research, & Dashboard Customizer work with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+
+    await page.click('#btn-quick-modes');
+    await expect(page.locator('#dp-bento')).toBeVisible();
+    await page.click('#dp-bento');
+    await expect(page.locator('#home-sec-bento')).toBeHidden();
+    await page.click('#dp-bento');
+    await expect(page.locator('#home-sec-bento')).toBeVisible();
+    await page.keyboard.press('Escape');
+
+    await page.click('button:has-text("🌐 بحث حي بمصادر")');
+    await expect(page.locator('#modal-sheet')).toBeVisible();
+    await expect(page.locator('#web-research-q')).toBeVisible();
+    await page.keyboard.press('Escape');
+
+    await page.click('#btn-settings-top');
+    await expect(page.locator('#set-auto-backup')).toBeVisible();
+    await page.click('button:has-text("🩺 فحص سلامة البيانات والتخزين المحلي")');
+    await expect(page.locator('#modal-sheet')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.click('button:has-text("🕒 سجل نقاط الأمان (5)")');
+    await expect(page.locator('#modal-sheet')).toBeVisible();
+    await page.keyboard.press('Escape');
     expect(errors).toEqual([]);
   });
 });

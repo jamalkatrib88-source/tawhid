@@ -140,9 +140,10 @@ export async function callGeminiSmart(
     maxTokens?: number;
     temperature?: number;
     timeoutMs?: number;
+    useGoogleSearch?: boolean;
     onProgress?: (m: string) => void;
   } = {}
-): Promise<{ text: string; model: string }> {
+): Promise<{ text: string; model: string; groundingSources?: Array<{ title: string; uri: string }> }> {
   const apiKey = cleanApiKey(appState.settings.geminiKey);
   if (!apiKey && !appState.settings.useServerGeminiKey) {
     throw new Error(
@@ -158,84 +159,127 @@ export async function callGeminiSmart(
   const aliveQueue = rawQueue.filter((m) => !isModelTemporarilyDead(m));
   const queue = aliveQueue.length ? aliveQueue : rawQueue;
   let lastErr: unknown = null;
+  let sawQuota429 = false;
 
-  for (let i = 0; i < queue.length; i++) {
-    const m = queue[i];
-    if (opts.onProgress) {
-      opts.onProgress(
-        i === 0 ? 'جارٍ المعالجة عبر ' + m + '...' : 'تحويل تلقائي سريع إلى ' + m + '...'
-      );
+  const sleepWithCountdown = async (sec: number, reason: string): Promise<void> => {
+    for (let s = sec; s > 0; s--) {
+      if (opts.onProgress) opts.onProgress('⏳ ' + reason + ' — متابعة تلقائية خلال ' + s + ' ث...');
+      await new Promise((r) => setTimeout(r, 1000));
     }
+  };
 
-    const maxOutputTokens = opts.maxTokens || (opts.isJson ? 16384 : 8192);
-    const generationConfig: Record<string, unknown> = {
-      temperature: opts.temperature ?? (opts.isJson ? 0.2 : 0.15),
-      maxOutputTokens
-    };
-    if (opts.isJson) generationConfig.responseMimeType = 'application/json';
-    const body = { contents: [{ role: 'user', parts }], generationConfig };
+  const runPass = async (models: string[], passIdx: number): Promise<{ text: string; model: string; groundingSources?: Array<{ title: string; uri: string }> } | null> => {
+    for (let i = 0; i < models.length; i++) {
+      const m = models[i];
+      if (opts.onProgress) {
+        opts.onProgress(
+          passIdx === 0 && i === 0
+            ? 'جارٍ المعالجة عبر ' + m + '...'
+            : 'تحويل تلقائي ذكي إلى ' + m + '...'
+        );
+      }
 
-    try {
-      const out = await transportGemini(
-        apiKey,
-        m,
-        body,
-        opts.timeoutMs || (opts.isJson ? 95000 : 45000)
-      );
+      const maxOutputTokens = opts.maxTokens || (opts.isJson ? 16384 : 8192);
+      const generationConfig: Record<string, unknown> = {
+        temperature: opts.temperature ?? (opts.isJson ? 0.2 : 0.15),
+        maxOutputTokens
+      };
+      if (opts.isJson) generationConfig.responseMimeType = 'application/json';
+      const body: Record<string, unknown> = { contents: [{ role: 'user', parts }], generationConfig };
+      if (opts.useGoogleSearch) body.tools = [{ google_search: {} }];
 
-      if (out.httpStatus >= 200 && out.httpStatus < 300) {
-        const cands =
-          (out.data.candidates as Array<{
-            finishReason?: string;
-            content?: { parts?: Array<{ text?: string; thought?: boolean }> };
-          }>) || [];
-        const ps = cands[0]?.content?.parts || [];
-        const text =
-          ps
-            .filter((p) => !p.thought && typeof p.text === 'string')
-            .map((p) => p.text)
-            .join('') || ps.map((p) => p.text || '').join('');
+      try {
+        const out = await transportGemini(
+          apiKey,
+          m,
+          body,
+          opts.timeoutMs || (opts.isJson ? 95000 : 45000)
+        );
 
-        if (!text.trim()) {
-          const reason = cands[0]?.finishReason || 'EMPTY_RESPONSE';
-          lastErr = new Error(m + ': استجابة فارغة (' + reason + ')');
+        if (out.httpStatus >= 200 && out.httpStatus < 300) {
+          const cands =
+            (out.data.candidates as Array<{
+              finishReason?: string;
+              content?: { parts?: Array<{ text?: string; thought?: boolean }> };
+              groundingMetadata?: {
+                groundingChunks?: Array<{ web?: { title?: string; uri?: string } }>;
+              };
+            }>) || [];
+          const ps = cands[0]?.content?.parts || [];
+          const text =
+            ps
+              .filter((p) => !p.thought && typeof p.text === 'string')
+              .map((p) => p.text)
+              .join('') || ps.map((p) => p.text || '').join('');
+
+          if (!text.trim()) {
+            const reason = cands[0]?.finishReason || 'EMPTY_RESPONSE';
+            lastErr = new Error(m + ': استجابة فارغة (' + reason + ')');
+            continue;
+          }
+
+          const rawChunks = cands[0]?.groundingMetadata?.groundingChunks || [];
+          const seenUris = new Set<string>();
+          const groundingSources: Array<{ title: string; uri: string }> = [];
+          rawChunks.forEach((ch) => {
+            const u = String(ch?.web?.uri || '').trim();
+            if (!u || seenUris.has(u)) return;
+            seenUris.add(u);
+            groundingSources.push({ title: String(ch?.web?.title || u).trim(), uri: u });
+          });
+
+          if (appState.settings.lastWorkingModel !== m) {
+            appState.settings.lastWorkingModel = m;
+            saveSettingsOnly();
+            const badge = $('home-model-badge');
+            if (badge) badge.textContent = m;
+          }
+          return { text, model: m, groundingSources };
+        }
+
+        const errObj = out.data.error as { message?: string } | undefined;
+        const rawMsg = errObj?.message || 'HTTP ' + out.httpStatus;
+        const low = rawMsg.toLowerCase();
+
+        if (out.httpStatus === 400 && (low.includes('api key') || low.includes('api_key'))) {
+          recordAppError('gemini:' + m, 'Invalid API key (400)');
+          throw new Error('مفتاح Google Gemini API غير صالح. تأكد من نسخه كاملاً.');
+        }
+        if (out.httpStatus === 404) {
+          markModelDead404(m);
+          recordAppError('gemini:' + m, 'Model 404 (blacklisted 24h)');
+          lastErr = new Error(m + ': النموذج غير متوفر (404)، جارٍ التحويل تلقائياً...');
           continue;
         }
-
-        if (appState.settings.lastWorkingModel !== m) {
-          appState.settings.lastWorkingModel = m;
-          saveSettingsOnly();
-          const badge = $('home-model-badge');
-          if (badge) badge.textContent = m;
+        if (out.httpStatus === 429) {
+          sawQuota429 = true;
+          recordAppError('gemini:' + m, 'Quota 429 (smart backoff)');
+          lastErr = new Error(m + ': حد الاستخدام المؤقت للدقيقة (429) — يُنصح بتوليد مستوى بمستوى أو الانتظار دقيقة.');
+          if (i < models.length - 1) {
+            await sleepWithCountdown(3, 'تهدئة قصيرة قبل تجربة نموذج بديل');
+          }
+          continue;
         }
-        return { text, model: m };
+        recordAppError('gemini:' + m, rawMsg);
+        lastErr = new Error(m + ': ' + rawMsg);
+      } catch (err) {
+        recordAppError('gemini:' + m, err);
+        lastErr = err;
+        if (String((err as Error)?.message || '').includes('غير صالح')) throw err;
       }
+    }
+    return null;
+  };
 
-      const errObj = out.data.error as { message?: string } | undefined;
-      const rawMsg = errObj?.message || 'HTTP ' + out.httpStatus;
-      const low = rawMsg.toLowerCase();
+  const pass1 = await runPass(queue, 0);
+  if (pass1) return pass1;
 
-      if (out.httpStatus === 400 && (low.includes('api key') || low.includes('api_key'))) {
-        recordAppError('gemini:' + m, 'Invalid API key (400)');
-        throw new Error('مفتاح Google Gemini API غير صالح. تأكد من نسخه كاملاً.');
-      }
-      if (out.httpStatus === 404) {
-        markModelDead404(m);
-        recordAppError('gemini:' + m, 'Model 404 (blacklisted 24h)');
-        lastErr = new Error(m + ': النموذج غير متوفر (404)، جارٍ التحويل تلقائياً...');
-        continue;
-      }
-      if (out.httpStatus === 429) {
-        recordAppError('gemini:' + m, 'Quota 429');
-        lastErr = new Error(m + ': تم تجاوز حد الاستخدام المؤقت، جارٍ تجربة نموذج بديل.');
-        continue;
-      }
-      recordAppError('gemini:' + m, rawMsg);
-      lastErr = new Error(m + ': ' + rawMsg);
-    } catch (err) {
-      recordAppError('gemini:' + m, err);
-      lastErr = err;
-      if (String((err as Error)?.message || '').includes('غير صالح')) throw err;
+  if (sawQuota429) {
+    await sleepWithCountdown(12, 'تهدئة ذكية لعدّاد دقيقة Google Gemini');
+    const retryModels = queue.filter((m) => !isModelTemporarilyDead(m)).slice(0, 2);
+    if (retryModels.length) {
+      const pass2 = await runPass(retryModels, 1);
+      if (pass2) return pass2;
     }
   }
 

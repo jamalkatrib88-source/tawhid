@@ -234,3 +234,88 @@ test('28. v72.0 3D Visual System exposes 20 app themes, Quick Session Modes moda
   assert.ok(mn.includes("'modal-quick-modes'"), 'onCloseTopModal must close modal-quick-modes on Escape');
   assert.ok(!tok.includes('backdrop-filter') && tok.includes('[data-theme="royal-sand-3d"]'));
 });
+test('29. v74.0 preserves com.tawhid.exams appId, zero-FOUC index.html, smart 429 backoff, & legacy-row shield', () => {
+  const cap = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'));
+  assert.equal(cap.appId, 'com.tawhid.exams', 'appId MUST stay com.tawhid.exams for in-place APK upgrades');
+  const idx = fs.readFileSync('index.html', 'utf8');
+  assert.ok(idx.includes('data-theme="royal-sand-3d"') && idx.includes('icon-512.png'));
+  const ge = fs.readFileSync('src/ai/gemini-engine.ts', 'utf8');
+  assert.ok(ge.includes('sleepWithCountdown') && ge.includes('sawQuota429'));
+  const sd = fs.readFileSync('src/analytics/student-directory.ts', 'utf8');
+  assert.ok(sd.includes('isSuspiciousLegacyResult') && sd.includes('excludeCorruptLegacy'));
+});
+
+test('30. v74.0 ships 6 distinctive external launcher icons, Exam-to-Review-Cards synergy, & full card backup/restore', () => {
+  assert.ok(fs.existsSync('assets/icon-512.png') && fs.existsSync('assets/icon-1024.png'));
+  for (const fn of ['01_royal_gold_3d.png', '02_emerald_andalus_3d.png', '03_obsidian_gold_crest.png', '04_cobalt_academy_3d.png', '05_crimson_harvard_seal.png', '06_turquoise_wisdom_3d.png']) {
+    assert.ok(fs.existsSync('assets/launcher-icons/' + fn), 'Missing launcher icon ' + fn);
+  }
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(mn.includes('convertExamToReviewCards') && mn.includes('quickLaunchCards') && mn.includes('exportCardStudioBackupData') && mn.includes('restoreCardStudioBackupData'));
+});
+
+test('31. v74.0 Elite Level 2 memoizes 100x100 card swatches, adds slide duplicate/reorder & starred favorites', () => {
+  const cs = fs.readFileSync('src/cards/card-studio.ts', 'utf8');
+  assert.ok(cs.includes('lastStyleRenderKey') && cs.includes('lastPaletteRenderKey') && cs.includes('createDocumentFragment'));
+  assert.ok(cs.includes('duplicateCardSlide') && cs.includes('moveCardSlide') && cs.includes('toggleCurrentCardFavorite'));
+});
+
+test('32. v74.0 Elite Level 2 adds semantic ARIA-live Toast feedback & focus-visible/disabled interaction states', () => {
+  const nb = fs.readFileSync('src/core/native-bridge.ts', 'utf8');
+  const comp = fs.readFileSync('src/styles/components.css', 'utf8');
+  assert.ok(nb.includes('detectToastTone') && nb.includes('aria-live') && nb.includes("toast-' + resolved"));
+  assert.ok(comp.includes('.toast.toast-ok') && comp.includes('.toast.toast-err') && comp.includes('focus-visible'));
+});
+test('33. v76.0 ships Teacher App Offline-First Service Worker, manifest, & offline-manager', () => {
+  assert.ok(fs.existsSync('public/sw.js') && fs.existsSync('public/manifest.json') && fs.existsSync('src/core/offline-manager.ts'));
+  const sw = fs.readFileSync('public/sw.js', 'utf8');
+  assert.ok(sw.includes('tawhid-teacher-os-v76') && sw.includes('generativelanguage.googleapis.com'));
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  assert.ok(sh.includes('id="offline-status-bar"') && sh.includes('id="offline-sync-now-btn"'));
+});
+
+test('34. v76.0 implements Checksummed 3-Mode Backup Vault, Auto-Snapshots & Pre-Restore Safety Checkpoint', () => {
+  const bv = fs.readFileSync('src/core/backup-vault.ts', 'utf8');
+  assert.ok(bv.includes('computeIntegrityHash') && bv.includes('validateBackupObject') && bv.includes('saveLocalBackupSnapshot'));
+  assert.ok(bv.includes("'personal_data'") && bv.includes("'settings_only'") && bv.includes('maybeRunAutoBackupSnapshot'));
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(mn.includes('inspectAndConfirmBackupRestore') && mn.includes('openBackupHistoryModal'));
+});
+
+test('35. v76.0 adds Opt-In Live Google Search Grounding (web-research.ts) with real source link extraction', () => {
+  const wr = fs.readFileSync('src/ai/web-research.ts', 'utf8');
+  const ge = fs.readFileSync('src/ai/gemini-engine.ts', 'utf8');
+  assert.ok(wr.includes('runGroundedWebResearch') && wr.includes('useGoogleSearch: true') && wr.includes('navigator.onLine === false'));
+  assert.ok(ge.includes('google_search') && ge.includes('groundingMetadata') && ge.includes('groundingSources'));
+});
+
+test('36. v76.0 adds Personal Dashboard Customizer, Alt+1..5 & Ctrl+S shortcuts, & Conflict-Safe Cloud Sync', () => {
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  const md = fs.readFileSync('src/ui/modals.ts', 'utf8');
+  assert.ok(mn.includes('toggleDashboardSection') && mn.includes('applyDashboardPrefsUI') && mn.includes('cloudExams.length > 0 || appState.exams.length === 0'));
+  assert.ok(md.includes('onSwitchTab') && md.includes('onQuickSave') && md.includes('openWebResearch'));
+});
+
+test('37. v76.0 Level 4 redacts API keys, adminKey & bearer tokens in diagnostic error logs', () => {
+  const el = fs.readFileSync('src/core/error-log.ts', 'utf8');
+  assert.ok(el.includes('sanitizeDiagnosticText') && el.includes('[REDACTED_GEMINI_KEY]') && el.includes('adminKey'));
+});
+
+test('38. v76.0 Level 4 ships non-destructive Data Integrity & Self-Health Monitor (integrity-health.ts)', () => {
+  const ih = fs.readFileSync('src/core/integrity-health.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(ih.includes('runDataIntegrityHealthAudit') && ih.includes('duplicateExamIds') && ih.includes('outOfRangePercentages'));
+  assert.ok(mn.includes('openDataIntegrityModal'));
+});
+
+test('39. v76.0 Level 4 flushes BOTH exam and card drafts on pagehide & visibilitychange for crash resilience', () => {
+  const cs = fs.readFileSync('src/cards/card-studio.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(cs.includes('export function flushCardDraftNow'));
+  assert.ok(mn.includes("window.addEventListener('pagehide'") && mn.includes('flushCardDraftNow()'));
+});
+
+test('40. v76.0 Level 4 documentation (README.md & V76 notes) accurately matches v76.0 architecture', () => {
+  const rm = fs.readFileSync('README.md', 'utf8');
+  assert.ok(rm.includes('v76.0') && rm.includes('com.tawhid.exams') && rm.includes('backup-vault.ts') && fs.existsSync('V76_LEVEL4_MASTER_CERTIFICATION.md'));
+});

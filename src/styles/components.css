@@ -511,4 +511,85 @@ body.ui-3d .sheet-card {
 .qm-tile-title { font-size: 0.83rem; font-weight: 900; color: var(--text); }
 .qm-tile-sub { font-size: 0.71rem; font-weight: 700; color: var(--muted); }
 
+/* ==================== v74.0 ELITE LEVEL 2 INTERACTION & SEMANTIC FEEDBACK POLISH ==================== */
+.toast {
+  border-right: 5px solid var(--primary);
+  font-weight: 800;
+}
+.toast.toast-ok {
+  border-right-color: var(--success);
+  box-shadow: 0 12px 30px rgba(5, 150, 105, 0.28);
+}
+.toast.toast-err {
+  border-right-color: var(--danger);
+  box-shadow: 0 12px 30px rgba(220, 38, 38, 0.30);
+}
+.toast.toast-warn {
+  border-right-color: var(--warn);
+  box-shadow: 0 12px 30px rgba(217, 119, 6, 0.28);
+}
+.toast.toast-info {
+  border-right-color: var(--primary);
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2.5px solid var(--primary);
+  outline-offset: 2px;
+}
+.btn:disabled,
+button:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+  transform: none !important;
+}
+.cs-fav-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 2px 6px;
+  margin-bottom: 8px;
+  scrollbar-width: none;
+}
+.cs-fav-bar::-webkit-scrollbar { display: none; }
+.cs-fav-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1.5px solid var(--primary);
+  background: var(--accent-soft);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.cs-fav-chip:active { transform: scale(0.95); }
+
+/* ==================== v76.0 LEVEL 3+4: OFFLINE BAR, WEB SOURCES, BACKUP VAULT & INTEGRITY MONITOR ==================== */
+.offline-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 9px 13px; margin-bottom: 10px; border-radius: 16px;
+  font-size: 0.75rem; font-weight: 800; line-height: 1.45;
+  border: 1.5px solid var(--warn); background: var(--warn-bg); color: var(--text);
+}
+.offline-bar.is-pending { border-color: var(--primary); background: var(--accent-soft); }
+.web-src-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.web-src-link {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 11px; border-radius: 12px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--primary); text-decoration: none;
+  font-size: 0.74rem; font-weight: 800;
+}
+.snap-card {
+  border: 1.5px solid var(--border); border-radius: 16px;
+  padding: 11px 12px; margin-bottom: 8px; background: var(--surface-2);
+}
+.dash-pref-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-top: 8px; }
+
 .hidden { display: none !important; }
