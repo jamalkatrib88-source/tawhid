@@ -277,7 +277,7 @@ test('32. v74.0 Elite Level 2 adds semantic ARIA-live Toast feedback & focus-vis
 test('33. v76.0 ships Teacher App Offline-First Service Worker, manifest, & offline-manager', () => {
   assert.ok(fs.existsSync('public/sw.js') && fs.existsSync('public/manifest.json') && fs.existsSync('src/core/offline-manager.ts'));
   const sw = fs.readFileSync('public/sw.js', 'utf8');
-  assert.ok(sw.includes('tawhid-teacher-os-v81') && sw.includes('generativelanguage.googleapis.com'));
+  assert.ok(sw.includes('tawhid-teacher-os-v82') && sw.includes('generativelanguage.googleapis.com'));
   const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
   assert.ok(sh.includes('id="offline-status-bar"') && sh.includes('id="offline-sync-now-btn"'));
 });
@@ -337,7 +337,7 @@ test('41. v78.0 surfaces all 4 Levels directly on Home Hub (#home-levels-hub) & 
 test('42. v78.0 auto-applies 3D Royal Sand look once on in-place APK upgrades & purges stale SW in Capacitor native APK', () => {
   const st = fs.readFileSync('src/core/state.ts', 'utf8');
   const om = fs.readFileSync('src/core/offline-manager.ts', 'utf8');
-  assert.ok(st.includes('tawhid_3d_look_v81') && st.includes("theme = 'royal-sand-3d'"));
+  assert.ok(st.includes('tawhid_3d_look_v82') && st.includes("theme = 'royal-sand-3d'"));
   assert.ok(om.includes('isNativePlatform') && om.includes('unregister'));
 });
 test('43. v79.0 upgrades src/ui/icons.ts into a unified 32-icon vector system replacing home emojis', () => {
@@ -438,7 +438,7 @@ test('55. v81.0 Honor Card Studio ships 100 distinct designs, 100 palettes, & 16
 test('56. v81.0 implements 5-Tier Growth-Mindset Score Signaling (Goal-Gradient meter + stars + giant mark & name)', () => {
   const a100 = fs.readFileSync('src/awards/award-studio-100.ts', 'utf8');
   assert.ok(a100.includes('resolveScoreTierVisual') && a100.includes('buildHonorCard100x100Html'));
-  assert.ok(a100.includes('font-size:74px') && a100.includes('العلامة: <bdi dir="ltr">') && a100.includes('محاولة شجاعة'));
+  assert.ok(a100.includes('font-size:78px') && a100.includes('العلامة: <bdi dir="ltr">') && a100.includes('محاولة شجاعة'));
 });
 
 test('57. v81.0 integrates Gemini AI Praise Writer & 3D Cartoon Animal Generator right inside Honor Card Studio', () => {
@@ -454,4 +454,28 @@ test('58. v81.0 pins Live Honor Card Preview ABOVE editing controls (aw-top-prev
   const iCtrl = sh.indexOf('class="aw-controls-scroll"');
   assert.ok(iPrev > 0 && iCtrl > iPrev, 'Live preview MUST appear ABOVE editing controls!');
   assert.ok(sh.includes('id="aw-designs-grid"') && sh.includes('id="aw-colors-grid"') && sh.includes('id="aw-mascots-strip"'));
+});
+test('59. v82.0 eliminates stale student praise leak by resetting aw-note & AI mascot on every student switch', () => {
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(mn.includes('function resetAwardTransientOverrides()') && mn.includes("clearVal('aw-note')"));
+  const pickSlice = mn.slice(mn.indexOf('function onAwardStudentPick('), mn.indexOf('function onAwardDataInput('));
+  assert.ok(pickSlice.includes('resetAwardTransientOverrides()'), 'onAwardStudentPick must reset previous student praise!');
+});
+
+test('60. v82.0 enforces WCAG 2.2 AA contrast guard, letter-spacing:0, QR white quiet zone, & unique Serial ID', () => {
+  const a100 = fs.readFileSync('src/awards/award-studio-100.ts', 'utf8');
+  assert.ok(a100.includes('wcagContrastRatio') && a100.includes('ensureWcagInk') && a100.includes('letter-spacing:0'));
+  assert.ok(a100.includes('background:#FFFFFF;padding:6px') && a100.includes('buildSerialCode'));
+});
+
+test('61. v82.0 implements 8 genuinely distinct architectural layouts across the 100 honor card designs', () => {
+  const a100 = fs.readFileSync('src/awards/award-studio-100.ts', 'utf8');
+  for (const lay of ['royal_centerpiece', 'editorial_split', 'storybook_poster', 'luxury_diploma', 'hero_score_banner', 'andalus_archway', 'modern_bento', 'growth_journey']) {
+    assert.ok(a100.includes("'" + lay + "'"), 'Missing distinct layout ' + lay);
+  }
+});
+
+test('62. v82.0 adds Arabic gender-aware Growth Mindset praise & dynamic long-name font scaling', () => {
+  const a100 = fs.readFileSync('src/awards/award-studio-100.ts', 'utf8');
+  assert.ok(a100.includes('isFeminineArabicStudent') && a100.includes('praiseFemale') && a100.includes('fitNameFontSize'));
 });

@@ -1,7 +1,7 @@
 import { callGeminiSmart, generateImageWithGemini } from '../ai/gemini-engine';
 import { CARD_PALETTES_100, getCardPaletteById, type CardPalette100 } from '../cards/card-palettes-100';
-import { appState, esc, resolveGradeLabel } from '../core/state';
-import type { LevelId, StudentResult } from '../core/types';
+import { appState, esc, normAr, resolveGradeLabel } from '../core/state';
+import type { StudentResult } from '../core/types';
 
 export type AwardDesignFamily =
   | 'all'
@@ -17,14 +17,14 @@ export type AwardDesignFamily =
   | 'diploma';
 
 export type AwardLayoutKind =
-  | 'hero_card'
-  | 'split_badge'
-  | 'ribbon_crest'
-  | 'floating_cloud'
-  | 'diploma_frame'
-  | 'bold_score_hero'
-  | 'medal_showcase'
-  | 'storybook_arch';
+  | 'royal_centerpiece'
+  | 'editorial_split'
+  | 'storybook_poster'
+  | 'luxury_diploma'
+  | 'hero_score_banner'
+  | 'andalus_archway'
+  | 'modern_bento'
+  | 'growth_journey';
 
 export type AwardFrameKind =
   | 'ornate_double'
@@ -68,12 +68,12 @@ export interface AwardDesign100 {
 export interface ScoreTierVisual {
   tier: 1 | 2 | 3 | 4 | 5;
   badgeText: string;
-  subHint: string;
   starsFilled: number;
   meterColor: string;
   meterGlow: string;
   autoMascot: Exclude<AwardMascotId, 'auto'>;
-  defaultPraise: string;
+  praiseMale: string;
+  praiseFemale: string;
   aiScenePrompt: string;
 }
 
@@ -116,7 +116,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "قمة التفوّق الملكية",
     "family": "royal",
     "icon": "👑",
-    "layout": "hero_card",
+    "layout": "royal_centerpiece",
     "frame": "ornate_double",
     "defaultMascot": "lion",
     "defaultPalette": "emerald_andalus"
@@ -126,7 +126,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "وسام التاج الذهبي",
     "family": "royal",
     "icon": "👑",
-    "layout": "medal_showcase",
+    "layout": "hero_score_banner",
     "frame": "sunburst_rays",
     "defaultMascot": "crown",
     "defaultPalette": "obsidian_gold"
@@ -136,7 +136,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "إكليل الغار الأندلسي",
     "family": "royal",
     "icon": "👑",
-    "layout": "ribbon_crest",
+    "layout": "andalus_archway",
     "frame": "andalus_arch",
     "defaultMascot": "falcon",
     "defaultPalette": "p011"
@@ -146,7 +146,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "دبلوم القصر الفاخر",
     "family": "royal",
     "icon": "👑",
-    "layout": "diploma_frame",
+    "layout": "luxury_diploma",
     "frame": "ornate_double",
     "defaultMascot": "trophy",
     "defaultPalette": "royal_sand_c"
@@ -156,7 +156,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "شهادة الإنجاز الماسي",
     "family": "royal",
     "icon": "👑",
-    "layout": "bold_score_hero",
+    "layout": "modern_bento",
     "frame": "geometric_grid",
     "defaultMascot": "star",
     "defaultPalette": "cobalt_apple"
@@ -166,7 +166,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "درع الفخر الأكاديمي",
     "family": "royal",
     "icon": "👑",
-    "layout": "split_badge",
+    "layout": "editorial_split",
     "frame": "clean_ribbon",
     "defaultMascot": "lion",
     "defaultPalette": "p014"
@@ -176,7 +176,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "شهادة فرسان التميّز",
     "family": "royal",
     "icon": "👑",
-    "layout": "ribbon_crest",
+    "layout": "hero_score_banner",
     "frame": "sunburst_rays",
     "defaultMascot": "falcon",
     "defaultPalette": "crimson_gold"
@@ -186,8 +186,8 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "مخطوطة المجد العلمي",
     "family": "royal",
     "icon": "👑",
-    "layout": "diploma_frame",
-    "frame": "andalus_arch",
+    "layout": "luxury_diploma",
+    "frame": "ornate_double",
     "defaultMascot": "crown",
     "defaultPalette": "p018"
   },
@@ -196,7 +196,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "ميدالية الشرف الرفيع",
     "family": "royal",
     "icon": "👑",
-    "layout": "medal_showcase",
+    "layout": "royal_centerpiece",
     "frame": "botanical_laurel",
     "defaultMascot": "trophy",
     "defaultPalette": "p021"
@@ -206,7 +206,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "شهادة الإتقان الأعلى",
     "family": "royal",
     "icon": "👑",
-    "layout": "hero_card",
+    "layout": "editorial_split",
     "frame": "ornate_double",
     "defaultMascot": "star",
     "defaultPalette": "p012"
@@ -216,7 +216,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "أسد التفوّق الشجاع",
     "family": "animals",
     "icon": "🦁",
-    "layout": "storybook_arch",
+    "layout": "storybook_poster",
     "frame": "sunburst_rays",
     "defaultMascot": "lion",
     "defaultPalette": "p016"
@@ -226,7 +226,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "صقر القمّة المحلّق",
     "family": "animals",
     "icon": "🦁",
-    "layout": "hero_card",
+    "layout": "hero_score_banner",
     "frame": "clean_ribbon",
     "defaultMascot": "falcon",
     "defaultPalette": "p031"
@@ -236,7 +236,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "بومة الحكمة الذكية",
     "family": "animals",
     "icon": "🦁",
-    "layout": "split_badge",
+    "layout": "editorial_split",
     "frame": "geometric_grid",
     "defaultMascot": "owl",
     "defaultPalette": "p061"
@@ -246,7 +246,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "ثعلب الذكاء والنباهة",
     "family": "animals",
     "icon": "🦁",
-    "layout": "floating_cloud",
+    "layout": "storybook_poster",
     "frame": "stars_confetti",
     "defaultMascot": "fox",
     "defaultPalette": "p041"
@@ -256,7 +256,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "باندا المثابرة اللطيف",
     "family": "animals",
     "icon": "🦁",
-    "layout": "floating_cloud",
+    "layout": "growth_journey",
     "frame": "botanical_laurel",
     "defaultMascot": "panda",
     "defaultPalette": "p024"
@@ -266,7 +266,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "دولفين الإبداع المرن",
     "family": "animals",
     "icon": "🦁",
-    "layout": "storybook_arch",
+    "layout": "modern_bento",
     "frame": "cosmic_orbits",
     "defaultMascot": "dolphin",
     "defaultPalette": "p033"
@@ -276,7 +276,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "غزال السرعة والرشاقة",
     "family": "animals",
     "icon": "🦁",
-    "layout": "ribbon_crest",
+    "layout": "editorial_split",
     "frame": "botanical_laurel",
     "defaultMascot": "gazelle",
     "defaultPalette": "p025"
@@ -286,7 +286,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "أرنب البراعم السعيد",
     "family": "animals",
     "icon": "🦁",
-    "layout": "floating_cloud",
+    "layout": "storybook_poster",
     "frame": "stars_confetti",
     "defaultMascot": "bunny",
     "defaultPalette": "p085"
@@ -296,7 +296,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "سلحفاة الصبر والثبات",
     "family": "animals",
     "icon": "🦁",
-    "layout": "storybook_arch",
+    "layout": "growth_journey",
     "frame": "botanical_laurel",
     "defaultMascot": "turtle",
     "defaultPalette": "p029"
@@ -306,7 +306,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "نجوم الغابة المتفوقة",
     "family": "animals",
     "icon": "🦁",
-    "layout": "bold_score_hero",
+    "layout": "hero_score_banner",
     "frame": "stars_confetti",
     "defaultMascot": "lion",
     "defaultPalette": "p082"
@@ -316,7 +316,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "حديقة البراعم السعيدة",
     "family": "kids",
     "icon": "🎈",
-    "layout": "floating_cloud",
+    "layout": "storybook_poster",
     "frame": "stars_confetti",
     "defaultMascot": "bunny",
     "defaultPalette": "kids_sunshine"
@@ -326,7 +326,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "بالونات النجاح والفرح",
     "family": "kids",
     "icon": "🎈",
-    "layout": "storybook_arch",
+    "layout": "storybook_poster",
     "frame": "stars_confetti",
     "defaultMascot": "star",
     "defaultPalette": "p083"
@@ -336,7 +336,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "قوس الفرح التعليمي",
     "family": "kids",
     "icon": "🎈",
-    "layout": "hero_card",
+    "layout": "hero_score_banner",
     "frame": "sunburst_rays",
     "defaultMascot": "panda",
     "defaultPalette": "p081"
@@ -346,7 +346,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "نجوم البطل الصغير",
     "family": "kids",
     "icon": "🎈",
-    "layout": "medal_showcase",
+    "layout": "royal_centerpiece",
     "frame": "stars_confetti",
     "defaultMascot": "lion",
     "defaultPalette": "p084"
@@ -356,7 +356,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "مغامرة القمر والنجوم",
     "family": "kids",
     "icon": "🎈",
-    "layout": "floating_cloud",
+    "layout": "storybook_poster",
     "frame": "cosmic_orbits",
     "defaultMascot": "rocket",
     "defaultPalette": "p086"
@@ -366,7 +366,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "بطاقة البطل المشجّعة",
     "family": "kids",
     "icon": "🎈",
-    "layout": "bold_score_hero",
+    "layout": "modern_bento",
     "frame": "clean_ribbon",
     "defaultMascot": "fox",
     "defaultPalette": "p087"
@@ -376,7 +376,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "سحابة التفوّق المرحة",
     "family": "kids",
     "icon": "🎈",
-    "layout": "floating_cloud",
+    "layout": "storybook_poster",
     "frame": "stars_confetti",
     "defaultMascot": "dolphin",
     "defaultPalette": "p088"
@@ -386,7 +386,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "تاج الأمير الصغير",
     "family": "kids",
     "icon": "🎈",
-    "layout": "ribbon_crest",
+    "layout": "royal_centerpiece",
     "frame": "sunburst_rays",
     "defaultMascot": "crown",
     "defaultPalette": "p089"
@@ -396,7 +396,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "حكاية نجاح جميلة",
     "family": "kids",
     "icon": "🎈",
-    "layout": "storybook_arch",
+    "layout": "growth_journey",
     "frame": "botanical_laurel",
     "defaultMascot": "sprout",
     "defaultPalette": "p090"
@@ -406,7 +406,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "بستان الأزهار المشرق",
     "family": "kids",
     "icon": "🎈",
-    "layout": "hero_card",
+    "layout": "editorial_split",
     "frame": "stars_confetti",
     "defaultMascot": "bunny",
     "defaultPalette": "p056"
@@ -416,7 +416,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "صاروخ القمّة الفضائي",
     "family": "space",
     "icon": "🚀",
-    "layout": "hero_card",
+    "layout": "hero_score_banner",
     "frame": "cosmic_orbits",
     "defaultMascot": "rocket",
     "defaultPalette": "royal_night"
@@ -426,7 +426,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "رائد المجرّة العلمي",
     "family": "space",
     "icon": "🚀",
-    "layout": "bold_score_hero",
+    "layout": "modern_bento",
     "frame": "cosmic_orbits",
     "defaultMascot": "star",
     "defaultPalette": "p034"
@@ -436,7 +436,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "كوكب التميّز المضيء",
     "family": "space",
     "icon": "🚀",
-    "layout": "medal_showcase",
+    "layout": "royal_centerpiece",
     "frame": "cosmic_orbits",
     "defaultMascot": "rocket",
     "defaultPalette": "p066"
@@ -446,7 +446,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "رحلة النجوم الساطعة",
     "family": "space",
     "icon": "🚀",
-    "layout": "storybook_arch",
+    "layout": "storybook_poster",
     "frame": "stars_confetti",
     "defaultMascot": "falcon",
     "defaultPalette": "p038"
@@ -456,7 +456,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "شهاب الإبداع السريع",
     "family": "space",
     "icon": "🚀",
-    "layout": "split_badge",
+    "layout": "editorial_split",
     "frame": "cosmic_orbits",
     "defaultMascot": "star",
     "defaultPalette": "p070"
@@ -466,7 +466,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "محطة العباقرة 2027",
     "family": "space",
     "icon": "🚀",
-    "layout": "bold_score_hero",
+    "layout": "modern_bento",
     "frame": "geometric_grid",
     "defaultMascot": "owl",
     "defaultPalette": "p095"
@@ -476,7 +476,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "مدار الإتقان الفضائي",
     "family": "space",
     "icon": "🚀",
-    "layout": "ribbon_crest",
+    "layout": "hero_score_banner",
     "frame": "cosmic_orbits",
     "defaultMascot": "rocket",
     "defaultPalette": "p062"
@@ -486,7 +486,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "قمر الهداية المضيء",
     "family": "space",
     "icon": "🚀",
-    "layout": "hero_card",
+    "layout": "andalus_archway",
     "frame": "andalus_arch",
     "defaultMascot": "lantern",
     "defaultPalette": "p096"
@@ -496,7 +496,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "نجم الفجر المتألّق",
     "family": "space",
     "icon": "🚀",
-    "layout": "medal_showcase",
+    "layout": "royal_centerpiece",
     "frame": "sunburst_rays",
     "defaultMascot": "star",
     "defaultPalette": "p014"
@@ -506,7 +506,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "فضاء الأبطال الرقمي",
     "family": "space",
     "icon": "🚀",
-    "layout": "split_badge",
+    "layout": "editorial_split",
     "frame": "cosmic_orbits",
     "defaultMascot": "trophy",
     "defaultPalette": "p099"
@@ -516,7 +516,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "تاج الحفظ والتلاوة",
     "family": "quran",
     "icon": "📖",
-    "layout": "ribbon_crest",
+    "layout": "andalus_archway",
     "frame": "andalus_arch",
     "defaultMascot": "crown",
     "defaultPalette": "emerald_andalus"
@@ -526,7 +526,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "قنديل العلم والنور",
     "family": "quran",
     "icon": "📖",
-    "layout": "storybook_arch",
+    "layout": "andalus_archway",
     "frame": "andalus_arch",
     "defaultMascot": "lantern",
     "defaultPalette": "p022"
@@ -536,7 +536,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "محراب التميّز والإتقان",
     "family": "quran",
     "icon": "📖",
-    "layout": "diploma_frame",
+    "layout": "luxury_diploma",
     "frame": "andalus_arch",
     "defaultMascot": "lantern",
     "defaultPalette": "p027"
@@ -546,7 +546,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "وسام التجويد المتقن",
     "family": "quran",
     "icon": "📖",
-    "layout": "medal_showcase",
+    "layout": "royal_centerpiece",
     "frame": "ornate_double",
     "defaultMascot": "crown",
     "defaultPalette": "p011"
@@ -556,7 +556,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "روضة الإيمان والعلم",
     "family": "quran",
     "icon": "📖",
-    "layout": "hero_card",
+    "layout": "growth_journey",
     "frame": "botanical_laurel",
     "defaultMascot": "sprout",
     "defaultPalette": "p028"
@@ -566,7 +566,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "بطاقة البركة والتفوّق",
     "family": "quran",
     "icon": "📖",
-    "layout": "bold_score_hero",
+    "layout": "editorial_split",
     "frame": "andalus_arch",
     "defaultMascot": "lantern",
     "defaultPalette": "p021"
@@ -576,7 +576,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "نور الهداية المشرق",
     "family": "quran",
     "icon": "📖",
-    "layout": "floating_cloud",
+    "layout": "storybook_poster",
     "frame": "sunburst_rays",
     "defaultMascot": "star",
     "defaultPalette": "p020"
@@ -586,7 +586,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "منارة التوحيد المذهّبة",
     "family": "quran",
     "icon": "📖",
-    "layout": "diploma_frame",
+    "layout": "luxury_diploma",
     "frame": "ornate_double",
     "defaultMascot": "crown",
     "defaultPalette": "p100"
@@ -596,7 +596,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "إجازة الحفظ المبارك",
     "family": "quran",
     "icon": "📖",
-    "layout": "diploma_frame",
+    "layout": "andalus_archway",
     "frame": "andalus_arch",
     "defaultMascot": "trophy",
     "defaultPalette": "p018"
@@ -606,7 +606,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "سراج المتقنين",
     "family": "quran",
     "icon": "📖",
-    "layout": "split_badge",
+    "layout": "hero_score_banner",
     "frame": "andalus_arch",
     "defaultMascot": "lantern",
     "defaultPalette": "p030"
@@ -616,7 +616,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "بطاقة العلامة العملاقة",
     "family": "modern",
     "icon": "💎",
-    "layout": "bold_score_hero",
+    "layout": "modern_bento",
     "frame": "clean_ribbon",
     "defaultMascot": "trophy",
     "defaultPalette": "royal_sand_c"
@@ -626,7 +626,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "كريستال أبل العصري",
     "family": "modern",
     "icon": "💎",
-    "layout": "split_badge",
+    "layout": "editorial_split",
     "frame": "geometric_grid",
     "defaultMascot": "star",
     "defaultPalette": "cobalt_apple"
@@ -636,7 +636,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "لوحة الإنجاز السويسرية",
     "family": "modern",
     "icon": "💎",
-    "layout": "bold_score_hero",
+    "layout": "modern_bento",
     "frame": "geometric_grid",
     "defaultMascot": "falcon",
     "defaultPalette": "swiss_ivory"
@@ -646,7 +646,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "شارة التقدّم المضيئة",
     "family": "modern",
     "icon": "💎",
-    "layout": "medal_showcase",
+    "layout": "hero_score_banner",
     "frame": "clean_ribbon",
     "defaultMascot": "rocket",
     "defaultPalette": "p031"
@@ -656,7 +656,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "التميّز الزمردي النقي",
     "family": "modern",
     "icon": "💎",
-    "layout": "hero_card",
+    "layout": "royal_centerpiece",
     "frame": "clean_ribbon",
     "defaultMascot": "trophy",
     "defaultPalette": "p021"
@@ -666,7 +666,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "بطاقة القمّة المشمشية",
     "family": "modern",
     "icon": "💎",
-    "layout": "bold_score_hero",
+    "layout": "modern_bento",
     "frame": "sunburst_rays",
     "defaultMascot": "fox",
     "defaultPalette": "p041"
@@ -676,7 +676,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "الإنجاز الفيروزي 3D",
     "family": "modern",
     "icon": "💎",
-    "layout": "split_badge",
+    "layout": "editorial_split",
     "frame": "clean_ribbon",
     "defaultMascot": "dolphin",
     "defaultPalette": "imperial_teal"
@@ -686,7 +686,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "الأناقة البنفسجية 3D",
     "family": "modern",
     "icon": "💎",
-    "layout": "hero_card",
+    "layout": "hero_score_banner",
     "frame": "cosmic_orbits",
     "defaultMascot": "owl",
     "defaultPalette": "p061"
@@ -696,7 +696,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "السبورة التحفيزية",
     "family": "modern",
     "icon": "💎",
-    "layout": "bold_score_hero",
+    "layout": "modern_bento",
     "frame": "geometric_grid",
     "defaultMascot": "star",
     "defaultPalette": "slate_chalk"
@@ -706,7 +706,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "لوحة الفخر الذهبية",
     "family": "modern",
     "icon": "💎",
-    "layout": "medal_showcase",
+    "layout": "royal_centerpiece",
     "frame": "ornate_double",
     "defaultMascot": "lion",
     "defaultPalette": "p042"
@@ -716,7 +716,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "بطاقة الصعود المستمر",
     "family": "growth",
     "icon": "🌱",
-    "layout": "bold_score_hero",
+    "layout": "growth_journey",
     "frame": "botanical_laurel",
     "defaultMascot": "sprout",
     "defaultPalette": "p024"
@@ -726,7 +726,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "خطوة شجاعة نحو القمّة",
     "family": "growth",
     "icon": "🌱",
-    "layout": "floating_cloud",
+    "layout": "growth_journey",
     "frame": "botanical_laurel",
     "defaultMascot": "turtle",
     "defaultPalette": "p029"
@@ -736,7 +736,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "بذرة الأمل والنمو",
     "family": "growth",
     "icon": "🌱",
-    "layout": "storybook_arch",
+    "layout": "storybook_poster",
     "frame": "botanical_laurel",
     "defaultMascot": "sprout",
     "defaultPalette": "p025"
@@ -746,7 +746,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "همّة لا تستسلم أبداً",
     "family": "growth",
     "icon": "🌱",
-    "layout": "hero_card",
+    "layout": "hero_score_banner",
     "frame": "sunburst_rays",
     "defaultMascot": "panda",
     "defaultPalette": "p043"
@@ -756,7 +756,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "بطل التحسّن الأكبر",
     "family": "growth",
     "icon": "🌱",
-    "layout": "medal_showcase",
+    "layout": "growth_journey",
     "frame": "sunburst_rays",
     "defaultMascot": "rocket",
     "defaultPalette": "p046"
@@ -766,7 +766,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "أنت قادر على الأعلى",
     "family": "growth",
     "icon": "🌱",
-    "layout": "floating_cloud",
+    "layout": "storybook_poster",
     "frame": "stars_confetti",
     "defaultMascot": "bunny",
     "defaultPalette": "p050"
@@ -776,7 +776,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "رحلة التطوّر الهادئة",
     "family": "growth",
     "icon": "🌱",
-    "layout": "split_badge",
+    "layout": "editorial_split",
     "frame": "botanical_laurel",
     "defaultMascot": "turtle",
     "defaultPalette": "p023"
@@ -786,7 +786,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "قريب جداً من القمّة",
     "family": "growth",
     "icon": "🌱",
-    "layout": "bold_score_hero",
+    "layout": "growth_journey",
     "frame": "clean_ribbon",
     "defaultMascot": "gazelle",
     "defaultPalette": "p047"
@@ -796,7 +796,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "إشراقة المحاولة الصادقة",
     "family": "growth",
     "icon": "🌱",
-    "layout": "storybook_arch",
+    "layout": "royal_centerpiece",
     "frame": "sunburst_rays",
     "defaultMascot": "sprout",
     "defaultPalette": "p016"
@@ -806,7 +806,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "وسام الصبر والمثابرة",
     "family": "growth",
     "icon": "🌱",
-    "layout": "ribbon_crest",
+    "layout": "modern_bento",
     "frame": "botanical_laurel",
     "defaultMascot": "panda",
     "defaultPalette": "p026"
@@ -816,7 +816,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "كأس البطولة الذهبي",
     "family": "trophy",
     "icon": "🏆",
-    "layout": "medal_showcase",
+    "layout": "hero_score_banner",
     "frame": "sunburst_rays",
     "defaultMascot": "trophy",
     "defaultPalette": "obsidian_gold"
@@ -826,7 +826,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "الميدالية الذهبية الأولى",
     "family": "trophy",
     "icon": "🏆",
-    "layout": "bold_score_hero",
+    "layout": "royal_centerpiece",
     "frame": "ornate_double",
     "defaultMascot": "crown",
     "defaultPalette": "p011"
@@ -836,7 +836,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "درع المركز الأول",
     "family": "trophy",
     "icon": "🏆",
-    "layout": "ribbon_crest",
+    "layout": "editorial_split",
     "frame": "sunburst_rays",
     "defaultMascot": "lion",
     "defaultPalette": "crimson_gold"
@@ -846,7 +846,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "وسام الوردة الإبداعي",
     "family": "trophy",
     "icon": "🏆",
-    "layout": "medal_showcase",
+    "layout": "storybook_poster",
     "frame": "stars_confetti",
     "defaultMascot": "star",
     "defaultPalette": "p051"
@@ -856,7 +856,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "الكأس الكريستالي اللامع",
     "family": "trophy",
     "icon": "🏆",
-    "layout": "hero_card",
+    "layout": "modern_bento",
     "frame": "cosmic_orbits",
     "defaultMascot": "trophy",
     "defaultPalette": "p036"
@@ -866,7 +866,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "منصة القمّة المشرّفة",
     "family": "trophy",
     "icon": "🏆",
-    "layout": "bold_score_hero",
+    "layout": "hero_score_banner",
     "frame": "clean_ribbon",
     "defaultMascot": "falcon",
     "defaultPalette": "p032"
@@ -876,7 +876,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "خاتم التميّز الملكي",
     "family": "trophy",
     "icon": "🏆",
-    "layout": "medal_showcase",
+    "layout": "royal_centerpiece",
     "frame": "ornate_double",
     "defaultMascot": "crown",
     "defaultPalette": "p055"
@@ -886,7 +886,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "شريط النصر والتفوّق",
     "family": "trophy",
     "icon": "🏆",
-    "layout": "ribbon_crest",
+    "layout": "editorial_split",
     "frame": "clean_ribbon",
     "defaultMascot": "trophy",
     "defaultPalette": "p053"
@@ -896,7 +896,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "وسام الأمانة والنزاهة",
     "family": "trophy",
     "icon": "🏆",
-    "layout": "split_badge",
+    "layout": "luxury_diploma",
     "frame": "ornate_double",
     "defaultMascot": "owl",
     "defaultPalette": "p017"
@@ -906,7 +906,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "كأس التفوّق الشامل",
     "family": "trophy",
     "icon": "🏆",
-    "layout": "hero_card",
+    "layout": "modern_bento",
     "frame": "sunburst_rays",
     "defaultMascot": "trophy",
     "defaultPalette": "p094"
@@ -916,7 +916,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "عبقري الرياضيات والمنطق",
     "family": "subjects",
     "icon": "📚",
-    "layout": "split_badge",
+    "layout": "modern_bento",
     "frame": "geometric_grid",
     "defaultMascot": "owl",
     "defaultPalette": "p032"
@@ -926,7 +926,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "فارس اللغة العربية",
     "family": "subjects",
     "icon": "📚",
-    "layout": "diploma_frame",
+    "layout": "luxury_diploma",
     "frame": "andalus_arch",
     "defaultMascot": "falcon",
     "defaultPalette": "p013"
@@ -936,7 +936,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "عالم العلوم المبدع",
     "family": "subjects",
     "icon": "📚",
-    "layout": "hero_card",
+    "layout": "hero_score_banner",
     "frame": "cosmic_orbits",
     "defaultMascot": "rocket",
     "defaultPalette": "p033"
@@ -946,7 +946,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "بطل العقيدة والفقه",
     "family": "subjects",
     "icon": "📚",
-    "layout": "ribbon_crest",
+    "layout": "andalus_archway",
     "frame": "andalus_arch",
     "defaultMascot": "lantern",
     "defaultPalette": "p021"
@@ -956,7 +956,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "نجم التلاوة والتجويد",
     "family": "subjects",
     "icon": "📚",
-    "layout": "medal_showcase",
+    "layout": "royal_centerpiece",
     "frame": "andalus_arch",
     "defaultMascot": "crown",
     "defaultPalette": "emerald_andalus"
@@ -966,7 +966,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "مبدع الخط والإملاء",
     "family": "subjects",
     "icon": "📚",
-    "layout": "storybook_arch",
+    "layout": "luxury_diploma",
     "frame": "ornate_double",
     "defaultMascot": "gazelle",
     "defaultPalette": "p075"
@@ -976,7 +976,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "بطل الحساب السريع",
     "family": "subjects",
     "icon": "📚",
-    "layout": "bold_score_hero",
+    "layout": "editorial_split",
     "frame": "geometric_grid",
     "defaultMascot": "fox",
     "defaultPalette": "p039"
@@ -986,7 +986,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "نجم القراءة والفهم",
     "family": "subjects",
     "icon": "📚",
-    "layout": "floating_cloud",
+    "layout": "storybook_poster",
     "frame": "botanical_laurel",
     "defaultMascot": "panda",
     "defaultPalette": "p076"
@@ -996,7 +996,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "عبقري التجارب العلمية",
     "family": "subjects",
     "icon": "📚",
-    "layout": "split_badge",
+    "layout": "modern_bento",
     "frame": "geometric_grid",
     "defaultMascot": "dolphin",
     "defaultPalette": "p035"
@@ -1006,7 +1006,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "فارس اللغات والتعبير",
     "family": "subjects",
     "icon": "📚",
-    "layout": "hero_card",
+    "layout": "hero_score_banner",
     "frame": "clean_ribbon",
     "defaultMascot": "star",
     "defaultPalette": "p064"
@@ -1016,7 +1016,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "دبلوم هارفارد الكلاسيكي",
     "family": "diploma",
     "icon": "📜",
-    "layout": "diploma_frame",
+    "layout": "luxury_diploma",
     "frame": "ornate_double",
     "defaultMascot": "trophy",
     "defaultPalette": "p052"
@@ -1026,7 +1026,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "دبلوم أكسفورد الملكي",
     "family": "diploma",
     "icon": "📜",
-    "layout": "diploma_frame",
+    "layout": "luxury_diploma",
     "frame": "ornate_double",
     "defaultMascot": "crown",
     "defaultPalette": "p014"
@@ -1036,7 +1036,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "شهادة الأندلس المذهّبة",
     "family": "diploma",
     "icon": "📜",
-    "layout": "diploma_frame",
+    "layout": "andalus_archway",
     "frame": "andalus_arch",
     "defaultMascot": "lantern",
     "defaultPalette": "p100"
@@ -1046,7 +1046,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "شهادة الياسمين الدمشقي",
     "family": "diploma",
     "icon": "📜",
-    "layout": "diploma_frame",
+    "layout": "luxury_diploma",
     "frame": "botanical_laurel",
     "defaultMascot": "sprout",
     "defaultPalette": "p012"
@@ -1056,7 +1056,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "دبلوم الزمرد الأعلى",
     "family": "diploma",
     "icon": "📜",
-    "layout": "diploma_frame",
+    "layout": "luxury_diploma",
     "frame": "ornate_double",
     "defaultMascot": "crown",
     "defaultPalette": "p022"
@@ -1066,7 +1066,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "وثيقة التفوّق الرسمية",
     "family": "diploma",
     "icon": "📜",
-    "layout": "diploma_frame",
+    "layout": "editorial_split",
     "frame": "clean_ribbon",
     "defaultMascot": "trophy",
     "defaultPalette": "p072"
@@ -1076,7 +1076,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "شهادة شكر ولي الأمر",
     "family": "diploma",
     "icon": "📜",
-    "layout": "ribbon_crest",
+    "layout": "royal_centerpiece",
     "frame": "botanical_laurel",
     "defaultMascot": "sprout",
     "defaultPalette": "p054"
@@ -1086,7 +1086,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "وسام الحضور والالتزام",
     "family": "diploma",
     "icon": "📜",
-    "layout": "split_badge",
+    "layout": "modern_bento",
     "frame": "clean_ribbon",
     "defaultMascot": "gazelle",
     "defaultPalette": "p048"
@@ -1096,7 +1096,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "شهادة الترقية للأعلى",
     "family": "diploma",
     "icon": "📜",
-    "layout": "bold_score_hero",
+    "layout": "growth_journey",
     "frame": "sunburst_rays",
     "defaultMascot": "rocket",
     "defaultPalette": "p019"
@@ -1106,7 +1106,7 @@ export const AWARD_DESIGNS_100: AwardDesign100[] = [
     "name": "الشهادة الأكاديمية النقية",
     "family": "diploma",
     "icon": "📜",
-    "layout": "diploma_frame",
+    "layout": "luxury_diploma",
     "frame": "geometric_grid",
     "defaultMascot": "owl",
     "defaultPalette": "p080"
@@ -1117,74 +1117,130 @@ export function getAwardDesignById(id: string): AwardDesign100 {
   return AWARD_DESIGNS_100.find((d) => d.id === id) || AWARD_DESIGNS_100[0];
 }
 
-/**
- * Research-backed 5-Tier Visual Score Signaling (Growth Mindset + Goal-Gradient Effect):
- * - Visually distinguishes high vs good vs low scores at a glance!
- * - Celebrates excellence at 95–100% without inflating low scores or shaming struggling students.
- */
+// ==================== WCAG 2.2 AA/AAA PROGRAMMATIC CONTRAST GUARD (Rules 41–44) ====================
+function parseHexRgb(hex: string): [number, number, number] {
+  const clean = String(hex || '').trim().replace('#', '');
+  if (/^[0-9a-fA-F]{6}$/.test(clean)) {
+    return [
+      parseInt(clean.slice(0, 2), 16),
+      parseInt(clean.slice(2, 4), 16),
+      parseInt(clean.slice(4, 6), 16)
+    ];
+  }
+  return [255, 255, 255];
+}
+
+function relLuminance(hex: string): number {
+  const [r, g, b] = parseHexRgb(hex).map((v) => {
+    const s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+export function wcagContrastRatio(hexA: string, hexB: string): number {
+  const l1 = relLuminance(hexA);
+  const l2 = relLuminance(hexB);
+  const hi = Math.max(l1, l2);
+  const lo = Math.min(l1, l2);
+  return Number(((hi + 0.05) / (lo + 0.05)).toFixed(2));
+}
+
+export function ensureWcagInk(preferredHex: string, bgHex: string, minRatio = 4.5): string {
+  if (/^#[0-9a-fA-F]{6}$/.test(preferredHex) && wcagContrastRatio(preferredHex, bgHex) >= minRatio) {
+    return preferredHex;
+  }
+  const darkInk = '#111827';
+  const lightInk = '#F8FAFC';
+  return wcagContrastRatio(darkInk, bgHex) >= wcagContrastRatio(lightInk, bgHex) ? darkInk : lightInk;
+}
+
+// ==================== GENDER-AWARE ARABIC GROWTH-MINDSET PRAISE (Rules 1–8, 53) ====================
+const FEMININE_FIRST_NAMES = new Set([
+  'اماني', 'رحمه', 'خديجه', 'فاطمه', 'مريم', 'ساره', 'نور', 'ايه', 'زينب', 'عائشه',
+  'سلمي', 'ليلي', 'جني', 'ملك', 'حلا', 'شهد', 'هدي', 'ندي', 'رغد', 'دعاء',
+  'اسراء', 'اسماء', 'الاء', 'بتول', 'تسنيم', 'حفصه', 'رقيه', 'سميه', 'صفاء', 'ضحى',
+  'مروه', 'ياسمين', 'هبه', 'لينا', 'رنا', 'دانه', 'رهف', 'شام', 'جود', 'غزل'
+]);
+
+export function isFeminineArabicStudent(studentName: string): boolean {
+  const nm = normAr(studentName);
+  if (!nm) return false;
+  const prof = appState.studentProfiles?.[nm];
+  if (prof?.gender === 'f') return true;
+  if (prof?.gender === 'm') return false;
+  const first = nm.split(' ')[0] || '';
+  if (FEMININE_FIRST_NAMES.has(first)) return true;
+  const rawFirst = String(studentName || '').trim().split(/\s+/)[0] || '';
+  if (rawFirst.endsWith('ة') && rawFirst !== 'حمزة' && rawFirst !== 'أسامة' && rawFirst !== 'معاوية' && rawFirst !== 'حذيفة' && rawFirst !== 'طلحة' && rawFirst !== 'عبيدة' && rawFirst !== 'قتيبة') {
+    return true;
+  }
+  return false;
+}
+
 export function resolveScoreTierVisual(pctRaw: number): ScoreTierVisual {
   const pct = Math.max(0, Math.min(100, Math.round(Number(pctRaw) || 0)));
   if (pct >= 95) {
     return {
       tier: 5,
-      badgeText: '👑 قمة التفوّق والإتقان',
-      subHint: 'أداء استثنائي يبعث على الفخر',
+      badgeText: '👑 قمة الإتقان والتفوّق',
       starsFilled: 5,
-      meterColor: '#10B981',
-      meterGlow: 'rgba(16,185,129,0.35)',
+      meterColor: '#059669',
+      meterGlow: 'rgba(5,150,105,0.28)',
       autoMascot: 'lion',
-      defaultPraise: 'ما شاء الله! قمة في الإتقان وهمّة عالية تستحق كل الفخر؛ نفع الله بك وبعلمك وثبّت خطاك.',
-      aiScenePrompt: 'celebratory golden sunburst fireworks and royal victory aura'
+      praiseMale: 'ما شاء الله! إصرارك ومراجعتك الدقيقة أثمرا هذه الدرجة المشرفة؛ بارك الله في همّتك وعلمك.',
+      praiseFemale: 'ما شاء الله! إصراركِ ومراجعتكِ الدقيقة أثمرا هذه الدرجة المشرفة؛ بارك الله في همّتكِ وعلمكِ.',
+      aiScenePrompt: 'celebratory golden sunburst and royal victory aura'
     };
   }
   if (pct >= 85) {
     return {
       tier: 4,
-      badgeText: '🌟 امتياز وتفوّق مشرّف',
-      subHint: 'خطوة صغيرة تفصلك عن العلامة الكاملة',
+      badgeText: '🌟 امتياز وهمّة عالية',
       starsFilled: 4.5,
-      meterColor: '#059669',
-      meterGlow: 'rgba(5,150,105,0.32)',
+      meterColor: '#0D9488',
+      meterGlow: 'rgba(13,148,136,0.26)',
       autoMascot: 'falcon',
-      defaultPraise: 'أداء ممتاز يدل على فهم متين واجتهاد واعٍ؛ بارك الله في خطواتك وإلى مزيد من التألّق.',
+      praiseMale: 'أداء ممتاز يعكس فهماً متيناً واجتهاداً صادقاً؛ خطوة واحدة تفصلك عن العلامة الكاملة.',
+      praiseFemale: 'أداء ممتاز يعكس فهماً متيناً واجتهاداً صادقاً؛ خطوة واحدة تفصلكِ عن العلامة الكاملة.',
       aiScenePrompt: 'bright triumphant sunlit sky with soaring upward energy'
     };
   }
   if (pct >= 70) {
     return {
       tier: 3,
-      badgeText: '🚀 تقدّم رائع وهمّة صاعدة',
-      subHint: 'إنجاز طيّب ومسار واضح نحو الامتياز',
+      badgeText: '🚀 تقدّم واضح ومستمر',
       starsFilled: 4,
       meterColor: '#0284C7',
-      meterGlow: 'rgba(2,132,199,0.32)',
+      meterGlow: 'rgba(2,132,199,0.26)',
       autoMascot: 'fox',
-      defaultPraise: 'جهد طيّب ونتيجة مشجّعة تُظهر تقدّماً واضحاً؛ بمراجعة النقاط القليلة المتبقية ستبلغ القمّة بإذن الله.',
+      praiseMale: 'جهد طيّب ونتيجة مشجّعة تُظهر تطوّراً جميلاً؛ بمراجعة سريعة ستبلغ القمّة بإذن الله.',
+      praiseFemale: 'جهد طيّب ونتيجة مشجّعة تُظهر تطوّراً جميلاً؛ بمراجعة سريعة ستبلغين القمّة بإذن الله.',
       aiScenePrompt: 'cheerful bright morning sky with encouraging upward sparkles'
     };
   }
   if (pct >= 50) {
     return {
       tier: 2,
-      badgeText: '🌱 بداية طيبة — قادر على الأعلى',
-      subHint: 'نجاح أوّلي وبذرة صعود قوية',
+      badgeText: '🌱 بداية طيبة — صعود قادم',
       starsFilled: 3,
       meterColor: '#D97706',
-      meterGlow: 'rgba(217,119,6,0.30)',
+      meterGlow: 'rgba(217,119,6,0.25)',
       autoMascot: 'panda',
-      defaultPraise: 'خطوة طيبة ومحاولة صادقة؛ نؤمن بقدرتك على تحقيق علامة أعلى في الاختبار القادم بمراجعة هادئة ومنظّمة.',
+      praiseMale: 'خطوة طيبة ومحاولة صادقة؛ بمراجعة هادئة لأهم النقاط ستحقق درجة أعلى في القادم.',
+      praiseFemale: 'خطوة طيبة ومحاولة صادقة؛ بمراجعة هادئة لأهم النقاط ستحققين درجة أعلى في القادم.',
       aiScenePrompt: 'warm encouraging sunlit garden with gentle growing sprout energy'
     };
   }
   return {
     tier: 1,
-    badgeText: '💪 محاولة شجاعة — القادم أجمل',
-    subHint: 'كل نجاح كبير يبدأ بخطوة تعلّم صادقة',
+    badgeText: '💪 محاولة شجاعة للانطلاق',
     starsFilled: 2,
     meterColor: '#EA580C',
-    meterGlow: 'rgba(234,88,12,0.28)',
+    meterGlow: 'rgba(234,88,12,0.24)',
     autoMascot: 'bunny',
-    defaultPraise: 'فخورون بشجاعتك في خوض الاختبار وعدم التراجع؛ هذه البداية فرصة ثمينة لمراجعة الدرس معاً والعودة أقوى بإذن الله.',
+    praiseMale: 'نقدّر شجاعتك في المحاولة؛ نراجع الدرس بهدوء معاً خطوة بخطوة وستلمس فرقاً رائعاً.',
+    praiseFemale: 'نقدّر شجاعتكِ في المحاولة؛ نراجع الدرس بهدوء معاً خطوة بخطوة وستلمسين فرقاً رائعاً.',
     aiScenePrompt: 'warm gentle comforting pastel sunrise garden symbolizing fresh growth and hope'
   };
 }
@@ -1195,14 +1251,10 @@ function uid(): string {
   return 'm' + awSvgSeq;
 }
 
-/**
- * 16 Original, Expressive, Cute Cartoon Animal & Creative Mascot SVGs
- * 100% offline, crisp at 8K, zero broken images, family-friendly & joyful!
- */
 export function buildCartoonMascotSvg(mascot: Exclude<AwardMascotId, 'auto'>, size = 186): string {
   const u = uid();
   const wrap = (inner: string, bg1: string, bg2: string, ring = '#F5C451') =>
-    '<svg width="' + size + '" height="' + size + '" viewBox="0 0 200 200" style="display:block;margin:0 auto;filter:drop-shadow(0 12px 24px rgba(0,0,0,0.22));" aria-hidden="true">' +
+    '<svg width="' + size + '" height="' + size + '" viewBox="0 0 200 200" style="display:block;margin:0 auto;filter:drop-shadow(0 10px 20px rgba(0,0,0,0.18));" aria-hidden="true">' +
     '<defs><radialGradient id="mb_' + u + '" cx="35%" cy="25%" r="75%"><stop offset="0%" stop-color="' + bg1 + '"/><stop offset="100%" stop-color="' + bg2 + '"/></radialGradient></defs>' +
     '<circle cx="100" cy="100" r="92" fill="url(#mb_' + u + ')" stroke="' + ring + '" stroke-width="6"/>' +
     '<circle cx="100" cy="100" r="83" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="2" stroke-dasharray="6 5"/>' +
@@ -1211,23 +1263,18 @@ export function buildCartoonMascotSvg(mascot: Exclude<AwardMascotId, 'auto'>, si
 
   if (mascot === 'lion') {
     return wrap(
-      // Fluffy golden mane petals
       '<circle cx="100" cy="108" r="56" fill="#D97706"/>' +
       '<circle cx="62" cy="76" r="22" fill="#B45309"/><circle cx="138" cy="76" r="22" fill="#B45309"/>' +
       '<circle cx="52" cy="112" r="22" fill="#B45309"/><circle cx="148" cy="112" r="22" fill="#B45309"/>' +
       '<circle cx="72" cy="144" r="22" fill="#B45309"/><circle cx="128" cy="144" r="22" fill="#B45309"/>' +
-      // Cute ears & face
       '<circle cx="68" cy="74" r="15" fill="#FBBF24"/><circle cx="68" cy="74" r="8" fill="#FDE68A"/>' +
       '<circle cx="132" cy="74" r="15" fill="#FBBF24"/><circle cx="132" cy="74" r="8" fill="#FDE68A"/>' +
       '<circle cx="100" cy="108" r="42" fill="#FCD34D"/>' +
-      // Royal little crown on head
       '<path d="M74 62 L80 38 L93 52 L100 32 L107 52 L120 38 L126 62 Z" fill="#F59E0B" stroke="#FFFBEB" stroke-width="3" stroke-linejoin="round"/>' +
-      // Happy eyes & cheeks
       '<circle cx="84" cy="102" r="6" fill="#1E293B"/><circle cx="86" cy="100" r="2.2" fill="#FFFFFF"/>' +
       '<circle cx="116" cy="102" r="6" fill="#1E293B"/><circle cx="118" cy="100" r="2.2" fill="#FFFFFF"/>' +
       '<ellipse cx="73" cy="115" rx="7" ry="4.5" fill="#FB7185" opacity="0.55"/>' +
       '<ellipse cx="127" cy="115" rx="7" ry="4.5" fill="#FB7185" opacity="0.55"/>' +
-      // Snout & big proud smile
       '<ellipse cx="100" cy="120" rx="18" ry="13" fill="#FFFBEB"/>' +
       '<polygon points="94,113 106,113 100,120" fill="#92400E"/>' +
       '<path d="M90 124 Q100 133 110 124" fill="none" stroke="#78350F" stroke-width="3.5" stroke-linecap="round"/>',
@@ -1236,12 +1283,10 @@ export function buildCartoonMascotSvg(mascot: Exclude<AwardMascotId, 'auto'>, si
   }
   if (mascot === 'falcon') {
     return wrap(
-      // Spread proud wings
       '<path d="M26 105 Q55 62 96 96 L88 134 Q52 124 26 105 Z" fill="#92400E"/>' +
       '<path d="M174 105 Q145 62 104 96 L112 134 Q148 124 174 105 Z" fill="#92400E"/>' +
       '<path d="M36 112 Q62 84 94 106 L88 128 Q58 122 36 112 Z" fill="#D97706"/>' +
       '<path d="M164 112 Q138 84 106 106 L112 128 Q142 122 164 112 Z" fill="#D97706"/>' +
-      // Body & white proud falcon head
       '<ellipse cx="100" cy="126" rx="30" ry="34" fill="#B45309"/>' +
       '<circle cx="100" cy="82" r="30" fill="#FFFBEB"/>' +
       '<path d="M78 72 Q100 58 122 72" fill="none" stroke="#D97706" stroke-width="5" stroke-linecap="round"/>' +
@@ -1254,14 +1299,11 @@ export function buildCartoonMascotSvg(mascot: Exclude<AwardMascotId, 'auto'>, si
   }
   if (mascot === 'owl') {
     return wrap(
-      // Cute scholar owl body
       '<ellipse cx="100" cy="116" rx="46" ry="50" fill="#7C3AED"/>' +
       '<ellipse cx="100" cy="128" rx="30" ry="30" fill="#EDE9FE"/>' +
       '<path d="M62 72 L76 54 L88 70 Z" fill="#6D28D9"/><path d="M138 72 L124 54 L112 70 Z" fill="#6D28D9"/>' +
-      // Graduation cap
       '<polygon points="62,56 100,40 138,56 100,68" fill="#1E1B4B" stroke="#F5C451" stroke-width="2.5"/>' +
       '<line x1="132" y1="56" x2="136" y2="74" stroke="#F5C451" stroke-width="3"/><circle cx="136" cy="76" r="4" fill="#F5C451"/>' +
-      // Big expressive eyes with golden scholar glasses
       '<circle cx="82" cy="96" r="17" fill="#FFFFFF" stroke="#F59E0B" stroke-width="4"/>' +
       '<circle cx="118" cy="96" r="17" fill="#FFFFFF" stroke="#F59E0B" stroke-width="4"/>' +
       '<line x1="99" y1="96" x2="101" y2="96" stroke="#F59E0B" stroke-width="4"/>' +
@@ -1274,10 +1316,8 @@ export function buildCartoonMascotSvg(mascot: Exclude<AwardMascotId, 'auto'>, si
   }
   if (mascot === 'fox') {
     return wrap(
-      // Pointed clever fox ears
       '<polygon points="56,96 64,44 96,76" fill="#EA580C"/><polygon points="64,84 68,56 86,74" fill="#FFEDD5"/>' +
       '<polygon points="144,96 136,44 104,76" fill="#EA580C"/><polygon points="136,84 132,56 114,74" fill="#FFEDD5"/>' +
-      // Head & white cheek mask
       '<ellipse cx="100" cy="108" rx="48" ry="42" fill="#F97316"/>' +
       '<path d="M54 112 Q78 104 100 132 Q122 104 146 112 Q136 148 100 152 Q64 148 54 112 Z" fill="#FFFBEB"/>' +
       '<circle cx="82" cy="102" r="6" fill="#1E293B"/><circle cx="84" cy="100" r="2.2" fill="#FFFFFF"/>' +
@@ -1301,7 +1341,6 @@ export function buildCartoonMascotSvg(mascot: Exclude<AwardMascotId, 'auto'>, si
       '<ellipse cx="134" cy="119" rx="8" ry="4.5" fill="#FDA4AF" opacity="0.7"/>' +
       '<ellipse cx="100" cy="116" rx="8" ry="5.5" fill="#1E293B"/>' +
       '<path d="M88 126 Q100 137 112 126" fill="none" stroke="#1E293B" stroke-width="3.5" stroke-linecap="round"/>' +
-      // Cute bamboo sprout leaf next to panda
       '<path d="M138 152 Q154 134 162 122" fill="none" stroke="#10B981" stroke-width="5" stroke-linecap="round"/>' +
       '<ellipse cx="158" cy="126" rx="12" ry="6" transform="rotate(-35 158 126)" fill="#34D399"/>',
       '#ECFDF5', '#A7F3D0', '#10B981'
@@ -1320,7 +1359,6 @@ export function buildCartoonMascotSvg(mascot: Exclude<AwardMascotId, 'auto'>, si
   }
   if (mascot === 'gazelle') {
     return wrap(
-      // Graceful curved antlers/horns
       '<path d="M84 68 Q70 36 58 34" fill="none" stroke="#78350F" stroke-width="6" stroke-linecap="round"/>' +
       '<path d="M116 68 Q130 36 142 34" fill="none" stroke="#78350F" stroke-width="6" stroke-linecap="round"/>' +
       '<ellipse cx="64" cy="82" rx="16" ry="8" transform="rotate(-24 64 82)" fill="#D97706"/>' +
@@ -1352,7 +1390,6 @@ export function buildCartoonMascotSvg(mascot: Exclude<AwardMascotId, 'auto'>, si
   }
   if (mascot === 'turtle') {
     return wrap(
-      // Cute cheerful steady turtle
       '<ellipse cx="100" cy="120" rx="52" ry="38" fill="#059669" stroke="#065F46" stroke-width="4"/>' +
       '<polygon points="100,88 124,104 116,132 84,132 76,104" fill="#34D399" opacity="0.85"/>' +
       '<circle cx="148" cy="106" r="22" fill="#86EFAC" stroke="#15803D" stroke-width="3"/>' +
@@ -1412,7 +1449,6 @@ export function buildCartoonMascotSvg(mascot: Exclude<AwardMascotId, 'auto'>, si
       '#FFFBEB', '#FDE68A', '#F59E0B'
     );
   }
-  // trophy default
   return wrap(
     '<path d="M64 52 H136 V96 C136 122 118 136 100 136 C82 136 64 122 64 96 Z" fill="#F5C451" stroke="#B45309" stroke-width="4"/>' +
     '<path d="M64 62 H46 C46 92 56 104 68 104" fill="none" stroke="#D97706" stroke-width="7" stroke-linecap="round"/>' +
@@ -1424,80 +1460,94 @@ export function buildCartoonMascotSvg(mascot: Exclude<AwardMascotId, 'auto'>, si
   );
 }
 
-function buildFrameSvg(frame: AwardFrameKind, p: CardPalette100, W: number, H: number): string {
+/**
+ * STRICT SAFE-ZONE FRAME SVGS (Rules 14, 20, 70, 94):
+ * Every line stays strictly inside the outer 24px border so NO text, title, logo, or QR EVER touches a frame line!
+ */
+function buildSafeFrameSvg(frame: AwardFrameKind, p: CardPalette100, W: number, H: number): string {
   const u = uid();
+  // Subtle diagonal security watermark (Rule 88: 4-5% opacity)
+  const wm =
+    '<text x="' + (W / 2) + '" y="' + (H / 2) + '" text-anchor="middle" font-family="Cairo,sans-serif" font-size="94" font-weight="900" fill="' + p.ink + '" opacity="0.035" transform="rotate(-24 ' + (W / 2) + ' ' + (H / 2) + ')">' +
+    esc(appState.settings.schoolName || 'مدرسة التوحيد') + '</text>';
+
   if (frame === 'andalus_arch') {
     return (
       '<svg viewBox="0 0 ' + W + ' ' + H + '" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;">' +
-      '<defs><radialGradient id="af_' + u + '" cx="50%" cy="12%" r="65%"><stop offset="0%" stop-color="' + p.accent + '" stop-opacity="0.22"/><stop offset="100%" stop-color="' + p.accent + '" stop-opacity="0"/></radialGradient></defs>' +
-      '<rect width="' + W + '" height="' + H + '" fill="url(#af_' + u + ')"/>' +
-      '<path d="M 26 120 Q ' + (W / 2) + ' 8 ' + (W - 26) + ' 120 L ' + (W - 26) + ' ' + (H - 26) + ' L 26 ' + (H - 26) + ' Z" fill="none" stroke="' + p.accent + '" stroke-opacity="0.52" stroke-width="4"/>' +
-      '<rect x="40" y="40" width="' + (W - 80) + '" height="' + (H - 80) + '" rx="28" fill="none" stroke="' + p.accent2 + '" stroke-opacity="0.22" stroke-width="2"/>' +
+      '<defs><radialGradient id="af_' + u + '" cx="50%" cy="10%" r="65%"><stop offset="0%" stop-color="' + p.accent + '" stop-opacity="0.18"/><stop offset="100%" stop-color="' + p.accent + '" stop-opacity="0"/></radialGradient></defs>' +
+      '<rect width="' + W + '" height="' + H + '" fill="url(#af_' + u + ')"/>' + wm +
+      // Outer safe perimeter border (never crosses text!)
+      '<rect x="16" y="16" width="' + (W - 32) + '" height="' + (H - 32) + '" rx="34" fill="none" stroke="' + p.accent + '" stroke-opacity="0.55" stroke-width="4"/>' +
+      // Delicate pointed corner finials strictly in the 26px margin
+      '<path d="M 28 84 L 28 28 L 84 28 M ' + (W - 84) + ' 28 L ' + (W - 28) + ' 28 L ' + (W - 28) + ' 84 M 28 ' + (H - 84) + ' L 28 ' + (H - 28) + ' L 84 ' + (H - 28) + ' M ' + (W - 84) + ' ' + (H - 28) + ' L ' + (W - 28) + ' ' + (H - 28) + ' L ' + (W - 28) + ' ' + (H - 84) + '" fill="none" stroke="' + p.accent + '" stroke-width="5" stroke-linecap="round"/>' +
       '</svg>'
     );
   }
   if (frame === 'sunburst_rays') {
     return (
       '<svg viewBox="0 0 ' + W + ' ' + H + '" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;">' +
-      '<defs><radialGradient id="sb_' + u + '" cx="50%" cy="34%" r="60%"><stop offset="0%" stop-color="' + p.accent + '" stop-opacity="0.30"/><stop offset="100%" stop-color="' + p.accent + '" stop-opacity="0"/></radialGradient></defs>' +
-      '<rect width="' + W + '" height="' + H + '" fill="url(#sb_' + u + ')"/>' +
-      '<circle cx="' + (W / 2) + '" cy="' + (H * 0.34) + '" r="380" fill="none" stroke="' + p.accent + '" stroke-opacity="0.16" stroke-width="32" stroke-dasharray="16 28"/>' +
-      '<rect x="20" y="20" width="' + (W - 40) + '" height="' + (H - 40) + '" rx="38" fill="none" stroke="' + p.accent + '" stroke-opacity="0.45" stroke-width="4"/>' +
+      '<defs><radialGradient id="sb_' + u + '" cx="50%" cy="35%" r="62%"><stop offset="0%" stop-color="' + p.accent + '" stop-opacity="0.22"/><stop offset="100%" stop-color="' + p.accent + '" stop-opacity="0"/></radialGradient></defs>' +
+      '<rect width="' + W + '" height="' + H + '" fill="url(#sb_' + u + ')"/>' + wm +
+      '<rect x="16" y="16" width="' + (W - 32) + '" height="' + (H - 32) + '" rx="34" fill="none" stroke="' + p.accent + '" stroke-opacity="0.48" stroke-width="4"/>' +
       '</svg>'
     );
   }
   if (frame === 'stars_confetti') {
     return (
       '<svg viewBox="0 0 ' + W + ' ' + H + '" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;">' +
-      '<circle cx="95" cy="95" r="135" fill="' + p.accent + '" opacity="0.15"/>' +
-      '<circle cx="' + (W - 95) + '" cy="' + (H - 95) + '" r="165" fill="' + p.accent2 + '" opacity="0.15"/>' +
-      '<circle cx="' + (W - 130) + '" cy="160" r="36" fill="' + p.accent + '" opacity="0.22"/>' +
-      '<circle cx="135" cy="' + (H - 180) + '" r="30" fill="' + p.accent2 + '" opacity="0.22"/>' +
-      '<rect x="22" y="22" width="' + (W - 44) + '" height="' + (H - 44) + '" rx="42" fill="none" stroke="' + p.accent + '" stroke-opacity="0.42" stroke-width="4" stroke-dasharray="18 10"/>' +
+      '<circle cx="70" cy="70" r="110" fill="' + p.accent + '" opacity="0.12"/>' +
+      '<circle cx="' + (W - 70) + '" cy="' + (H - 70) + '" r="130" fill="' + p.accent2 + '" opacity="0.12"/>' + wm +
+      '<rect x="16" y="16" width="' + (W - 32) + '" height="' + (H - 32) + '" rx="36" fill="none" stroke="' + p.accent + '" stroke-opacity="0.45" stroke-width="4" stroke-dasharray="16 10"/>' +
       '</svg>'
     );
   }
   if (frame === 'cosmic_orbits') {
     return (
-      '<svg viewBox="0 0 ' + W + ' ' + H + '" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;">' +
-      '<ellipse cx="' + (W / 2) + '" cy="' + (H / 2) + '" rx="' + (W * 0.45) + '" ry="' + (H * 0.34) + '" fill="none" stroke="' + p.accent + '" stroke-opacity="0.24" stroke-width="3" transform="rotate(-14 ' + (W / 2) + ' ' + (H / 2) + ')"/>' +
-      '<ellipse cx="' + (W / 2) + '" cy="' + (H / 2) + '" rx="' + (W * 0.40) + '" ry="' + (H * 0.28) + '" fill="none" stroke="' + p.accent2 + '" stroke-opacity="0.22" stroke-width="2" transform="rotate(16 ' + (W / 2) + ' ' + (H / 2) + ')"/>' +
-      '<circle cx="140" cy="180" r="9" fill="' + p.accent + '" opacity="0.65"/>' +
-      '<circle cx="' + (W - 140) + '" cy="230" r="7" fill="' + p.accent2 + '" opacity="0.65"/>' +
-      '<circle cx="180" cy="' + (H - 210) + '" r="8" fill="' + p.accent + '" opacity="0.55"/>' +
+      '<svg viewBox="0 0 ' + W + ' ' + H + '" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;">' + wm +
+      '<ellipse cx="' + (W / 2) + '" cy="' + (H / 2) + '" rx="' + (W * 0.46) + '" ry="' + (H * 0.36) + '" fill="none" stroke="' + p.accent + '" stroke-opacity="0.18" stroke-width="2.5" transform="rotate(-12 ' + (W / 2) + ' ' + (H / 2) + ')"/>' +
+      '<rect x="16" y="16" width="' + (W - 32) + '" height="' + (H - 32) + '" rx="34" fill="none" stroke="' + p.accent + '" stroke-opacity="0.42" stroke-width="3.5"/>' +
       '</svg>'
     );
   }
   if (frame === 'geometric_grid') {
     return (
       '<svg viewBox="0 0 ' + W + ' ' + H + '" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;">' +
-      '<defs><pattern id="gg_' + u + '" width="44" height="44" patternUnits="userSpaceOnUse"><path d="M 44 0 L 0 0 0 44" fill="none" stroke="' + p.accent + '" stroke-opacity="0.08" stroke-width="1.2"/></pattern></defs>' +
-      '<rect width="' + W + '" height="' + H + '" fill="url(#gg_' + u + ')"/>' +
-      '<rect x="0" y="0" width="' + W + '" height="18" fill="' + p.accent + '"/>' +
+      '<defs><pattern id="gg_' + u + '" width="44" height="44" patternUnits="userSpaceOnUse"><path d="M 44 0 L 0 0 0 44" fill="none" stroke="' + p.accent + '" stroke-opacity="0.06" stroke-width="1.2"/></pattern></defs>' +
+      '<rect width="' + W + '" height="' + H + '" fill="url(#gg_' + u + ')"/>' + wm +
+      '<rect x="0" y="0" width="' + W + '" height="16" fill="' + p.accent + '"/>' +
       '<rect x="0" y="' + (H - 12) + '" width="' + W + '" height="12" fill="' + p.accent2 + '"/>' +
       '</svg>'
     );
   }
-  if (frame === 'botanical_laurel') {
-    return (
-      '<svg viewBox="0 0 ' + W + ' ' + H + '" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;">' +
-      '<rect x="22" y="22" width="' + (W - 44) + '" height="' + (H - 44) + '" rx="44" fill="none" stroke="' + p.accent + '" stroke-opacity="0.46" stroke-width="4"/>' +
-      '<circle cx="64" cy="64" r="95" fill="' + p.accent2 + '" opacity="0.12"/>' +
-      '<circle cx="' + (W - 64) + '" cy="' + (H - 64) + '" r="115" fill="' + p.accent + '" opacity="0.12"/>' +
-      '</svg>'
-    );
-  }
   return (
-    '<svg viewBox="0 0 ' + W + ' ' + H + '" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;">' +
-    '<rect x="20" y="20" width="' + (W - 40) + '" height="' + (H - 40) + '" rx="36" fill="none" stroke="' + p.accent + '" stroke-opacity="0.50" stroke-width="4"/>' +
-    '<rect x="34" y="34" width="' + (W - 68) + '" height="' + (H - 68) + '" rx="26" fill="none" stroke="' + p.accent2 + '" stroke-opacity="0.28" stroke-width="2"/>' +
+    '<svg viewBox="0 0 ' + W + ' ' + H + '" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;">' + wm +
+    '<rect x="16" y="16" width="' + (W - 32) + '" height="' + (H - 32) + '" rx="34" fill="none" stroke="' + p.accent + '" stroke-opacity="0.52" stroke-width="4"/>' +
+    '<rect x="28" y="28" width="' + (W - 56) + '" height="' + (H - 56) + '" rx="22" fill="none" stroke="' + p.accent2 + '" stroke-opacity="0.24" stroke-width="1.8"/>' +
     '</svg>'
   );
 }
 
+function fitNameFontSize(name: string, basePx = 68): number {
+  const len = String(name || '').trim().length;
+  if (len <= 15) return basePx;
+  if (len <= 24) return Math.round(basePx * 0.86);
+  if (len <= 34) return Math.round(basePx * 0.72);
+  return Math.round(basePx * 0.60);
+}
+
+function buildSerialCode(r: StudentResult): string {
+  const yr = new Date().getFullYear();
+  const seed = String(r.submissionId || r.studentName || 'TW').split('').reduce((a, c) => ((a * 31) + c.charCodeAt(0)) % 9999, 1024);
+  return 'TW-' + yr + '-' + String(seed).padStart(4, '0');
+}
+
 /**
- * Renders ANY of the 100 Honor Card Designs × 100 Color Palettes × 16 Cartoon Mascots (or AI Image!)
- * with GIANT Student Name, GIANT Exam Mark + Percentage, 5-Tier Visual Meter & Stars, and ZERO dead space!
+ * WORLD-CLASS 100-STANDARD HONOR CARD ENGINE (v82.0)
+ * - 8 GENUINELY DIFFERENT Visual Architectures (never cookie-cutter!)
+ * - Automatic WCAG 2.2 AA/AAA Contrast Guard across ALL 100 palettes
+ * - Strict Safe Zone (zero frame-text collision), letter-spacing: 0, <bdi dir="ltr">
+ * - Zero dead vertical space, giant student name + giant score + 5-tier visual meter
+ * - Gender-aware Growth Mindset praise + Unique Serial ID + White QR Quiet Zone
  */
 export function buildHonorCard100x100Html(params: {
   result: StudentResult;
@@ -1530,118 +1580,275 @@ export function buildHonorCard100x100Html(params: {
   const markFrac = hasFrac ? (rawScore + ' / ' + rawMax) : (pct + '%');
   const tier = resolveScoreTierVisual(pct);
   const gradeTxt = resolveGradeLabel(pct, r.gradeLabel);
+  const isFem = isFeminineArabicStudent(r.studentName);
   const resolvedMascot: Exclude<AwardMascotId, 'auto'> =
     params.mascotId === 'auto'
       ? (design.family === 'animals' ? design.defaultMascot : tier.autoMascot)
       : params.mascotId;
 
+  // WCAG 2.2 AA/AAA Guaranteed Inks!
+  const outerTitleInk = ensureWcagInk(pal.titleInk, pal.bg, 4.5);
+  const outerMutedInk = ensureWcagInk(pal.muted, pal.bg2, 4.5);
+  const cardTitleInk = ensureWcagInk(pal.cardTitle, pal.cardBg, 7.0);
+  const cardBodyInk = ensureWcagInk(pal.cardText, pal.cardBg, 4.5);
+  const accentBtnInk = ensureWcagInk('#FFFFFF', pal.accent, 4.5);
+  const meterBtnInk = ensureWcagInk('#FFFFFF', tier.meterColor, 4.5);
+
   const ce = params.editable ? ' contenteditable="true" spellcheck="false"' : '';
   const schoolName = appState.settings.schoolName || 'مدرسة التوحيد';
   const sigName = appState.settings.signature || 'جمال خالد قطريب';
   const titleStr = params.customTitle.trim() || design.name;
-  const subStr = params.customSub.trim() || tier.subHint;
-  const praiseStr = params.customNote.trim() || tier.defaultPraise;
+  const subStr = params.customSub.trim() || (isFem ? 'تُمنح هذه البطاقة بكل فخر واعتزاز للمتميّزة:' : 'تُمنح هذه البطاقة بكل فخر واعتزاز للمتميّز:');
+  const praiseStr = params.customNote.trim() || (isFem ? tier.praiseFemale : tier.praiseMale);
+  const serialId = buildSerialCode(r);
 
   const logoHtml = appState.settings.schoolLogoDataUrl
-    ? '<img src="' + appState.settings.schoolLogoDataUrl + '" style="width:74px;height:74px;border-radius:20px;object-fit:cover;border:2px solid ' + pal.accent + ';box-shadow:0 6px 16px rgba(0,0,0,0.18);" alt=""/>'
-    : '<div style="width:74px;height:74px;border-radius:20px;background:' + pal.accentSoft + ';border:2px solid ' + pal.accent + ';display:flex;align-items:center;justify-content:center;font-size:34px;">' + design.icon + '</div>';
+    ? '<img src="' + appState.settings.schoolLogoDataUrl + '" style="width:76px;height:76px;border-radius:20px;object-fit:cover;border:2.5px solid ' + pal.accent + ';box-shadow:0 6px 14px rgba(0,0,0,0.16);flex-shrink:0;" alt=""/>'
+    : '<div style="width:76px;height:76px;border-radius:20px;background:' + pal.cardBg + ';border:2.5px solid ' + pal.accent + ';display:flex;align-items:center;justify-content:center;font-size:36px;flex-shrink:0;">' + design.icon + '</div>';
 
-  // Mascot visual: either custom AI Pixar/Disney 3D generated illustration OR crisp 8K cartoon SVG mascot!
-  const mascotSize = isLand ? 230 : (params.ratio === '1:1' ? 176 : 210);
-  const mascotHtml = params.aiMascotDataUrl
-    ? '<div style="width:' + mascotSize + 'px;height:' + mascotSize + 'px;border-radius:50%;overflow:hidden;border:6px solid ' + pal.accent + ';box-shadow:0 16px 34px rgba(0,0,0,0.28);margin:0 auto;flex-shrink:0;background:' + pal.cardBg + ';"><img crossorigin="anonymous" src="' + params.aiMascotDataUrl + '" style="width:100%;height:100%;object-fit:cover;display:block;" alt=""/></div>'
-    : buildCartoonMascotSvg(resolvedMascot, mascotSize);
+  // Rule 85: Mandatory White Quiet Zone around QR Code so it scans cleanly on EVERY dark or light theme!
+  const qrBoxHtml = params.qrSvg
+    ? '<div style="background:#FFFFFF;padding:6px;border-radius:12px;border:1.5px solid rgba(15,23,42,0.15);display:inline-flex;flex-shrink:0;box-shadow:0 4px 12px rgba(0,0,0,0.14);">' + params.qrSvg + '</div>'
+    : '<div style="width:76px;flex-shrink:0;"></div>';
 
-  // 5-Star visual row calibrated to real score tier
-  const starsHtml = [1, 2, 3, 4, 5].map((n) => {
-    const active = n <= Math.floor(tier.starsFilled);
-    const half = !active && n - 0.5 <= tier.starsFilled;
-    const col = active || half ? '#F59E0B' : 'rgba(148,163,184,0.35)';
-    return '<span style="font-size:36px;color:' + col + ';text-shadow:' + (active ? '0 3px 10px rgba(245,158,11,0.45)' : 'none') + ';">' + (active ? '★' : (half ? '★' : '☆')) + '</span>';
-  }).join('');
+  const makeMascot = (sz: number) =>
+    params.aiMascotDataUrl
+      ? '<div style="width:' + sz + 'px;height:' + sz + 'px;border-radius:50%;overflow:hidden;border:6px solid ' + pal.accent + ';box-shadow:0 14px 30px rgba(0,0,0,0.22);margin:0 auto;flex-shrink:0;background:' + pal.cardBg + ';"><img crossorigin="anonymous" src="' + params.aiMascotDataUrl + '" style="width:100%;height:100%;object-fit:cover;display:block;" alt=""/></div>'
+      : buildCartoonMascotSvg(resolvedMascot, sz);
 
-  // GIANT UNMISTAKABLE SCORE & VISUAL TIER BLOCK (Goal-Gradient Progress Bar + Huge Mark!)
-  const scoreHeroHtml = params.hideScore
-    ? '<div style="margin:10px auto;padding:18px 34px;border-radius:28px;background:' + pal.accentSoft + ';border:2.5px solid ' + pal.accent + ';display:inline-flex;flex-direction:column;align-items:center;gap:6px;">' +
-      '<div style="display:flex;gap:6px;">' + starsHtml + '</div>' +
-      '<div style="font-size:34px;font-weight:900;color:' + pal.cardTitle + ';">' + esc(tier.badgeText) + '</div>' +
+  const starsHtml = (sz = 36) =>
+    [1, 2, 3, 4, 5].map((n) => {
+      const active = n <= Math.floor(tier.starsFilled);
+      const half = !active && n - 0.5 <= tier.starsFilled;
+      const col = active || half ? '#F59E0B' : 'rgba(148,163,184,0.40)';
+      return '<span style="font-size:' + sz + 'px;line-height:1;color:' + col + ';">' + (active || half ? '★' : '☆') + '</span>';
+    }).join('');
+
+  // Reusable High-Contrast Progress Meter (Goal-Gradient Effect!)
+  const meterBarHtml = (widthPct = Math.max(8, pct)) =>
+    '<div style="width:100%;height:18px;border-radius:999px;background:rgba(148,163,184,0.25);overflow:hidden;border:1.5px solid rgba(148,163,184,0.38);">' +
+      '<div style="width:' + widthPct + '%;height:100%;border-radius:999px;background:linear-gradient(90deg,' + tier.meterColor + ' 0%,' + pal.accent + ' 100%);"></div>' +
+    '</div>';
+
+  // Reusable Centered High-Impact Score Plaque (Rule 11, 17, 21, 56 — ZERO clutter, HUGE readability!)
+  const scorePlaqueHtml = params.hideScore
+    ? '<div style="width:100%;max-width:760px;padding:18px 28px;border-radius:26px;background:' + pal.accentSoft + ';border:2.5px solid ' + pal.accent + ';display:flex;align-items:center;justify-content:space-between;gap:14px;">' +
+        '<span style="font-size:32px;font-weight:900;color:' + cardTitleInk + ';">' + esc(tier.badgeText) + '</span>' +
+        '<div style="display:flex;gap:5px;">' + starsHtml(38) + '</div>' +
       '</div>'
-    : '<div style="margin:12px auto 14px;padding:18px 26px;border-radius:30px;background:linear-gradient(135deg,' + pal.bg2 + ' 0%,' + pal.bg + ' 100%);border:3px solid ' + tier.meterColor + ';box-shadow:0 14px 32px ' + tier.meterGlow + ';width:100%;max-width:780px;">' +
-        '<div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:10px;">' +
-          '<div style="display:flex;align-items:baseline;gap:14px;">' +
-            '<span style="font-size:74px;font-weight:900;line-height:1;color:' + tier.meterColor + ';font-family:Cairo,sans-serif;"><bdi dir="ltr">' + pct + '%</bdi></span>' +
-            '<span style="padding:7px 20px;border-radius:999px;background:' + tier.meterColor + ';color:#FFFFFF;font-size:28px;font-weight:900;">العلامة: <bdi dir="ltr">' + esc(markFrac) + '</bdi></span>' +
+    : '<div style="width:100%;max-width:820px;padding:18px 26px;border-radius:26px;background:' + (pal.dark ? 'rgba(255,255,255,0.06)' : '#F8FAFC') + ';border:3px solid ' + tier.meterColor + ';box-shadow:0 10px 24px ' + tier.meterGlow + ';display:flex;flex-direction:column;gap:12px;">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;">' +
+          '<div style="display:flex;align-items:center;gap:16px;">' +
+            '<span style="font-size:78px;font-weight:900;line-height:0.95;color:' + tier.meterColor + ';"><bdi dir="ltr">' + pct + '%</bdi></span>' +
+            '<div style="display:flex;flex-direction:column;align-items:flex-start;gap:4px;">' +
+              '<span style="padding:6px 18px;border-radius:999px;background:' + tier.meterColor + ';color:' + meterBtnInk + ';font-size:26px;font-weight:900;">العلامة: <bdi dir="ltr">' + esc(markFrac) + '</bdi></span>' +
+              '<span style="font-size:21px;font-weight:800;color:' + cardBodyInk + ';">' + esc(gradeTxt) + '</span>' +
+            '</div>' +
           '</div>' +
-          '<div style="text-align:left;">' +
-            '<div style="display:flex;gap:4px;justify-content:flex-end;">' + starsHtml + '</div>' +
-            '<div style="font-size:22px;font-weight:900;color:' + pal.titleInk + ';margin-top:2px;">' + esc(gradeTxt) + '</div>' +
+          '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">' +
+            '<div style="display:flex;gap:4px;">' + starsHtml(38) + '</div>' +
+            '<span style="font-size:20px;font-weight:900;color:' + cardTitleInk + ';">' + esc(tier.badgeText) + '</span>' +
           '</div>' +
         '</div>' +
-        // Goal-Gradient Visual Meter Bar (clearly signals high vs mid vs low score!)
-        '<div style="width:100%;height:18px;border-radius:999px;background:rgba(148,163,184,0.26);overflow:hidden;border:1.5px solid rgba(148,163,184,0.35);">' +
-          '<div style="width:' + Math.max(8, pct) + '%;height:100%;border-radius:999px;background:linear-gradient(90deg,' + tier.meterColor + ' 0%,' + pal.accent + ' 100%);"></div>' +
-        '</div>' +
+        meterBarHtml() +
       '</div>';
 
-  const cardRad = design.layout === 'floating_cloud' ? '56px' : (design.layout === 'diploma_frame' ? '26px' : '40px');
-  const splitMode = isLand || design.layout === 'split_badge';
-
-  const centerBody = splitMode
-    ? '<div style="position:relative;z-index:3;flex:1;display:flex;align-items:center;gap:30px;padding:28px 36px;border-radius:' + cardRad + ';background:' + pal.cardBg + ';border:3px solid ' + pal.accent + ';box-shadow:0 22px 52px rgba(0,0,0,0.18);">' +
-        '<div style="display:flex;flex-direction:column;align-items:center;gap:12px;flex-shrink:0;width:270px;">' +
-          mascotHtml +
-          '<div style="padding:8px 18px;border-radius:999px;background:' + tier.meterColor + ';color:#FFFFFF;font-size:21px;font-weight:900;text-align:center;">' + esc(tier.badgeText) + '</div>' +
-        '</div>' +
-        '<div style="flex:1;min-width:0;text-align:right;">' +
-          '<div style="font-size:22px;font-weight:800;color:' + pal.accentInk + ';margin-bottom:4px;">' + esc(subStr) + '</div>' +
-          '<h2 class="ab-editable"' + ce + ' style="margin:0 0 8px;font-size:66px;font-weight:900;font-family:Amiri,Cairo,serif;color:' + pal.cardTitle + ';line-height:1.14;">' + esc(r.studentName) + '</h2>' +
-          '<div class="ab-editable"' + ce + ' style="display:inline-flex;padding:6px 20px;border-radius:999px;background:' + pal.accentSoft + ';color:' + pal.cardTitle + ';font-size:24px;font-weight:800;margin-bottom:6px;">📘 ' + esc(r.examTitle) + '</div>' +
-          scoreHeroHtml +
-          '<p class="ab-editable"' + ce + ' style="margin:0;font-size:23px;font-weight:700;color:' + pal.cardText + ';line-height:1.55;">' + esc(praiseStr) + '</p>' +
-        '</div>' +
-      '</div>'
-    : '<div style="position:relative;z-index:3;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:26px 34px;border-radius:' + cardRad + ';background:' + pal.cardBg + ';border:3px solid ' + pal.accent + ';box-shadow:0 22px 52px rgba(0,0,0,0.18);gap:8px;">' +
-        '<div style="display:flex;align-items:center;justify-content:center;gap:22px;width:100%;">' +
-          mascotHtml +
-          '<div style="text-align:right;flex:1;min-width:0;">' +
-            '<div style="display:inline-flex;padding:6px 18px;border-radius:999px;background:' + tier.meterColor + ';color:#FFFFFF;font-size:21px;font-weight:900;margin-bottom:8px;">' + esc(tier.badgeText) + '</div>' +
-            '<div style="font-size:21px;font-weight:800;color:' + pal.accentInk + ';margin-bottom:4px;">' + esc(subStr) + '</div>' +
-            '<h2 class="ab-editable"' + ce + ' style="margin:0 0 6px;font-size:64px;font-weight:900;font-family:Amiri,Cairo,serif;color:' + pal.cardTitle + ';line-height:1.12;">' + esc(r.studentName) + '</h2>' +
-            '<div class="ab-editable"' + ce + ' style="font-size:24px;font-weight:800;color:' + pal.accent + ';">📘 ' + esc(r.examTitle) + '</div>' +
-          '</div>' +
-        '</div>' +
-        scoreHeroHtml +
-        '<p class="ab-editable"' + ce + ' style="margin:0 auto;max-width:820px;font-size:23px;font-weight:700;color:' + pal.cardText + ';line-height:1.55;">' + esc(praiseStr) + '</p>' +
-      '</div>';
-
-  const html =
-    '<div id="aw-artboard-root" style="position:relative;width:' + W + 'px;height:' + H + 'px;direction:rtl;font-family:Cairo,sans-serif;background:linear-gradient(155deg,' + pal.bg + ' 0%,' + pal.bg2 + ' 100%);color:' + pal.ink + ';padding:38px 46px 34px;display:flex;flex-direction:column;justify-content:space-between;gap:18px;overflow:hidden;">' +
-    buildFrameSvg(design.frame, pal, W, H) +
-    // Top Masthead
+  // Clean Unified Masthead (strictly inside 56px safe padding — ZERO line overlap!)
+  const mastheadHtml =
     '<div style="position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:16px;">' +
       logoHtml +
-      '<div style="flex:1;text-align:center;">' +
-        '<div style="font-size:34px;font-weight:900;font-family:Amiri,Cairo,serif;color:' + pal.titleInk + ';">' + esc(schoolName) + '</div>' +
-        '<div style="display:inline-flex;align-items:center;gap:8px;padding:7px 26px;border-radius:999px;background:linear-gradient(90deg,' + pal.accent + ',' + pal.accent2 + ');color:' + pal.numInk + ';font-size:24px;font-weight:900;margin-top:4px;box-shadow:0 8px 20px rgba(0,0,0,0.18);">' +
+      '<div style="flex:1;text-align:center;min-width:0;">' +
+        '<div style="font-size:32px;font-weight:900;font-family:Amiri,Cairo,serif;color:' + outerTitleInk + ';line-height:1.2;">' + esc(schoolName) + '</div>' +
+        '<div style="display:inline-flex;align-items:center;gap:8px;padding:7px 26px;border-radius:999px;background:' + pal.accent + ';color:' + accentBtnInk + ';font-size:24px;font-weight:900;margin-top:6px;box-shadow:0 6px 16px rgba(0,0,0,0.16);">' +
           '<span>' + design.icon + '</span><span class="ab-editable"' + ce + '>' + esc(titleStr) + '</span>' +
         '</div>' +
       '</div>' +
-      '<div style="width:80px;flex-shrink:0;">' + params.qrSvg + '</div>' +
-    '</div>' +
-    centerBody +
-    // Bottom Signature Bar
-    '<div style="position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:14px;padding-top:10px;border-top:2px solid ' + pal.rule + ';">' +
-      '<span style="font-size:20px;font-weight:800;color:' + pal.muted + ';">' + esc(params.dateStr) + '</span>' +
-      '<span style="font-family:Aref Ruqaa,Amiri,serif;font-size:31px;font-weight:700;color:' + pal.titleInk + ';">' + esc(sigName) + '</span>' +
-    '</div>' +
+      qrBoxHtml +
+    '</div>';
+
+  // Clean Unified Footer with Serial ID & Signature (Rule 69, 86)
+  const footerHtml =
+    '<div style="position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:14px;padding-top:12px;border-top:2px solid ' + pal.rule + ';">' +
+      '<div style="font-size:20px;font-weight:800;color:' + outerMutedInk + ';">' + esc(params.dateStr) + ' &nbsp;•&nbsp; <bdi dir="ltr">' + esc(serialId) + '</bdi></div>' +
+      '<div style="font-family:Aref Ruqaa,Amiri,serif;font-size:34px;font-weight:700;color:' + outerTitleInk + ';line-height:1.1;">' + esc(sigName) + '</div>' +
+    '</div>';
+
+  const nameSz = fitNameFontSize(r.studentName, isLand ? 68 : 72);
+  const lay = isLand ? 'editorial_split' : design.layout;
+  let bodyContent = '';
+
+  // ==================== LAYOUT 1: EDITORIAL SPLIT (Dramatic 2-Column Magazine Card!) ====================
+  if (lay === 'editorial_split') {
+    const sideInk = ensureWcagInk('#FFFFFF', tier.meterColor, 4.5);
+    bodyContent =
+      '<div style="position:relative;z-index:3;flex:1;display:grid;grid-template-columns:340px minmax(0,1fr);border-radius:34px;overflow:hidden;border:3px solid ' + pal.accent + ';box-shadow:0 20px 48px rgba(0,0,0,0.18);">' +
+        // Right Bold Hero Column (Mascot + Giant Score)
+        '<div style="background:linear-gradient(165deg,' + tier.meterColor + ' 0%,' + pal.accent2 + ' 100%);color:' + sideInk + ';padding:28px 22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;">' +
+          makeMascot(188) +
+          (params.hideScore
+            ? '<div style="font-size:32px;font-weight:900;">' + esc(gradeTxt) + '</div>'
+            : '<div style="font-size:84px;font-weight:900;line-height:0.95;"><bdi dir="ltr">' + pct + '%</bdi></div>' +
+              '<div style="padding:7px 22px;border-radius:999px;background:rgba(255,255,255,0.22);border:2px solid rgba(255,255,255,0.55);font-size:27px;font-weight:900;">العلامة: <bdi dir="ltr">' + esc(markFrac) + '</bdi></div>') +
+          '<div style="display:flex;gap:4px;">' + starsHtml(34) + '</div>' +
+          '<div style="font-size:21px;font-weight:900;opacity:0.95;">' + esc(tier.badgeText) + '</div>' +
+        '</div>' +
+        // Left Crisp Editorial Column (Name + Exam + Meter + Praise)
+        '<div style="background:' + pal.cardBg + ';padding:34px 36px;display:flex;flex-direction:column;justify-content:center;gap:16px;text-align:right;">' +
+          '<div style="font-size:23px;font-weight:800;color:' + cardBodyInk + ';">' + esc(subStr) + '</div>' +
+          '<h2 class="ab-editable"' + ce + ' style="margin:0;font-size:' + fitNameFontSize(r.studentName, 66) + 'px;font-weight:900;font-family:Amiri,Cairo,serif;color:' + cardTitleInk + ';line-height:1.18;">' + esc(r.studentName) + '</h2>' +
+          '<div class="ab-editable"' + ce + ' style="display:inline-flex;align-self:flex-start;padding:8px 22px;border-radius:14px;background:' + pal.accentSoft + ';color:' + cardTitleInk + ';border-right:6px solid ' + pal.accent + ';font-size:25px;font-weight:800;">📘 ' + esc(r.examTitle) + '</div>' +
+          meterBarHtml() +
+          '<p class="ab-editable"' + ce + ' style="margin:4px 0 0;font-size:25px;font-weight:700;color:' + cardBodyInk + ';line-height:1.6;">' + esc(praiseStr) + '</p>' +
+        '</div>' +
+      '</div>';
+
+  // ==================== LAYOUT 2: STORYBOOK POSTER (Joyful Pixar/Kids Card!) ====================
+  } else if (lay === 'storybook_poster') {
+    bodyContent =
+      '<div style="position:relative;z-index:3;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:space-between;border-radius:44px;background:' + pal.cardBg + ';border:4px solid ' + pal.accent + ';box-shadow:0 20px 48px rgba(0,0,0,0.16);overflow:hidden;">' +
+        // Joyful Curved Top Banner with Overlapping Mascot
+        '<div style="width:100%;background:linear-gradient(135deg,' + pal.accent + ' 0%,' + pal.accent2 + ' 100%);padding:22px 32px 58px;text-align:center;position:relative;">' +
+          '<div style="font-size:26px;font-weight:900;color:' + accentBtnInk + ';">' + esc(tier.badgeText) + '</div>' +
+        '</div>' +
+        '<div style="margin-top:-78px;position:relative;z-index:4;">' + makeMascot(186) + '</div>' +
+        '<div style="flex:1;width:100%;padding:12px 36px 26px;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;text-align:center;gap:10px;">' +
+          '<h2 class="ab-editable"' + ce + ' style="margin:0;font-size:' + nameSz + 'px;font-weight:900;font-family:Amiri,Cairo,serif;color:' + cardTitleInk + ';line-height:1.15;">' + esc(r.studentName) + '</h2>' +
+          '<div class="ab-editable"' + ce + ' style="font-size:25px;font-weight:800;color:' + cardBodyInk + ';">📘 ' + esc(r.examTitle) + '</div>' +
+          scorePlaqueHtml +
+          '<p class="ab-editable"' + ce + ' style="margin:0;max-width:780px;font-size:25px;font-weight:700;color:' + cardBodyInk + ';line-height:1.58;">' + esc(praiseStr) + '</p>' +
+        '</div>' +
+      '</div>';
+
+  // ==================== LAYOUT 3: HERO SCORE BANNER (Champion Dual Spotlight!) ====================
+  } else if (lay === 'hero_score_banner') {
+    bodyContent =
+      '<div style="position:relative;z-index:3;flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:16px;">' +
+        // Top Twin Spotlight Row: Mascot on Right + Giant Score Monument on Left
+        '<div style="display:grid;grid-template-columns:250px minmax(0,1fr);gap:18px;align-items:stretch;">' +
+          '<div style="background:' + pal.cardBg + ';border:3px solid ' + pal.accent + ';border-radius:32px;padding:18px;display:flex;align-items:center;justify-content:center;box-shadow:0 14px 32px rgba(0,0,0,0.14);">' +
+            makeMascot(190) +
+          '</div>' +
+          '<div style="background:' + pal.cardBg + ';border:3px solid ' + tier.meterColor + ';border-radius:32px;padding:22px 28px;display:flex;flex-direction:column;justify-content:center;gap:12px;box-shadow:0 14px 32px ' + tier.meterGlow + ';">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
+              '<span style="font-size:24px;font-weight:900;color:' + cardTitleInk + ';">' + esc(tier.badgeText) + '</span>' +
+              '<div style="display:flex;gap:4px;">' + starsHtml(36) + '</div>' +
+            '</div>' +
+            (params.hideScore
+              ? '<div style="font-size:46px;font-weight:900;color:' + tier.meterColor + ';">' + esc(gradeTxt) + '</div>'
+              : '<div style="display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;">' +
+                  '<span style="font-size:88px;font-weight:900;line-height:0.95;color:' + tier.meterColor + ';"><bdi dir="ltr">' + pct + '%</bdi></span>' +
+                  '<span style="padding:8px 22px;border-radius:999px;background:' + tier.meterColor + ';color:' + meterBtnInk + ';font-size:28px;font-weight:900;">العلامة: <bdi dir="ltr">' + esc(markFrac) + '</bdi></span>' +
+                '</div>') +
+            meterBarHtml() +
+          '</div>' +
+        '</div>' +
+        // Bottom Full-Width Student Honor Plaque
+        '<div style="flex:1;background:' + pal.cardBg + ';border:3px solid ' + pal.accent + ';border-radius:34px;padding:24px 34px;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;text-align:center;gap:10px;box-shadow:0 16px 38px rgba(0,0,0,0.14);">' +
+          '<div style="font-size:22px;font-weight:800;color:' + cardBodyInk + ';">' + esc(subStr) + '</div>' +
+          '<h2 class="ab-editable"' + ce + ' style="margin:0;font-size:' + nameSz + 'px;font-weight:900;font-family:Amiri,Cairo,serif;color:' + cardTitleInk + ';line-height:1.15;">' + esc(r.studentName) + '</h2>' +
+          '<div class="ab-editable"' + ce + ' style="padding:6px 24px;border-radius:999px;background:' + pal.accentSoft + ';color:' + cardTitleInk + ';font-size:25px;font-weight:800;">📘 ' + esc(r.examTitle) + '</div>' +
+          '<p class="ab-editable"' + ce + ' style="margin:0;max-width:820px;font-size:25px;font-weight:700;color:' + cardBodyInk + ';line-height:1.58;">' + esc(praiseStr) + '</p>' +
+        '</div>' +
+      '</div>';
+
+  // ==================== LAYOUT 4: MODERN BENTO (Apple Bento Modular Tiles!) ====================
+  } else if (lay === 'modern_bento') {
+    bodyContent =
+      '<div style="position:relative;z-index:3;flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:16px;">' +
+        // Tile 1: Student Name Hero + Mascot
+        '<div style="background:' + pal.cardBg + ';border:2.5px solid ' + pal.cardBorder + ';border-radius:30px;padding:22px 28px;display:flex;align-items:center;gap:22px;box-shadow:0 12px 28px rgba(0,0,0,0.12);">' +
+          makeMascot(154) +
+          '<div style="flex:1;min-width:0;text-align:right;">' +
+            '<div style="font-size:21px;font-weight:800;color:' + cardBodyInk + ';margin-bottom:4px;">' + esc(subStr) + '</div>' +
+            '<h2 class="ab-editable"' + ce + ' style="margin:0 0 6px;font-size:' + fitNameFontSize(r.studentName, 64) + 'px;font-weight:900;font-family:Amiri,Cairo,serif;color:' + cardTitleInk + ';line-height:1.14;">' + esc(r.studentName) + '</h2>' +
+            '<div class="ab-editable"' + ce + ' style="font-size:24px;font-weight:800;color:' + pal.accent + ';">📘 ' + esc(r.examTitle) + '</div>' +
+          '</div>' +
+        '</div>' +
+        // Tile 2 & 3: Twin Metric Tiles
+        '<div style="display:grid;grid-template-columns:1.15fr 0.85fr;gap:16px;">' +
+          '<div style="background:' + pal.cardBg + ';border:3px solid ' + tier.meterColor + ';border-radius:28px;padding:20px 24px;display:flex;flex-direction:column;justify-content:center;gap:10px;">' +
+            (params.hideScore
+              ? '<div style="font-size:38px;font-weight:900;color:' + tier.meterColor + ';">' + esc(gradeTxt) + '</div>'
+              : '<div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;">' +
+                  '<span style="font-size:76px;font-weight:900;line-height:0.95;color:' + tier.meterColor + ';"><bdi dir="ltr">' + pct + '%</bdi></span>' +
+                  '<span style="padding:6px 18px;border-radius:999px;background:' + tier.meterColor + ';color:' + meterBtnInk + ';font-size:25px;font-weight:900;"><bdi dir="ltr">' + esc(markFrac) + '</bdi></span>' +
+                '</div>') +
+            meterBarHtml() +
+          '</div>' +
+          '<div style="background:' + pal.cardBg + ';border:2.5px solid ' + pal.accent + ';border-radius:28px;padding:20px 22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;">' +
+            '<div style="display:flex;gap:4px;">' + starsHtml(36) + '</div>' +
+            '<div style="font-size:23px;font-weight:900;color:' + cardTitleInk + ';">' + esc(tier.badgeText) + '</div>' +
+            '<div style="font-size:20px;font-weight:800;color:' + cardBodyInk + ';">' + esc(gradeTxt) + '</div>' +
+          '</div>' +
+        '</div>' +
+        // Tile 4: Praise Card
+        '<div style="flex:1;background:' + pal.cardBg + ';border:2.5px solid ' + pal.cardBorder + ';border-right:10px solid ' + pal.accent + ';border-radius:28px;padding:22px 28px;display:flex;align-items:center;">' +
+          '<p class="ab-editable"' + ce + ' style="margin:0;font-size:26px;font-weight:700;color:' + cardBodyInk + ';line-height:1.6;">' + esc(praiseStr) + '</p>' +
+        '</div>' +
+      '</div>';
+
+  // ==================== LAYOUT 5: GROWTH JOURNEY (4-Step Visual Milestone Ladder!) ====================
+  } else if (lay === 'growth_journey') {
+    const steps = [
+      { lbl: 'انطلاق', min: 0 },
+      { lbl: 'تقدّم',  min: 50 },
+      { lbl: 'امتياز', min: 75 },
+      { lbl: 'قمّة',   min: 90 }
+    ];
+    const ladderHtml =
+      '<div style="width:100%;max-width:820px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px;">' +
+      steps.map((st, idx) => {
+        const lit = pct >= st.min;
+        const bgS = lit ? tier.meterColor : 'rgba(148,163,184,0.18)';
+        const inkS = lit ? meterBtnInk : cardBodyInk;
+        return '<div style="padding:10px 8px;border-radius:16px;background:' + bgS + ';color:' + inkS + ';font-size:21px;font-weight:900;text-align:center;border:2px solid ' + (lit ? tier.meterColor : 'rgba(148,163,184,0.3)') + ';">' + (idx + 1) + '. ' + st.lbl + (lit ? ' ✓' : '') + '</div>';
+      }).join('') +
+      '</div>';
+
+    bodyContent =
+      '<div style="position:relative;z-index:3;flex:1;background:' + pal.cardBg + ';border:3px solid ' + tier.meterColor + ';border-radius:38px;padding:26px 34px;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;text-align:center;gap:12px;box-shadow:0 18px 44px rgba(0,0,0,0.15);">' +
+        makeMascot(168) +
+        '<h2 class="ab-editable"' + ce + ' style="margin:0;font-size:' + nameSz + 'px;font-weight:900;font-family:Amiri,Cairo,serif;color:' + cardTitleInk + ';line-height:1.14;">' + esc(r.studentName) + '</h2>' +
+        '<div class="ab-editable"' + ce + ' style="font-size:25px;font-weight:800;color:' + pal.accent + ';">📘 ' + esc(r.examTitle) + '</div>' +
+        scorePlaqueHtml +
+        ladderHtml +
+        '<p class="ab-editable"' + ce + ' style="margin:0;max-width:800px;font-size:25px;font-weight:700;color:' + cardBodyInk + ';line-height:1.58;">' + esc(praiseStr) + '</p>' +
+      '</div>';
+
+  // ==================== LAYOUT 6, 7, 8: ROYAL CENTERPIECE / LUXURY DIPLOMA / ANDALUS ARCHWAY ====================
+  } else {
+    const isDiploma = lay === 'luxury_diploma';
+    const isArch = lay === 'andalus_archway';
+    const cardBorderCss = isDiploma
+      ? '4px double ' + pal.accent
+      : isArch
+        ? '3px solid ' + pal.accent
+        : '3px solid ' + pal.accent;
+    const cardRadCss = isArch ? '140px 140px 36px 36px' : (isDiploma ? '24px' : '42px');
+
+    bodyContent =
+      '<div style="position:relative;z-index:3;flex:1;background:' + pal.cardBg + ';border:' + cardBorderCss + ';border-radius:' + cardRadCss + ';padding:' + (isArch ? '30px 38px 26px' : '28px 38px') + ';display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;text-align:center;gap:10px;box-shadow:0 20px 50px rgba(0,0,0,0.16);">' +
+        makeMascot(178) +
+        '<div style="font-size:22px;font-weight:800;color:' + cardBodyInk + ';">' + esc(subStr) + '</div>' +
+        '<h2 class="ab-editable"' + ce + ' style="margin:0;font-size:' + nameSz + 'px;font-weight:900;font-family:Amiri,Cairo,serif;color:' + cardTitleInk + ';line-height:1.14;">' + esc(r.studentName) + '</h2>' +
+        '<div class="ab-editable"' + ce + ' style="padding:6px 24px;border-radius:999px;background:' + pal.accentSoft + ';color:' + cardTitleInk + ';font-size:25px;font-weight:800;">📘 ' + esc(r.examTitle) + '</div>' +
+        scorePlaqueHtml +
+        '<p class="ab-editable"' + ce + ' style="margin:0;max-width:800px;font-size:25px;font-weight:700;color:' + cardBodyInk + ';line-height:1.58;">' + esc(praiseStr) + '</p>' +
+      '</div>';
+  }
+
+  // Rule 14 & 23: Safe-Zone padding 52px & letter-spacing: 0 on ALL Arabic typography!
+  const html =
+    '<div id="aw-artboard-root" style="position:relative;width:' + W + 'px;height:' + H + 'px;direction:rtl;letter-spacing:0;font-family:Cairo,sans-serif;background:linear-gradient(155deg,' + pal.bg + ' 0%,' + pal.bg2 + ' 100%);color:' + outerTitleInk + ';padding:46px 52px 42px;display:flex;flex-direction:column;justify-content:space-between;gap:18px;overflow:hidden;">' +
+    buildSafeFrameSvg(design.frame, pal, W, H) +
+    mastheadHtml +
+    bodyContent +
+    footerHtml +
     '</div>';
 
   return { html, W, H };
 }
 
-/**
- * Smart Instant AI-Style Design Matcher (0 latency, works offline too!)
- */
 export function smartMatchAwardCombo(pctRaw: number, examTitle: string, levelId?: string): {
   designId: string;
   paletteId: string;
@@ -1668,7 +1875,7 @@ export function smartMatchAwardCombo(pctRaw: number, examTitle: string, levelId?
       designId: pick.id,
       paletteId: pick.defaultPalette,
       mascotId: pct >= 95 ? 'lion' : (pct >= 85 ? 'falcon' : 'lantern'),
-      summary: 'تكريم إسلامي مذهّب (' + pick.name + ')'
+      summary: 'تكريم إسلامي متوازن (' + pick.name + ')'
     };
   }
   if (levelId === 'L1') {
@@ -1687,13 +1894,10 @@ export function smartMatchAwardCombo(pctRaw: number, examTitle: string, levelId?
     designId: pick.id,
     paletteId: pick.defaultPalette,
     mascotId: pct >= 95 ? 'lion' : 'falcon',
-    summary: 'تكريم فاخر متوافق مع العلامة (' + pick.name + ')'
+    summary: 'تكريم احترافي متوافق مع العلامة (' + pick.name + ')'
   };
 }
 
-/**
- * Real AI Praise Writer (Gemini API) calibrated to Growth Mindset principles!
- */
 export async function generateAwardPraiseWithAI(params: {
   studentName: string;
   examTitle: string;
@@ -1703,16 +1907,17 @@ export async function generateAwardPraiseWithAI(params: {
   onProgress?: (m: string) => void;
 }): Promise<string> {
   const tier = resolveScoreTierVisual(params.percentage);
+  const fem = isFeminineArabicStudent(params.studentName);
   const prompt =
-    'أنت معلم عربي تربوي خبير في منهجية عقلية النمو (Growth Mindset). اكتب عبارة تكريم وتشجيع عربية فصيحة موجزة (جملتان فقط، <= 26 كلمة، صفر مبالغات مزيفة):\n' +
-    '- اسم الطالب: ' + params.studentName + '\n' +
+    'أنت معلم عربي تربوي خبير في منهجية عقلية النمو (Growth Mindset). اكتب عبارة تكريم وتشجيع عربية فصيحة موجزة جداً (10 إلى 16 كلمة فقط، سطر واحد أو سطران كحد أقصى):\n' +
+    '- اسم الطالب/ة: ' + params.studentName + (fem ? ' (مؤنث — خاطبها بصيغة المؤنث: بارك الله فيكِ، جهودكِ)' : ' (مذكر)') + '\n' +
     '- الاختبار: ' + params.examTitle + '\n' +
     '- العلامة الحقيقية: ' + params.score + ' من ' + params.totalPoints + ' (' + params.percentage + '%)\n' +
-    '- المستوى التربوي المطلوب: ' + tier.badgeText + '\n' +
-    'قواعد صارمة: إذا كانت العلامة 90%+ فاحتفِ بالإتقان والهمّة؛ إذا كانت 70–89% فشجّع التقدّم؛ إذا كانت أقل من 70% فامدح شجاعة المحاولة ووجّه للمراجعة بهدوء دون وصفه بالعبقرية المبالغ فيها. أرجع العبارة العربية فقط بلا علامات تنصيص.';
+    '- المستوى التربوي: ' + tier.badgeText + '\n' +
+    'قواعد صارمة: امدح الجهد والاستراتيجية لا الذكاء الفطري؛ أرجع العبارة العربية فقط بلا علامات تنصيص ولا مقدمات.';
   const res = await callGeminiSmart([{ text: prompt }], {
     isJson: false,
-    maxTokens: 180,
+    maxTokens: 160,
     temperature: 0.45,
     timeoutMs: 25000,
     onProgress: params.onProgress
@@ -1720,9 +1925,6 @@ export async function generateAwardPraiseWithAI(params: {
   return res.text.trim().replace(/^["«']+|["»']+$/g, '');
 }
 
-/**
- * Real AI 3D Cartoon Animal / Creative Mascot Scene Generator (Pixar/Disney 3D via Gemini Image!)
- */
 export async function generateAwardMascotWithAI(params: {
   mascotId: AwardMascotId;
   percentage: number;

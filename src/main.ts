@@ -159,7 +159,7 @@ function applyThemeAndHeader(): void {
   document.body.setAttribute('data-trans', appState.settings.uiTransition || 'slide3d');
 
   const hs = $('hdr-school'); if (hs) hs.textContent = appState.settings.schoolName || DEFAULTS.schoolName;
-  const ht = $('hdr-teacher'); if (ht) ht.textContent = (appState.settings.signature || DEFAULTS.signature) + ' • v81.0';
+  const ht = $('hdr-teacher'); if (ht) ht.textContent = (appState.settings.signature || DEFAULTS.signature) + ' • v82.0';
   const emb = document.querySelector('.brand-emblem');
   if (emb) {
     const srcLogo = appState.settings.schoolLogoDataUrl || './icon-512.png';
@@ -2418,6 +2418,26 @@ function populateAwardStudentPicker(current: StudentResult): void {
   setV('aw-score-pct', String(Math.max(0, Math.min(100, Math.round(Number(current.percentage) || 0)))));
 }
 
+
+function resetAwardTransientOverrides(): void {
+  const clearVal = (id: string) => { const el = $<HTMLInputElement>(id); if (el) el.value = ''; };
+  clearVal('aw-note');
+  clearVal('aw-custom-title');
+  clearVal('aw-custom-sub');
+  const ps = $<HTMLSelectElement>('aw-praise-sel');
+  if (ps) ps.value = '';
+  appState.awardAiMascotDataUrl = '';
+}
+
+function toggleAwardPreviewZoom(): void {
+  haptic();
+  const z = $('aw-top-zone');
+  const zoomed = z ? z.classList.toggle('aw-zoomed') : false;
+  const zb = $('aw-zoom-btn');
+  if (zb) zb.textContent = zoomed ? '🔎' : '🔍';
+  requestAnimationFrame(() => renderAwardNow());
+}
+
 function onAwardStudentPick(val: string): void {
   if (val === '__manual__') {
     $<HTMLInputElement>('aw-st-name')?.focus();
@@ -2427,6 +2447,7 @@ function onAwardStudentPick(val: string): void {
   const picked = validRes[Number(val)];
   if (!picked) return;
   const copy: StudentResult = { ...picked };
+  resetAwardTransientOverrides();
   appState.awardMode = 'single';
   appState.awardTarget = copy;
   populateAwardStudentPicker(copy);
@@ -2484,6 +2505,7 @@ function renderAwardArchStrip(): void {
 
 function openAwardModal(r: StudentResult): void {
   const copy: StudentResult = { ...r };
+  resetAwardTransientOverrides();
   appState.awardMode = 'single'; appState.awardTarget = copy; appState.awardPage = 0;
   appState.awardArch =
     copy.levelId === 'L1'
@@ -3141,7 +3163,7 @@ const AppFacade = {
       box.innerHTML = errs.slice(0, 6).map((e) => '<div class="muted" style="font-size:0.72rem;direction:ltr;text-align:left;">[' + esc(e.ts) + '] ' + esc(e.source) + ': ' + esc(e.message) + '</div>').join('');
       b.appendChild(box);
     }
-    const copyDiag = makeBtn('📋 نسخ تقرير التشخيص كاملاً', 'btn-outline btn-block btn-xs', () => void copyText(formatErrorReportText('81.0'), 'تم نسخ تقرير التشخيص.'));
+    const copyDiag = makeBtn('📋 نسخ تقرير التشخيص كاملاً', 'btn-outline btn-block btn-xs', () => void copyText(formatErrorReportText('82.0'), 'تم نسخ تقرير التشخيص.'));
     copyDiag.style.marginTop = '10px';
     b.appendChild(copyDiag);
   },
@@ -3153,7 +3175,7 @@ const AppFacade = {
   openQuickModes, toggleDarkLightQuick, toggleUi3dCards, togglePerfMode, cycleUiTransition, toggleSwipeTabs, scrollToTopSmooth,
   openAppearanceAndIcons, openWebResearchModal, openBackupHistoryModal, openDataIntegrityModal, toggleDashboardSection, setAutoBackupFreq, triggerPendingSyncNow,
   filterAwardArchCat, onAwardStudentPick, onAwardDataInput, toggleFocusMode, clearSettingsSearch,
-  setAwardToolTab, searchAwardDesigns100, searchAwardColors100, stepAwardStudent, randomizeAward100x100, applySmartAwardAI, generateAwardPraiseAI, generateAwardMascotAI,
+  setAwardToolTab, searchAwardDesigns100, searchAwardColors100, stepAwardStudent, randomizeAward100x100, applySmartAwardAI, generateAwardPraiseAI, generateAwardMascotAI, toggleAwardPreviewZoom,
   quickLaunchExam: () => {
     const topic = ($<HTMLInputElement>('home-topic')?.value || '').trim();
     goTab('exams'); AppFacade.setExamsView('create'); AppFacade.setExamStep(1);

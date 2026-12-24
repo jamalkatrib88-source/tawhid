@@ -1,9 +1,9 @@
 {
   "name": "tawhid-os-2027",
-  "version": "81.0.0",
+  "version": "82.0.0",
   "private": true,
   "type": "module",
-  "description": "مدرسة التوحيد — Tawhid OS 2027 v81.0 Honor Card Studio 100x100 + 16 Cartoon Animals + AI Mascot/Praise + Top-Pinned Live Preview + 4-Theme A4/OMR Exam Publishing",
+  "description": "مدرسة التوحيد — Tawhid OS 2027 v82.0 (100-Standard Compliant Honor Studio: 8 True Layouts x 100 Designs x 100 WCAG-Verified Colors x 16 Cartoon Animals + Zero Stale-Praise Bug + Gender-Aware Growth Mindset + Gemini AI)",
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",

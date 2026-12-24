@@ -811,13 +811,13 @@ body.focus-mode .shell { padding-top: 16px; padding-bottom: 72px; }
   .btn-xs { min-height: 38px; padding: 6px 10px; }
 }
 
-/* ==================== v81.0 HONOR STUDIO 100x100: PREVIEW ON TOP, CONTROLS BELOW ==================== */
+/* ==================== v82.0 CALM, SPACIOUS HONOR STUDIO 100x100 (100-STANDARD COMPLIANT) ==================== */
 .aw-studio-sheet {
   display: flex;
   flex-direction: column;
-  max-height: 94vh;
-  max-height: 94dvh;
-  padding: 12px 12px 14px;
+  max-height: 95vh;
+  max-height: 95dvh;
+  padding: 10px 12px 12px;
   overflow: hidden;
 }
 .aw-top-preview-zone {
@@ -826,10 +826,92 @@ body.focus-mode .shell { padding-top: 16px; padding-bottom: 72px; }
   border-bottom: 1.5px solid var(--border);
   margin-bottom: 8px;
 }
+.aw-hdr-compact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.aw-hdr-compact .card-ttl {
+  font-size: 0.88rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  flex: 1;
+}
+.aw-hdr-acts {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.aw-hdr-acts .btn-xs {
+  min-height: 34px;
+  padding: 4px 9px;
+  font-size: 0.72rem;
+}
 .aw-top-preview-zone .artboard-viewport {
-  max-width: 340px;
-  margin: 0 auto 8px;
-  border-radius: 18px;
+  max-width: 286px;
+  margin: 0 auto 7px;
+  border-radius: 16px;
+  transition: max-width 0.18s ease;
+}
+.aw-top-preview-zone.aw-zoomed .artboard-viewport {
+  max-width: 100%;
+}
+@media (max-height: 760px) {
+  .aw-top-preview-zone .artboard-viewport { max-width: 224px; }
+  .aw-top-preview-zone.aw-zoomed .artboard-viewport { max-width: 360px; }
+}
+.aw-student-nav {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 7px;
+}
+.aw-student-nav .select {
+  flex: 1;
+  min-width: 0;
+  min-height: 36px;
+  padding: 5px 10px;
+  font-size: 0.76rem;
+}
+.aw-student-nav .btn-xs {
+  min-height: 36px;
+  min-width: 36px;
+  padding: 4px;
+}
+.aw-tab-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+.aw-tab-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 38px;
+  padding: 5px 4px;
+  border-radius: 13px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.71rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.aw-tab-pill.active {
+  background: var(--btn-3d-grad, var(--primary));
+  color: var(--primary-txt);
+  border-color: transparent;
+  box-shadow: var(--btn-3d-shadow, none);
 }
 .aw-controls-scroll {
   flex: 1;
@@ -837,19 +919,6 @@ body.focus-mode .shell { padding-top: 16px; padding-bottom: 72px; }
   overflow-y: auto;
   padding-top: 2px;
   -webkit-overflow-scrolling: touch;
-}
-.aw-student-nav {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 8px;
-}
-.aw-student-nav .select {
-  flex: 1;
-  min-width: 0;
-  min-height: 38px;
-  padding: 6px 10px;
-  font-size: 0.78rem;
 }
 .aw-mascot-strip {
   display: flex;
@@ -872,7 +941,7 @@ body.focus-mode .shell { padding-top: 16px; padding-bottom: 72px; }
   background: var(--surface-2);
   color: var(--text);
   font-family: inherit;
-  font-size: 0.75rem;
+  font-size: 0.74rem;
   font-weight: 800;
   cursor: pointer;
   white-space: nowrap;
@@ -882,17 +951,5 @@ body.focus-mode .shell { padding-top: 16px; padding-bottom: 72px; }
   color: var(--primary-txt);
   border-color: transparent;
 }
-.aw-tier-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 0.72rem;
-  font-weight: 900;
-  background: var(--accent-soft);
-  color: var(--text);
-}
-@media (max-height: 760px) { .aw-top-preview-zone .artboard-viewport { max-width: 248px; } }
 
 .hidden { display: none !important; }
