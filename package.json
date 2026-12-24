@@ -1,9 +1,9 @@
 {
   "name": "tawhid-os-2027",
-  "version": "77.0.0",
+  "version": "79.0.0",
   "private": true,
   "type": "module",
-  "description": "مدرسة التوحيد — Tawhid OS 2027 v76.0 ULTIMATE LEVEL 4 MASTER EDITION (Offline-First SW + Checksummed 3-Mode Backup Vault & Auto-Snapshots + Data Integrity Monitor + Secret-Redacted Logs + Google Search Grounding + 3D Visual System + 100x100 AI Card Studio + 6 External 3D Icons)",
+  "description": "مدرسة التوحيد — Tawhid OS 2027 v79.0 Next-Gen Visual System & Hybrid Arabic Research Engine (32 Unified SVGs + 20 Islamic 3D Icons + BM25/Trigram Hybrid Search + OpenAlex/Crossref/Gemini Grounding + Strict Arabic Gate + Edition-Preserving Dedup + 10-Query Benchmark)",
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",
