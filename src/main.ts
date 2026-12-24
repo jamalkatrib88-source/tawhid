@@ -1980,7 +1980,7 @@ function renderQuestionsEditor(): void {
   setT('draft-pts', String(totalPts));
   const bpSum = $('ex-bp-summary');
   if (bpSum) {
-    const idealMin = estimateIdealExamMinutes(arr, appState.activeLevel);
+    const idealMin = estimateIdealExamMinutes(arr, appState.activeLevel === 'L1');
     bpSum.textContent = arr.length + ' سؤال • ' + totalPts + ' درجة • الزمن المقترح ' + idealMin + ' د';
   }
   const bpMix = $('ex-bp-mix');
@@ -2248,6 +2248,8 @@ function openAwardModal(r: StudentResult): void {
   $('aw-student-editor')?.classList.remove('hidden');
   $('aw-cat-strip')?.classList.remove('hidden');
   $('aw-note-wrap')?.classList.remove('hidden'); $('aw-pager')?.classList.add('hidden');
+  activeAwardArchCat = 'all';
+  (['all', 'encourage', 'honor', 'badges'] as const).forEach((c) => $('aw-cat-' + c)?.classList.toggle('active', c === 'all'));
   populateAwardStudentPicker(copy);
   renderAwardArchStrip(); renderAwardNow();
   $('modal-award')?.classList.remove('hidden');
