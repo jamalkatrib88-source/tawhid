@@ -248,8 +248,16 @@ test('29. v74.0 preserves com.tawhid.exams appId, zero-FOUC index.html, smart 42
 
 test('30. v78.0 ships 20 distinctive Islamic-educational 3D launcher icons, Exam-to-Review-Cards synergy, & full card backup/restore', () => {
   assert.ok(fs.existsSync('assets/icon-512.png') && fs.existsSync('assets/icon-1024.png'));
-  const pubIcons = fs.readdirSync('public/launcher-icons').filter((f) => /^\d{2}_.*\.png$/.test(f));
-  assert.equal(pubIcons.length, 20, 'Must ship all 20 numbered launcher PNG icons in public/launcher-icons');
+  const expected20 = [
+    '01_hilal_mushaf_gold.png', '02_hilal_mushaf_emerald.png', '03_hilal_mushaf_obsidian.png', '04_hilal_mushaf_cobalt.png',
+    '05_dome_minaret_gold.png', '06_dome_minaret_emerald.png', '07_dome_minaret_teal.png', '08_dome_minaret_crimson.png',
+    '09_qalam_book_gold.png', '10_qalam_book_navy.png', '11_qalam_book_olive.png', '12_qalam_book_plum.png',
+    '13_arch_lantern_gold.png', '14_arch_lantern_emerald.png', '15_arch_lantern_sky.png', '16_arch_lantern_ruby.png',
+    '17_scroll_hilal_gold.png', '18_scroll_hilal_emerald.png', '19_mizan_wisdom_gold.png', '20_mizan_wisdom_teal.png'
+  ];
+  for (const fn of expected20) {
+    assert.ok(fs.existsSync('public/launcher-icons/' + fn), 'Missing launcher icon ' + fn);
+  }
   const mn = fs.readFileSync('src/main.ts', 'utf8');
   assert.ok(mn.includes('convertExamToReviewCards') && mn.includes('quickLaunchCards') && mn.includes('exportCardStudioBackupData') && mn.includes('restoreCardStudioBackupData'));
 });
