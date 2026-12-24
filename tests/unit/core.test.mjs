@@ -462,8 +462,9 @@ test('59. v82.0 eliminates stale student praise leak by resetting aw-note & AI m
 
 test('60. v82.0 enforces WCAG 2.2 AA contrast guard, letter-spacing:0, QR white quiet zone, & unique Serial ID', () => {
   const a100 = fs.readFileSync('src/awards/award-studio-100.ts', 'utf8');
-  assert.ok(a100.includes('wcagContrastRatio') && a100.includes('ensureWcagInk') && a100.includes('letter-spacing:0'));
-  assert.ok(a100.includes('background:#FFFFFF;padding:6px') && a100.includes('buildSerialCode'));
+  const hc = fs.readFileSync('src/awards/honor.css', 'utf8');
+  assert.ok(a100.includes('wcagContrastRatio') && a100.includes('ensureWcagInk') && hc.includes('letter-spacing: 0;'));
+  assert.ok(a100.includes('hc-qr-box') && hc.includes('background: #FFFFFF;') && hc.includes('padding: 6px;') && a100.includes('buildSerialCode'));
 });
 
 test('61. v82.0 implements 8 genuinely distinct architectural layouts across the 100 honor card designs', () => {
