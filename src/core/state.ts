@@ -1,6 +1,7 @@
 import { loadCollectionWithMigration, persistCollectionAsync } from './storage-idb';
 import type {
   AwardArchId,
+  AwardTierThresholds,
   ExamRecord,
   LevelId,
   DetectedLessonItem,
@@ -15,6 +16,16 @@ import type {
   UploadedFile,
   AttendanceRecord
 } from './types';
+
+export const DEFAULT_AWARD_THRESHOLDS: AwardTierThresholds = {
+  perfect: 100,
+  excellence: 90,
+  excellent: 80,
+  veryGood: 70,
+  good: 60,
+  goodStart: 50,
+  improvementDelta: 5
+};
 
 export const DEFAULTS: Settings = {
   schoolName: 'مدرسة التوحيد',
@@ -82,7 +93,9 @@ export const DEFAULTS: Settings = {
     g60: 'جيد',
     gLow: 'يحتاج متابعة'
   },
-  exportQuality: '8k' as '2k' | '4k' | '8k',
+  exportQuality: '8k',
+  awardTierThresholds: { ...DEFAULT_AWARD_THRESHOLDS },
+  requireAwardApproval: true as '2k' | '4k' | '8k',
   studioPresets: [
     { id: 'pre_islamic', name: 'شرعيات وتراث ذهبي', arch: 'heritage_gold', primary: '#D4A037', accent: '#FDE68A', font: 'Amiri', ratio: '4:5', scrim: '0.7' },
     { id: 'pre_sci', name: 'علوم ورياضيات عصري', arch: 'bento_modern', primary: '#2563EB', accent: '#38BDF8', font: 'IBM Plex Sans Arabic', ratio: '4:5', scrim: '0.7' },
@@ -367,32 +380,32 @@ export const POSTER_ARCHS: Array<{ id: PosterArchId; tag: string; name: string; 
 export type AwardArchCat = 'all' | 'encourage' | 'honor' | 'badges';
 
 export const AWARD_ARCHS: Array<{ id: AwardArchId; name: string; cat: Exclude<AwardArchCat, 'all'> }> = [
-  { id: 'enc_rising_star',      name: '🌟 نجم الصعود والتطوّر',        cat: 'encourage' },
-  { id: 'enc_quran_crown',      name: '📖 تاج الحفظ والتلاوة',         cat: 'encourage' },
-  { id: 'enc_kind_heart',       name: '💚 وسام الخُلق الحسن والآداب',   cat: 'encourage' },
-  { id: 'enc_bravery_try',      name: '🌱 بطاقة المحاولة الشجاعة',     cat: 'encourage' },
-  { id: 'enc_math_genius',      name: '📐 عبقري الرياضيات والمنطق',   cat: 'encourage' },
-  { id: 'enc_arabic_pen',       name: '✒️ فارس اللغة العربية والخط',   cat: 'encourage' },
-  { id: 'enc_attendance_king',  name: '🗓️ نجم الالتزام والحضور الكامل', cat: 'encourage' },
-  { id: 'enc_homework_hero',    name: '📝 بطل الواجبات والاجتهاد',     cat: 'encourage' },
-  { id: 'enc_clean_neat',       name: '✨ وسام النظافة والترتيب',      cat: 'encourage' },
-  { id: 'enc_parent_thanks',    name: '💐 شكر وتقدير لولي الأمر',      cat: 'encourage' },
+  { id: 'exam_perfect_100',     name: '💯 العلامة الكاملة (100%)',         cat: 'encourage' },
+  { id: 'exam_excellence_90',   name: '🌟 تفوّق متميز (90–99%)',           cat: 'encourage' },
+  { id: 'exam_excellent_80',    name: '🏅 أداء ممتاز (80–89%)',            cat: 'encourage' },
+  { id: 'exam_very_good_70',    name: '📈 أداء جيد جداً (70–79%)',         cat: 'encourage' },
+  { id: 'exam_good_60',         name: '✅ أداء جيد (60–69%)',              cat: 'encourage' },
+  { id: 'exam_good_start_50',   name: '🌱 بداية موفّقة (50–59%)',          cat: 'encourage' },
+  { id: 'exam_encourage_low',   name: '💪 تشجيع على التعلم والمحاولة',     cat: 'encourage' },
+  { id: 'exam_improvement_up',  name: '🚀 بطاقة التحسن عن الاختبار السابق', cat: 'encourage' },
+  { id: 'exam_perseverance',    name: '🔄 بطاقة المثابرة والعودة أقوى',    cat: 'encourage' },
+  { id: 'exam_completion',      name: '🎯 بطاقة إنجاز وإكمال الاختبار',    cat: 'encourage' },
 
-  { id: 'sprout_garden',        name: '✨ حديقة البراعم (ديزني)',      cat: 'honor' },
-  { id: 'royal_laurel',         name: '👑 إكليل الغار (قصر الأندلس)',  cat: 'honor' },
-  { id: 'cert_andalus_gold',    name: '🕌 شهادة الأندلس المذهّبة',     cat: 'honor' },
-  { id: 'cert_damascus_silk',   name: '🏛️ شهادة الياسمين الدمشقي',     cat: 'honor' },
-  { id: 'cert_oxford_crest',    name: '🎓 شهادة أكسفورد الملكية',      cat: 'honor' },
-  { id: 'cert_emerald_diploma', name: '💎 دبلوم الزمرد الأعلى A4',     cat: 'honor' },
-  { id: 'harvard_diploma',      name: '📜 دبلوم هارفارد الكلاسيكي',    cat: 'honor' },
-  { id: 'harvard_a4_landscape', name: '🏆 شهادة التميّز الأفقية A4',   cat: 'honor' },
-  { id: 'crystal_slab',         name: '💎 كريستال أبل السائل',         cat: 'honor' },
-  { id: 'minimal_nordic',       name: '🌿 المينيمال العضوي',           cat: 'honor' },
+  { id: 'sprout_garden',        name: '✨ بطاقة نتائج المرحلة التأسيسية',  cat: 'honor' },
+  { id: 'royal_laurel',         name: '👑 إكليل تفوّق الاختبارات',         cat: 'honor' },
+  { id: 'cert_andalus_gold',    name: '🏛️ شهادة امتياز الاختبار المذهّبة', cat: 'honor' },
+  { id: 'cert_damascus_silk',   name: '📜 شهادة نتائج الاختبار الكلاسيكية',cat: 'honor' },
+  { id: 'cert_oxford_crest',    name: '🎓 شهادة التفوّق الأكاديمي',        cat: 'honor' },
+  { id: 'cert_emerald_diploma', name: '💎 شهادة التميّز الأفقية A4',       cat: 'honor' },
+  { id: 'harvard_diploma',      name: '📜 دبلوم تفوّق الاختبار',           cat: 'honor' },
+  { id: 'harvard_a4_landscape', name: '🏆 شهادة الاختبار الأفقية A4',      cat: 'honor' },
+  { id: 'crystal_slab',         name: '💎 بطاقة النتيجة الزجاجية',         cat: 'honor' },
+  { id: 'minimal_nordic',       name: '🌿 بطاقة النتيجة العصرية',          cat: 'honor' },
 
-  { id: 'skill_badge',          name: '🎀 وسام الوردة الإبداعي',       cat: 'badges' },
-  { id: 'neon_champion',        name: '⚡ البطل الرقمي (أدوبي)',       cat: 'badges' },
-  { id: 'titanium_medallion',   name: '🚀 رحلة النجوم (بيكسار)',       cat: 'badges' },
-  { id: 'podium_honor',         name: '🥇 منصة الشرف 3D',              cat: 'badges' }
+  { id: 'skill_badge',          name: '🎀 وسام نتيجة الاختبار',            cat: 'badges' },
+  { id: 'neon_champion',        name: '⚡ وسام الإتقان الرقمي',            cat: 'badges' },
+  { id: 'titanium_medallion',   name: '🚀 وسام قفزة النتائج',              cat: 'badges' },
+  { id: 'podium_honor',         name: '🥇 منصة أوائل الاختبار 3D',         cat: 'badges' }
 ];
 
 export const appState = {
@@ -557,10 +570,10 @@ export function loadAllLocal(): void {
       if (!THEMES.some((t) => t.id === appState.settings.theme)) appState.settings.theme = 'royal-sand-3d';
     }
     // One-time non-destructive visual upgrade for in-place APK updates from pre-3D dark themes
-    if (localStorage.getItem('tawhid_3d_look_v82') !== '1') {
+    if (localStorage.getItem('tawhid_3d_look_v83') !== '1') {
       appState.settings.theme = 'royal-sand-3d';
       appState.settings.ui3dCards = true;
-      localStorage.setItem('tawhid_3d_look_v82', '1');
+      localStorage.setItem('tawhid_3d_look_v83', '1');
       localStorage.setItem('tawhid_settings_v1', JSON.stringify(appState.settings));
     }
     const ex = JSON.parse(localStorage.getItem('tawhid_cache_exams_v1') || '[]'); if (Array.isArray(ex)) appState.exams = ex;

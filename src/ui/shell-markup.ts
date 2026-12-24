@@ -21,9 +21,9 @@ export function buildShellMarkup(): string {
         <div class="brand-info">
           <div class="brand-title-row">
             <h1 class="brand-title" id="hdr-school">مدرسة التوحيد</h1>
-            <span class="ver-pill">v82.0</span>
+            <span class="ver-pill">v83.0</span>
           </div>
-          <p class="brand-sub"><span id="net-dot" class="status-dot"></span><span id="hdr-teacher">جمال خالد قطريب • v82.0</span></p>
+          <p class="brand-sub"><span id="net-dot" class="status-dot"></span><span id="hdr-teacher">جمال خالد قطريب • v83.0</span></p>
         </div>
       </div>
       <div class="top-actions">
@@ -218,7 +218,7 @@ export function buildShellMarkup(): string {
       </div>
 
       <details class="drawer">
-        <summary><span>أدوات سريعة (التشخيص، المستويات، واتساب، الإنقاذ)</span><span class="badge b-accent">v82.0</span></summary>
+        <summary><span>أدوات سريعة (التشخيص، المستويات، واتساب، الإنقاذ)</span><span class="badge b-accent">v83.0</span></summary>
         <div class="drawer-body">
           <div class="btn-row" style="margin-bottom:8px;">
             <button class="btn btn-gold btn-xs" type="button" onclick="App.openLevelPromotionRadar()">📊 رادار المستويات</button>
@@ -238,7 +238,7 @@ export function buildShellMarkup(): string {
       </details>
     </section>
 
-    <!-- ==================== 2. استوديو البطاقات التعليمية العالمي (v82.0 — 100 لون × 100 نمط) ==================== -->
+    <!-- ==================== 2. استوديو البطاقات التعليمية العالمي (v83.0 — 100 لون × 100 نمط) ==================== -->
     <section id="page-studio" class="page">
       <div class="split-pane">
         <div>
@@ -1079,6 +1079,23 @@ export function buildShellMarkup(): string {
           </div>
           <div class="field"><label for="set-export-res">دقة تصدير الصور الافتراضية (الشهادات والكشوف)</label><select id="set-export-res" class="select"><option value="8k" selected>Ultra-HD فائقة (أقصى دقة آمنة)</option><option value="4k">4K احترافية (3840px)</option><option value="2k">Full HD سريعة (2160px)</option></select></div>
           <div class="field"><label for="set-cert-l3">قالب شهادة المستوى 3 (12+)</label><select id="set-cert-l3" class="select"><option value="royal_laurel" selected>إكليل الغار الملكي</option><option value="harvard_diploma">دبلوم هارفارد العاجي</option><option value="harvard_a4_landscape">شهادة طباعة A4 أفقية</option><option value="crystal_slab">لوح الكريستال 2027</option><option value="titanium_medallion">وسام التيتانيوم</option><option value="neon_champion">وسام البطل الرقمي</option><option value="minimal_nordic">المينيمال الأوروبي</option></select></div>
+          <div class="aw-editor-box" style="margin:8px 0 10px;">
+            <div style="font-weight:900;font-size:0.8rem;margin-bottom:6px;">🎚️ حدود تصنيف نتائج الاختبارات للبطاقات (قابلة للتعديل)</div>
+            <div class="aw-score-grid" style="margin-top:0;margin-bottom:6px;">
+              <div class="field" style="margin-bottom:0;"><label for="set-th-perfect">علامة كاملة %</label><input id="set-th-perfect" class="input ltr" type="number" min="95" max="100" value="100" onchange="App.saveSettings()" /></div>
+              <div class="field" style="margin-bottom:0;"><label for="set-th-excellence">تفوق متميز %</label><input id="set-th-excellence" class="input ltr" type="number" min="80" max="99" value="90" onchange="App.saveSettings()" /></div>
+              <div class="field" style="margin-bottom:0;"><label for="set-th-excellent">أداء ممتاز %</label><input id="set-th-excellent" class="input ltr" type="number" min="70" max="95" value="80" onchange="App.saveSettings()" /></div>
+            </div>
+            <div class="aw-score-grid" style="margin-top:0;margin-bottom:6px;">
+              <div class="field" style="margin-bottom:0;"><label for="set-th-verygood">جيد جداً %</label><input id="set-th-verygood" class="input ltr" type="number" min="60" max="89" value="70" onchange="App.saveSettings()" /></div>
+              <div class="field" style="margin-bottom:0;"><label for="set-th-good">أداء جيد %</label><input id="set-th-good" class="input ltr" type="number" min="50" max="79" value="60" onchange="App.saveSettings()" /></div>
+              <div class="field" style="margin-bottom:0;"><label for="set-th-goodstart">بداية موفقة %</label><input id="set-th-goodstart" class="input ltr" type="number" min="30" max="69" value="50" onchange="App.saveSettings()" /></div>
+            </div>
+            <div class="grid-2">
+              <div class="field" style="margin-bottom:0;"><label for="set-th-delta">أدنى تحسن لبطاقة التحسن (+%)</label><input id="set-th-delta" class="input ltr" type="number" min="2" max="30" value="5" onchange="App.saveSettings()" /></div>
+              <div class="toggle-row" style="padding:4px 0;"><div><span class="t-lbl" style="font-size:0.74rem;">موافقة المعلم قبل الإرسال</span></div><label class="switch"><input id="set-aw-require-approval" type="checkbox" checked onchange="App.saveSettings()" /><span class="slider"></span></label></div>
+            </div>
+          </div>
           <div class="toggle-row"><div><span class="t-lbl">تاريخ هجري وميلادي مزدوج على الشهادات</span></div><label class="switch"><input id="set-hijri" type="checkbox" checked onchange="App.saveSettings()" /><span class="slider"></span></label></div>
           <div class="toggle-row" style="margin-bottom:10px;"><div><span class="t-lbl">ختم تحقق رقمي QR على الشهادات</span></div><label class="switch"><input id="set-qr-cert" type="checkbox" checked onchange="App.saveSettings()" /><span class="slider"></span></label></div>
           <div style="border-top:1px solid var(--border);padding-top:10px;margin:10px 0;">
@@ -1163,7 +1180,7 @@ export function buildShellMarkup(): string {
           </div>
                     <div id="set-live-preview" class="set-live-prev">
             <div style="font-weight:900;margin-bottom:2px;">👁️ معاينة حيّة للخط والتباين (WCAG AA + BiDi)</div>
-            <div style="font-size:0.86rem;">قواعد التجويد و <bdi dir="ltr">Tawhid OS v82.0</bdi> • العلامة: <bdi dir="ltr">19 / 20 (95%)</bdi> — <span class="badge b-ok">ممتاز ✓</span></div>
+            <div style="font-size:0.86rem;">قواعد التجويد و <bdi dir="ltr">Tawhid OS v83.0</bdi> • العلامة: <bdi dir="ltr">19 / 20 (95%)</bdi> — <span class="badge b-ok">ممتاز ✓</span></div>
           </div>
           <div id="theme-grid" class="theme-grid" style="margin-top:10px;"></div>
           <div style="border-top:1px solid var(--border);margin-top:12px;padding-top:10px;">
@@ -1221,10 +1238,10 @@ export function buildShellMarkup(): string {
       <!-- TOP PINNED ZONE: ALWAYS VISIBLE LIVE PREVIEW! -->
       <div id="aw-top-zone" class="aw-top-preview-zone">
         <div class="aw-hdr-compact">
-          <h3 class="card-ttl" id="aw-title">بطاقة تكريم</h3>
+          <h3 class="card-ttl" id="aw-title">بطاقة نتيجة اختبار</h3>
           <div class="aw-hdr-acts">
-            <button class="btn btn-gold btn-xs" type="button" onclick="App.applySmartAwardAI()" title="اقتراح ذكي حسب العلامة">✨ ذكي</button>
-            <button class="btn btn-outline btn-xs" type="button" onclick="App.randomizeAward100x100()" title="مفاجأة من 10,000 توليفة">🎲</button>
+            <button class="btn btn-gold btn-xs" type="button" onclick="App.applySmartAwardAI()" title="اختيار تلقائي ذكي حسب النتيجة والتحسن">✨ ذكي</button>
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.randomizeAward100x100()" title="تبديل عشوائي ضمن فئة النتيجة">🎲</button>
             <button id="aw-zoom-btn" class="btn btn-outline btn-xs" type="button" onclick="App.toggleAwardPreviewZoom()" title="تكبير/تصغير المعاينة">🔍</button>
             <button class="btn btn-outline btn-xs" type="button" onclick="App.closeModal('modal-award')" aria-label="إغلاق">✕</button>
           </div>
@@ -1233,10 +1250,12 @@ export function buildShellMarkup(): string {
         <div id="aw-student-nav" class="aw-student-nav">
           <button class="btn btn-outline btn-xs" type="button" onclick="App.stepAwardStudent(-1)" aria-label="الطالب السابق">▶</button>
           <select id="aw-student-pick" class="select" onchange="App.onAwardStudentPick(this.value)">
-            <option value="__manual__">✍️ إدخال اسم الطالب والعلامة يدوياً</option>
+            <option value="__manual__">✍️ إدخال نتيجة اختبار يدوياً</option>
           </select>
           <button class="btn btn-outline btn-xs" type="button" onclick="App.stepAwardStudent(1)" aria-label="الطالب التالي">◀</button>
         </div>
+
+        <div id="aw-exam-ctx-bar" class="muted" style="font-size:0.71rem;font-weight:800;text-align:center;margin-bottom:5px;padding:4px 8px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border);">📊 مرتبطة بنتائج الاختبارات الفعلية</div>
 
         <div class="artboard-viewport"><div id="aw-artboard-host" class="artboard-scaler"></div></div>
 
@@ -1247,10 +1266,10 @@ export function buildShellMarkup(): string {
         </div>
 
         <div class="aw-tab-bar">
-          <button id="aw-tbtn-designs" class="aw-tab-pill active" type="button" onclick="App.setAwardToolTab('designs')">🎨 100 بطاقة</button>
+          <button id="aw-tbtn-designs" class="aw-tab-pill active" type="button" onclick="App.setAwardToolTab('designs')">🎨 100 قالب</button>
           <button id="aw-tbtn-colors" class="aw-tab-pill" type="button" onclick="App.setAwardToolTab('colors')">🌈 100 لون</button>
           <button id="aw-tbtn-ai" class="aw-tab-pill" type="button" onclick="App.setAwardToolTab('ai')">✨ ذكاء AI</button>
-          <button id="aw-tbtn-data" class="aw-tab-pill" type="button" onclick="App.setAwardToolTab('data')">✏️ التعديل</button>
+          <button id="aw-tbtn-data" class="aw-tab-pill" type="button" onclick="App.setAwardToolTab('data')">✏️ النتيجة والإرسال</button>
         </div>
       </div>
 
@@ -1258,21 +1277,21 @@ export function buildShellMarkup(): string {
       <div class="aw-controls-scroll">
         <div id="aw-pane-designs">
           <div class="card-hd" style="margin-bottom:6px;">
-            <strong style="font-size:0.79rem;">🎨 100 تصميم (8 قوالب هندسية مختلفة)</strong>
+            <strong style="font-size:0.79rem;">🎨 100 قالب لنتائج الاختبارات (10 فئات حصرية)</strong>
             <span id="aw-design-count" class="badge b-primary">100 / 100 بطاقة</span>
           </div>
-          <input id="aw-design-search" class="input" type="search" style="margin-bottom:6px;" placeholder="ابحث (أسد، صقر، براعم، قرآن، فضاء، دبلوم، صعود...)" oninput="App.searchAwardDesigns100(this.value)" />
+          <input id="aw-design-search" class="input" type="search" style="margin-bottom:6px;" placeholder="ابحث في 100 قالب (علامة كاملة، تفوق، ممتاز، جيد، تحسن، مثابرة، إكمال...)" oninput="App.searchAwardDesigns100(this.value)" />
           <div id="aw-design-cats" class="cs-cat-strip"></div>
           <div id="aw-designs-grid" class="cs-fmt-grid" style="max-height:240px;"></div>
 
           <details class="more-actions-drawer">
-            <summary><span>🏆 القوالب الكلاسيكية ومنصات الشرف (24)</span><span>▾</span></summary>
+            <summary><span>🏆 قوالب شهادات الاختبارات الكلاسيكية (24)</span><span>▾</span></summary>
             <div style="margin-top:8px;">
               <div id="aw-cat-strip" class="cs-cat-strip" style="margin-bottom:6px;">
                 <button id="aw-cat-all" class="cs-cat-pill active" type="button" onclick="App.filterAwardArchCat('all')">الكل (24)</button>
-                <button id="aw-cat-encourage" class="cs-cat-pill" type="button" onclick="App.filterAwardArchCat('encourage')">🌟 تشجيعية (10)</button>
-                <button id="aw-cat-honor" class="cs-cat-pill" type="button" onclick="App.filterAwardArchCat('honor')">🏆 ملكية (10)</button>
-                <button id="aw-cat-badges" class="cs-cat-pill" type="button" onclick="App.filterAwardArchCat('badges')">🎀 أوسمة (4)</button>
+                <button id="aw-cat-encourage" class="cs-cat-pill" type="button" onclick="App.filterAwardArchCat('encourage')">💯 فئات النتائج (10)</button>
+                <button id="aw-cat-honor" class="cs-cat-pill" type="button" onclick="App.filterAwardArchCat('honor')">🏆 شهادات رسمية (10)</button>
+                <button id="aw-cat-badges" class="cs-cat-pill" type="button" onclick="App.filterAwardArchCat('badges')">🎀 أوسمة النتائج (4)</button>
               </div>
               <div id="aw-arch-strip" class="h-strip"></div>
             </div>
@@ -1280,32 +1299,32 @@ export function buildShellMarkup(): string {
         </div>
 
         <div id="aw-pane-colors" class="hidden">
-          <div style="font-weight:900;font-size:0.79rem;margin-bottom:6px;">🦁 16 شخصية كرتونية وحيوانات تحفيزية (أوفلاين 8K):</div>
+          <div style="font-weight:900;font-size:0.79rem;margin-bottom:6px;">🦁 16 شخصية كرتونية تحفيزية لنتائج الاختبارات (8K أوفلاين):</div>
           <div id="aw-mascots-strip" class="aw-mascot-strip"></div>
 
           <div class="card-hd" style="margin-bottom:6px;">
             <strong style="font-size:0.79rem;">🌈 100 لوحة ألوان متباينة (WCAG 2.2 AA ✓)</strong>
             <span id="aw-color-count" class="badge b-accent">100 / 100 لون</span>
           </div>
-          <input id="aw-color-search" class="input" type="search" style="margin-bottom:6px;" placeholder="ابحث في 100 لون (ذهبي، زمردي، سماوي، براعم، وردي...)" oninput="App.searchAwardColors100(this.value)" />
+          <input id="aw-color-search" class="input" type="search" style="margin-bottom:6px;" placeholder="ابحث في 100 لون (ذهبي، زمردي، سماوي، دافئ، سبورة...)" oninput="App.searchAwardColors100(this.value)" />
           <div id="aw-color-cats" class="cs-cat-strip"></div>
           <div id="aw-colors-grid" class="cs-theme-grid" style="max-height:240px;"></div>
         </div>
 
         <div id="aw-pane-ai" class="hidden">
           <div class="aw-editor-box">
-            <div style="font-weight:900;font-size:0.82rem;margin-bottom:6px;">✨ مساعد الذكاء الاصطناعي لبطاقات التكريم</div>
-            <div class="muted" style="font-size:0.73rem;margin-bottom:10px;line-height:1.5;">يحلّل الذكاء علامة الطالب الحالية وجنسه (مذكر/مؤنث) ليولّد شخصية كرتونية 3D بأسلوب بيكسار ويكتب عبارة موجزة بعقلية النمو (10–16 كلمة).</div>
+            <div style="font-weight:900;font-size:0.82rem;margin-bottom:6px;">✨ مساعد الذكاء الاصطناعي لبطاقات نتائج الاختبارات</div>
+            <div class="muted" style="font-size:0.73rem;margin-bottom:10px;line-height:1.5;">يقترح الذكاء التصميم واللون والعبارة الإيجابية والشخصية الكرتونية بناءً على النتيجة الحقيقية المخزّنة في قاعدة بيانات الاختبارات فقط دون تعديل أي درجة.</div>
             <div class="grid-2" style="margin-bottom:8px;">
-              <button class="btn btn-gold btn-sm" type="button" onclick="App.generateAwardMascotAI()">🎨 توليد شخصية كرتونية AI 3D</button>
-              <button class="btn btn-primary btn-sm" type="button" onclick="App.generateAwardPraiseAI()">✍️ كتابة عبارة تشجيعية بالذكاء</button>
+              <button class="btn btn-gold btn-sm" type="button" onclick="App.generateAwardMascotAI()">🎨 توليد رسم تحفيزي AI 3D</button>
+              <button class="btn btn-primary btn-sm" type="button" onclick="App.generateAwardPraiseAI()">✍️ صياغة رسالة إيجابية بالذكاء</button>
             </div>
             <div class="grid-2" style="margin-bottom:8px;">
-              <button class="btn btn-outline btn-sm" type="button" onclick="App.applySmartAwardAI()">✨ اقتراح ذكي للبطاقة واللون</button>
-              <button class="btn btn-outline btn-sm" type="button" onclick="document.getElementById('aw-bg-picker').click()">🖼️ رفع صورة من الهاتف</button>
+              <button class="btn btn-outline btn-sm" type="button" onclick="App.applySmartAwardAI()">✨ اختيار ذكي للنتيجة والتحسن</button>
+              <button class="btn btn-outline btn-sm" type="button" onclick="document.getElementById('aw-bg-picker').click()">🖼️ رفع رسم من الهاتف</button>
             </div>
             <div class="btn-row">
-              <button id="aw-bg-clr" class="btn btn-danger btn-xs hidden" type="button" onclick="App.clearAwardBackdrop()">🗑️ إزالة الصورة المخصصة</button>
+              <button id="aw-bg-clr" class="btn btn-danger btn-xs hidden" type="button" onclick="App.clearAwardBackdrop()">🗑️ إزالة الرسم المخصص</button>
               <button class="btn btn-outline btn-xs" type="button" onclick="App.copyNeonAwardPrompt()">📋 نسخ أمر لـ Gemini</button>
             </div>
           </div>
@@ -1316,47 +1335,75 @@ export function buildShellMarkup(): string {
           <div id="aw-student-editor" class="aw-editor-box">
             <div class="grid-2" style="margin-bottom:6px;">
               <input id="aw-st-name" class="input" type="text" placeholder="اسم الطالب الثلاثي..." oninput="App.onAwardDataInput('name')" />
-              <input id="aw-exam-title" class="input" type="text" placeholder="اسم الاختبار / المناسبة..." oninput="App.onAwardDataInput('exam')" />
+              <input id="aw-exam-title" class="input" type="text" placeholder="اسم الاختبار..." oninput="App.onAwardDataInput('exam')" />
+            </div>
+            <div class="grid-2" style="margin-bottom:6px;">
+              <input id="aw-subject" class="input" type="text" placeholder="المادة الدراسية..." oninput="App.renderAwardNow()" />
+              <input id="aw-grade" class="input" type="text" placeholder="الصف / المستوى..." oninput="App.renderAwardNow()" />
             </div>
             <div class="aw-score-grid">
-              <div class="field" style="margin-bottom:0;"><label for="aw-score-val">العلامة</label><input id="aw-score-val" class="input ltr" type="number" step="0.5" min="0" value="10" oninput="App.onAwardDataInput('score')" /></div>
-              <div class="field" style="margin-bottom:0;"><label for="aw-score-max">من أصل</label><input id="aw-score-max" class="input ltr" type="number" step="0.5" min="1" value="10" oninput="App.onAwardDataInput('max')" /></div>
+              <div class="field" style="margin-bottom:0;"><label for="aw-score-val">الدرجة</label><input id="aw-score-val" class="input ltr" type="number" step="0.5" min="0" value="10" oninput="App.onAwardDataInput('score')" /></div>
+              <div class="field" style="margin-bottom:0;"><label for="aw-score-max">الكلية</label><input id="aw-score-max" class="input ltr" type="number" step="0.5" min="1" value="10" oninput="App.onAwardDataInput('max')" /></div>
               <div class="field" style="margin-bottom:0;"><label for="aw-score-pct">النسبة %</label><input id="aw-score-pct" class="input ltr" type="number" min="0" max="100" value="100" oninput="App.onAwardDataInput('pct')" /></div>
             </div>
           </div>
 
           <div class="grid-2" style="margin-bottom:8px;">
             <select id="aw-ratio" class="select" onchange="App.renderAwardNow()">
-              <option value="1:1" selected>1:1 مربع (واتساب/فيسبوك)</option>
+              <option value="1:1" selected>1:1 مربع (واتساب)</option>
               <option value="4:5">4:5 عمودي فاخر</option>
               <option value="9:16">9:16 ستوري وريلز</option>
-              <option value="a4_land">A4 شهادة أفقية للطباعة</option>
+              <option value="a4_land">A4 أفقية للطباعة</option>
             </select>
             <select id="aw-praise-sel" class="select" onchange="App.applyAwardPraisePreset()">
-              <option value="">✨ عبارة تلقائية ذكية (حسب العلامة)</option>
-              <option value="ما شاء الله! إصرارك ومراجعتك الدقيقة أثمرا هذه الدرجة المشرفة؛ بارك الله في همّتك.">🌟 امتياز: جهد وإتقان</option>
-              <option value="أداء متميّز يدل على فهم متين ومثابرة طيبة؛ خطوة واحدة تفصلك عن القمة.">🏆 ممتاز: اجتهاد ومثابرة</option>
-              <option value="بارك الله في حفظك وتلاوتك المتقنة؛ جعلك الله من أهل القرآن وخاصته.">📖 حفظ وتلاوة القرآن</option>
-              <option value="تحسّن واضح وقفزة جميلة في مستواك؛ استمر على هذا النسق الرائع.">📈 نجم التحسّن المستمر</option>
-              <option value="خطوة طيبة ومحاولة صادقة؛ بمراجعة هادئة ستحقق درجة أعلى في القادم بإذن الله.">🌱 تشجيع هادئ ومتزن</option>
-              <option value="نقدّر شجاعتك في المحاولة؛ نراجع الدرس معاً خطوة بخطوة وستلمس فرقاً رائعاً.">💪 تشجيع الطالب المتعثر</option>
-              <option value="العلم يزدان بالأدب؛ شكراً لك على أخلاقك الرفيعة وتعاونك مع زملائك.">💚 وسام الخُلق الحسن</option>
-              <option value="نتقدّم بجزيل الشكر لأسرة الطالب الكريمة على متابعتها الحثيثة وتشجيعها المثمر.">💐 شكر وتقدير لولي الأمر</option>
+              <option value="">✨ عبارة تلقائية حسب نتيجة الاختبار</option>
+              <option value="علامة كاملة! أنت نجم متألق!">💯 100%: علامة كاملة! أنت نجم متألق!</option>
+              <option value="إنجاز مذهل، تستحق الفخر!">💯 100%: إنجاز مذهل، تستحق الفخر!</option>
+              <option value="أبدعت وأثبت أنك قادر على التميز!">💯 100%: أبدعت وأثبت أنك قادر على التميز!</option>
+              <option value="تفوق رائع، استمر في الإبداع!">🌟 90–99%: تفوق رائع، استمر في الإبداع!</option>
+              <option value="أنت قريب جداً من القمة!">🌟 90–99%: أنت قريب جداً من القمة!</option>
+              <option value="نتيجة تستحق التصفيق!">🌟 90–99%: نتيجة تستحق التصفيق!</option>
+              <option value="أداء ممتاز، واصل تقدمك!">🏅 80–89%: أداء ممتاز، واصل تقدمك!</option>
+              <option value="أنت تتقدم بخطوات رائعة!">🏅 80–89%: أنت تتقدم بخطوات رائعة!</option>
+              <option value="عمل مميز، أحسنت!">🏅 80–89%: عمل مميز، أحسنت!</option>
+              <option value="أحسنت، أنت تسير في الاتجاه الصحيح!">📈 70–79%: أحسنت، أنت تسير في الاتجاه الصحيح!</option>
+              <option value="لديك إمكانيات رائعة!">📈 70–79%: لديك إمكانيات رائعة!</option>
+              <option value="واصل التدريب وستصل إلى الأفضل!">📈 70–79%: واصل التدريب وستصل إلى الأفضل!</option>
+              <option value="نتيجة جيدة، تستطيع تحقيق المزيد!">✅ 60–69%: نتيجة جيدة، تستطيع تحقيق المزيد!</option>
+              <option value="كل اختبار فرصة جديدة للتقدم!">✅ 60–69%: كل اختبار فرصة جديدة للتقدم!</option>
+              <option value="استمر، فأنت قادر على التحسن!">✅ 60–69%: استمر، فأنت قادر على التحسن!</option>
+              <option value="بداية موفقة، والقادم أجمل!">🌱 50–59%: بداية موفقة، والقادم أجمل!</option>
+              <option value="لا تتوقف، فكل محاولة تعلم جديد!">🌱 50–59%: لا تتوقف، فكل محاولة تعلم جديد!</option>
+              <option value="ثق بنفسك، أنت تستطيع التقدم!">🌱 50–59%: ثق بنفسك، أنت تستطيع التقدم!</option>
+              <option value="لا بأس، التعلم رحلة من المحاولات!">💪 &lt;50%: لا بأس، التعلم رحلة من المحاولات!</option>
+              <option value="كل خطأ يساعدك على التعلم!">💪 &lt;50%: كل خطأ يساعدك على التعلم!</option>
+              <option value="حاول مرة أخرى، نحن نؤمن بقدرتك!">💪 &lt;50%: حاول مرة أخرى، نحن نؤمن بقدرتك!</option>
+              <option value="اليوم نتعلم، وغداً نتقدم!">💪 &lt;50%: اليوم نتعلم، وغداً نتقدم!</option>
+              <option value="رائع! لقد تحسنت عن المرة السابقة!">🚀 تحسن: رائع! لقد تحسنت عن المرة السابقة!</option>
+              <option value="تقدمك يستحق الاحتفال!">🚀 تحسن: تقدمك يستحق الاحتفال!</option>
+              <option value="أنت تثبت أن الاجتهاد يصنع الفرق!">🚀 تحسن: أنت تثبت أن الاجتهاد يصنع الفرق!</option>
             </select>
           </div>
-          <div class="grid-2" style="margin-bottom:8px;"><input id="aw-custom-title" class="input" type="text" placeholder="عنوان البطاقة (اختياري)..." oninput="App.renderAwardNow()" /><input id="aw-custom-sub" class="input" type="text" placeholder="ديباجة الإهداء (اختياري)..." oninput="App.renderAwardNow()" /></div>
-          <div id="aw-note-wrap" class="field" style="margin-bottom:8px;"><input id="aw-note" class="input" type="text" placeholder="عبارة خاصة اختيارية للطالب (اتركه فارغاً للعبارة التلقائية)..." oninput="App.renderAwardNow()" /></div>
-          <div class="toggle-row" style="margin-bottom:8px;"><div><span class="t-lbl">إخفاء الرقم وإظهار التقدير والنجوم فقط</span></div><label class="switch"><input id="aw-hide-score" type="checkbox" onchange="App.toggleAwardHideScore()" /><span class="slider"></span></label></div>
+          <div class="grid-2" style="margin-bottom:6px;"><input id="aw-custom-title" class="input" type="text" placeholder="عنوان البطاقة (اختياري)..." oninput="App.renderAwardNow()" /><input id="aw-date" class="input" type="text" placeholder="تاريخ الاختبار..." oninput="App.renderAwardNow()" /></div>
+          <div class="grid-2" style="margin-bottom:6px;"><input id="aw-school-ov" class="input" type="text" placeholder="اسم المدرسة (اختياري)..." oninput="App.renderAwardNow()" /><input id="aw-teacher-ov" class="input" type="text" placeholder="اسم المعلم (اختياري)..." oninput="App.renderAwardNow()" /></div>
+          <input id="aw-custom-sub" class="input hidden" type="text" oninput="App.renderAwardNow()" />
+          <div id="aw-note-wrap" class="field" style="margin-bottom:6px;"><input id="aw-note" class="input" type="text" placeholder="العبارة التشجيعية لنتيجة الاختبار (اتركه فارغاً للتلقائية)..." oninput="App.renderAwardNow()" /></div>
+          <div class="toggle-row" style="margin-bottom:6px;"><div><span class="t-lbl">إخفاء الرقم وإظهار تصنيف النتيجة والنجوم فقط</span></div><label class="switch"><input id="aw-hide-score" type="checkbox" onchange="App.toggleAwardHideScore()" /><span class="slider"></span></label></div>
+          <div class="toggle-row" style="margin-bottom:8px;padding:6px 9px;border-radius:12px;background:var(--accent-soft);border:1.5px solid var(--primary);"><div><span class="t-lbl">✓ اعتماد المعلم للبطاقة قبل الإرسال والمشاركة</span></div><label class="switch"><input id="aw-teacher-approved" type="checkbox" /><span class="slider"></span></label></div>
 
           <div id="aw-skill-wrap" class="field hidden mb-8">
             <select id="aw-skill-sel" class="select" onchange="App.onAwardSkillChange()">
-              <option value="نجم التحسّن والتفوّق">وسام: نجم التحسّن والتفوّق</option>
-              <option value="وسام النزاهة الكاملة 100%">وسام: النزاهة الكاملة 100%</option>
-              <option value="وسام الأدقّ وقتاً وإنجازاً">وسام: الأدقّ وقتاً وإنجازاً</option>
-              <option value="وسام المثابرة والمواظبة">وسام: المثابرة والمواظبة</option>
+              <option value="وسام العلامة الكاملة 100%">وسام: العلامة الكاملة 100%</option>
+              <option value="وسام التفوّق والتميّز في الاختبار">وسام: التفوّق والتميّز في الاختبار</option>
+              <option value="وسام التحسّن الملموس بين الاختبارات">وسام: التحسّن الملموس بين الاختبارات</option>
+              <option value="وسام المثابرة وإكمال الاختبار">وسام: المثابرة وإكمال الاختبار</option>
             </select>
           </div>
 
+          <div class="grid-2" style="margin-bottom:8px;">
+            <button class="btn btn-gold btn-sm" type="button" onclick="App.saveCurrentAwardRecord()">💾 حفظ بسجل إنجازات الطالب</button>
+            <button class="btn btn-outline btn-sm" type="button" onclick="App.openAwardAchievementHistory()">📜 سجل إنجازات الطلاب</button>
+          </div>
           <div class="grid-2" style="margin-bottom:8px;">
             <select id="aw-export-res" class="select" onchange="App.onChangeExportQuality(this.value)">
               <option value="8k" selected>Ultra-HD أقصى دقة آمنة</option>
@@ -1367,10 +1414,10 @@ export function buildShellMarkup(): string {
           </div>
           <div class="grid-2" style="margin-bottom:8px;">
             <button class="btn btn-primary btn-sm" type="button" onclick="App.downloadAwardPng()">💾 حفظ PNG 8K</button>
-            <button class="btn btn-gold btn-sm" type="button" onclick="App.shareAwardPdf()">📄 مشاركة PDF</button>
+            <button class="btn btn-outline btn-sm" type="button" onclick="App.shareAwardPdf()">📄 مشاركة PDF</button>
           </div>
           <div class="btn-row">
-            <button class="btn btn-outline btn-xs" type="button" onclick="App.exportVectorAwardPdf()">🖨️ PDF متجه ∞</button>
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.exportVectorAwardPdf()">🖨️ طباعة PDF متجه ∞</button>
             <button class="btn btn-outline btn-xs" type="button" onclick="App.exportAwardReel()">🎬 فيديو Reels</button>
             <button class="btn btn-outline btn-xs" type="button" onclick="App.openClassroomProjector('award')">📽️ السبورة</button>
           </div>

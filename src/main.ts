@@ -37,7 +37,9 @@ import { clearSavedSignature, clearSignaturePad, initSignaturePad, saveSignature
 import { captureOpticalCertificate, mountLiveCertificate } from './awards/optical-certificate';
 import {
   AWARD_DESIGNS_100, AWARD_DESIGN_FAMILIES, AWARD_MASCOTS_16,
-  generateAwardMascotWithAI, generateAwardPraiseWithAI, smartMatchAwardCombo,
+  buildExamCardContext, generateAwardMascotWithAI, generateAwardPraiseWithAI,
+  getActiveAwardThresholds, listStudentAchievementLog, saveAwardToAchievementLog,
+  smartMatchAwardCombo, smartSelectExamCard,
   type AwardDesignFamily, type AwardMascotId
 } from './awards/award-studio-100';
 import { CARD_PALETTES_100, CARD_PALETTE_CATS, type CardPaletteCat } from './cards/card-palettes-100';
@@ -159,7 +161,7 @@ function applyThemeAndHeader(): void {
   document.body.setAttribute('data-trans', appState.settings.uiTransition || 'slide3d');
 
   const hs = $('hdr-school'); if (hs) hs.textContent = appState.settings.schoolName || DEFAULTS.schoolName;
-  const ht = $('hdr-teacher'); if (ht) ht.textContent = (appState.settings.signature || DEFAULTS.signature) + ' • v82.0';
+  const ht = $('hdr-teacher'); if (ht) ht.textContent = (appState.settings.signature || DEFAULTS.signature) + ' • v83.0';
   const emb = document.querySelector('.brand-emblem');
   if (emb) {
     const srcLogo = appState.settings.schoolLogoDataUrl || './icon-512.png';
@@ -759,6 +761,15 @@ function populateSettingsForm(): void {
   setV('set-pin', '');
   const setC = (id: string, v: boolean) => { const el = $<HTMLInputElement>(id); if (el) el.checked = v; };
   setC('set-use-srv-key', Boolean(appState.settings.useServerGeminiKey));
+  const th = getActiveAwardThresholds();
+  setV('set-th-perfect', String(th.perfect));
+  setV('set-th-excellence', String(th.excellence));
+  setV('set-th-excellent', String(th.excellent));
+  setV('set-th-verygood', String(th.veryGood));
+  setV('set-th-good', String(th.good));
+  setV('set-th-goodstart', String(th.goodStart));
+  setV('set-th-delta', String(th.improvementDelta));
+  setC('set-aw-require-approval', appState.settings.requireAwardApproval !== false);
   setC('set-hijri', appState.settings.dualHijriDate !== false);
   setC('set-qr-cert', appState.settings.showQrVerifyOnCert !== false);
   setV('set-def-dur', String(appState.settings.defaultDurationMin || 15));
@@ -2308,7 +2319,13 @@ function stepAwardStudent(delta: number): void {
 
 function randomizeAward100x100(): void {
   haptic();
-  const d = AWARD_DESIGNS_100[Math.floor(Math.random() * AWARD_DESIGNS_100.length)];
+  let pool = AWARD_DESIGNS_100;
+  if (appState.awardMode === 'single' && appState.awardTarget) {
+    const ctx = buildExamCardContext(appState.awardTarget as StudentResult, appState.results, appState.exams);
+    const sameCat = AWARD_DESIGNS_100.filter((x) => x.family === ctx.recommendedCategory || x.family === 'completion');
+    if (sameCat.length) pool = sameCat;
+  }
+  const d = pool[Math.floor(Math.random() * pool.length)];
   const p = CARD_PALETTES_100[Math.floor(Math.random() * CARD_PALETTES_100.length)];
   const mascots = AWARD_MASCOTS_16.slice(1);
   const m = mascots[Math.floor(Math.random() * mascots.length)];
@@ -2323,14 +2340,119 @@ function randomizeAward100x100(): void {
   toast('🎲 ' + d.name + ' • ' + p.name + ' • ' + m.emoji, 'ok');
 }
 
+function updateAwardExamContextBar(r: StudentResult): void {
+  const bar = $('aw-exam-ctx-bar');
+  if (!bar) return;
+  const ctx = buildExamCardContext(r, appState.results, appState.exams, {
+    subject: $<HTMLInputElement>('aw-subject')?.value || '',
+    grade: $<HTMLInputElement>('aw-grade')?.value || '',
+    examDate: $<HTMLInputElement>('aw-date')?.value || ''
+  });
+  const parts: string[] = [
+    'التصنيف: ' + ctx.tier.labelAr + ' (' + ctx.percentage + '%)',
+    'الدرجة: ' + ctx.score + '/' + ctx.totalPoints
+  ];
+  if (ctx.correctCount !== null && ctx.wrongCount !== null) {
+    parts.push('صحيحة ' + ctx.correctCount + ' • خاطئة ' + ctx.wrongCount);
+  }
+  if (ctx.previousResult && ctx.deltaPct !== null) {
+    parts.push(
+      ctx.comparable
+        ? (ctx.deltaPct >= 0 ? 'تحسّن +' + ctx.deltaPct + '% عن السابق' : 'فرق ' + ctx.deltaPct + '% عن السابق')
+        : 'السابق: ' + ctx.previousResult.percentage + '% (مادة/مستوى مختلف)'
+    );
+  }
+  bar.textContent = '📊 ' + parts.join('  •  ');
+}
+
+function checkTeacherAwardApprovalGate(): boolean {
+  if (appState.awardMode !== 'single') return true;
+  if (appState.settings.requireAwardApproval === false) return true;
+  const approved = Boolean($<HTMLInputElement>('aw-teacher-approved')?.checked);
+  if (!approved) {
+    setAwardToolTab('data');
+    toast('⚠️ فعّل خيار «اعتماد المعلم للبطاقة» قبل إرسالها أو مشاركتها.', 'warn');
+    return false;
+  }
+  return true;
+}
+
+async function saveCurrentAwardRecord(): Promise<void> {
+  if (appState.awardMode !== 'single' || !appState.awardTarget) return;
+  const r = appState.awardTarget as StudentResult;
+  const ctx = buildExamCardContext(r, appState.results, appState.exams, {
+    subject: $<HTMLInputElement>('aw-subject')?.value || '',
+    grade: $<HTMLInputElement>('aw-grade')?.value || '',
+    examDate: $<HTMLInputElement>('aw-date')?.value || ''
+  });
+  const approved = Boolean($<HTMLInputElement>('aw-teacher-approved')?.checked);
+  const noteVal = ($<HTMLInputElement>('aw-note')?.value || '').trim();
+  await saveAwardToAchievementLog({
+    submissionId: r.submissionId || '',
+    studentName: ctx.studentName,
+    examId: ctx.examId,
+    examTitle: ctx.examTitle,
+    subject: ctx.subject,
+    grade: ctx.grade,
+    score: ctx.score,
+    totalPoints: ctx.totalPoints,
+    percentage: ctx.percentage,
+    deltaPct: ctx.comparable ? ctx.deltaPct : null,
+    category: ctx.recommendedCategory,
+    designId: appState.awardDesignId || 'aw_001',
+    paletteId: appState.awardPaletteId || 'emerald_andalus',
+    mascotId: appState.awardMascotId || 'auto',
+    phrase: noteVal || ctx.tier.labelAr,
+    approvedByTeacher: approved
+  });
+  toast('✅ تم حفظ بطاقة النتيجة في سجل إنجازات ' + ctx.studentName + '!', 'ok');
+}
+
+async function openAwardAchievementHistory(): Promise<void> {
+  const t = $('ms-title'), b = $('ms-body');
+  if (!t || !b) return;
+  t.textContent = '📜 سجل بطاقات إنجازات الاختبارات المحفوظة';
+  b.innerHTML = '<div class="muted">جارٍ تحميل السجل...</div>';
+  $('modal-sheet')?.classList.remove('hidden');
+
+  const list = await listStudentAchievementLog();
+  b.innerHTML = '';
+  if (!list.length) {
+    b.innerHTML = '<div class="empty">لا توجد بطاقات محفوظة بعد — اختر بطاقة نتيجة اختبار واضغط «💾 حفظ بسجل إنجازات الطالب».</div>';
+    return;
+  }
+  list.slice(0, 60).forEach((item) => {
+    const row = document.createElement('div');
+    row.className = 'snap-card';
+    row.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">' +
+        '<strong>' + esc(item.studentName) + '</strong>' +
+        '<span class="badge ' + (item.approvedByTeacher ? 'b-ok' : 'b-warn') + '">' +
+          item.percentage + '% (' + item.score + '/' + item.totalPoints + ')' + (item.approvedByTeacher ? ' • معتمدة ✓' : ' • مسودة') +
+        '</span>' +
+      '</div>' +
+      '<div class="muted" style="font-size:0.73rem;">' + esc(item.examTitle) + ' • ' + esc(item.subject) +
+        (typeof item.deltaPct === 'number' && item.deltaPct > 0 ? ' • تحسّن +' + item.deltaPct + '%' : '') +
+      '</div>';
+    b.appendChild(row);
+  });
+}
+
 function applySmartAwardAI(): void {
   haptic();
   if (appState.awardMode !== 'single' || !appState.awardTarget) return;
   const r = appState.awardTarget as StudentResult;
-  const pick = smartMatchAwardCombo(r.percentage, r.examTitle, r.levelId);
+  const ctx = buildExamCardContext(r, appState.results, appState.exams, {
+    subject: $<HTMLInputElement>('aw-subject')?.value || '',
+    grade: $<HTMLInputElement>('aw-grade')?.value || ''
+  });
+  const pick = smartSelectExamCard(ctx);
   appState.awardDesignId = pick.designId;
   appState.awardPaletteId = pick.paletteId;
   appState.awardMascotId = pick.mascotId;
+  activeAwardDesignFam = pick.category;
+  const noteEl = $<HTMLInputElement>('aw-note');
+  if (noteEl) noteEl.value = pick.phrase;
   renderAward100DesignsGrid();
   renderAwardMascotsStrip();
   renderAward100ColorsGrid();
@@ -2341,14 +2463,19 @@ function applySmartAwardAI(): void {
 async function generateAwardPraiseAI(): Promise<void> {
   if (appState.awardMode !== 'single' || !appState.awardTarget) return;
   const r = appState.awardTarget as StudentResult;
-  setBusy(true, '✍️ جارٍ صياغة عبارة تحفيزية متزنة بالذكاء الاصطناعي...');
+  const ctx = buildExamCardContext(r, appState.results, appState.exams, {
+    subject: $<HTMLInputElement>('aw-subject')?.value || ''
+  });
+  setBusy(true, '✍️ جارٍ صياغة رسالة تشجيعية لنتيجة الاختبار بالذكاء...');
   try {
     const txt = await generateAwardPraiseWithAI({
-      studentName: r.studentName,
-      examTitle: r.examTitle,
-      score: Number(r.score) || 0,
-      totalPoints: Number(r.totalPoints) || 10,
-      percentage: Number(r.percentage) || 0,
+      studentName: ctx.studentName,
+      examTitle: ctx.examTitle,
+      subject: ctx.subject,
+      score: ctx.score,
+      totalPoints: ctx.totalPoints,
+      percentage: ctx.percentage,
+      deltaPct: ctx.comparable ? ctx.deltaPct : null,
       onProgress: (m) => setBusy(true, m)
     });
     const noteEl = $<HTMLInputElement>('aw-note');
@@ -2416,6 +2543,11 @@ function populateAwardStudentPicker(current: StudentResult): void {
   setV('aw-score-val', String(Number.isFinite(Number(current.score)) ? current.score : 10));
   setV('aw-score-max', String(Number(current.totalPoints) > 0 ? current.totalPoints : 10));
   setV('aw-score-pct', String(Math.max(0, Math.min(100, Math.round(Number(current.percentage) || 0)))));
+  const ctx = buildExamCardContext(current, appState.results, appState.exams);
+  setV('aw-subject', ctx.subject);
+  setV('aw-grade', ctx.grade);
+  setV('aw-date', ctx.examDate);
+  updateAwardExamContextBar(current);
 }
 
 
@@ -2426,6 +2558,8 @@ function resetAwardTransientOverrides(): void {
   clearVal('aw-custom-sub');
   const ps = $<HTMLSelectElement>('aw-praise-sel');
   if (ps) ps.value = '';
+  const ap = $<HTMLInputElement>('aw-teacher-approved');
+  if (ap) ap.checked = false;
   appState.awardAiMascotDataUrl = '';
 }
 
@@ -2486,7 +2620,8 @@ function onAwardDataInput(changed: 'name' | 'exam' | 'score' | 'max' | 'pct'): v
     r.gradeLabel = resolveGradeLabel(pct);
     if (scIn) scIn.value = String(sc);
   }
-  const tit = $('aw-title'); if (tit) tit.textContent = 'بطاقة تكريم: ' + r.studentName;
+  const tit = $('aw-title'); if (tit) tit.textContent = 'بطاقة نتيجة: ' + r.studentName;
+  updateAwardExamContextBar(r);
   renderAwardNow();
 }
 
@@ -2517,7 +2652,7 @@ function openAwardModal(r: StudentResult): void {
   $('aw-student-editor')?.classList.remove('hidden');
   $('aw-cat-strip')?.classList.remove('hidden');
   $('aw-note-wrap')?.classList.remove('hidden'); $('aw-pager')?.classList.add('hidden');
-  const smartPick = smartMatchAwardCombo(copy.percentage, copy.examTitle, copy.levelId);
+  const smartPick = smartMatchAwardCombo(copy.percentage, copy.examTitle, copy.levelId, copy);
   appState.awardDesignId = smartPick.designId;
   appState.awardPaletteId = smartPick.paletteId;
   appState.awardMascotId = smartPick.mascotId;
@@ -3163,7 +3298,7 @@ const AppFacade = {
       box.innerHTML = errs.slice(0, 6).map((e) => '<div class="muted" style="font-size:0.72rem;direction:ltr;text-align:left;">[' + esc(e.ts) + '] ' + esc(e.source) + ': ' + esc(e.message) + '</div>').join('');
       b.appendChild(box);
     }
-    const copyDiag = makeBtn('📋 نسخ تقرير التشخيص كاملاً', 'btn-outline btn-block btn-xs', () => void copyText(formatErrorReportText('82.0'), 'تم نسخ تقرير التشخيص.'));
+    const copyDiag = makeBtn('📋 نسخ تقرير التشخيص كاملاً', 'btn-outline btn-block btn-xs', () => void copyText(formatErrorReportText('83.0'), 'تم نسخ تقرير التشخيص.'));
     copyDiag.style.marginTop = '10px';
     b.appendChild(copyDiag);
   },
@@ -3175,7 +3310,7 @@ const AppFacade = {
   openQuickModes, toggleDarkLightQuick, toggleUi3dCards, togglePerfMode, cycleUiTransition, toggleSwipeTabs, scrollToTopSmooth,
   openAppearanceAndIcons, openWebResearchModal, openBackupHistoryModal, openDataIntegrityModal, toggleDashboardSection, setAutoBackupFreq, triggerPendingSyncNow,
   filterAwardArchCat, onAwardStudentPick, onAwardDataInput, toggleFocusMode, clearSettingsSearch,
-  setAwardToolTab, searchAwardDesigns100, searchAwardColors100, stepAwardStudent, randomizeAward100x100, applySmartAwardAI, generateAwardPraiseAI, generateAwardMascotAI, toggleAwardPreviewZoom,
+  setAwardToolTab, searchAwardDesigns100, searchAwardColors100, stepAwardStudent, randomizeAward100x100, applySmartAwardAI, generateAwardPraiseAI, generateAwardMascotAI, toggleAwardPreviewZoom, saveCurrentAwardRecord, openAwardAchievementHistory,
   quickLaunchExam: () => {
     const topic = ($<HTMLInputElement>('home-topic')?.value || '').trim();
     goTab('exams'); AppFacade.setExamsView('create'); AppFacade.setExamStep(1);
@@ -3932,6 +4067,7 @@ const AppFacade = {
   copyNeonAwardPrompt: () => void copyText('Create a luxury award certificate 3D background: midnight-cobalt velvet and brushed 24K gold framing around outer edges, dramatic spotlight, wide clean center for Arabic typography, ZERO text, ZERO letters, ZERO numbers. Aspect ratio: ' + ($<HTMLSelectElement>('aw-ratio')?.value || '1:1'), 'تم نسخ وصف خلفية التكريم لـ Gemini Neon!'),
   shareAwardPng: async () => {
     if (!appState.awardTarget) return;
+    if (!checkTeacherAwardApprovalGate()) return;
     const q = getPreferredExportQuality('aw-export-res');
     const ratio = $<HTMLSelectElement>('aw-ratio')?.value || '1:1';
     const { W, H } = dimsForRatio(ratio);
@@ -3959,6 +4095,7 @@ const AppFacade = {
   },
   shareAwardPdf: async () => {
     if (!appState.awardTarget) return;
+    if (!checkTeacherAwardApprovalGate()) return;
     const q = getPreferredExportQuality('aw-export-res');
     const ratio = $<HTMLSelectElement>('aw-ratio')?.value || '1:1';
     const { W, H } = dimsForRatio(ratio);
@@ -4002,6 +4139,16 @@ const AppFacade = {
     appState.settings.portalUrl = ($<HTMLInputElement>('set-portal-url')?.value || '').trim() || DEFAULTS.portalUrl;
     appState.settings.teacherStyleNotes = ($<HTMLTextAreaElement>('set-style-notes')?.value || '').trim();
     appState.settings.fontSize = (($<HTMLSelectElement>('set-font-sz')?.value) as 'sm' | 'md' | 'lg') || 'md';
+    appState.settings.awardTierThresholds = {
+      perfect: Math.max(95, Math.min(100, Number($<HTMLInputElement>('set-th-perfect')?.value || 100))),
+      excellence: Math.max(80, Math.min(99, Number($<HTMLInputElement>('set-th-excellence')?.value || 90))),
+      excellent: Math.max(70, Math.min(95, Number($<HTMLInputElement>('set-th-excellent')?.value || 80))),
+      veryGood: Math.max(60, Math.min(89, Number($<HTMLInputElement>('set-th-verygood')?.value || 70))),
+      good: Math.max(50, Math.min(79, Number($<HTMLInputElement>('set-th-good')?.value || 60))),
+      goodStart: Math.max(30, Math.min(69, Number($<HTMLInputElement>('set-th-goodstart')?.value || 50))),
+      improvementDelta: Math.max(2, Math.min(30, Number($<HTMLInputElement>('set-th-delta')?.value || 5)))
+    };
+    appState.settings.requireAwardApproval = Boolean($<HTMLInputElement>('set-aw-require-approval')?.checked ?? true);
     appState.settings.dualHijriDate = Boolean($<HTMLInputElement>('set-hijri')?.checked);
     appState.settings.showQrVerifyOnCert = Boolean($<HTMLInputElement>('set-qr-cert')?.checked);
     appState.settings.defaultDurationMin = Math.max(3, Number($<HTMLInputElement>('set-def-dur')?.value || 15));

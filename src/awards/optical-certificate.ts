@@ -237,6 +237,11 @@ export function buildOpticalCertificateHtml(
       customTitle: customTitleIn,
       customSub: customSubIn,
       customNote,
+      customSubject: ($<HTMLInputElement>('aw-subject')?.value || '').trim(),
+      customGrade: ($<HTMLInputElement>('aw-grade')?.value || '').trim(),
+      customDate: ($<HTMLInputElement>('aw-date')?.value || '').trim(),
+      customSchool: ($<HTMLInputElement>('aw-school-ov')?.value || '').trim(),
+      customTeacher: ($<HTMLInputElement>('aw-teacher-ov')?.value || '').trim(),
       hideScore: appState.awardHideScore,
       qrSvg,
       dateStr: formatDualDate(),
@@ -260,10 +265,10 @@ export function buildOpticalCertificateHtml(
     '</div></div>';
 
   // ------------------------------------------------------------------
-  // 1. SPROUT GARDEN — DISNEY / PIXAR STORYBOOK MAGIC (حديقة البراعم)
+  // 1. SPROUT GARDEN — DISNEY / PIXAR STORYBOOK MAGIC (بطاقة نتائج المرحلة التأسيسية)
   // ------------------------------------------------------------------
   if (arch === 'sprout_garden') {
-    const titleStr = customTitleIn || 'وسام النجم المبدع • حديقة البراعم';
+    const titleStr = customTitleIn || 'وسام تفوّق الاختبار • المرحلة التأسيسية';
     const html =
       '<div id="aw-artboard-root" style="position:relative;width:' + W + 'px;height:' + H + 'px;direction:rtl;font-family:Cairo,sans-serif;background:#FEFCE8;color:#064E3B;padding:40px 52px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;">' +
       bgPhoto +
@@ -532,39 +537,59 @@ export function buildOpticalCertificateHtml(
   }
 
   const BESPOKE_AWARDS: Record<string, BespokeAwardTheme> = {
-    enc_rising_star: {
-      titleDef: 'بطاقة نجم الصعود والتطوّر المستمر',
-      subDef: 'تقديراً للقفزة المتميزة والاجتهاد المتصاعد نُهدي هذه البطاقة لبطلنا:',
-      emoji: '🌟',
-      bg: 'linear-gradient(155deg,#FFFBEB 0%,#FEF3C7 55%,#FDE68A 100%)',
-      cardBg: 'rgba(255,255,255,0.96)', cardBorder: '#F59E0B',
-      titleCol: '#92400E', nameCol: '#78350F', subCol: '#B45309',
-      accent1: '#F59E0B', accent2: '#EA580C', pillGrad: 'linear-gradient(90deg,#D97706,#EA580C)',
-      footDate: '#78350F', footSig: '#92400E', footRule: 'rgba(180,83,9,0.28)', styleKind: 'encourage'
+    exam_perfect_100: {
+      titleDef: 'بطاقة العلامة الكاملة — إنجاز استثنائي (100%)',
+      subDef: 'علامة كاملة! إنجاز مذهل في الاختبار للطالب المتألق:',
+      emoji: '💯',
+      bg: 'linear-gradient(155deg,#1C1208 0%,#2E1C0B 55%,#140C05 100%)',
+      cardBg: 'rgba(255,253,247,0.97)', cardBorder: '#F5C451',
+      titleCol: '#FEF3C7', nameCol: '#6B310B', subCol: '#B45309',
+      accent1: '#F5C451', accent2: '#D97706', pillGrad: 'linear-gradient(90deg,#059669,#047857)',
+      footDate: '#FDE68A', footSig: '#F5C451', footRule: 'rgba(245,196,81,0.38)', styleKind: 'encourage'
     },
-    enc_quran_crown: {
-      titleDef: 'تاج الحفظ والتلاوة والتجويد',
-      subDef: 'بورك الحفظ ورفعة المقام — تُمنح هذه البطاقة المباركة للطالب المتميّز:',
-      emoji: '📖',
+    exam_excellence_90: {
+      titleDef: 'بطاقة التفوق والتميز (90–99%)',
+      subDef: 'تفوق رائع في الاختبار، أنت قريب جداً من القمة:',
+      emoji: '🌟',
       bg: 'linear-gradient(155deg,#042F2E 0%,#064E3B 55%,#022C22 100%)',
       cardBg: 'rgba(255,253,247,0.97)', cardBorder: '#EAB308',
       titleCol: '#FEF3C7', nameCol: '#064E3B', subCol: '#047857',
       accent1: '#EAB308', accent2: '#10B981', pillGrad: 'linear-gradient(90deg,#059669,#047857)',
       footDate: '#A7F3D0', footSig: '#FDE68A', footRule: 'rgba(234,179,8,0.35)', styleKind: 'encourage'
     },
-    enc_kind_heart: {
-      titleDef: 'وسام الخُلق الحسن والآداب الرفيعة',
-      subDef: 'العلم يزدان بالأدب وحسن التعامل — بكل تقدير نُكرّم صاحب الخلق الرفيع:',
-      emoji: '💚',
+    exam_excellent_80: {
+      titleDef: 'بطاقة الأداء الممتاز (80–89%)',
+      subDef: 'أداء ممتاز في الاختبار، واصل تقدمك بخطوات رائعة:',
+      emoji: '🏅',
+      bg: 'linear-gradient(155deg,#0C4A6E 0%,#1E3A8A 55%,#0F172A 100%)',
+      cardBg: 'rgba(255,255,255,0.97)', cardBorder: '#38BDF8',
+      titleCol: '#E0F2FE', nameCol: '#0C4A6E', subCol: '#0284C7',
+      accent1: '#38BDF8', accent2: '#2563EB', pillGrad: 'linear-gradient(90deg,#0284C7,#1D4ED8)',
+      footDate: '#BAE6FD', footSig: '#FDE68A', footRule: 'rgba(56,189,248,0.34)', styleKind: 'encourage'
+    },
+    exam_very_good_70: {
+      titleDef: 'بطاقة الأداء الجيد جداً (70–79%)',
+      subDef: 'أحسنت في الاختبار، أنت تسير في الاتجاه الصحيح:',
+      emoji: '📈',
       bg: 'linear-gradient(155deg,#ECFDF5 0%,#D1FAE5 55%,#A7F3D0 100%)',
       cardBg: 'rgba(255,255,255,0.96)', cardBorder: '#10B981',
       titleCol: '#065F46', nameCol: '#064E3B', subCol: '#059669',
       accent1: '#10B981', accent2: '#0D9488', pillGrad: 'linear-gradient(90deg,#059669,#0D9488)',
       footDate: '#065F46', footSig: '#047857', footRule: 'rgba(5,150,105,0.28)', styleKind: 'encourage'
     },
-    enc_bravery_try: {
-      titleDef: 'بطاقة المحاولة الشجاعة وبداية النجاح',
-      subDef: 'كل قمة تبدأ بخطوة صادقة — فخورون بمحاولتك وإصرارك يا بطل:',
+    exam_good_60: {
+      titleDef: 'بطاقة الأداء الجيد (60–69%)',
+      subDef: 'نتيجة جيدة في الاختبار، وكل اختبار فرصة جديدة للتقدم:',
+      emoji: '✅',
+      bg: 'linear-gradient(155deg,#FAF5EE 0%,#F3E6D3 55%,#E8D3B5 100%)',
+      cardBg: 'rgba(255,255,255,0.96)', cardBorder: '#B45309',
+      titleCol: '#7C2D12', nameCol: '#451A03', subCol: '#9A3412',
+      accent1: '#B45309', accent2: '#D97706', pillGrad: 'linear-gradient(90deg,#9A3412,#B45309)',
+      footDate: '#7C2D12', footSig: '#78350F', footRule: 'rgba(180,83,9,0.30)', styleKind: 'encourage'
+    },
+    exam_good_start_50: {
+      titleDef: 'بطاقة بداية النجاح (50–59%)',
+      subDef: 'بداية موفقة في الاختبار والقادم أجمل بإذن الله:',
       emoji: '🌱',
       bg: 'linear-gradient(155deg,#F0FDF4 0%,#DCFCE7 50%,#FEF9C3 100%)',
       cardBg: 'rgba(255,255,255,0.96)', cardBorder: '#22C55E',
@@ -572,70 +597,50 @@ export function buildOpticalCertificateHtml(
       accent1: '#22C55E', accent2: '#F59E0B', pillGrad: 'linear-gradient(90deg,#16A34A,#15803D)',
       footDate: '#166534', footSig: '#15803D', footRule: 'rgba(22,163,74,0.28)', styleKind: 'encourage'
     },
-    enc_math_genius: {
-      titleDef: 'وسام عبقري الرياضيات والتفكير المنطقي',
-      subDef: 'تقديراً لدقّة الحل وسرعة الاستنتاج الرياضي نُكرّم المبدع:',
-      emoji: '📐',
-      bg: 'linear-gradient(155deg,#0C4A6E 0%,#1E3A8A 55%,#0F172A 100%)',
-      cardBg: 'rgba(255,255,255,0.97)', cardBorder: '#38BDF8',
-      titleCol: '#E0F2FE', nameCol: '#0C4A6E', subCol: '#0284C7',
-      accent1: '#38BDF8', accent2: '#2563EB', pillGrad: 'linear-gradient(90deg,#0284C7,#1D4ED8)',
-      footDate: '#BAE6FD', footSig: '#FDE68A', footRule: 'rgba(56,189,248,0.34)', styleKind: 'encourage'
-    },
-    enc_arabic_pen: {
-      titleDef: 'وسام فارس اللغة العربية وحُسن البيان',
-      subDef: 'تقديراً لإتقان قواعد العربية وجمال الخط والتعبير نُهدي هذا الوسام إلى:',
-      emoji: '✒️',
-      bg: 'linear-gradient(155deg,#FAF5EE 0%,#F3E6D3 55%,#E8D3B5 100%)',
-      cardBg: 'rgba(255,255,255,0.96)', cardBorder: '#B45309',
-      titleCol: '#7C2D12', nameCol: '#451A03', subCol: '#9A3412',
-      accent1: '#B45309', accent2: '#991B1B', pillGrad: 'linear-gradient(90deg,#9A3412,#B45309)',
-      footDate: '#7C2D12', footSig: '#78350F', footRule: 'rgba(180,83,9,0.30)', styleKind: 'encourage'
-    },
-    enc_attendance_king: {
-      titleDef: 'نجم الالتزام والانضباط والحضور الكامل',
-      subDef: 'المواظبة سرّ الإنجاز — شكراً على حضورك المنضبط وحرصك الدائم:',
-      emoji: '🗓️',
+    exam_encourage_low: {
+      titleDef: 'بطاقة التشجيع على التعلم والمحاولة',
+      subDef: 'التعلم رحلة من المحاولات وكل خطأ يساعدك على التقدم:',
+      emoji: '💪',
       bg: 'linear-gradient(155deg,#FFF7ED 0%,#FFEDD5 55%,#FED7AA 100%)',
       cardBg: 'rgba(255,255,255,0.96)', cardBorder: '#EA580C',
       titleCol: '#9A3412', nameCol: '#7C2D12', subCol: '#C2410C',
       accent1: '#EA580C', accent2: '#F59E0B', pillGrad: 'linear-gradient(90deg,#EA580C,#D97706)',
       footDate: '#9A3412', footSig: '#7C2D12', footRule: 'rgba(234,88,12,0.28)', styleKind: 'encourage'
     },
-    enc_homework_hero: {
-      titleDef: 'بطل الواجبات والاجتهاد اليومي',
-      subDef: 'لإتمام الواجبات بإتقان ومتابعة يومية رائعة نُهدي هذه البطاقة لبطلنا:',
-      emoji: '📝',
+    exam_improvement_up: {
+      titleDef: 'بطاقة التحسن مقارنة بالاختبار السابق',
+      subDef: 'رائع! تقدمك الملموس عن الاختبار السابق يستحق الاحتفال:',
+      emoji: '🚀',
+      bg: 'linear-gradient(155deg,#FFFBEB 0%,#FEF3C7 55%,#FDE68A 100%)',
+      cardBg: 'rgba(255,255,255,0.96)', cardBorder: '#F59E0B',
+      titleCol: '#92400E', nameCol: '#78350F', subCol: '#B45309',
+      accent1: '#F59E0B', accent2: '#EA580C', pillGrad: 'linear-gradient(90deg,#059669,#D97706)',
+      footDate: '#78350F', footSig: '#92400E', footRule: 'rgba(180,83,9,0.28)', styleKind: 'encourage'
+    },
+    exam_perseverance: {
+      titleDef: 'بطاقة المثابرة والعودة أقوى في الاختبار القادم',
+      subDef: 'نؤمن بقدرتك على استعادة تقدمك وتحقيق نتيجة أفضل في القادم:',
+      emoji: '🔄',
       bg: 'linear-gradient(155deg,#FAF5FF 0%,#F3E8FF 55%,#E9D5FF 100%)',
       cardBg: 'rgba(255,255,255,0.97)', cardBorder: '#8B5CF6',
       titleCol: '#5B21B6', nameCol: '#3B0764', subCol: '#7C3AED',
-      accent1: '#8B5CF6', accent2: '#EC4899', pillGrad: 'linear-gradient(90deg,#7C3AED,#9333EA)',
+      accent1: '#8B5CF6', accent2: '#0284C7', pillGrad: 'linear-gradient(90deg,#7C3AED,#0284C7)',
       footDate: '#5B21B6', footSig: '#4C1D95', footRule: 'rgba(124,58,237,0.28)', styleKind: 'encourage'
     },
-    enc_clean_neat: {
-      titleDef: 'وسام النظافة والترتيب وإتقان العمل',
-      subDef: 'إن الله يحب إذا عمل أحدكم عملاً أن يتقنه — تقديراً لجمال تنظيمك:',
-      emoji: '✨',
+    exam_completion: {
+      titleDef: 'بطاقة الإنجاز وإكمال الاختبار',
+      subDef: 'توثيق إتمام الاختبار بنجاح والتزام دراسي للطالب:',
+      emoji: '🎯',
       bg: 'linear-gradient(155deg,#ECFEFF 0%,#CFFAFE 55%,#A5F3FC 100%)',
       cardBg: 'rgba(255,255,255,0.97)', cardBorder: '#06B6D4',
       titleCol: '#155E75', nameCol: '#164E63', subCol: '#0E7490',
       accent1: '#06B6D4', accent2: '#0284C7', pillGrad: 'linear-gradient(90deg,#0891B2,#0284C7)',
       footDate: '#155E75', footSig: '#0E7490', footRule: 'rgba(8,145,178,0.28)', styleKind: 'encourage'
     },
-    enc_parent_thanks: {
-      titleDef: 'بطاقة شكر وتقدير لأسرة الطالب',
-      subDef: 'وراء كل طالب متميّز أسرة كريمة تتابع وتشجّع — جزيل الشكر لولي أمر:',
-      emoji: '💐',
-      bg: 'linear-gradient(155deg,#FDF2F8 0%,#FCE7F3 52%,#FEF3C7 100%)',
-      cardBg: 'rgba(255,255,255,0.96)', cardBorder: '#DB2777',
-      titleCol: '#831843', nameCol: '#500724', subCol: '#BE185D',
-      accent1: '#DB2777', accent2: '#D97706', pillGrad: 'linear-gradient(90deg,#BE185D,#D97706)',
-      footDate: '#831843', footSig: '#9D174D', footRule: 'rgba(219,39,119,0.28)', styleKind: 'encourage'
-    },
     cert_andalus_gold: {
-      titleDef: 'شهادة الأندلس المذهّبة للتفوّق العلمي',
-      subDef: 'تشهد إدارة المدرسة بكل فخر واعتزاز بتميّز وتفوّق الطالب النجيب:',
-      emoji: '🕌',
+      titleDef: 'شهادة امتياز نتائج الاختبار المذهّبة',
+      subDef: 'تقديراً لنتيجة الاختبار المتميزة تُمنح هذه الشهادة للطالب:',
+      emoji: '🏛️',
       bg: 'linear-gradient(155deg,#1C1208 0%,#2E1C0B 52%,#140C05 100%)',
       cardBg: 'rgba(255,252,244,0.97)', cardBorder: '#F5C451',
       titleCol: '#FEF3C7', nameCol: '#6B310B', subCol: '#B45309',
@@ -643,9 +648,9 @@ export function buildOpticalCertificateHtml(
       footDate: '#FDE68A', footSig: '#F5C451', footRule: 'rgba(245,196,81,0.38)', styleKind: 'royal_cert'
     },
     cert_damascus_silk: {
-      titleDef: 'شهادة الياسمين الدمشقي للتكريم الأكاديمي',
-      subDef: 'بكل بهجة وتقدير تمنح المدرسة هذه الشهادة الفخرية للطالب المتألّق:',
-      emoji: '🏛️',
+      titleDef: 'شهادة نتائج الاختبار الكلاسيكية',
+      subDef: 'تقديراً للأداء العلمي المشرّف في الاختبار تُمنح للطالب:',
+      emoji: '📜',
       bg: 'linear-gradient(155deg,#FFFDF9 0%,#F6EFE2 55%,#EADBC4 100%)',
       cardBg: 'rgba(255,255,255,0.95)', cardBorder: '#C9A227',
       titleCol: '#6B310B', nameCol: '#2B1A0D', subCol: '#9A430B',
@@ -653,8 +658,8 @@ export function buildOpticalCertificateHtml(
       footDate: '#7C5C42', footSig: '#6B310B', footRule: 'rgba(180,83,9,0.28)', styleKind: 'royal_cert'
     },
     cert_oxford_crest: {
-      titleDef: 'شهادة أكسفورد الملكية للامتياز العلمي',
-      subDef: 'تقديراً للتفوّق المشرّف والأداء الرفيع تُمنح هذه الشهادة للطالب:',
+      titleDef: 'شهادة التفوّق الأكاديمي في الاختبار',
+      subDef: 'تقديراً للتفوّق المشرّف في نتائج الاختبار تُمنح للطالب:',
       emoji: '🎓',
       bg: 'linear-gradient(155deg,#0B162C 0%,#142850 55%,#071022 100%)',
       cardBg: 'rgba(255,255,255,0.97)', cardBorder: '#C9A227',
@@ -663,8 +668,8 @@ export function buildOpticalCertificateHtml(
       footDate: '#BFDBFE', footSig: '#F5C451', footRule: 'rgba(201,162,39,0.38)', styleKind: 'royal_cert'
     },
     cert_emerald_diploma: {
-      titleDef: 'دبلوم الزمرد الأعلى للتفوّق والتميّز (A4)',
-      subDef: 'تشهد المدرسة باستحقاق الطالب المتفوّق لهذا الدبلوم الرفيع تقديراً لجهده المتميّز:',
+      titleDef: 'شهادة التميّز في الاختبار الأفقية (A4)',
+      subDef: 'تقديراً لتحصيل الطالب في الاختبار تُمنح هذه الشهادة إلى:',
       emoji: '💎',
       bg: 'linear-gradient(155deg,#022C22 0%,#064E3B 55%,#042F2E 100%)',
       cardBg: 'rgba(255,253,248,0.97)', cardBorder: '#F5C451',

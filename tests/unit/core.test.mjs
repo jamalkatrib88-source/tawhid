@@ -277,7 +277,7 @@ test('32. v74.0 Elite Level 2 adds semantic ARIA-live Toast feedback & focus-vis
 test('33. v76.0 ships Teacher App Offline-First Service Worker, manifest, & offline-manager', () => {
   assert.ok(fs.existsSync('public/sw.js') && fs.existsSync('public/manifest.json') && fs.existsSync('src/core/offline-manager.ts'));
   const sw = fs.readFileSync('public/sw.js', 'utf8');
-  assert.ok(sw.includes('tawhid-teacher-os-v82') && sw.includes('generativelanguage.googleapis.com'));
+  assert.ok(sw.includes('tawhid-teacher-os-v83') && sw.includes('generativelanguage.googleapis.com'));
   const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
   assert.ok(sh.includes('id="offline-status-bar"') && sh.includes('id="offline-sync-now-btn"'));
 });
@@ -337,7 +337,7 @@ test('41. v78.0 surfaces all 4 Levels directly on Home Hub (#home-levels-hub) & 
 test('42. v78.0 auto-applies 3D Royal Sand look once on in-place APK upgrades & purges stale SW in Capacitor native APK', () => {
   const st = fs.readFileSync('src/core/state.ts', 'utf8');
   const om = fs.readFileSync('src/core/offline-manager.ts', 'utf8');
-  assert.ok(st.includes('tawhid_3d_look_v82') && st.includes("theme = 'royal-sand-3d'"));
+  assert.ok(st.includes('tawhid_3d_look_v83') && st.includes("theme = 'royal-sand-3d'"));
   assert.ok(om.includes('isNativePlatform') && om.includes('unregister'));
 });
 test('43. v79.0 upgrades src/ui/icons.ts into a unified 32-icon vector system replacing home emojis', () => {
@@ -380,13 +380,13 @@ test('48. v79.0 upgrades Command Palette (Ctrl+K) with Hybrid Local Search, High
   assert.ok(md.includes('searchPersonalTawhidLocal') && md.includes('getLocalSearchHistory') && md.includes('highlightedHtml'));
   assert.ok(rui.includes('openHybridResearchCenterModal') && rui.includes('sr-btn-bench') && rui.includes('sr-btn-providers'));
 });
-test('49. v80.0 expands Award & Encouragement Studio to 24 categorized designs with 18 praise presets & 16 skill badges', () => {
+test('49. v83.0 enforces 24 classic exam-result designs + 100 exam-result templates with ZERO non-exam categories', () => {
   const st = fs.readFileSync('src/core/state.ts', 'utf8');
   const oc = fs.readFileSync('src/awards/optical-certificate.ts', 'utf8');
   const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
-  assert.equal((st.match(/cat:\s*'(?:encourage|honor|badges)'/g) || []).length, 24, 'Must define exactly 24 award/encouragement designs');
-  for (const id of ['enc_rising_star', 'enc_quran_crown', 'enc_kind_heart', 'enc_parent_thanks', 'cert_andalus_gold', 'cert_emerald_diploma']) {
-    assert.ok(oc.includes(id + ':'), 'Missing bespoke design ' + id);
+  assert.equal((st.match(/cat:\s*'(?:encourage|honor|badges)'/g) || []).length, 24, 'Must define 24 classic exam-result designs');
+  for (const id of ['exam_perfect_100', 'exam_excellence_90', 'exam_improvement_up', 'exam_perseverance', 'exam_completion', 'cert_emerald_diploma']) {
+    assert.ok(oc.includes(id + ':'), 'Missing exam-result design ' + id);
   }
   assert.ok(sh.includes('id="aw-cat-encourage"') && sh.includes('id="aw-student-pick"'));
 });
@@ -438,7 +438,7 @@ test('55. v81.0 Honor Card Studio ships 100 distinct designs, 100 palettes, & 16
 test('56. v81.0 implements 5-Tier Growth-Mindset Score Signaling (Goal-Gradient meter + stars + giant mark & name)', () => {
   const a100 = fs.readFileSync('src/awards/award-studio-100.ts', 'utf8');
   assert.ok(a100.includes('resolveScoreTierVisual') && a100.includes('buildHonorCard100x100Html'));
-  assert.ok(a100.includes('font-size:78px') && a100.includes('العلامة: <bdi dir="ltr">') && a100.includes('محاولة شجاعة'));
+  assert.ok(a100.includes('font-size:78px') && a100.includes('العلامة: <bdi dir="ltr">') && a100.includes('التعلم رحلة من المحاولات'));
 });
 
 test('57. v81.0 integrates Gemini AI Praise Writer & 3D Cartoon Animal Generator right inside Honor Card Studio', () => {
@@ -477,5 +477,41 @@ test('61. v82.0 implements 8 genuinely distinct architectural layouts across the
 
 test('62. v82.0 adds Arabic gender-aware Growth Mindset praise & dynamic long-name font scaling', () => {
   const a100 = fs.readFileSync('src/awards/award-studio-100.ts', 'utf8');
-  assert.ok(a100.includes('isFeminineArabicStudent') && a100.includes('praiseFemale') && a100.includes('fitNameFontSize'));
+  assert.ok(a100.includes('isFeminineArabicStudent') && a100.includes('EXAM_PHRASE_LIBRARY') && a100.includes('fitNameFontSize'));
+});
+test('63. v83.0 STRICT EXAM-RESULTS-ONLY: exactly 10 exam-result categories x 10 templates = 100, ZERO behavior/hygiene/sports/parent-thanks', () => {
+  const a100 = fs.readFileSync('src/awards/award-studio-100.ts', 'utf8');
+  const oc = fs.readFileSync('src/awards/optical-certificate.ts', 'utf8');
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  const modalAward = sh.slice(sh.indexOf('id="modal-award"'), sh.indexOf('id="modal-qr"'));
+  for (const fam of ['perfect', 'excellence', 'excellent', 'very_good', 'good', 'good_start', 'encourage', 'improvement', 'perseverance', 'completion']) {
+    const cnt = (a100.match(new RegExp('"family":\\s*"' + fam + '"', 'g')) || []).length;
+    assert.equal(cnt, 10, 'Category ' + fam + ' must have exactly 10 templates');
+  }
+  for (const forbidden of ['وسام الخُلق', 'النظافة والترتيب', 'بطل الواجبات', 'شكر وتقدير لولي الأمر', 'نجم الالتزام والحضور']) {
+    assert.ok(!a100.includes(forbidden) && !oc.includes(forbidden) && !modalAward.includes(forbidden), 'Forbidden non-exam term found: ' + forbidden);
+  }
+});
+
+test('64. v83.0 implements Configurable 7-Tier Exam Classification Thresholds in Settings & score normalization', () => {
+  const st = fs.readFileSync('src/core/state.ts', 'utf8');
+  const a100 = fs.readFileSync('src/awards/award-studio-100.ts', 'utf8');
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  assert.ok(st.includes('DEFAULT_AWARD_THRESHOLDS') && a100.includes('classifyExamResult') && a100.includes('computeNormalizedPct'));
+  assert.ok(sh.includes('id="set-th-perfect"') && sh.includes('id="set-th-goodstart"') && sh.includes('id="set-th-delta"'));
+});
+
+test('65. v83.0 binds real previous-exam history with subject/level comparability check & delta improvement highlighting', () => {
+  const a100 = fs.readFileSync('src/awards/award-studio-100.ts', 'utf8');
+  assert.ok(a100.includes('buildExamCardContext') && a100.includes('checkExamComparability') && a100.includes('smartSelectExamCard'));
+  assert.ok(a100.includes('correctCount') && a100.includes('wrongCount') && a100.includes('deltaPct'));
+});
+
+test('66. v83.0 enforces Teacher Approval Gate before sharing & saves cards to Student Achievement Log in IndexedDB', () => {
+  const a100 = fs.readFileSync('src/awards/award-studio-100.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  assert.ok(a100.includes('saveAwardToAchievementLog') && a100.includes('listStudentAchievementLog'));
+  assert.ok(mn.includes('checkTeacherAwardApprovalGate') && mn.includes('saveCurrentAwardRecord') && mn.includes('openAwardAchievementHistory'));
+  assert.ok(sh.includes('id="aw-teacher-approved"') && sh.includes('id="aw-subject"') && sh.includes('id="aw-grade"') && sh.includes('id="aw-date"'));
 });

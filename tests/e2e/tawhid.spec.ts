@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Tawhid OS 2027 v82.0 100-Standard Honor Studio (8 Layouts + WCAG AA + Zero Stale Praise) & 100x100 Card Studio — Full E2E Verification', () => {
+test.describe('Tawhid OS 2027 v83.0 Exam Results Motivational Card Generator (100 Exam Templates + 7 Tiers + Approval Gate) & 100x100 Card Studio — Full E2E Verification', () => {
   test('Home Bento Dashboard boots cleanly with 3-tab dock (zero Studio), Command Palette & Settings work', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));

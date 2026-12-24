@@ -28,20 +28,30 @@ export type AwardArchId =
   | 'neon_champion'
   | 'minimal_nordic'
   | 'podium_honor'
-  | 'enc_rising_star'
-  | 'enc_quran_crown'
-  | 'enc_kind_heart'
-  | 'enc_bravery_try'
-  | 'enc_math_genius'
-  | 'enc_arabic_pen'
-  | 'enc_attendance_king'
-  | 'enc_homework_hero'
-  | 'enc_clean_neat'
-  | 'enc_parent_thanks'
+  | 'exam_perfect_100'
+  | 'exam_excellence_90'
+  | 'exam_excellent_80'
+  | 'exam_very_good_70'
+  | 'exam_good_60'
+  | 'exam_good_start_50'
+  | 'exam_encourage_low'
+  | 'exam_improvement_up'
+  | 'exam_perseverance'
+  | 'exam_completion'
   | 'cert_andalus_gold'
   | 'cert_damascus_silk'
   | 'cert_oxford_crest'
   | 'cert_emerald_diploma';
+
+export interface AwardTierThresholds {
+  perfect: number;
+  excellence: number;
+  excellent: number;
+  veryGood: number;
+  good: number;
+  goodStart: number;
+  improvementDelta: number;
+}
 
 export interface QuestionPair {
   left: string;
@@ -355,6 +365,8 @@ export interface Settings {
   customGradeLabels?: { g90: string; g80: string; g70: string; g60: string; gLow: string };
   studioPresets?: StudioBrandPreset[];
   exportQuality?: '2k' | '4k' | '8k';
+  awardTierThresholds?: AwardTierThresholds;
+  requireAwardApproval?: boolean;
 }
 
 export interface StudioBrandPreset {
