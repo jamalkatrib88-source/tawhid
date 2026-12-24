@@ -21,9 +21,9 @@ export function buildShellMarkup(): string {
         <div class="brand-info">
           <div class="brand-title-row">
             <h1 class="brand-title" id="hdr-school">مدرسة التوحيد</h1>
-            <span class="ver-pill">v77.0</span>
+            <span class="ver-pill">v79.0</span>
           </div>
-          <p class="brand-sub"><span id="net-dot" class="status-dot"></span><span id="hdr-teacher">جمال خالد قطريب • v77.0</span></p>
+          <p class="brand-sub"><span id="net-dot" class="status-dot"></span><span id="hdr-teacher">جمال خالد قطريب • v79.0</span></p>
         </div>
       </div>
       <div class="top-actions">
@@ -93,7 +93,10 @@ export function buildShellMarkup(): string {
           <button id="dp-recent" class="qm-tile on" style="padding:8px 10px;" type="button" onclick="App.toggleDashboardSection('recent')"><span class="qm-tile-title">🕒 أحدث النتائج</span></button>
         </div>
       </div>
-      <div style="font-weight:900;font-size:0.8rem;margin-bottom:8px;">🎨 اختيار سريع من 20 سمة 3D حديثة:</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+        <span style="font-weight:900;font-size:0.8rem;">🎨 اختيار سريع من 20 سمة 3D حديثة:</span>
+        <button class="btn btn-gold btn-xs" type="button" onclick="App.closeModal('modal-quick-modes');App.openAppearanceAndIcons()">🌙 الأيقونات الـ 20</button>
+      </div>
       <div id="qm-theme-mini" class="theme-grid" style="max-height:220px;overflow-y:auto;"></div>
     </div>
   </div>
@@ -125,25 +128,57 @@ export function buildShellMarkup(): string {
 
       <div id="home-sec-bento" class="bento-launch">
         <button class="bento-tile t-exam" type="button" onclick="App.goTab('exams');App.setExamsView('bank')">
-          <span class="bento-ico">📚</span>
+          <span class="bento-svg">${ICONS.book}</span>
           <span class="bento-t">بنك الاختبارات</span>
           <span class="bento-s">تعديل، معاينة، وروابط الطلاب</span>
         </button>
         <button class="bento-tile t-dir" type="button" onclick="App.goTab('results');App.setResultsView('classes')">
-          <span class="bento-ico">👥</span>
+          <span class="bento-svg">${ICONS.users}</span>
           <span class="bento-t">الطلاب وكشف 8K</span>
           <span class="bento-s">سجل شامل ودمج الأسماء</span>
         </button>
         <button class="bento-tile t-award" type="button" onclick="App.goTab('results');App.setResultsView('lms')">
-          <span class="bento-ico">⭐</span>
+          <span class="bento-svg">${ICONS.star}</span>
           <span class="bento-t">الحضور والنجوم</span>
           <span class="bento-s">تحضير يومي وتقرير واتساب</span>
         </button>
         <button class="bento-tile t-studio" type="button" onclick="App.openDemoAwardStudio()">
-          <span class="bento-ico">🏆</span>
+          <span class="bento-svg">${ICONS.trophy}</span>
           <span class="bento-t">شهادات هارفارد 2027</span>
           <span class="bento-s">بطاقات تكريم ومنصة الشرف</span>
         </button>
+      </div>
+
+      <div id="home-levels-hub" class="card">
+        <div class="card-hd">
+          <h3 class="card-ttl">✨ منظومة التطوير الشاملة (المستويات 1–4)</h3>
+          <span class="badge b-ok" id="home-net-pill">متصل • Offline-First ✓</span>
+        </div>
+        <div class="l4-hub-grid">
+          <button class="l4-hub-tile" type="button" onclick="App.openAppearanceAndIcons()">
+            <span class="l4-svg">${ICONS.crescent}</span><span class="l4-hub-title">المظهر 3D والأيقونات</span>
+            <span class="l4-hub-sub">20 سمة 3D • 20 أيقونة إسلامية</span>
+          </button>
+          <button class="l4-hub-tile" type="button" onclick="App.goTab('studio');App.toggleCardPanel('design')">
+            <span class="l4-svg">${ICONS.layers}</span><span class="l4-hub-title">البطاقات 100×100</span>
+            <span class="l4-hub-sub">100 لون × 100 نمط + محدد الدرس</span>
+          </button>
+          <button class="l4-hub-tile" type="button" onclick="App.openWebResearchModal()">
+            <span class="l4-svg">${ICONS.compass}</span><span class="l4-hub-title">محرك البحث الهجين الموثّق</span>
+            <span class="l4-hub-sub">Google Grounding + عمل محلي</span>
+          </button>
+          <button class="l4-hub-tile" type="button" onclick="App.openBackupHistoryModal()">
+            <span class="l4-svg">${ICONS.vault}</span><span class="l4-hub-title">خزنة الأمان والنسخ</span>
+            <span class="l4-hub-sub">بصمة Checksum + 5 نقاط استرداد</span>
+          </button>
+        </div>
+        <div class="l4-hub-foot">
+          <span>🕒 آخر مزامنة: <strong id="home-last-sync">—</strong></span>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.openDataIntegrityModal()">🩺 سلامة البيانات</button>
+            <button class="btn btn-gold btn-xs" type="button" onclick="App.openQuickModes()">⚡ أوضاع 3D</button>
+          </div>
+        </div>
       </div>
 
       <div id="home-pulse-card" class="card">
@@ -182,7 +217,7 @@ export function buildShellMarkup(): string {
       </div>
 
       <details class="drawer">
-        <summary><span>أدوات سريعة (التشخيص، المستويات، واتساب، الإنقاذ)</span><span class="badge b-accent">v77.0</span></summary>
+        <summary><span>أدوات سريعة (التشخيص، المستويات، واتساب، الإنقاذ)</span><span class="badge b-accent">v79.0</span></summary>
         <div class="drawer-body">
           <div class="btn-row" style="margin-bottom:8px;">
             <button class="btn btn-gold btn-xs" type="button" onclick="App.openLevelPromotionRadar()">📊 رادار المستويات</button>
@@ -202,7 +237,7 @@ export function buildShellMarkup(): string {
       </details>
     </section>
 
-    <!-- ==================== 2. استوديو البطاقات التعليمية العالمي (v77.0 — 100 لون × 100 نمط) ==================== -->
+    <!-- ==================== 2. استوديو البطاقات التعليمية العالمي (v79.0 — 100 لون × 100 نمط) ==================== -->
     <section id="page-studio" class="page">
       <div class="split-pane">
         <div>
@@ -1123,11 +1158,11 @@ export function buildShellMarkup(): string {
                     <div id="theme-grid" class="theme-grid"></div>
           <div style="border-top:1px solid var(--border);margin-top:12px;padding-top:10px;">
             <div class="card-hd" style="margin-bottom:8px;">
-              <strong style="font-size:0.84rem;">🛡️ حزمة الأيقونات الخارجية المتميزة (6 تصاميم 3D)</strong>
-              <span class="badge b-accent">تحديث بلا حذف النسخة ✓</span>
+              <strong style="font-size:0.84rem;">🌙 حزمة الأيقونات الإسلامية والتعليمية (20 أيقونة 3D)</strong>
+              <span class="badge b-accent">20 أيقونة نقية ✓</span>
             </div>
-            <div class="muted" style="font-size:0.73rem;margin-bottom:8px;">الأيقونة الأولى مُثبّتة كأيقونة تطبيق أندرويد الخارجية (<code>assets/icon-512.png</code>)، وبقية التصاميم محفوظة في <code>assets/launcher-icons/</code>. اضغط أي أيقونة لاعتمادها فوراً كشعار داخل التطبيق والشهادات:</div>
-            <div id="launcher-icon-grid" class="theme-grid"></div>
+            <div class="muted" style="font-size:0.73rem;margin-bottom:8px;">الأيقونة الأولى (هلال ومصحف رملي ذهبي) مُثبّتة كأيقونة أندرويد الخارجية (<code>assets/icon-512.png</code>) وكل الأيقونات الـ 20 متوفرة في <code>public/launcher-icons/</code>. اضغط أي أيقونة لاعتمادها فوراً شعاراً للتطبيق والشهادات:</div>
+            <div id="launcher-icon-grid" class="icon-picker-grid"></div>
           </div>
         </div>
 

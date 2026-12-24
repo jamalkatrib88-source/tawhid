@@ -535,10 +535,10 @@ export function loadAllLocal(): void {
       if (!THEMES.some((t) => t.id === appState.settings.theme)) appState.settings.theme = 'royal-sand-3d';
     }
     // One-time non-destructive visual upgrade for in-place APK updates from pre-3D dark themes
-    if (localStorage.getItem('tawhid_3d_look_v77') !== '1') {
+    if (localStorage.getItem('tawhid_3d_look_v79') !== '1') {
       appState.settings.theme = 'royal-sand-3d';
       appState.settings.ui3dCards = true;
-      localStorage.setItem('tawhid_3d_look_v77', '1');
+      localStorage.setItem('tawhid_3d_look_v79', '1');
       localStorage.setItem('tawhid_settings_v1', JSON.stringify(appState.settings));
     }
     const ex = JSON.parse(localStorage.getItem('tawhid_cache_exams_v1') || '[]'); if (Array.isArray(ex)) appState.exams = ex;

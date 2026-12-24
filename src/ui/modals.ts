@@ -1,6 +1,8 @@
 import { appState, $, esc } from '../core/state';
 import { acquireScreenWakeLock, toast } from '../core/native-bridge';
 import { captureOpticalCertificate } from '../awards/optical-certificate';
+import { getLocalSearchHistory, pushLocalSearchHistory, searchPersonalTawhidLocal } from '../search/hybrid-retrieval';
+import { normalizeArabicStrict } from '../search/arabic-nlp';
 
 export function setTopProgress(on: boolean): void {
   $('top-progress')?.classList.toggle('hidden', !on);
@@ -84,31 +86,73 @@ export function openCommandPalette(actions: {
     { label: 'أمر سريع: فحص صحة المنظومة والسحابة', run: () => { $('modal-sheet')?.classList.add('hidden'); actions.openDiagnostics(); } }
   ];
 
+  let searchSeq = 0;
   const renderMatches = () => {
-    const q = inp.value.trim().toLowerCase();
+    const rawQ = inp.value.trim();
+    const normQ = normalizeArabicStrict(rawQ);
+    const seq = ++searchSeq;
     box.innerHTML = '';
-    quickCmds.filter((c) => !q || c.label.toLowerCase().includes(q)).forEach((c) => {
-      const row = document.createElement('div'); row.className = 'st-row'; row.style.cursor = 'pointer';
-      row.innerHTML = '<span><strong>' + esc(c.label) + '</strong></span><span class="badge b-primary">تنفيذ</span>';
-      row.onclick = c.run; box.appendChild(row);
-    });
-    if (q) {
-      appState.results.filter((r) => r.studentName.toLowerCase().includes(q)).slice(0, 6).forEach((r) => {
-        const row = document.createElement('div'); row.className = 'st-row'; row.style.cursor = 'pointer';
-        row.innerHTML = '<span>طالب: <strong>' + esc(r.studentName) + '</strong></span><span class="badge b-ok">' + r.percentage + '%</span>';
-        row.onclick = () => { $('modal-sheet')?.classList.add('hidden'); actions.openStudentProfile?.(r.studentName); };
+
+    // Search history chips when query is empty
+    if (!rawQ) {
+      const hist = getLocalSearchHistory();
+      if (hist.length) {
+        const hWrap = document.createElement('div');
+        hWrap.className = 'cs-fav-bar';
+        hist.slice(0, 6).forEach((hq) => {
+          const ch = document.createElement('button');
+          ch.type = 'button';
+          ch.className = 'cs-fav-chip';
+          ch.textContent = '🕒 ' + hq;
+          ch.onclick = () => { inp.value = hq; renderMatches(); };
+          hWrap.appendChild(ch);
+        });
+        box.appendChild(hWrap);
+      }
+    }
+
+    quickCmds
+      .filter((c) => !normQ || normalizeArabicStrict(c.label).includes(normQ))
+      .forEach((c) => {
+        const row = document.createElement('div');
+        row.className = 'st-row';
+        row.style.cursor = 'pointer';
+        row.innerHTML = '<span><strong>' + esc(c.label) + '</strong></span><span class="badge b-primary">أمر</span>';
+        row.onclick = c.run;
         box.appendChild(row);
       });
-      appState.exams.filter((e) => e.title.toLowerCase().includes(q)).slice(0, 5).forEach((e) => {
-        const row = document.createElement('div'); row.className = 'st-row'; row.style.cursor = 'pointer';
-        row.innerHTML = '<span>اختبار: <strong>' + esc(e.title) + '</strong></span><span class="badge b-accent">' + (e.submissionsCount || 0) + '</span>';
-        row.onclick = () => { $('modal-sheet')?.classList.add('hidden'); actions.openExamResults?.(e.examId); };
-        box.appendChild(row);
+
+    if (rawQ) {
+      void searchPersonalTawhidLocal(rawQ).then((hits) => {
+        if (seq !== searchSeq) return;
+        if (hits.length) pushLocalSearchHistory(rawQ);
+        hits.forEach((h) => {
+          const row = document.createElement('div');
+          row.className = 'st-row';
+          row.style.cursor = 'pointer';
+          row.innerHTML =
+            '<div style="min-width:0;flex:1;"><div>' + h.highlightedHtml + '</div>' +
+            '<div class="muted" style="font-size:0.71rem;">' + esc(h.subtitle) + ' • محلي ✓</div></div>' +
+            '<span class="badge ' + h.badgeTone + '">' + esc(h.badgeText) + '</span>';
+          row.onclick = () => {
+            $('modal-sheet')?.classList.add('hidden');
+            if (h.kind === 'student') {
+              if (actions.openStudentProfile) actions.openStudentProfile(h.payloadId);
+              else actions.goTab('results');
+            } else if (h.kind === 'exam') {
+              if (actions.openExamResults) actions.openExamResults(h.payloadId);
+              else actions.goTab('exams');
+            } else if (h.kind === 'question') {
+              actions.goTab('exams');
+            } else if (h.kind === 'card') {
+              actions.goTab('studio');
+            }
+          };
+          box.appendChild(row);
+        });
       });
     }
   };
-  renderMatches();
-  inp.focus();
   inp.oninput = renderMatches;
 }
 

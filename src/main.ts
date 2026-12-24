@@ -61,7 +61,7 @@ import {
   validateBackupObject, type AutoBackupFreq, type BackupScopeMode
 } from './core/backup-vault';
 import { runDataIntegrityHealthAudit } from './core/integrity-health';
-import { runGroundedWebResearch } from './ai/web-research';
+import { openHybridResearchCenterModal } from './search/research-ui';
 
 
 import { bindKeyboardShortcuts, openClassroomProjector, openCommandPalette, openOnboardingWizard, renderHomeSkeleton, setTopProgress } from './ui/modals';
@@ -152,9 +152,12 @@ function applyThemeAndHeader(): void {
   document.body.setAttribute('data-trans', appState.settings.uiTransition || 'slide3d');
 
   const hs = $('hdr-school'); if (hs) hs.textContent = appState.settings.schoolName || DEFAULTS.schoolName;
-  const ht = $('hdr-teacher'); if (ht) ht.textContent = (appState.settings.signature || DEFAULTS.signature) + ' • v77.0';
+  const ht = $('hdr-teacher'); if (ht) ht.textContent = (appState.settings.signature || DEFAULTS.signature) + ' • v79.0';
   const emb = document.querySelector('.brand-emblem');
-  if (emb && appState.settings.schoolLogoDataUrl) emb.innerHTML = '<img src="' + appState.settings.schoolLogoDataUrl + '" alt="شعار" style="width:100%;height:100%;object-fit:cover;border-radius:13px;" />';
+  if (emb) {
+    const srcLogo = appState.settings.schoolLogoDataUrl || './icon-512.png';
+    emb.innerHTML = '<img src="' + srcLogo + '" alt="شعار المدرسة" style="width:100%;height:100%;object-fit:cover;border-radius:13px;" />';
+  }
   const hm = $('home-model-badge'); if (hm) hm.textContent = appState.settings.lastWorkingModel || appState.settings.geminiModel;
   const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.setAttribute('content', th.status);
   syncStatusBar(th.status, th.id === 'harvard-ivory' || th.id === 'daylight-pure' || th.id === 'sage-academic' || th.id === 'warm-sand');
@@ -214,13 +217,33 @@ function populateThemeButtonsInto(containerId: string): void {
 
 
 const LAUNCHER_ICON_GALLERY = [
-  { id: '01', name: 'رملي ذهبي ملكي 3D ★', path: './launcher-icons/01_royal_gold_3d.png' },
-  { id: '02', name: 'الزمرد الأندلسي 3D',    path: './launcher-icons/02_emerald_andalus_3d.png' },
-  { id: '03', name: 'أوبسيديان والذهب',      path: './launcher-icons/03_obsidian_gold_crest.png' },
-  { id: '04', name: 'أكسفورد الكوبالت 3D',   path: './launcher-icons/04_cobalt_academy_3d.png' },
-  { id: '05', name: 'ختم هارفارد القرمزي',   path: './launcher-icons/05_crimson_harvard_seal.png' },
-  { id: '06', name: 'الفيروز المائي المضيء', path: './launcher-icons/06_turquoise_wisdom_3d.png' }
+  { id: '01', name: 'هلال ومصحف ذهبي ★',     path: './launcher-icons/01_hilal_mushaf_gold.png' },
+  { id: '02', name: 'هلال ومصحف زمردي',       path: './launcher-icons/02_hilal_mushaf_emerald.png' },
+  { id: '03', name: 'هلال ومصحف أوبسيديان',   path: './launcher-icons/03_hilal_mushaf_obsidian.png' },
+  { id: '04', name: 'هلال ومصحف أكسفورد',     path: './launcher-icons/04_hilal_mushaf_cobalt.png' },
+  { id: '05', name: 'قبة ومئذنة ذهبي ملكي',   path: './launcher-icons/05_dome_minaret_gold.png' },
+  { id: '06', name: 'قبة ومئذنة زمردي',        path: './launcher-icons/06_dome_minaret_emerald.png' },
+  { id: '07', name: 'قبة ومئذنة فيروز مائي',  path: './launcher-icons/07_dome_minaret_teal.png' },
+  { id: '08', name: 'قبة ومئذنة هارفارد',     path: './launcher-icons/08_dome_minaret_crimson.png' },
+  { id: '09', name: 'القلم والكتاب ذهبي',     path: './launcher-icons/09_qalam_book_gold.png' },
+  { id: '10', name: 'القلم والكتاب كحلي',     path: './launcher-icons/10_qalam_book_navy.png' },
+  { id: '11', name: 'القلم والكتاب زيتوني',   path: './launcher-icons/11_qalam_book_olive.png' },
+  { id: '12', name: 'القلم والكتاب لافندر',   path: './launcher-icons/12_qalam_book_plum.png' },
+  { id: '13', name: 'قنديل العلم كهرماني',    path: './launcher-icons/13_arch_lantern_gold.png' },
+  { id: '14', name: 'قنديل العلم زمرد ليلي',  path: './launcher-icons/14_arch_lantern_emerald.png' },
+  { id: '15', name: 'قنديل العلم سماوي',      path: './launcher-icons/15_arch_lantern_sky.png' },
+  { id: '16', name: 'قنديل العلم ياقوتي',     path: './launcher-icons/16_arch_lantern_ruby.png' },
+  { id: '17', name: 'مخطوطة وهلال ذهبي',      path: './launcher-icons/17_scroll_hilal_gold.png' },
+  { id: '18', name: 'مخطوطة وهلال زمردي',     path: './launcher-icons/18_scroll_hilal_emerald.png' },
+  { id: '19', name: 'ميزان الحكمة إسبريسو',   path: './launcher-icons/19_mizan_wisdom_gold.png' },
+  { id: '20', name: 'ميزان الحكمة فيروزي',    path: './launcher-icons/20_mizan_wisdom_teal.png' }
 ];
+
+function openAppearanceAndIcons(): void {
+  goTab('settings');
+  AppFacade.setSettingsView('look');
+  renderThemeGrid();
+}
 
 function renderLauncherIconGallery(): void {
   const g = $('launcher-icon-grid');
@@ -352,121 +375,20 @@ async function openDataIntegrityModal(): Promise<void> {
 }
 
 function openWebResearchModal(initialQuery = ''): void {
-  const t = $('ms-title'), b = $('ms-body');
-  if (!t || !b) return;
-  t.textContent = '🌐 البحث الحي الذكي (بمصادر Google الموثّقة)';
-  b.innerHTML = '';
-
-  const info = document.createElement('div');
-  info.className = 'muted';
-  info.style.cssText = 'font-size:0.75rem;margin-bottom:10px;line-height:1.5;';
-  info.textContent =
-    navigator.onLine === false
-      ? '📡 أنت حالياً دون إنترنت — البحث الحي يتطلب اتصالاً، بينما تبقى كل أدواتك المحلية وبطاقاتك متاحة بالكامل.'
-      : 'يستخدم مفتاح Gemini API الخاص بك مع أداة Google Search الرسمية لجلب معلومات حديثة مرفقة بروابط المصادر الحقيقية (بلا أي خدمة مدفوعة إضافية).';
-
-  const inp = document.createElement('input');
-  inp.id = 'web-research-q';
-  inp.className = 'input';
-  inp.type = 'text';
-  inp.style.marginBottom = '8px';
-  inp.placeholder = 'اكتب سؤالاً علمياً، شرعياً، أو تربوياً للبحث الموثّق...';
-  inp.value = initialQuery;
-
-  const btnRow = document.createElement('div');
-  btnRow.className = 'btn-row';
-  btnRow.style.marginBottom = '10px';
-  const btnGo = document.createElement('button');
-  btnGo.type = 'button';
-  btnGo.className = 'btn btn-primary btn-sm';
-  btnGo.textContent = '🌐 ابحث ووثّق المصادر';
-  btnRow.appendChild(btnGo);
-
-  const outBox = document.createElement('div');
-  outBox.id = 'web-research-out';
-
-  const execute = async () => {
-    const q = inp.value.trim();
-    if (!q) { toast('اكتب موضوع البحث أولاً.', 'warn'); return; }
-    btnGo.disabled = true;
-    outBox.innerHTML = '<div class="muted">⏳ جارٍ البحث المباشر عبر Google Search...</div>';
-    try {
-      const res = await runGroundedWebResearch(q, (m) => { outBox.innerHTML = '<div class="muted">' + esc(m) + '</div>'; });
-      outBox.innerHTML = '';
-
-      const meta = document.createElement('div');
-      meta.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;flex-wrap:wrap;';
-      meta.innerHTML =
-        '<span class="badge ' + (res.hasVerifiedSources ? 'b-ok' : 'b-warn') + '">' +
-        (res.hasVerifiedSources ? ('✓ موثّق بـ ' + res.sources.length + ' مصدر') : '⚠️ استجابة بدون روابط خارجية') +
-        '</span><span class="badge b-primary">' + esc(res.model) + '</span>';
-
-      const ansCard = document.createElement('div');
-      ansCard.className = 'q-card';
-      ansCard.style.cssText = 'white-space:pre-wrap;line-height:1.7;font-size:0.84rem;';
-      ansCard.textContent = res.answerMarkdown;
-
-      const acts = document.createElement('div');
-      acts.className = 'btn-row';
-      acts.style.marginTop = '8px';
-
-      const bToCard = document.createElement('button');
-      bToCard.type = 'button';
-      bToCard.className = 'btn btn-gold btn-xs';
-      bToCard.textContent = '🎨 تحويل إلى بطاقة تعليمية';
-      bToCard.onclick = () => {
-        $('modal-sheet')?.classList.add('hidden');
-        goTab('studio');
-        const ct = $<HTMLInputElement>('cs-ai-title'); if (ct) ct.value = res.query;
-        const cl = $<HTMLInputElement>('cs-sc-lesson'); if (cl) cl.value = res.query;
-        const cs = $<HTMLTextAreaElement>('cs-ai-source'); if (cs) cs.value = res.answerMarkdown;
-        updateCardScopeField('lessonOrTopic', res.query);
-        toggleCardPanel('ai');
-        toast('✅ تم نقل نتيجة البحث إلى استوديو البطاقات!', 'ok');
-      };
-
-      const bCopy = document.createElement('button');
-      bCopy.type = 'button';
-      bCopy.className = 'btn btn-outline btn-xs';
-      bCopy.textContent = '📋 نسخ مع المصادر';
-      bCopy.onclick = () => {
-        const srcsTxt = res.sources.map((s, i) => (i + 1) + '. ' + s.title + ' — ' + s.uri).join('\n');
-        const full = res.answerMarkdown + (srcsTxt ? '\n\nالمصادر:\n' + srcsTxt : '');
-        void navigator.clipboard?.writeText(full);
-        toast('✅ تم النسخ مع المصادر.', 'ok');
-      };
-      acts.append(bToCard, bCopy);
-      outBox.append(meta, ansCard, acts);
-
-      if (res.sources.length) {
-        const srcWrap = document.createElement('div');
-        srcWrap.className = 'web-src-list';
-        res.sources.forEach((s, idx) => {
-          const a = document.createElement('a');
-          a.className = 'web-src-link';
-          a.href = s.uri;
-          a.target = '_blank';
-          a.rel = 'noopener noreferrer';
-          a.innerHTML = '<span>🔗 ' + (idx + 1) + '. ' + esc(s.title) + '</span><span>↗</span>';
-          srcWrap.appendChild(a);
-        });
-        outBox.appendChild(srcWrap);
-      }
-    } catch (err) {
-      outBox.innerHTML = '<div class="alert alert-bad">' + esc((err as Error).message) + '</div>';
-    } finally {
-      btnGo.disabled = false;
+  openHybridResearchCenterModal({
+    initialQuery,
+    onSendToCardStudio: (title: string, content: string) => {
+      $('modal-sheet')?.classList.add('hidden');
+      goTab('studio');
+      const ct = $<HTMLInputElement>('cs-ai-title'); if (ct) ct.value = title;
+      const cl = $<HTMLInputElement>('cs-sc-lesson'); if (cl) cl.value = title;
+      const cs = $<HTMLTextAreaElement>('cs-ai-source'); if (cs) cs.value = content;
+      updateCardScopeField('lessonOrTopic', title);
+      toggleCardPanel('ai');
+      toast('✅ تم نقل المرجع الموثّق إلى استوديو البطاقات!', 'ok');
     }
-  };
-
-  btnGo.onclick = () => void execute();
-  inp.onkeydown = (ev) => { if (ev.key === 'Enter') void execute(); };
-
-  b.append(info, inp, btnRow, outBox);
-  $('modal-sheet')?.classList.remove('hidden');
-  setTimeout(() => inp.focus(), 60);
+  });
 }
-
 async function openBackupHistoryModal(): Promise<void> {
   const t = $('ms-title'), b = $('ms-body');
   if (!t || !b) return;
@@ -2845,7 +2767,7 @@ const AppFacade = {
       box.innerHTML = errs.slice(0, 6).map((e) => '<div class="muted" style="font-size:0.72rem;direction:ltr;text-align:left;">[' + esc(e.ts) + '] ' + esc(e.source) + ': ' + esc(e.message) + '</div>').join('');
       b.appendChild(box);
     }
-    const copyDiag = makeBtn('📋 نسخ تقرير التشخيص كاملاً', 'btn-outline btn-block btn-xs', () => void copyText(formatErrorReportText('77.0'), 'تم نسخ تقرير التشخيص.'));
+    const copyDiag = makeBtn('📋 نسخ تقرير التشخيص كاملاً', 'btn-outline btn-block btn-xs', () => void copyText(formatErrorReportText('79.0'), 'تم نسخ تقرير التشخيص.'));
     copyDiag.style.marginTop = '10px';
     b.appendChild(copyDiag);
   },
@@ -2855,7 +2777,7 @@ const AppFacade = {
   openCardGalleryModal, randomizeCardStyleAndColor, rewriteActiveCardAI, saveCurrentCardDeck, searchCardPalettes, searchCardStyles,
   duplicateCardSlide, moveCardSlide, shareCardDeckPdf, shareCardPng, stepCardSlide, toggleCardPanel, toggleCurrentCardFavorite, undoCardEdit, updateCardScopeField,
   openQuickModes, toggleDarkLightQuick, toggleUi3dCards, togglePerfMode, cycleUiTransition, toggleSwipeTabs, scrollToTopSmooth,
-  openWebResearchModal, openBackupHistoryModal, openDataIntegrityModal, toggleDashboardSection, setAutoBackupFreq, triggerPendingSyncNow,
+  openAppearanceAndIcons, openWebResearchModal, openBackupHistoryModal, openDataIntegrityModal, toggleDashboardSection, setAutoBackupFreq, triggerPendingSyncNow,
   quickLaunchExam: () => {
     const topic = ($<HTMLInputElement>('home-topic')?.value || '').trim();
     goTab('exams'); AppFacade.setExamsView('create'); AppFacade.setExamStep(1);

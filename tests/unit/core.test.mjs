@@ -246,11 +246,10 @@ test('29. v74.0 preserves com.tawhid.exams appId, zero-FOUC index.html, smart 42
   assert.ok(sd.includes('isSuspiciousLegacyResult') && sd.includes('excludeCorruptLegacy'));
 });
 
-test('30. v74.0 ships 6 distinctive external launcher icons, Exam-to-Review-Cards synergy, & full card backup/restore', () => {
+test('30. v78.0 ships 20 distinctive Islamic-educational 3D launcher icons, Exam-to-Review-Cards synergy, & full card backup/restore', () => {
   assert.ok(fs.existsSync('assets/icon-512.png') && fs.existsSync('assets/icon-1024.png'));
-  for (const fn of ['01_royal_gold_3d.png', '02_emerald_andalus_3d.png', '03_obsidian_gold_crest.png', '04_cobalt_academy_3d.png', '05_crimson_harvard_seal.png', '06_turquoise_wisdom_3d.png']) {
-    assert.ok(fs.existsSync('assets/launcher-icons/' + fn), 'Missing launcher icon ' + fn);
-  }
+  const pubIcons = fs.readdirSync('public/launcher-icons').filter((f) => /^\d{2}_.*\.png$/.test(f));
+  assert.equal(pubIcons.length, 20, 'Must ship all 20 numbered launcher PNG icons in public/launcher-icons');
   const mn = fs.readFileSync('src/main.ts', 'utf8');
   assert.ok(mn.includes('convertExamToReviewCards') && mn.includes('quickLaunchCards') && mn.includes('exportCardStudioBackupData') && mn.includes('restoreCardStudioBackupData'));
 });
@@ -270,7 +269,7 @@ test('32. v74.0 Elite Level 2 adds semantic ARIA-live Toast feedback & focus-vis
 test('33. v76.0 ships Teacher App Offline-First Service Worker, manifest, & offline-manager', () => {
   assert.ok(fs.existsSync('public/sw.js') && fs.existsSync('public/manifest.json') && fs.existsSync('src/core/offline-manager.ts'));
   const sw = fs.readFileSync('public/sw.js', 'utf8');
-  assert.ok(sw.includes('tawhid-teacher-os-v77') && sw.includes('generativelanguage.googleapis.com'));
+  assert.ok(sw.includes('tawhid-teacher-os-v79') && sw.includes('generativelanguage.googleapis.com'));
   const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
   assert.ok(sh.includes('id="offline-status-bar"') && sh.includes('id="offline-sync-now-btn"'));
 });
@@ -319,4 +318,57 @@ test('39. v76.0 Level 4 flushes BOTH exam and card drafts on pagehide & visibili
 test('40. v76.0 Level 4 documentation (README.md & V76 notes) accurately matches v76.0 architecture', () => {
   const rm = fs.readFileSync('README.md', 'utf8');
   assert.ok(rm.includes('v76.0') && rm.includes('com.tawhid.exams') && rm.includes('backup-vault.ts') && fs.existsSync('V76_LEVEL4_MASTER_CERTIFICATION.md'));
+});
+test('41. v78.0 surfaces all 4 Levels directly on Home Hub (#home-levels-hub) & exposes all 20 icons in LAUNCHER_ICON_GALLERY', () => {
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(sh.includes('id="home-levels-hub"') && sh.includes('id="home-net-pill"') && sh.includes('id="home-last-sync"'));
+  assert.ok(mn.includes('openAppearanceAndIcons') && (mn.match(/launcher-icons\/\d{2}_/g) || []).length === 20);
+});
+
+test('42. v78.0 auto-applies 3D Royal Sand look once on in-place APK upgrades & purges stale SW in Capacitor native APK', () => {
+  const st = fs.readFileSync('src/core/state.ts', 'utf8');
+  const om = fs.readFileSync('src/core/offline-manager.ts', 'utf8');
+  assert.ok(st.includes('tawhid_3d_look_v79') && st.includes("theme = 'royal-sand-3d'"));
+  assert.ok(om.includes('isNativePlatform') && om.includes('unregister'));
+});
+test('43. v79.0 upgrades src/ui/icons.ts into a unified 32-icon vector system replacing home emojis', () => {
+  const ic = fs.readFileSync('src/ui/icons.ts', 'utf8');
+  assert.ok((ic.match(/svg\('/g) || []).length >= 30, 'Must expose at least 30 unified SVG icons');
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  assert.ok(sh.includes('class="bento-svg"') && sh.includes('class="l4-svg"') && sh.includes('${ICONS.book}') && sh.includes('${ICONS.vault}'));
+});
+
+test('44. v79.0 ships Arabic NLP normalizer, query expander, & 6-state Arabic content verifier (never equates title to full text)', () => {
+  const nlp = fs.readFileSync('src/search/arabic-nlp.ts', 'utf8');
+  for (const st of ['arabic_verified', 'arabic_likely', 'language_unverified', 'non_arabic', 'arabic_translation', 'multilingual']) {
+    assert.ok(nlp.includes("'" + st + "'"), 'Missing Arabic status ' + st);
+  }
+  assert.ok(nlp.includes('passesStrictArabicGate') && nlp.includes('expandArabicQuery') && nlp.includes('reconstructOpenAlexAbstract'));
+});
+
+test('45. v79.0 implements Hybrid BM25 + Trigram Retrieval, OpenAlex/Crossref APIs, 6 separated dimensions, & edition-preserving dedup', () => {
+  const hr = fs.readFileSync('src/search/hybrid-retrieval.ts', 'utf8');
+  assert.ok(hr.includes('computeBm25Score') && hr.includes('computeTrigramCosine') && hr.includes('deduplicateResearchRecords'));
+  assert.ok(hr.includes('api.openalex.org/works') && hr.includes('api.crossref.org/works') && hr.includes('metadataConflicts'));
+  assert.ok(hr.includes('bibliographicVerification') && hr.includes('fullTextAvailability') && hr.includes('downloadPermission'));
+});
+
+test('46. v79.0 supports Search Budgets, Pause/Resume/Cancel, IndexedDB Checkpoints, Citation Discovery & Provider Registry', () => {
+  const hr = fs.readFileSync('src/search/hybrid-retrieval.ts', 'utf8');
+  assert.ok(hr.includes('defaultSearchBudget') && hr.includes('cancelActiveResearch') && hr.includes('togglePauseActiveResearch'));
+  assert.ok(hr.includes('loadLastResearchCheckpoint') && hr.includes('fetchCitationNeighbors') && hr.includes('getProviderConnectivityRegistry'));
+});
+
+test('47. v79.0 ships Repeatable 10-Query Arabic Benchmark comparing Baseline vs Hybrid Precision@10/20, Recall & Arabic Accuracy', () => {
+  const bm = fs.readFileSync('src/search/benchmark-suite.ts', 'utf8');
+  assert.ok(bm.includes('runRepeatableArabicSearchBenchmark') && bm.includes('baselinePrecisionAt10') && bm.includes('hybridPrecisionAt20'));
+  assert.ok(bm.includes('arabicVerificationAccuracy') && bm.includes('duplicateRateAfter') && bm.includes('D8_ED2'));
+});
+
+test('48. v79.0 upgrades Command Palette (Ctrl+K) with Hybrid Local Search, Highlighting, & Search History', () => {
+  const md = fs.readFileSync('src/ui/modals.ts', 'utf8');
+  const rui = fs.readFileSync('src/search/research-ui.ts', 'utf8');
+  assert.ok(md.includes('searchPersonalTawhidLocal') && md.includes('getLocalSearchHistory') && md.includes('highlightedHtml'));
+  assert.ok(rui.includes('openHybridResearchCenterModal') && rui.includes('sr-btn-bench') && rui.includes('sr-btn-providers'));
 });

@@ -53,6 +53,13 @@ export function updateOfflineStatusUI(): void {
   const snap = getOfflineStatusSnapshot();
   const dot = $('net-dot');
   if (dot) dot.classList.toggle('off', !snap.online);
+  const hPill = $('home-net-pill');
+  if (hPill) {
+    hPill.textContent = snap.online ? 'متصل • Offline-First ✓' : '📡 وضع عدم الاتصال';
+    hPill.className = 'badge ' + (snap.online ? 'b-ok' : 'b-warn');
+  }
+  const hSync = $('home-last-sync');
+  if (hSync) hSync.textContent = snap.lastSyncIso;
 
   const bar = $('offline-status-bar');
   if (!bar) return;
