@@ -227,6 +227,8 @@ export function buildOpticalCertificateHtml(
   return { html: out100.html, W: out100.W, H: out100.H, totalPages: 1 };
 }
 
+let activeCertResizeObserver: ResizeObserver | null = null;
+
 export function mountLiveCertificate(
   mode: 'single' | 'group' | 'journey',
   target: unknown,
