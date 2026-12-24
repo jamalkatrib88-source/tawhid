@@ -169,7 +169,8 @@ test('20. Student Profiles, Gender Praise, Rapid Exam Review, Parent Sharing, & 
   assert.ok(pr.includes('cleanWhatsAppPhone') && pr.includes('shareStudentMistakesCard') && pr.includes('openWhatsAppDispatchQueue') && pr.includes('tPrivacyLow'));
   const mn = fs.readFileSync('src/main.ts', 'utf8');
   assert.ok(mn.includes('openGradeByQuestionModal') && mn.includes('openLevelPromotionRadar') && mn.includes('exportPassingCardsIndividualPngZip') && mn.includes('export4UpA4CardsPrint') && mn.includes('openPerLevelPodiums'));
-  assert.ok(mn.includes('studentProfiles: appState.studentProfiles') && mn.includes('waDispatched: appState.waDispatched'));
+  const bv = fs.readFileSync('src/core/backup-vault.ts', 'utf8');
+  assert.ok(bv.includes('appState.studentProfiles') && bv.includes('appState.waDispatched'));
 });
 
 test('21. Zero-Error & Direct-to-Material Exam QA (placeholders, dup opts, math check, directify, ideal duration)', () => {

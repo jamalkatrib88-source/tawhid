@@ -172,6 +172,7 @@ test.describe('Tawhid OS 2027 v76.0 Ultimate Level 4 Master Edition & 100x100 Ca
     await page.keyboard.press('Escape');
 
     await page.click('#btn-settings-top');
+    await page.click('#set-t-look');
     await expect(page.locator('#set-auto-backup')).toBeVisible();
     await page.click('button:has-text("🩺 فحص سلامة البيانات والتخزين المحلي")');
     await expect(page.locator('#modal-sheet')).toBeVisible();
