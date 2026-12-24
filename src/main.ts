@@ -2882,10 +2882,14 @@ const AppFacade = {
         ans = String(q.options[Number(q.correctIndex) || 0] || '');
       } else if (q.type === 'tf') {
         ans = q.correctIndex === 0 ? 'صح' : 'خطأ';
-      } else if (q.type === 'multi' && Array.isArray(q.options) && Array.isArray(q.correctIndices)) {
-        ans = q.correctIndices.map((idx) => q.options?.[idx] || '').filter(Boolean).join(' • ');
+      } else if (q.type === 'match' && Array.isArray(q.pairs) && q.pairs.length) {
+        ans = q.pairs.map((p) => p.left + ' ⇄ ' + p.right).join(' • ');
+      } else if (q.type === 'order' && Array.isArray(q.items) && q.items.length) {
+        ans = q.items.join(' ← ');
+      } else if (q.correctAnswer) {
+        ans = String(q.correctAnswer);
       } else if (Array.isArray(q.acceptedAnswers) && q.acceptedAnswers.length) {
-        ans = q.acceptedAnswers[0];
+        ans = String(q.acceptedAnswers[0]);
       }
       const exp = q.explanation ? (' — ' + q.explanation) : '';
       return { q: q.text, a: (ans ? 'الإجابة: ' + ans : '') + exp };
