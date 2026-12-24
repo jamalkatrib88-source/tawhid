@@ -517,12 +517,12 @@ async function openBackupHistoryModal(): Promise<void> {
     bRest.className = 'btn btn-gold btn-xs';
     bRest.textContent = '↩ استعادة هذه النقطة';
     bRest.onclick = async () => {
-      const ok = await askConfirm('استعادة نقطة الأمان؟', 'سيتم حفظ نقطة أمان لبياناتك الحالية أولاً قبل استعادة «' + sn.reason + '».');
+      const ok = await askConfirmAsync('استعادة نقطة الأمان؟', 'سيتم حفظ نقطة أمان لبياناتك الحالية أولاً قبل استعادة «' + sn.reason + '».', 'استعادة آمنة');
       if (!ok) return;
       const curCards = await exportCardStudioBackupData();
       await saveLocalBackupSnapshot('أمان تلقائي قبل الاستعادة', curCards);
       await applyValidatedBackupRestore(sn.payload as unknown as Record<string, unknown>, restoreCardStudioBackupData);
-      applyThemeAndHeader(); applyDashboardPrefsUI(); loadSettingsForm(); renderHome(); renderResults(); renderExamsList(); renderQBank();
+      applyThemeAndHeader(); applyDashboardPrefsUI(); populateSettingsForm(); renderAllData();
       $('modal-sheet')?.classList.add('hidden');
       toast('✅ تمت الاستعادة بأمان مع الاحتفاظ بنسخة أمان لوضعك السابق!', 'ok');
     };
@@ -549,12 +549,12 @@ async function inspectAndConfirmBackupRestore(parsed: unknown): Promise<void> {
     'التحقق الرقمي: ' + (rep.checksumStatus === 'verified' ? 'سليم وموثّق ✓' : 'نسخة قديمة بدون بصمة') + '\n' +
     'اختبارات: ' + rep.counts.exams + ' | نتائج: ' + rep.counts.results + ' | بطاقات: ' + rep.counts.cardGallery + '\n\n' +
     'ملاحظة أمان: سيحفظ التطبيق تلقائياً نقطة أمان لبياناتك الحالية قبل تنفيذ الاستعادة.';
-  const ok = await askConfirm('تأكيد الاستعادة الآمنة', sum);
+  const ok = await askConfirmAsync('تأكيد الاستعادة الآمنة', sum, 'تنفيذ الاستعادة');
   if (!ok) return;
   const curCards = await exportCardStudioBackupData();
   await saveLocalBackupSnapshot('أمان تلقائي قبل استعادة ملف خارجي', curCards);
   await applyValidatedBackupRestore(parsed as Record<string, unknown>, restoreCardStudioBackupData);
-  applyThemeAndHeader(); applyDashboardPrefsUI(); loadSettingsForm(); renderHome(); renderResults(); renderExamsList(); renderQBank();
+  applyThemeAndHeader(); applyDashboardPrefsUI(); populateSettingsForm(); renderAllData();
   toast('✅ تمت الاستعادة الموثّقة بنجاح (مع حفظ نقطة أمان سابقة)!', 'ok');
 }
 
@@ -809,6 +809,7 @@ function populateSettingsForm(): void {
   setV('set-portal-url', appState.settings.portalUrl || DEFAULTS.portalUrl);
   setV('set-style-notes', appState.settings.teacherStyleNotes || '');
   setV('set-font-sz', appState.settings.fontSize || 'md');
+  setV('set-auto-backup', appState.settings.autoBackupFreq || 'daily');
   setV('set-pin', '');
   const setC = (id: string, v: boolean) => { const el = $<HTMLInputElement>(id); if (el) el.checked = v; };
   setC('set-use-srv-key', Boolean(appState.settings.useServerGeminiKey));

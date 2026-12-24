@@ -46,7 +46,15 @@ export async function runDataIntegrityHealthAudit(): Promise<DataIntegrityReport
   const off = getOfflineStatusSnapshot();
   const snaps = await listLocalBackupSnapshots();
   const errs = getRecentErrors();
-  const storageSummary = await getStorageUsageSummary().catch(() => 'غير متاح');
+  let storageSummary = 'غير متاح';
+  try {
+    const su = await getStorageUsageSummary();
+    storageSummary =
+      'IndexedDB: ' + su.idbEstKB + ' KB (' + su.idbKeys + ' سجل) • احتياطي: ' + su.lsEstKB + ' KB' +
+      (su.persisted ? ' • تخزين دائم ✓' : '');
+  } catch (_) {
+    storageSummary = 'غير متاح';
+  }
 
   const notes: string[] = [];
   if (duplicateExamIds > 0) notes.push('تم رصد ' + duplicateExamIds + ' معرّف اختبار مكرر.');
