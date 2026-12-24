@@ -10,6 +10,7 @@ import {
   formatDualDate
 } from './certificate-engine';
 import { ensureFontsLoaded } from '../studio/renderer';
+import { buildHonorCard100x100Html, type AwardMascotId } from './award-studio-100';
 import {
   buildAdobeFluidWavesBgSvg,
   buildCrystalShieldSvg,
@@ -223,6 +224,26 @@ export function buildOpticalCertificateHtml(
   const qrSvg = appState.settings.showQrVerifyOnCert
     ? buildQrSvg('TW27|' + (r.submissionId || 'CERT') + '|' + pct + '%|' + (r.examId || 'EX'), 80)
     : '';
+
+  // v81.0: 100-Design x 100-Palette x 16-Cartoon-Mascot Honor Card Studio Engine!
+  if (appState.awardDesignId && appState.awardDesignId.startsWith('aw_')) {
+    const out100 = buildHonorCard100x100Html({
+      result: r,
+      designId: appState.awardDesignId,
+      paletteId: appState.awardPaletteId,
+      mascotId: (appState.awardMascotId || 'auto') as AwardMascotId,
+      aiMascotDataUrl: appState.awardAiMascotDataUrl || appState.awardBgDataUrl || '',
+      ratio,
+      customTitle: customTitleIn,
+      customSub: customSubIn,
+      customNote,
+      hideScore: appState.awardHideScore,
+      qrSvg,
+      dateStr: formatDualDate(),
+      editable
+    });
+    return { html: out100.html, W: out100.W, H: out100.H, totalPages: 1 };
+  }
   const bgPhoto = appState.awardBgDataUrl
     ? '<img src="' + appState.awardBgDataUrl + '" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.32;z-index:0;"/>'
     : '';

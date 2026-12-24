@@ -1,5 +1,5 @@
-/* Tawhid OS 2027 v80.0 — Offline-First Teacher App Service Worker */
-const CACHE_NAME = 'tawhid-teacher-os-v80';
+/* Tawhid OS 2027 v81.0 — Offline-First Teacher App Service Worker */
+const CACHE_NAME = 'tawhid-teacher-os-v81';
 const APP_SHELL = ['./', './index.html', './manifest.json', './icon-512.png'];
 
 self.addEventListener('install', (event) => {

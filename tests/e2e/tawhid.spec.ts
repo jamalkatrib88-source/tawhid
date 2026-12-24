@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Tawhid OS 2027 v80.0 Peak Awards, Exams & 100-Item Protocol & 100x100 Card Studio — Full E2E Verification', () => {
+test.describe('Tawhid OS 2027 v81.0 Honor Card Studio 100x100 + 16 Cartoon Mascots + AI & 100x100 Card Studio — Full E2E Verification', () => {
   test('Home Bento Dashboard boots cleanly with 3-tab dock (zero Studio), Command Palette & Settings work', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -211,14 +211,18 @@ test.describe('Tawhid OS 2027 v80.0 Peak Awards, Exams & 100-Item Protocol & 100
 
     await page.click('button:has-text("شهادات هارفارد 2027")');
     await expect(page.locator('#modal-award')).toBeVisible();
-    await expect(page.locator('#aw-student-pick')).toBeVisible();
+    await expect(page.locator('#aw-artboard-root')).toBeVisible();
+    await expect(page.locator('#aw-designs-grid .cs-fmt-btn')).toHaveCount(100);
+
+    await page.click('#aw-tbtn-colors');
+    await expect(page.locator('#aw-mascots-strip .aw-mascot-pill')).toHaveCount(16);
+    await expect(page.locator('#aw-colors-grid .cs-theme-btn')).toHaveCount(100);
+
+    await page.click('#aw-tbtn-data');
     await page.fill('#aw-st-name', 'عمر خالد قطريب');
     await page.fill('#aw-score-val', '18');
     await page.fill('#aw-score-max', '20');
     await expect(page.locator('#aw-score-pct')).toHaveValue('90');
-    await page.click('#aw-cat-encourage');
-    await expect(page.locator('#aw-arch-strip .chip-btn')).toHaveCount(10);
-    await page.locator('#aw-arch-strip .chip-btn').first().click();
     await expect(page.locator('#aw-artboard-root')).toContainText('عمر خالد قطريب');
     await expect(page.locator('#aw-artboard-root')).toContainText('18 / 20');
     await expect(page.locator('#aw-artboard-root')).toContainText('90%');

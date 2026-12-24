@@ -35,6 +35,13 @@ import { adaptLevelQuestions, auditQuestionsQuality, batchDiacritizeQuestions, e
 import { roundRect } from './studio/renderer';
 import { clearSavedSignature, clearSignaturePad, initSignaturePad, saveSignatureFromPad } from './awards/signature-pad';
 import { captureOpticalCertificate, mountLiveCertificate } from './awards/optical-certificate';
+import {
+  AWARD_DESIGNS_100, AWARD_DESIGN_FAMILIES, AWARD_MASCOTS_16,
+  generateAwardMascotWithAI, generateAwardPraiseWithAI, smartMatchAwardCombo,
+  type AwardDesignFamily, type AwardMascotId
+} from './awards/award-studio-100';
+import { CARD_PALETTES_100, CARD_PALETTE_CATS, type CardPaletteCat } from './cards/card-palettes-100';
+
 import { toggleTeacherVoiceRecording, uploadQuestionImageToDrive } from './exams/media-uploader';
 import { exportGradebookSheet, exportPrintablePaperExam, type ExamPaperStyle } from './exams/paper-exporter';
 import { buildSkillsHeatmap, computePsychometrics, describePsychometricForTeacher, detectAtRiskStudents, detectCollusionPairs } from './analytics/psychometrics';
@@ -152,7 +159,7 @@ function applyThemeAndHeader(): void {
   document.body.setAttribute('data-trans', appState.settings.uiTransition || 'slide3d');
 
   const hs = $('hdr-school'); if (hs) hs.textContent = appState.settings.schoolName || DEFAULTS.schoolName;
-  const ht = $('hdr-teacher'); if (ht) ht.textContent = (appState.settings.signature || DEFAULTS.signature) + ' • v80.0';
+  const ht = $('hdr-teacher'); if (ht) ht.textContent = (appState.settings.signature || DEFAULTS.signature) + ' • v81.0';
   const emb = document.querySelector('.brand-emblem');
   if (emb) {
     const srcLogo = appState.settings.schoolLogoDataUrl || './icon-512.png';
@@ -2137,6 +2144,246 @@ async function runTransformQ(idx: number, mode: 'diacritize' | 'deeper' | 'simpl
 }
 
 // ================= Award Studio (Single + Podium 3D + Visual Journey) =================
+
+let activeAwardToolTab: 'designs' | 'colors' | 'ai' | 'data' = 'designs';
+let activeAwardDesignFam: AwardDesignFamily = 'all';
+let awardDesignSearchQ = '';
+let activeAwardColorCat: CardPaletteCat = 'all';
+let awardColorSearchQ = '';
+let lastAwDesignKey = '';
+let lastAwColorKey = '';
+
+function setAwardToolTab(tab: 'designs' | 'colors' | 'ai' | 'data'): void {
+  haptic();
+  activeAwardToolTab = tab;
+  (['designs', 'colors', 'ai', 'data'] as const).forEach((t) => {
+    $('aw-pane-' + t)?.classList.toggle('hidden', t !== tab);
+    $('aw-tbtn-' + t)?.classList.toggle('active', t === tab);
+  });
+  if (tab === 'designs') renderAward100DesignsGrid();
+  if (tab === 'colors') { renderAwardMascotsStrip(); renderAward100ColorsGrid(); }
+}
+
+function renderAward100DesignsGrid(): void {
+  const cats = $('aw-design-cats');
+  const grid = $('aw-designs-grid');
+  if (!grid) return;
+  const key = activeAwardDesignFam + '|' + awardDesignSearchQ;
+  if (lastAwDesignKey !== key || !grid.childElementCount) {
+    lastAwDesignKey = key;
+    if (cats) {
+      cats.innerHTML = '';
+      AWARD_DESIGN_FAMILIES.forEach((f) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'cs-cat-pill' + (activeAwardDesignFam === f.id ? ' active' : '');
+        b.textContent = f.icon + ' ' + f.name;
+        b.onclick = () => { activeAwardDesignFam = f.id; renderAward100DesignsGrid(); };
+        cats.appendChild(b);
+      });
+    }
+    const list = AWARD_DESIGNS_100.filter((d) => {
+      if (activeAwardDesignFam !== 'all' && d.family !== activeAwardDesignFam) return false;
+      if (awardDesignSearchQ && !d.name.toLowerCase().includes(awardDesignSearchQ)) return false;
+      return true;
+    });
+    const cnt = $('aw-design-count');
+    if (cnt) cnt.textContent = list.length + ' / 100 بطاقة';
+    grid.innerHTML = '';
+    const frag = document.createDocumentFragment();
+    list.forEach((d) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.awd = d.id;
+      b.className = 'cs-fmt-btn' + (appState.awardDesignId === d.id ? ' active' : '');
+      b.innerHTML = '<span style="font-size:1.08rem;flex-shrink:0;">' + d.icon + '</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(d.name) + '</span>';
+      b.onclick = () => {
+        haptic();
+        appState.awardDesignId = d.id;
+        appState.awardPaletteId = d.defaultPalette;
+        if (d.family === 'animals') appState.awardMascotId = d.defaultMascot;
+        renderAward100DesignsGrid();
+        renderAwardNow();
+      };
+      frag.appendChild(b);
+    });
+    grid.appendChild(frag);
+  } else {
+    grid.querySelectorAll<HTMLButtonElement>('.cs-fmt-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.awd === appState.awardDesignId);
+    });
+  }
+}
+
+function renderAwardMascotsStrip(): void {
+  const strip = $('aw-mascots-strip');
+  if (!strip) return;
+  strip.innerHTML = '';
+  AWARD_MASCOTS_16.forEach((m) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'aw-mascot-pill' + (appState.awardMascotId === m.id ? ' active' : '');
+    b.textContent = m.emoji + ' ' + m.name;
+    b.onclick = () => {
+      haptic();
+      appState.awardMascotId = m.id;
+      appState.awardAiMascotDataUrl = '';
+      if (!appState.awardDesignId || !appState.awardDesignId.startsWith('aw_')) appState.awardDesignId = 'aw_011';
+      renderAwardMascotsStrip();
+      renderAwardNow();
+    };
+    strip.appendChild(b);
+  });
+}
+
+function renderAward100ColorsGrid(): void {
+  const cats = $('aw-color-cats');
+  const grid = $('aw-colors-grid');
+  if (!grid) return;
+  const key = activeAwardColorCat + '|' + awardColorSearchQ;
+  if (lastAwColorKey !== key || !grid.childElementCount) {
+    lastAwColorKey = key;
+    if (cats) {
+      cats.innerHTML = '';
+      CARD_PALETTE_CATS.forEach((c) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'cs-cat-pill' + (activeAwardColorCat === c.id ? ' active' : '');
+        b.textContent = c.name;
+        b.onclick = () => { activeAwardColorCat = c.id; renderAward100ColorsGrid(); };
+        cats.appendChild(b);
+      });
+    }
+    const list = CARD_PALETTES_100.filter((p) => {
+      if (activeAwardColorCat !== 'all' && p.cat !== activeAwardColorCat) return false;
+      if (awardColorSearchQ && !p.name.toLowerCase().includes(awardColorSearchQ)) return false;
+      return true;
+    });
+    const cnt = $('aw-color-count');
+    if (cnt) cnt.textContent = list.length + ' / 100 لون';
+    grid.innerHTML = '';
+    const frag = document.createDocumentFragment();
+    list.forEach((p) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.awc = p.id;
+      b.className = 'cs-theme-btn' + (appState.awardPaletteId === p.id ? ' active' : '');
+      b.innerHTML = '<span class="cs-swatch" style="background:' + p.swatch + ';"></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(p.name) + '</span>';
+      b.onclick = () => {
+        haptic();
+        appState.awardPaletteId = p.id;
+        if (!appState.awardDesignId || !appState.awardDesignId.startsWith('aw_')) appState.awardDesignId = 'aw_001';
+        renderAward100ColorsGrid();
+        renderAwardNow();
+      };
+      frag.appendChild(b);
+    });
+    grid.appendChild(frag);
+  } else {
+    grid.querySelectorAll<HTMLButtonElement>('.cs-theme-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.awc === appState.awardPaletteId);
+    });
+  }
+}
+
+function searchAwardDesigns100(q: string): void {
+  awardDesignSearchQ = String(q || '').trim().toLowerCase();
+  renderAward100DesignsGrid();
+}
+
+function searchAwardColors100(q: string): void {
+  awardColorSearchQ = String(q || '').trim().toLowerCase();
+  renderAward100ColorsGrid();
+}
+
+function stepAwardStudent(delta: number): void {
+  const sel = $<HTMLSelectElement>('aw-student-pick');
+  if (!sel || sel.options.length <= 1) return;
+  const curIdx = Math.max(0, sel.selectedIndex);
+  const maxIdx = sel.options.length - 1;
+  const nextIdx = curIdx === 0 ? 1 : Math.max(1, Math.min(maxIdx, curIdx + delta));
+  sel.selectedIndex = nextIdx;
+  onAwardStudentPick(sel.value);
+}
+
+function randomizeAward100x100(): void {
+  haptic();
+  const d = AWARD_DESIGNS_100[Math.floor(Math.random() * AWARD_DESIGNS_100.length)];
+  const p = CARD_PALETTES_100[Math.floor(Math.random() * CARD_PALETTES_100.length)];
+  const mascots = AWARD_MASCOTS_16.slice(1);
+  const m = mascots[Math.floor(Math.random() * mascots.length)];
+  appState.awardDesignId = d.id;
+  appState.awardPaletteId = p.id;
+  appState.awardMascotId = m.id;
+  appState.awardAiMascotDataUrl = '';
+  renderAward100DesignsGrid();
+  renderAwardMascotsStrip();
+  renderAward100ColorsGrid();
+  renderAwardNow();
+  toast('🎲 ' + d.name + ' • ' + p.name + ' • ' + m.emoji, 'ok');
+}
+
+function applySmartAwardAI(): void {
+  haptic();
+  if (appState.awardMode !== 'single' || !appState.awardTarget) return;
+  const r = appState.awardTarget as StudentResult;
+  const pick = smartMatchAwardCombo(r.percentage, r.examTitle, r.levelId);
+  appState.awardDesignId = pick.designId;
+  appState.awardPaletteId = pick.paletteId;
+  appState.awardMascotId = pick.mascotId;
+  renderAward100DesignsGrid();
+  renderAwardMascotsStrip();
+  renderAward100ColorsGrid();
+  renderAwardNow();
+  toast('✨ ' + pick.summary, 'ok');
+}
+
+async function generateAwardPraiseAI(): Promise<void> {
+  if (appState.awardMode !== 'single' || !appState.awardTarget) return;
+  const r = appState.awardTarget as StudentResult;
+  setBusy(true, '✍️ جارٍ صياغة عبارة تحفيزية متزنة بالذكاء الاصطناعي...');
+  try {
+    const txt = await generateAwardPraiseWithAI({
+      studentName: r.studentName,
+      examTitle: r.examTitle,
+      score: Number(r.score) || 0,
+      totalPoints: Number(r.totalPoints) || 10,
+      percentage: Number(r.percentage) || 0,
+      onProgress: (m) => setBusy(true, m)
+    });
+    const noteEl = $<HTMLInputElement>('aw-note');
+    if (noteEl) noteEl.value = txt;
+    renderAwardNow();
+    toast('✅ تم توليد العبارة التشجيعية وتطبيقها على البطاقة!', 'ok');
+  } catch (err) {
+    toast((err as Error).message, 'err');
+  } finally {
+    setBusy(false);
+  }
+}
+
+async function generateAwardMascotAI(): Promise<void> {
+  if (appState.awardMode !== 'single' || !appState.awardTarget) return;
+  const r = appState.awardTarget as StudentResult;
+  setBusy(true, '🎨 جارٍ توليد شخصية كرتونية 3D مخصّصة بالذكاء الاصطناعي...');
+  try {
+    const out = await generateAwardMascotWithAI({
+      mascotId: (appState.awardMascotId || 'auto') as AwardMascotId,
+      percentage: Number(r.percentage) || 0,
+      examTitle: r.examTitle || '',
+      onProgress: (m) => setBusy(true, m)
+    });
+    appState.awardAiMascotDataUrl = out.dataUrl;
+    if (!appState.awardDesignId || !appState.awardDesignId.startsWith('aw_')) appState.awardDesignId = 'aw_001';
+    renderAwardNow();
+    toast('✅ تم توليد ودمج الشخصية الكرتونية 3D (' + out.provider + ') بنجاح!', 'ok');
+  } catch (err) {
+    toast((err as Error).message, 'err');
+  } finally {
+    setBusy(false);
+  }
+}
+
 let activeAwardArchCat: AwardArchCat = 'all';
 
 function filterAwardArchCat(cat: AwardArchCat): void {
@@ -2230,7 +2477,7 @@ function renderAwardArchStrip(): void {
     if (appState.awardMode === 'single' && activeAwardArchCat !== 'all' && a.cat !== activeAwardArchCat) return;
     const b = document.createElement('button'); b.type = 'button';
     b.className = 'chip-btn' + (appState.awardArch === a.id ? ' active' : ''); b.textContent = a.name;
-    b.onclick = () => { haptic(); appState.awardArch = a.id as AwardArchId; renderAwardArchStrip(); renderAwardNow(); };
+    b.onclick = () => { haptic(); appState.awardDesignId = ''; appState.awardArch = a.id as AwardArchId; renderAwardArchStrip(); renderAwardNow(); };
     strip.appendChild(b);
   });
 }
@@ -2248,9 +2495,14 @@ function openAwardModal(r: StudentResult): void {
   $('aw-student-editor')?.classList.remove('hidden');
   $('aw-cat-strip')?.classList.remove('hidden');
   $('aw-note-wrap')?.classList.remove('hidden'); $('aw-pager')?.classList.add('hidden');
+  const smartPick = smartMatchAwardCombo(copy.percentage, copy.examTitle, copy.levelId);
+  appState.awardDesignId = smartPick.designId;
+  appState.awardPaletteId = smartPick.paletteId;
+  appState.awardMascotId = smartPick.mascotId;
   activeAwardArchCat = 'all';
   (['all', 'encourage', 'honor', 'badges'] as const).forEach((c) => $('aw-cat-' + c)?.classList.toggle('active', c === 'all'));
   populateAwardStudentPicker(copy);
+  setAwardToolTab('designs');
   renderAwardArchStrip(); renderAwardNow();
   $('modal-award')?.classList.remove('hidden');
 }
@@ -2287,7 +2539,7 @@ function renderAwardNow(): void {
   const { totalPages } = mountLiveCertificate(appState.awardMode, appState.awardTarget, appState.awardArch, ratio, appState.awardPage);
   $('aw-pager')?.classList.toggle('hidden', appState.awardMode !== 'group' || totalPages <= 1);
   const pt = $('aw-pager-txt'); if (pt) pt.textContent = 'صفحة ' + (appState.awardPage + 1) + ' من ' + totalPages;
-  $('aw-bg-clr')?.classList.toggle('hidden', !appState.awardBgImg && !appState.awardBgDataUrl);
+  $('aw-bg-clr')?.classList.toggle('hidden', !appState.awardBgImg && !appState.awardBgDataUrl && !appState.awardAiMascotDataUrl);
 }
 
 // ================= Cloud Sync (NEVER swallows errors invisibly!) =================
@@ -2889,7 +3141,7 @@ const AppFacade = {
       box.innerHTML = errs.slice(0, 6).map((e) => '<div class="muted" style="font-size:0.72rem;direction:ltr;text-align:left;">[' + esc(e.ts) + '] ' + esc(e.source) + ': ' + esc(e.message) + '</div>').join('');
       b.appendChild(box);
     }
-    const copyDiag = makeBtn('📋 نسخ تقرير التشخيص كاملاً', 'btn-outline btn-block btn-xs', () => void copyText(formatErrorReportText('80.0'), 'تم نسخ تقرير التشخيص.'));
+    const copyDiag = makeBtn('📋 نسخ تقرير التشخيص كاملاً', 'btn-outline btn-block btn-xs', () => void copyText(formatErrorReportText('81.0'), 'تم نسخ تقرير التشخيص.'));
     copyDiag.style.marginTop = '10px';
     b.appendChild(copyDiag);
   },
@@ -2901,6 +3153,7 @@ const AppFacade = {
   openQuickModes, toggleDarkLightQuick, toggleUi3dCards, togglePerfMode, cycleUiTransition, toggleSwipeTabs, scrollToTopSmooth,
   openAppearanceAndIcons, openWebResearchModal, openBackupHistoryModal, openDataIntegrityModal, toggleDashboardSection, setAutoBackupFreq, triggerPendingSyncNow,
   filterAwardArchCat, onAwardStudentPick, onAwardDataInput, toggleFocusMode, clearSettingsSearch,
+  setAwardToolTab, searchAwardDesigns100, searchAwardColors100, stepAwardStudent, randomizeAward100x100, applySmartAwardAI, generateAwardPraiseAI, generateAwardMascotAI,
   quickLaunchExam: () => {
     const topic = ($<HTMLInputElement>('home-topic')?.value || '').trim();
     goTab('exams'); AppFacade.setExamsView('create'); AppFacade.setExamStep(1);

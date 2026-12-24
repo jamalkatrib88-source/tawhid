@@ -277,7 +277,7 @@ test('32. v74.0 Elite Level 2 adds semantic ARIA-live Toast feedback & focus-vis
 test('33. v76.0 ships Teacher App Offline-First Service Worker, manifest, & offline-manager', () => {
   assert.ok(fs.existsSync('public/sw.js') && fs.existsSync('public/manifest.json') && fs.existsSync('src/core/offline-manager.ts'));
   const sw = fs.readFileSync('public/sw.js', 'utf8');
-  assert.ok(sw.includes('tawhid-teacher-os-v80') && sw.includes('generativelanguage.googleapis.com'));
+  assert.ok(sw.includes('tawhid-teacher-os-v81') && sw.includes('generativelanguage.googleapis.com'));
   const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
   assert.ok(sh.includes('id="offline-status-bar"') && sh.includes('id="offline-sync-now-btn"'));
 });
@@ -337,7 +337,7 @@ test('41. v78.0 surfaces all 4 Levels directly on Home Hub (#home-levels-hub) & 
 test('42. v78.0 auto-applies 3D Royal Sand look once on in-place APK upgrades & purges stale SW in Capacitor native APK', () => {
   const st = fs.readFileSync('src/core/state.ts', 'utf8');
   const om = fs.readFileSync('src/core/offline-manager.ts', 'utf8');
-  assert.ok(st.includes('tawhid_3d_look_v80') && st.includes("theme = 'royal-sand-3d'"));
+  assert.ok(st.includes('tawhid_3d_look_v81') && st.includes("theme = 'royal-sand-3d'"));
   assert.ok(om.includes('isNativePlatform') && om.includes('unregister'));
 });
 test('43. v79.0 upgrades src/ui/icons.ts into a unified 32-icon vector system replacing home emojis', () => {
@@ -427,4 +427,31 @@ test('54. v80.0 keeps com.tawhid.exams appId, 20 Islamic 3D icons, and <= 98 fil
   const cap = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'));
   assert.equal(cap.appId, 'com.tawhid.exams');
   assert.ok(fs.existsSync('V80_PEAK_AWARDS_EXAMS_NOTES.md') && fs.existsSync('assets/icon-512.png'));
+});
+test('55. v81.0 Honor Card Studio ships 100 distinct designs, 100 palettes, & 16 expressive SVG cartoon animal mascots', () => {
+  const a100 = fs.readFileSync('src/awards/award-studio-100.ts', 'utf8');
+  assert.equal((a100.match(/"id":\s*"aw_\d{3}"/g) || []).length, 100, 'Must ship exactly 100 honor card designs');
+  assert.equal((a100.match(/aiSubject:\s*'/g) || []).length, 16, 'Must ship 16 cartoon animal & creative mascots');
+  assert.ok(a100.includes('CARD_PALETTES_100') && a100.includes('buildCartoonMascotSvg'));
+});
+
+test('56. v81.0 implements 5-Tier Growth-Mindset Score Signaling (Goal-Gradient meter + stars + giant mark & name)', () => {
+  const a100 = fs.readFileSync('src/awards/award-studio-100.ts', 'utf8');
+  assert.ok(a100.includes('resolveScoreTierVisual') && a100.includes('buildHonorCard100x100Html'));
+  assert.ok(a100.includes('font-size:74px') && a100.includes('العلامة: <bdi dir="ltr">') && a100.includes('محاولة شجاعة'));
+});
+
+test('57. v81.0 integrates Gemini AI Praise Writer & 3D Cartoon Animal Generator right inside Honor Card Studio', () => {
+  const a100 = fs.readFileSync('src/awards/award-studio-100.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(a100.includes('generateAwardPraiseWithAI') && a100.includes('generateAwardMascotWithAI') && a100.includes('smartMatchAwardCombo'));
+  assert.ok(mn.includes('generateAwardPraiseAI') && mn.includes('generateAwardMascotAI') && mn.includes('randomizeAward100x100'));
+});
+
+test('58. v81.0 pins Live Honor Card Preview ABOVE editing controls (aw-top-preview-zone before aw-controls-scroll)', () => {
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  const iPrev = sh.indexOf('id="aw-artboard-host"');
+  const iCtrl = sh.indexOf('class="aw-controls-scroll"');
+  assert.ok(iPrev > 0 && iCtrl > iPrev, 'Live preview MUST appear ABOVE editing controls!');
+  assert.ok(sh.includes('id="aw-designs-grid"') && sh.includes('id="aw-colors-grid"') && sh.includes('id="aw-mascots-strip"'));
 });

@@ -811,4 +811,87 @@ body.focus-mode .shell { padding-top: 16px; padding-bottom: 72px; }
   .btn-xs { min-height: 38px; padding: 6px 10px; }
 }
 
+/* ==================== v81.0 HONOR STUDIO 100x100: PREVIEW ON TOP, CONTROLS BELOW ==================== */
+.aw-studio-sheet {
+  display: flex;
+  flex-direction: column;
+  max-height: 94vh;
+  max-height: 94dvh;
+  padding: 12px 12px 14px;
+  overflow: hidden;
+}
+.aw-top-preview-zone {
+  flex-shrink: 0;
+  padding-bottom: 8px;
+  border-bottom: 1.5px solid var(--border);
+  margin-bottom: 8px;
+}
+.aw-top-preview-zone .artboard-viewport {
+  max-width: 340px;
+  margin: 0 auto 8px;
+  border-radius: 18px;
+}
+.aw-controls-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-top: 2px;
+  -webkit-overflow-scrolling: touch;
+}
+.aw-student-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.aw-student-nav .select {
+  flex: 1;
+  min-width: 0;
+  min-height: 38px;
+  padding: 6px 10px;
+  font-size: 0.78rem;
+}
+.aw-mascot-strip {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 2px 8px;
+  margin-bottom: 8px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.aw-mascot-strip::-webkit-scrollbar { display: none; }
+.aw-mascot-pill {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 11px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.aw-mascot-pill.active {
+  background: var(--btn-3d-grad, var(--primary));
+  color: var(--primary-txt);
+  border-color: transparent;
+}
+.aw-tier-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 900;
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
 .hidden { display: none !important; }

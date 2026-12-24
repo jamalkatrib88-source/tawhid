@@ -1,9 +1,9 @@
 {
   "name": "tawhid-os-2027",
-  "version": "80.0.0",
+  "version": "81.0.0",
   "private": true,
   "type": "module",
-  "description": "مدرسة التوحيد — Tawhid OS 2027 v80.0 Peak Professional Edition (24 Encouragement & Honor Cards with Live Student/Score Editor + 4-Theme Executive A4/OMR Exam Publishing + 100-Item Mobile Protocol + 32 SVGs + 20 Islamic 3D Icons + Hybrid Research Engine)",
+  "description": "مدرسة التوحيد — Tawhid OS 2027 v81.0 Honor Card Studio 100x100 + 16 Cartoon Animals + AI Mascot/Praise + Top-Pinned Live Preview + 4-Theme A4/OMR Exam Publishing",
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",
