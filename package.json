@@ -1,9 +1,9 @@
 {
   "name": "tawhid-os-2027",
-  "version": "79.0.0",
+  "version": "80.0.0",
   "private": true,
   "type": "module",
-  "description": "مدرسة التوحيد — Tawhid OS 2027 v79.0 Next-Gen Visual System & Hybrid Arabic Research Engine (32 Unified SVGs + 20 Islamic 3D Icons + BM25/Trigram Hybrid Search + OpenAlex/Crossref/Gemini Grounding + Strict Arabic Gate + Edition-Preserving Dedup + 10-Query Benchmark)",
+  "description": "مدرسة التوحيد — Tawhid OS 2027 v80.0 Peak Professional Edition (24 Encouragement & Honor Cards with Live Student/Score Editor + 4-Theme Executive A4/OMR Exam Publishing + 100-Item Mobile Protocol + 32 SVGs + 20 Islamic 3D Icons + Hybrid Research Engine)",
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",

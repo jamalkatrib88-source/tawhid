@@ -87,7 +87,7 @@ export function buildOpticalCertificateHtml(
   pageIdx = 0,
   editable = true
 ): { html: string; W: number; H: number; totalPages: number } {
-  const isLandscape = mode === 'single' && arch === 'harvard_a4_landscape';
+  const isLandscape = mode === 'single' && (arch === 'harvard_a4_landscape' || arch === 'cert_emerald_diploma');
   const is45 = !isLandscape && ratioStr === '4:5';
   const W = isLandscape ? 1500 : 1080;
   const H = isLandscape ? 1060 : is45 ? 1350 : 1080;
@@ -197,7 +197,11 @@ export function buildOpticalCertificateHtml(
 
   // === SINGLE AWARD & ENCOURAGEMENT CARD — 9 BESPOKE ORGANIC ARCHITECTURES ===
   const r = target as StudentResult;
-  const pct = Math.max(0, Math.min(100, Number(r.percentage) || 0));
+  const rawScore = Number(r.score);
+  const rawMax = Number(r.totalPoints);
+  const hasExplicitPoints = Number.isFinite(rawMax) && rawMax > 0 && Number.isFinite(rawScore) && rawScore >= 0;
+  const derivedPct = hasExplicitPoints ? Math.round((rawScore / rawMax) * 100) : (Number(r.percentage) || 0);
+  const pct = Math.max(0, Math.min(100, Number.isFinite(Number(r.percentage)) && r.percentage >= 0 ? Math.round(Number(r.percentage)) : derivedPct));
   const customNote = $<HTMLInputElement>('aw-note')?.value || '';
   const praise = calibratedPedagogicalPraise(pct, customNote, r.studentName, r.levelId);
   const customTitleIn = ($<HTMLInputElement>('aw-custom-title')?.value || '').trim();
@@ -205,9 +209,16 @@ export function buildOpticalCertificateHtml(
   const gradeTxt = resolveGradeLabel(pct, r.gradeLabel);
   const scoreMain = appState.awardHideScore ? gradeTxt : pct + '%';
   const scoreSub = appState.awardHideScore ? '' : gradeTxt;
+  const markFrac = hasExplicitPoints ? (rawScore + ' / ' + rawMax) : (pct + '%');
   const scorePillTxt = appState.awardHideScore
     ? gradeTxt
-    : 'الدرجة: ' + r.score + ' / ' + r.totalPoints + '  •  ' + gradeTxt;
+    : 'العلامة: ' + markFrac + '  •  ' + gradeTxt;
+  const scorePillHtml =
+    '<div style="display:inline-flex;align-items:center;gap:10px;padding:10px 28px;border-radius:999px;background:linear-gradient(90deg,#B45309,#D97706);color:#FFFFFF;font-size:23px;font-weight:900;box-shadow:0 10px 22px rgba(180,83,9,0.28);margin:8px 0 14px;">' +
+    (appState.awardHideScore
+      ? '<span>⭐ ' + esc(gradeTxt) + '</span>'
+      : '<span>العلامة: <bdi dir="ltr">' + esc(markFrac) + '</bdi></span><span>•</span><span><bdi dir="ltr">' + pct + '%</bdi></span><span>•</span><span>' + esc(gradeTxt) + '</span>') +
+    '</div>';
 
   const qrSvg = appState.settings.showQrVerifyOnCert
     ? buildQrSvg('TW27|' + (r.submissionId || 'CERT') + '|' + pct + '%|' + (r.examId || 'EX'), 80)
@@ -339,7 +350,8 @@ export function buildOpticalCertificateHtml(
       buildRosetteBadgeSvg(scoreMain, scoreSub, '#EC4899', '#7C3AED') +
       '<div style="font-size:20px;font-weight:800;color:#7C3AED;margin:6px 0 4px;">' + esc(customSubIn || 'يُمنح هذا الوسام الإبداعي تقديراً لمهارة وتفوّق:') + '</div>' +
       '<h2 class="ab-editable"' + ce + ' style="margin:0 0 10px;font-size:56px;font-weight:900;color:#1E1B4B;line-height:1.15;">' + esc(r.studentName) + '</h2>' +
-      '<div class="ab-editable"' + ce + ' style="font-size:24px;font-weight:800;color:#BE185D;margin-bottom:12px;">' + esc(r.examTitle) + '</div>' +
+      '<div class="ab-editable"' + ce + ' style="font-size:24px;font-weight:800;color:#BE185D;margin-bottom:6px;">' + esc(r.examTitle) + '</div>' +
+      scorePillHtml +
       '<p class="ab-editable"' + ce + ' style="margin:0 auto;max-width:740px;font-size:22px;font-weight:700;color:#475569;line-height:1.56;">' + esc(praise) + '</p>' +
       '</div>' +
       footerBar('#E9D5FF', '#FDE047', 'rgba(236,72,153,0.34)') +
@@ -402,7 +414,8 @@ export function buildOpticalCertificateHtml(
       buildLaurelStarsSvg(pct, '#D97706', '#E7E5E4') +
       '<div style="font-size:20px;font-weight:700;color:#57534E;margin-bottom:6px;">' + esc(customSubIn || 'تقديراً للجهد المثمر والإتقان الراقي نمنح هذه الشهادة إلى:') + '</div>' +
       '<h2 class="ab-editable"' + ce + ' style="margin:0 0 10px;font-size:58px;font-weight:900;color:#14532D;line-height:1.15;">' + esc(r.studentName) + '</h2>' +
-      '<div class="ab-editable"' + ce + ' style="font-size:24px;font-weight:800;color:#B45309;margin-bottom:14px;">' + esc(r.examTitle) + '</div>' +
+      '<div class="ab-editable"' + ce + ' style="font-size:24px;font-weight:800;color:#B45309;margin-bottom:6px;">' + esc(r.examTitle) + '</div>' +
+      scorePillHtml +
       '<p class="ab-editable"' + ce + ' style="margin:0 auto;max-width:740px;font-size:22px;font-weight:700;color:#44403C;line-height:1.6;">' + esc(praise) + '</p>' +
       '</div>' +
       footerBar('#57534E', '#15803D', 'rgba(21,128,61,0.22)') +
@@ -464,7 +477,8 @@ export function buildOpticalCertificateHtml(
       buildRosetteBadgeSvg(scoreMain, scoreSub, '#9B1B30', '#B88628') +
       '<div style="font-size:20px;font-weight:700;color:#66584D;margin:8px 0 4px;">' + esc(customSubIn || 'تُمنح هذه الوثيقة الفخرية بكل اعتزاز إلى الطالب المتفوّق:') + '</div>' +
       '<h2 class="ab-editable"' + ce + ' style="margin:0 0 10px;font-size:60px;font-weight:900;font-family:Amiri,Cairo,serif;color:#6B0F1A;line-height:1.15;">' + esc(r.studentName) + '</h2>' +
-      '<div class="ab-editable"' + ce + ' style="font-size:25px;font-weight:800;color:#1F2937;margin-bottom:14px;">' + esc(r.examTitle) + '</div>' +
+      '<div class="ab-editable"' + ce + ' style="font-size:25px;font-weight:800;color:#1F2937;margin-bottom:6px;">' + esc(r.examTitle) + '</div>' +
+      scorePillHtml +
       '<p class="ab-editable"' + ce + ' style="margin:0 auto;max-width:740px;font-size:22px;font-weight:700;color:#57534E;line-height:1.58;">' + esc(praise) + '</p>' +
       '</div>' +
       footerBar('#66584D', '#6B0F1A', 'rgba(154,107,22,0.34)') +
@@ -473,6 +487,212 @@ export function buildOpticalCertificateHtml(
   }
 
   // ------------------------------------------------------------------
+
+  // ------------------------------------------------------------------
+  // 10–23. 14 BESPOKE ENCOURAGEMENT & ROYAL HONOR ARCHITECTURES (v80.0)
+  // ------------------------------------------------------------------
+  interface BespokeAwardTheme {
+    titleDef: string;
+    subDef: string;
+    emoji: string;
+    bg: string;
+    cardBg: string;
+    cardBorder: string;
+    titleCol: string;
+    nameCol: string;
+    subCol: string;
+    accent1: string;
+    accent2: string;
+    pillGrad: string;
+    footDate: string;
+    footSig: string;
+    footRule: string;
+    styleKind: 'encourage' | 'royal_cert' | 'landscape_diploma';
+  }
+
+  const BESPOKE_AWARDS: Record<string, BespokeAwardTheme> = {
+    enc_rising_star: {
+      titleDef: 'بطاقة نجم الصعود والتطوّر المستمر',
+      subDef: 'تقديراً للقفزة المتميزة والاجتهاد المتصاعد نُهدي هذه البطاقة لبطلنا:',
+      emoji: '🌟',
+      bg: 'linear-gradient(155deg,#FFFBEB 0%,#FEF3C7 55%,#FDE68A 100%)',
+      cardBg: 'rgba(255,255,255,0.96)', cardBorder: '#F59E0B',
+      titleCol: '#92400E', nameCol: '#78350F', subCol: '#B45309',
+      accent1: '#F59E0B', accent2: '#EA580C', pillGrad: 'linear-gradient(90deg,#D97706,#EA580C)',
+      footDate: '#78350F', footSig: '#92400E', footRule: 'rgba(180,83,9,0.28)', styleKind: 'encourage'
+    },
+    enc_quran_crown: {
+      titleDef: 'تاج الحفظ والتلاوة والتجويد',
+      subDef: 'بورك الحفظ ورفعة المقام — تُمنح هذه البطاقة المباركة للطالب المتميّز:',
+      emoji: '📖',
+      bg: 'linear-gradient(155deg,#042F2E 0%,#064E3B 55%,#022C22 100%)',
+      cardBg: 'rgba(255,253,247,0.97)', cardBorder: '#EAB308',
+      titleCol: '#FEF3C7', nameCol: '#064E3B', subCol: '#047857',
+      accent1: '#EAB308', accent2: '#10B981', pillGrad: 'linear-gradient(90deg,#059669,#047857)',
+      footDate: '#A7F3D0', footSig: '#FDE68A', footRule: 'rgba(234,179,8,0.35)', styleKind: 'encourage'
+    },
+    enc_kind_heart: {
+      titleDef: 'وسام الخُلق الحسن والآداب الرفيعة',
+      subDef: 'العلم يزدان بالأدب وحسن التعامل — بكل تقدير نُكرّم صاحب الخلق الرفيع:',
+      emoji: '💚',
+      bg: 'linear-gradient(155deg,#ECFDF5 0%,#D1FAE5 55%,#A7F3D0 100%)',
+      cardBg: 'rgba(255,255,255,0.96)', cardBorder: '#10B981',
+      titleCol: '#065F46', nameCol: '#064E3B', subCol: '#059669',
+      accent1: '#10B981', accent2: '#0D9488', pillGrad: 'linear-gradient(90deg,#059669,#0D9488)',
+      footDate: '#065F46', footSig: '#047857', footRule: 'rgba(5,150,105,0.28)', styleKind: 'encourage'
+    },
+    enc_bravery_try: {
+      titleDef: 'بطاقة المحاولة الشجاعة وبداية النجاح',
+      subDef: 'كل قمة تبدأ بخطوة صادقة — فخورون بمحاولتك وإصرارك يا بطل:',
+      emoji: '🌱',
+      bg: 'linear-gradient(155deg,#F0FDF4 0%,#DCFCE7 50%,#FEF9C3 100%)',
+      cardBg: 'rgba(255,255,255,0.96)', cardBorder: '#22C55E',
+      titleCol: '#166534', nameCol: '#14532D', subCol: '#15803D',
+      accent1: '#22C55E', accent2: '#F59E0B', pillGrad: 'linear-gradient(90deg,#16A34A,#15803D)',
+      footDate: '#166534', footSig: '#15803D', footRule: 'rgba(22,163,74,0.28)', styleKind: 'encourage'
+    },
+    enc_math_genius: {
+      titleDef: 'وسام عبقري الرياضيات والتفكير المنطقي',
+      subDef: 'تقديراً لدقّة الحل وسرعة الاستنتاج الرياضي نُكرّم المبدع:',
+      emoji: '📐',
+      bg: 'linear-gradient(155deg,#0C4A6E 0%,#1E3A8A 55%,#0F172A 100%)',
+      cardBg: 'rgba(255,255,255,0.97)', cardBorder: '#38BDF8',
+      titleCol: '#E0F2FE', nameCol: '#0C4A6E', subCol: '#0284C7',
+      accent1: '#38BDF8', accent2: '#2563EB', pillGrad: 'linear-gradient(90deg,#0284C7,#1D4ED8)',
+      footDate: '#BAE6FD', footSig: '#FDE68A', footRule: 'rgba(56,189,248,0.34)', styleKind: 'encourage'
+    },
+    enc_arabic_pen: {
+      titleDef: 'وسام فارس اللغة العربية وحُسن البيان',
+      subDef: 'تقديراً لإتقان قواعد العربية وجمال الخط والتعبير نُهدي هذا الوسام إلى:',
+      emoji: '✒️',
+      bg: 'linear-gradient(155deg,#FAF5EE 0%,#F3E6D3 55%,#E8D3B5 100%)',
+      cardBg: 'rgba(255,255,255,0.96)', cardBorder: '#B45309',
+      titleCol: '#7C2D12', nameCol: '#451A03', subCol: '#9A3412',
+      accent1: '#B45309', accent2: '#991B1B', pillGrad: 'linear-gradient(90deg,#9A3412,#B45309)',
+      footDate: '#7C2D12', footSig: '#78350F', footRule: 'rgba(180,83,9,0.30)', styleKind: 'encourage'
+    },
+    enc_attendance_king: {
+      titleDef: 'نجم الالتزام والانضباط والحضور الكامل',
+      subDef: 'المواظبة سرّ الإنجاز — شكراً على حضورك المنضبط وحرصك الدائم:',
+      emoji: '🗓️',
+      bg: 'linear-gradient(155deg,#FFF7ED 0%,#FFEDD5 55%,#FED7AA 100%)',
+      cardBg: 'rgba(255,255,255,0.96)', cardBorder: '#EA580C',
+      titleCol: '#9A3412', nameCol: '#7C2D12', subCol: '#C2410C',
+      accent1: '#EA580C', accent2: '#F59E0B', pillGrad: 'linear-gradient(90deg,#EA580C,#D97706)',
+      footDate: '#9A3412', footSig: '#7C2D12', footRule: 'rgba(234,88,12,0.28)', styleKind: 'encourage'
+    },
+    enc_homework_hero: {
+      titleDef: 'بطل الواجبات والاجتهاد اليومي',
+      subDef: 'لإتمام الواجبات بإتقان ومتابعة يومية رائعة نُهدي هذه البطاقة لبطلنا:',
+      emoji: '📝',
+      bg: 'linear-gradient(155deg,#FAF5FF 0%,#F3E8FF 55%,#E9D5FF 100%)',
+      cardBg: 'rgba(255,255,255,0.97)', cardBorder: '#8B5CF6',
+      titleCol: '#5B21B6', nameCol: '#3B0764', subCol: '#7C3AED',
+      accent1: '#8B5CF6', accent2: '#EC4899', pillGrad: 'linear-gradient(90deg,#7C3AED,#9333EA)',
+      footDate: '#5B21B6', footSig: '#4C1D95', footRule: 'rgba(124,58,237,0.28)', styleKind: 'encourage'
+    },
+    enc_clean_neat: {
+      titleDef: 'وسام النظافة والترتيب وإتقان العمل',
+      subDef: 'إن الله يحب إذا عمل أحدكم عملاً أن يتقنه — تقديراً لجمال تنظيمك:',
+      emoji: '✨',
+      bg: 'linear-gradient(155deg,#ECFEFF 0%,#CFFAFE 55%,#A5F3FC 100%)',
+      cardBg: 'rgba(255,255,255,0.97)', cardBorder: '#06B6D4',
+      titleCol: '#155E75', nameCol: '#164E63', subCol: '#0E7490',
+      accent1: '#06B6D4', accent2: '#0284C7', pillGrad: 'linear-gradient(90deg,#0891B2,#0284C7)',
+      footDate: '#155E75', footSig: '#0E7490', footRule: 'rgba(8,145,178,0.28)', styleKind: 'encourage'
+    },
+    enc_parent_thanks: {
+      titleDef: 'بطاقة شكر وتقدير لأسرة الطالب',
+      subDef: 'وراء كل طالب متميّز أسرة كريمة تتابع وتشجّع — جزيل الشكر لولي أمر:',
+      emoji: '💐',
+      bg: 'linear-gradient(155deg,#FDF2F8 0%,#FCE7F3 52%,#FEF3C7 100%)',
+      cardBg: 'rgba(255,255,255,0.96)', cardBorder: '#DB2777',
+      titleCol: '#831843', nameCol: '#500724', subCol: '#BE185D',
+      accent1: '#DB2777', accent2: '#D97706', pillGrad: 'linear-gradient(90deg,#BE185D,#D97706)',
+      footDate: '#831843', footSig: '#9D174D', footRule: 'rgba(219,39,119,0.28)', styleKind: 'encourage'
+    },
+    cert_andalus_gold: {
+      titleDef: 'شهادة الأندلس المذهّبة للتفوّق العلمي',
+      subDef: 'تشهد إدارة المدرسة بكل فخر واعتزاز بتميّز وتفوّق الطالب النجيب:',
+      emoji: '🕌',
+      bg: 'linear-gradient(155deg,#1C1208 0%,#2E1C0B 52%,#140C05 100%)',
+      cardBg: 'rgba(255,252,244,0.97)', cardBorder: '#F5C451',
+      titleCol: '#FEF3C7', nameCol: '#6B310B', subCol: '#B45309',
+      accent1: '#F5C451', accent2: '#D97706', pillGrad: 'linear-gradient(90deg,#9A430B,#D97706)',
+      footDate: '#FDE68A', footSig: '#F5C451', footRule: 'rgba(245,196,81,0.38)', styleKind: 'royal_cert'
+    },
+    cert_damascus_silk: {
+      titleDef: 'شهادة الياسمين الدمشقي للتكريم الأكاديمي',
+      subDef: 'بكل بهجة وتقدير تمنح المدرسة هذه الشهادة الفخرية للطالب المتألّق:',
+      emoji: '🏛️',
+      bg: 'linear-gradient(155deg,#FFFDF9 0%,#F6EFE2 55%,#EADBC4 100%)',
+      cardBg: 'rgba(255,255,255,0.95)', cardBorder: '#C9A227',
+      titleCol: '#6B310B', nameCol: '#2B1A0D', subCol: '#9A430B',
+      accent1: '#C9A227', accent2: '#059669', pillGrad: 'linear-gradient(90deg,#047857,#059669)',
+      footDate: '#7C5C42', footSig: '#6B310B', footRule: 'rgba(180,83,9,0.28)', styleKind: 'royal_cert'
+    },
+    cert_oxford_crest: {
+      titleDef: 'شهادة أكسفورد الملكية للامتياز العلمي',
+      subDef: 'تقديراً للتفوّق المشرّف والأداء الرفيع تُمنح هذه الشهادة للطالب:',
+      emoji: '🎓',
+      bg: 'linear-gradient(155deg,#0B162C 0%,#142850 55%,#071022 100%)',
+      cardBg: 'rgba(255,255,255,0.97)', cardBorder: '#C9A227',
+      titleCol: '#FEF3C7', nameCol: '#0B1F3A', subCol: '#1D4ED8',
+      accent1: '#C9A227', accent2: '#38BDF8', pillGrad: 'linear-gradient(90deg,#0B1F3A,#1D4ED8)',
+      footDate: '#BFDBFE', footSig: '#F5C451', footRule: 'rgba(201,162,39,0.38)', styleKind: 'royal_cert'
+    },
+    cert_emerald_diploma: {
+      titleDef: 'دبلوم الزمرد الأعلى للتفوّق والتميّز (A4)',
+      subDef: 'تشهد المدرسة باستحقاق الطالب المتفوّق لهذا الدبلوم الرفيع تقديراً لجهده المتميّز:',
+      emoji: '💎',
+      bg: 'linear-gradient(155deg,#022C22 0%,#064E3B 55%,#042F2E 100%)',
+      cardBg: 'rgba(255,253,248,0.97)', cardBorder: '#F5C451',
+      titleCol: '#FEF3C7', nameCol: '#064E3B', subCol: '#047857',
+      accent1: '#F5C451', accent2: '#10B981', pillGrad: 'linear-gradient(90deg,#065F46,#059669)',
+      footDate: '#A7F3D0', footSig: '#FDE68A', footRule: 'rgba(245,196,81,0.40)', styleKind: 'landscape_diploma'
+    }
+  };
+
+  if (BESPOKE_AWARDS[arch]) {
+    const bt = BESPOKE_AWARDS[arch];
+    const titleStr = customTitleIn || bt.titleDef;
+    const isLandB = bt.styleKind === 'landscape_diploma';
+    const html =
+      '<div id="aw-artboard-root" style="position:relative;width:' + W + 'px;height:' + H + 'px;direction:rtl;font-family:Cairo,sans-serif;background:' + bt.bg + ';color:' + bt.titleCol + ';padding:' + (isLandB ? '40px 64px' : '44px 52px') + ';display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;">' +
+      bgPhoto +
+      '<svg viewBox="0 0 ' + W + ' ' + H + '" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;">' +
+      '<rect x="20" y="20" width="' + (W - 40) + '" height="' + (H - 40) + '" rx="38" fill="none" stroke="' + bt.accent1 + '" stroke-opacity="0.45" stroke-width="4"/>' +
+      '<rect x="34" y="34" width="' + (W - 68) + '" height="' + (H - 68) + '" rx="28" fill="none" stroke="' + bt.accent2 + '" stroke-opacity="0.25" stroke-width="2"/>' +
+      '<circle cx="90" cy="90" r="140" fill="' + bt.accent1 + '" opacity="0.10"/>' +
+      '<circle cx="' + (W - 90) + '" cy="' + (H - 90) + '" r="170" fill="' + bt.accent2 + '" opacity="0.10"/>' +
+      '</svg>' +
+      '<div style="position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;">' +
+      logoOrSeal(bt.accent1) +
+      '<div style="flex:1;text-align:center;">' +
+      '<div style="font-size:' + (isLandB ? '38px' : '36px') + ';font-weight:900;font-family:Amiri,Cairo,serif;color:' + bt.titleCol + ';">' + esc(appState.settings.schoolName) + '</div>' +
+      buildCurvedRibbonSvg(titleStr, bt.accent1, bt.accent2, '#FFFFFF', isLandB ? 720 : 580) +
+      '</div><div style="width:82px;">' + qrSvg + '</div></div>' +
+
+      '<div style="position:relative;z-index:3;margin:' + (isLandB ? '6px auto' : '10px auto') + ';width:' + (isLandB ? '96%' : '94%') + ';padding:' + (isLandB ? '26px 46px' : '30px 40px') + ';border-radius:46px;background:' + bt.cardBg + ';border:3px solid ' + bt.cardBorder + ';box-shadow:0 22px 52px rgba(0,0,0,0.18);text-align:center;">' +
+      '<div style="display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:8px;">' +
+      '<span style="font-size:52px;line-height:1;">' + bt.emoji + '</span>' +
+      buildLaurelStarsSvg(pct, bt.accent1, 'rgba(148,163,184,0.28)') +
+      '</div>' +
+      '<div style="font-size:21px;font-weight:800;color:' + bt.subCol + ';margin-bottom:6px;">' + esc(customSubIn || bt.subDef) + '</div>' +
+      '<h2 class="ab-editable"' + ce + ' style="margin:0 0 10px;font-size:' + (isLandB ? '56px' : '58px') + ';font-weight:900;font-family:Amiri,Cairo,serif;color:' + bt.nameCol + ';line-height:1.15;">' + esc(r.studentName) + '</h2>' +
+      '<div class="ab-editable"' + ce + ' style="font-size:25px;font-weight:800;color:' + bt.subCol + ';margin-bottom:10px;">' + esc(r.examTitle) + '</div>' +
+      '<div style="display:inline-flex;align-items:center;gap:12px;padding:11px 32px;border-radius:999px;background:' + bt.pillGrad + ';color:#FFFFFF;font-size:24px;font-weight:900;box-shadow:0 10px 24px rgba(0,0,0,0.20);margin-bottom:14px;">' +
+      (appState.awardHideScore
+        ? '<span>⭐ ' + esc(gradeTxt) + '</span>'
+        : '<span>العلامة: <bdi dir="ltr">' + esc(markFrac) + '</bdi></span><span>•</span><span><bdi dir="ltr">' + pct + '%</bdi></span><span>•</span><span>' + esc(gradeTxt) + '</span>') +
+      '</div>' +
+      '<p class="ab-editable"' + ce + ' style="margin:0 auto;max-width:' + (isLandB ? '960px' : '760px') + ';font-size:22px;font-weight:700;color:#334155;line-height:1.58;">' + esc(praise) + '</p>' +
+      '</div>' +
+      footerBar(bt.footDate, bt.footSig, bt.footRule) +
+      '</div>';
+    return { html, W, H, totalPages: 1 };
+  }
+
   // 9. CRYSTAL SLAB (DEFAULT) — APPLE LIQUID GLASS + FLUID AURORA WAVES
   // ------------------------------------------------------------------
   const titleStr = customTitleIn || 'شهادة تقدير وتفوّق أكاديمي • ٢٠٢٧';

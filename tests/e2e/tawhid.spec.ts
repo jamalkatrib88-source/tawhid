@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Tawhid OS 2027 v79.0 Next-Gen Visual System & Hybrid Arabic Research & 100x100 Card Studio — Full E2E Verification', () => {
+test.describe('Tawhid OS 2027 v80.0 Peak Awards, Exams & 100-Item Protocol & 100x100 Card Studio — Full E2E Verification', () => {
   test('Home Bento Dashboard boots cleanly with 3-tab dock (zero Studio), Command Palette & Settings work', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -200,6 +200,35 @@ test.describe('Tawhid OS 2027 v79.0 Next-Gen Visual System & Hybrid Arabic Resea
     await page.click('#sr-btn-providers');
     await expect(page.locator('#web-research-out')).toContainText('OpenAlex');
     await expect(page.locator('#web-research-out')).toContainText('Crossref');
+    await page.keyboard.press('Escape');
+    expect(errors).toEqual([]);
+  });
+
+  test('v80.0 24-Design Award & Encouragement Studio binds exact student score/mark cleanly & 4-Theme Exam Print menu opens with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+
+    await page.click('button:has-text("شهادات هارفارد 2027")');
+    await expect(page.locator('#modal-award')).toBeVisible();
+    await expect(page.locator('#aw-student-pick')).toBeVisible();
+    await page.fill('#aw-st-name', 'عمر خالد قطريب');
+    await page.fill('#aw-score-val', '18');
+    await page.fill('#aw-score-max', '20');
+    await expect(page.locator('#aw-score-pct')).toHaveValue('90');
+    await page.click('#aw-cat-encourage');
+    await expect(page.locator('#aw-arch-strip .chip-btn')).toHaveCount(10);
+    await page.locator('#aw-arch-strip .chip-btn').first().click();
+    await expect(page.locator('#aw-artboard-root')).toContainText('عمر خالد قطريب');
+    await expect(page.locator('#aw-artboard-root')).toContainText('18 / 20');
+    await expect(page.locator('#aw-artboard-root')).toContainText('90%');
+    await page.keyboard.press('Escape');
+
+    await page.click('.dock-btn[data-tab="exams"]');
+    await page.click('#ex-s2-btn');
+    await expect(page.locator('#ex-blueprint-bar')).toBeVisible();
+    await page.click('button:has-text("طباعة A4")');
+    await expect(page.locator('#pe-style-sel')).toBeVisible();
     await page.keyboard.press('Escape');
     expect(errors).toEqual([]);
   });

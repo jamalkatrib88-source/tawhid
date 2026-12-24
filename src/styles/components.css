@@ -752,4 +752,63 @@ button:disabled {
   font-size: 0.76rem;
 }
 
+/* ==================== v80.0 AWARD STUDIO 24 + EXAM BLUEPRINT + 100-ITEM PROTOCOL POLISH ==================== */
+.aw-editor-box {
+  background: var(--surface-2);
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  padding: 10px 11px;
+  margin-bottom: 9px;
+}
+.aw-score-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 7px;
+}
+.ex-blueprint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 9px 11px;
+  margin-bottom: 10px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  border: 1.5px solid var(--border);
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+.set-live-prev {
+  margin-top: 10px;
+  padding: 11px 13px;
+  border-radius: 16px;
+  background: var(--surface-2);
+  border: 1.5px solid var(--primary);
+  line-height: 1.75;
+}
+.search-clr-wrap { position: relative; display: flex; align-items: center; }
+.search-clr-wrap .input { padding-left: 38px; }
+.search-clr-btn {
+  position: absolute; left: 6px; width: 32px; height: 32px; border-radius: 50%;
+  border: none; background: var(--surface-3); color: var(--text); font-weight: 900;
+  cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+}
+body.focus-mode .topbar,
+body.focus-mode .bottom-dock,
+body.focus-mode #ctx-crumb { display: none !important; }
+body.focus-mode .shell { padding-top: 16px; padding-bottom: 72px; }
+.focus-exit-fab {
+  position: fixed; bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  left: 50%; transform: translateX(-50%); z-index: 95;
+  padding: 9px 18px; border-radius: 999px; background: var(--primary); color: var(--primary-txt);
+  border: none; font-family: inherit; font-size: 0.78rem; font-weight: 900;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28); cursor: pointer;
+}
+@media (max-width: 420px) {
+  .shell { padding-bottom: calc(108px + env(safe-area-inset-bottom, 12px)); }
+  .btn-xs { min-height: 38px; padding: 6px 10px; }
+}
+
 .hidden { display: none !important; }

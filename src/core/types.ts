@@ -24,10 +24,24 @@ export type AwardArchId =
   | 'titanium_medallion'
   | 'sprout_garden'
   | 'skill_badge'
-  | 'podium_honor'
   | 'royal_laurel'
   | 'neon_champion'
-  | 'minimal_nordic';
+  | 'minimal_nordic'
+  | 'podium_honor'
+  | 'enc_rising_star'
+  | 'enc_quran_crown'
+  | 'enc_kind_heart'
+  | 'enc_bravery_try'
+  | 'enc_math_genius'
+  | 'enc_arabic_pen'
+  | 'enc_attendance_king'
+  | 'enc_homework_hero'
+  | 'enc_clean_neat'
+  | 'enc_parent_thanks'
+  | 'cert_andalus_gold'
+  | 'cert_damascus_silk'
+  | 'cert_oxford_crest'
+  | 'cert_emerald_diploma';
 
 export interface QuestionPair {
   left: string;

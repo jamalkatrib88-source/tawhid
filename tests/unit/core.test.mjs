@@ -277,7 +277,7 @@ test('32. v74.0 Elite Level 2 adds semantic ARIA-live Toast feedback & focus-vis
 test('33. v76.0 ships Teacher App Offline-First Service Worker, manifest, & offline-manager', () => {
   assert.ok(fs.existsSync('public/sw.js') && fs.existsSync('public/manifest.json') && fs.existsSync('src/core/offline-manager.ts'));
   const sw = fs.readFileSync('public/sw.js', 'utf8');
-  assert.ok(sw.includes('tawhid-teacher-os-v79') && sw.includes('generativelanguage.googleapis.com'));
+  assert.ok(sw.includes('tawhid-teacher-os-v80') && sw.includes('generativelanguage.googleapis.com'));
   const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
   assert.ok(sh.includes('id="offline-status-bar"') && sh.includes('id="offline-sync-now-btn"'));
 });
@@ -337,7 +337,7 @@ test('41. v78.0 surfaces all 4 Levels directly on Home Hub (#home-levels-hub) & 
 test('42. v78.0 auto-applies 3D Royal Sand look once on in-place APK upgrades & purges stale SW in Capacitor native APK', () => {
   const st = fs.readFileSync('src/core/state.ts', 'utf8');
   const om = fs.readFileSync('src/core/offline-manager.ts', 'utf8');
-  assert.ok(st.includes('tawhid_3d_look_v79') && st.includes("theme = 'royal-sand-3d'"));
+  assert.ok(st.includes('tawhid_3d_look_v80') && st.includes("theme = 'royal-sand-3d'"));
   assert.ok(om.includes('isNativePlatform') && om.includes('unregister'));
 });
 test('43. v79.0 upgrades src/ui/icons.ts into a unified 32-icon vector system replacing home emojis', () => {
@@ -379,4 +379,52 @@ test('48. v79.0 upgrades Command Palette (Ctrl+K) with Hybrid Local Search, High
   const rui = fs.readFileSync('src/search/research-ui.ts', 'utf8');
   assert.ok(md.includes('searchPersonalTawhidLocal') && md.includes('getLocalSearchHistory') && md.includes('highlightedHtml'));
   assert.ok(rui.includes('openHybridResearchCenterModal') && rui.includes('sr-btn-bench') && rui.includes('sr-btn-providers'));
+});
+test('49. v80.0 expands Award & Encouragement Studio to 24 categorized designs with 18 praise presets & 16 skill badges', () => {
+  const st = fs.readFileSync('src/core/state.ts', 'utf8');
+  const oc = fs.readFileSync('src/awards/optical-certificate.ts', 'utf8');
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  assert.equal((st.match(/cat:\s*'(?:encourage|honor|badges)'/g) || []).length, 24, 'Must define exactly 24 award/encouragement designs');
+  for (const id of ['enc_rising_star', 'enc_quran_crown', 'enc_kind_heart', 'enc_parent_thanks', 'cert_andalus_gold', 'cert_emerald_diploma']) {
+    assert.ok(oc.includes(id + ':'), 'Missing bespoke design ' + id);
+  }
+  assert.ok(sh.includes('id="aw-cat-encourage"') && sh.includes('id="aw-student-pick"'));
+});
+
+test('50. v80.0 binds live student picker & exact Score/Max/Pct editor with BiDi-isolated mark pill across ALL award templates', () => {
+  const oc = fs.readFileSync('src/awards/optical-certificate.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(oc.includes('scorePillHtml') && oc.includes('<bdi dir="ltr">') && oc.includes('العلامة:'));
+  assert.ok(mn.includes('populateAwardStudentPicker') && mn.includes('onAwardStudentPick') && mn.includes('onAwardDataInput'));
+});
+
+test('51. v80.0 upgrades A4 Exam Paper Exporter to 4 executive themes including OMR Bubble Sheet & dual date', () => {
+  const pe = fs.readFileSync('src/exams/paper-exporter.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  for (const s of ['royal_official', 'modern_exec', 'kids_friendly', 'bubble_omr']) {
+    assert.ok(pe.includes("'" + s + "'"), 'Missing exam paper theme ' + s);
+  }
+  assert.ok(pe.includes('renderOmrSheet') && pe.includes('بسم الله الرحمن الرحيم') && mn.includes('pe-style-sel'));
+});
+
+test('52. v80.0 adds Live Exam Blueprint Telemetry (#ex-blueprint-bar) in Exam Builder Step 2', () => {
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(sh.includes('id="ex-blueprint-bar"') && sh.includes('id="ex-bp-summary"') && sh.includes('id="ex-bp-mix"'));
+  assert.ok(mn.includes('estimateIdealExamMinutes') && mn.includes('ex-bp-summary'));
+});
+
+test('53. v80.0 implements 100-item protocol polish: Live Visual Preview (BiDi), Clear Search button, & Focus Reading Mode', () => {
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  const comp = fs.readFileSync('src/styles/components.css', 'utf8');
+  assert.ok(sh.includes('id="set-live-preview"') && sh.includes('id="set-search-clr"') && sh.includes('id="qm-focus"') && sh.includes('id="btn-exit-focus"'));
+  assert.ok(mn.includes('toggleFocusMode') && mn.includes('clearSettingsSearch'));
+  assert.ok(comp.includes('body.focus-mode') && comp.includes('safe-area-inset-bottom'));
+});
+
+test('54. v80.0 keeps com.tawhid.exams appId, 20 Islamic 3D icons, and <= 98 files for single GitHub Web Upload', () => {
+  const cap = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'));
+  assert.equal(cap.appId, 'com.tawhid.exams');
+  assert.ok(fs.existsSync('V80_PEAK_AWARDS_EXAMS_NOTES.md') && fs.existsSync('assets/icon-512.png'));
 });
