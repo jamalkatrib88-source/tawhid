@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Tawhid OS 2027 v69.0 World-Class Card Studio — Full E2E Verification', () => {
+test.describe('Tawhid OS 2027 v79.0 Next-Gen Visual System & Hybrid Arabic Research & 100x100 Card Studio — Full E2E Verification', () => {
   test('Home Bento Dashboard boots cleanly with 3-tab dock (zero Studio), Command Palette & Settings work', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -128,6 +128,79 @@ test.describe('Tawhid OS 2027 v69.0 World-Class Card Studio — Full E2E Verific
     await headIn.press('Backspace');
     await expect(headIn).toBeFocused();
     await expect(page.locator('#ec-card-root .ec-h1')).toContainText('قواعد');
+    expect(errors).toEqual([]);
+  });
+
+  test('v72.0 Quick Session Modes (20 3D themes) and 100x100 Card Studio + Lesson/Paragraph Explorer work with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+    await page.click('#btn-quick-modes');
+    await expect(page.locator('#modal-quick-modes')).toBeVisible();
+    await expect(page.locator('#qm-theme-mini .theme-opt')).toHaveCount(20);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#modal-quick-modes')).toBeHidden();
+
+    await page.click('.dock-btn[data-tab="studio"]');
+    await page.click('#cs-btn-design');
+    await expect(page.locator('#cs-fmt-grid .cs-fmt-btn')).toHaveCount(100);
+    await expect(page.locator('#cs-theme-grid .cs-theme-btn')).toHaveCount(100);
+
+    await page.click('#cs-btn-ai');
+    await expect(page.locator('#cs-sc-lesson')).toBeVisible();
+    await page.fill('#cs-sc-lesson', 'أحكام الذبح');
+    await expect(page.locator('#cs-scope-summary')).toContainText('أحكام الذبح');
+    expect(errors).toEqual([]);
+  });
+
+  test('v76.0 Level 4 Backup Vault, Data Integrity Health, Live Web Research, & Dashboard Customizer work with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+    await expect(page.locator('#home-levels-hub')).toBeVisible();
+
+    await page.click('#btn-quick-modes');
+    await expect(page.locator('#dp-bento')).toBeVisible();
+    await page.click('#dp-bento');
+    await expect(page.locator('#home-sec-bento')).toBeHidden();
+    await page.click('#dp-bento');
+    await expect(page.locator('#home-sec-bento')).toBeVisible();
+    await page.keyboard.press('Escape');
+
+    await page.click('button:has-text("🌐 بحث حي بمصادر")');
+    await expect(page.locator('#modal-sheet')).toBeVisible();
+    await expect(page.locator('#web-research-q')).toBeVisible();
+    await page.keyboard.press('Escape');
+
+    await page.click('#btn-settings-top');
+    await page.click('#set-t-look');
+    await expect(page.locator('#set-auto-backup')).toBeVisible();
+    await expect(page.locator('#launcher-icon-grid .theme-opt')).toHaveCount(20);
+    await page.click('button:has-text("🩺 فحص سلامة البيانات والتخزين المحلي")');
+    await expect(page.locator('#modal-sheet')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.click('button:has-text("🕒 سجل نقاط الأمان (5)")');
+    await expect(page.locator('#modal-sheet')).toBeVisible();
+    await page.keyboard.press('Escape');
+    expect(errors).toEqual([]);
+  });
+
+  test('v79.0 Hybrid Research Center runs repeatable 10-query Arabic Benchmark & Provider Registry with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+    await page.click('button:has-text("🌐 بحث حي بمصادر")');
+    await expect(page.locator('#web-research-q')).toBeVisible();
+    await expect(page.locator('#sr-strict-ar')).toBeChecked();
+
+    await page.click('#sr-btn-bench');
+    await expect(page.locator('#web-research-out')).toContainText('Precision@10');
+    await expect(page.locator('#web-research-out')).toContainText('Precision@20');
+
+    await page.click('#sr-btn-providers');
+    await expect(page.locator('#web-research-out')).toContainText('OpenAlex');
+    await expect(page.locator('#web-research-out')).toContainText('Crossref');
+    await page.keyboard.press('Escape');
     expect(errors).toEqual([]);
   });
 });

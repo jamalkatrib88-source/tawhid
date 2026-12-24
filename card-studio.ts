@@ -1,33 +1,68 @@
-import { appState, $, esc, getPreferredExportQuality, resolveExportPixelRatio } from '../core/state';
+import { $, esc, getPreferredExportQuality, resolveExportPixelRatio } from '../core/state';
 import { idbGet, idbPut } from '../core/idb';
 import { buildPdfUint8FromJpegPages, buildZipUint8, dataUrlToUint8, uint8ToBase64Chunked } from '../core/crypto-qr';
 import { haptic, setBusy, shareBase64File, toast, triggerBlobDownload } from '../core/native-bridge';
 import type { UploadedFile } from '../core/types';
 import {
   CARD_AI_STYLES,
-  CARD_FORMATS,
-  CARD_THEMES,
   cardDimsForRatio,
-  type CardFormat,
   type CardHeroStyle,
   type CardRatio,
   type CardSignMode,
-  type CardThemeId,
   type EduCardDeck
 } from './card-types';
+import {
+  CARD_PALETTES_100,
+  CARD_PALETTE_CATS,
+  type CardPaletteCat
+} from './card-palettes-100';
+import {
+  CARD_STYLES_100,
+  CARD_STYLE_FAMILIES,
+  getCardStyleById,
+  type CardStyleFamily
+} from './card-styles-100';
+import {
+  applyCardScopeSlice,
+  defaultCardScope,
+  extractLocalSegmentsFromText,
+  formatNumberedLinesPreview,
+  type CardScopeConfig,
+  type ExtractedSegment,
+  type ExtractionMode
+} from './card-scope';
 import { buildEduCardHtml, captureEduCardToDataUrl, mountLiveEduCard } from './card-renderer';
-import { generateCardHeroIllustration, generateEduCardsWithAI, generateScopedEduCardsWithAI, parseTextToEduSlide } from './card-ai';
-import { applyCardScopeSlice, defaultCardScope, formatNumberedLinesPreview, type CardScopeConfig, type ExtractionMode } from './card-scope';
+import {
+  extractOutlineFromAttachment,
+  generateCardHeroIllustration,
+  generateScopedEduCardsWithAI,
+  parseTextToEduSlide,
+  rewriteSingleCardWithAI,
+  suggestBestStyleAndPalette
+} from './card-ai';
 import cardsCssRaw from './cards.css?raw';
 
 const GALLERY_IDB_KEY = 'edu_card_gallery_v1';
 const DRAFT_IDB_KEY = 'edu_card_draft_v1';
+const FAVS_IDB_KEY = 'edu_card_favs_v1';
 
 let activeDeck: EduCardDeck = createDefaultShowcaseDeck('summary');
 let activeSlideIdx = 0;
 let activePanel: '' | 'ai' | 'design' | 'edit' | 'export' = '';
 let undoStack: string[] = [];
 let cardFiles: UploadedFile[] = [];
+
+let activePaletteCat: CardPaletteCat = 'all';
+let paletteSearchQuery = '';
+let activeStyleFamily: CardStyleFamily = 'all';
+let styleSearchQuery = '';
+let lastStyleRenderKey = '';
+let lastPaletteRenderKey = '';
+let favCombos: Array<{ id: string; styleId: string; paletteId: string; label: string }> = [];
+
+let activeScope: CardScopeConfig = defaultCardScope();
+let extractedSegments: ExtractedSegment[] = [];
+let extractedFullDocText = '';
 
 export function createDefaultShowcaseDeck(preset: 'summary' | 'compare' | 'quote' = 'summary'): EduCardDeck {
   if (preset === 'compare') {
@@ -36,6 +71,7 @@ export function createDefaultShowcaseDeck(preset: 'summary' | 'compare' | 'quote
       title: 'الفرق بين الجملة الاسمية والفعلية',
       subject: 'قواعد اللغة العربية',
       format: 'compare',
+      styleId: 'st_021',
       theme: 'cobalt_apple',
       ratio: '4:5',
       font: 'Cairo',
@@ -66,6 +102,7 @@ export function createDefaultShowcaseDeck(preset: 'summary' | 'compare' | 'quote
       title: 'حكمة في طلب العلم',
       subject: 'إضاءة تربوية',
       format: 'quote',
+      styleId: 'st_041',
       theme: 'obsidian_gold',
       ratio: '1:1',
       font: 'Amiri',
@@ -86,6 +123,7 @@ export function createDefaultShowcaseDeck(preset: 'summary' | 'compare' | 'quote
     title: 'أحكام الذبح وأنواعه',
     subject: 'التربية الإسلامية',
     format: 'summary',
+    styleId: 'st_002',
     theme: 'emerald_andalus',
     ratio: '4:5',
     font: 'Cairo',
@@ -110,11 +148,16 @@ export function createDefaultShowcaseDeck(preset: 'summary' | 'compare' | 'quote
 function pushUndo(): void {
   try {
     undoStack.push(JSON.stringify(activeDeck));
-    if (undoStack.length > 15) undoStack.shift();
+    if (undoStack.length > 20) undoStack.shift();
   } catch (_) {}
 }
 
 let saveDraftTimer: ReturnType<typeof setTimeout> | null = null;
+export function flushCardDraftNow(): void {
+  if (saveDraftTimer) { clearTimeout(saveDraftTimer); saveDraftTimer = null; }
+  void idbPut('kv', { key: DRAFT_IDB_KEY, deck: activeDeck, updatedAt: Date.now() });
+}
+
 function scheduleSaveDraft(): void {
   if (saveDraftTimer) clearTimeout(saveDraftTimer);
   saveDraftTimer = setTimeout(() => {
@@ -127,8 +170,13 @@ export async function initCardStudio(): Promise<void> {
     const saved = await idbGet<{ key: string; deck?: EduCardDeck }>('kv', DRAFT_IDB_KEY);
     if (saved?.deck && Array.isArray(saved.deck.slides) && saved.deck.slides.length) {
       activeDeck = saved.deck;
+      if (!activeDeck.styleId) activeDeck.styleId = 'st_001';
       activeSlideIdx = 0;
     }
+  } catch (_) {}
+  try {
+    const fRec = await idbGet<{ key: string; list?: typeof favCombos }>('kv', FAVS_IDB_KEY);
+    if (Array.isArray(fRec?.list)) favCombos = fRec.list;
   } catch (_) {}
   renderCardStudioUI();
 }
@@ -168,6 +216,7 @@ export function toggleCardPanel(panel: '' | 'ai' | 'design' | 'edit' | 'export')
   syncCardPanelVisibility();
   if (activePanel === 'edit') syncCardTextInputsIfIdle(true);
   if (activePanel === 'design') renderCardDesignSwatches();
+  if (activePanel === 'ai') refreshScopePreviewUI();
   if (activePanel) {
     const el = $('cs-panel-' + activePanel);
     if (el && typeof el.scrollIntoView === 'function') {
@@ -176,41 +225,207 @@ export function toggleCardPanel(panel: '' | 'ai' | 'design' | 'edit' | 'export')
   }
 }
 
+export function filterCardPaletteCat(cat: CardPaletteCat): void {
+  activePaletteCat = cat;
+  renderCardDesignSwatches();
+}
+
+export function searchCardPalettes(q: string): void {
+  paletteSearchQuery = String(q || '').trim().toLowerCase();
+  renderCardDesignSwatches();
+}
+
+export function filterCardStyleFamily(fam: CardStyleFamily): void {
+  activeStyleFamily = fam;
+  renderCardDesignSwatches();
+}
+
+export function searchCardStyles(q: string): void {
+  styleSearchQuery = String(q || '').trim().toLowerCase();
+  renderCardDesignSwatches();
+}
+
+export function applySmartCardMatch(): void {
+  haptic();
+  const sl = activeDeck.slides[activeSlideIdx];
+  const topic = ($<HTMLInputElement>('cs-ai-title')?.value || sl?.heading || activeDeck.title || '').trim();
+  const subj = ($<HTMLInputElement>('cs-ai-subject')?.value || activeDeck.subject || '').trim();
+  const pick = suggestBestStyleAndPalette(topic, subj);
+  pushUndo();
+  activeDeck.styleId = pick.styleId;
+  activeDeck.format = pick.format;
+  activeDeck.theme = pick.paletteId;
+  scheduleSaveDraft();
+  renderCardStudioUI();
+  const stObj = getCardStyleById(pick.styleId);
+  toast('✨ اقتراح ذكي: ' + stObj.name);
+}
+
+export function randomizeCardStyleAndColor(): void {
+  haptic();
+  const st = CARD_STYLES_100[Math.floor(Math.random() * CARD_STYLES_100.length)];
+  const pal = CARD_PALETTES_100[Math.floor(Math.random() * CARD_PALETTES_100.length)];
+  pushUndo();
+  activeDeck.styleId = st.id;
+  activeDeck.format = st.family;
+  activeDeck.theme = pal.id;
+  scheduleSaveDraft();
+  renderCardStudioUI();
+  toast('🎲 ' + st.name + ' • ' + pal.name);
+}
+
+function renderFavoritesBar(): void {
+  const bar = $('cs-fav-bar');
+  if (!bar) return;
+  bar.innerHTML = '';
+  if (!favCombos.length) {
+    bar.classList.add('hidden');
+    return;
+  }
+  bar.classList.remove('hidden');
+  favCombos.forEach((fav) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'cs-fav-chip';
+    b.textContent = '⭐ ' + fav.label;
+    b.onclick = () => {
+      haptic();
+      pushUndo();
+      const st = getCardStyleById(fav.styleId);
+      activeDeck.styleId = st.id;
+      activeDeck.format = st.family;
+      activeDeck.theme = fav.paletteId;
+      scheduleSaveDraft();
+      renderCardStudioUI();
+      toast('⭐ تم تطبيق التوليفة المفضلة: ' + fav.label, 'ok');
+    };
+    bar.appendChild(b);
+  });
+}
+
+export function toggleCurrentCardFavorite(): void {
+  haptic();
+  const stId = activeDeck.styleId || 'st_001';
+  const palId = activeDeck.theme || 'swiss_ivory';
+  const comboKey = stId + '__' + palId;
+  const idx = favCombos.findIndex((f) => f.id === comboKey);
+  if (idx >= 0) {
+    favCombos.splice(idx, 1);
+    toast('تمت إزالة التوليفة من المفضلة.', 'info');
+  } else {
+    const st = getCardStyleById(stId);
+    const pal = CARD_PALETTES_100.find((p) => p.id === palId) || CARD_PALETTES_100[0];
+    favCombos.unshift({ id: comboKey, styleId: stId, paletteId: palId, label: st.name.slice(0, 16) + ' • ' + pal.name.slice(0, 14) });
+    if (favCombos.length > 16) favCombos = favCombos.slice(0, 16);
+    toast('⭐ تم حفظ التوليفة في مفضلتك الخاصة!', 'ok');
+  }
+  void idbPut('kv', { key: FAVS_IDB_KEY, list: favCombos, updatedAt: Date.now() });
+  renderFavoritesBar();
+}
+
 function renderCardDesignSwatches(): void {
-  const thBox = $('cs-theme-grid');
-  if (thBox) {
-    thBox.innerHTML = '';
-    CARD_THEMES.forEach((t) => {
+  renderFavoritesBar();
+
+  const curStyleId = activeDeck.styleId || 'st_001';
+  const curThemeId = activeDeck.theme || 'swiss_ivory';
+  const styleKey = activeStyleFamily + '|' + styleSearchQuery;
+  const palKey = activePaletteCat + '|' + paletteSearchQuery;
+
+  const stCats = $('cs-style-cats');
+  const fmBox = $('cs-fmt-grid');
+  if (fmBox && (lastStyleRenderKey !== styleKey || !fmBox.childElementCount)) {
+    lastStyleRenderKey = styleKey;
+    if (stCats) {
+      stCats.innerHTML = '';
+      CARD_STYLE_FAMILIES.forEach((f) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'cs-cat-pill' + (activeStyleFamily === f.id ? ' active' : '');
+        b.textContent = f.icon + ' ' + f.name;
+        b.onclick = () => filterCardStyleFamily(f.id);
+        stCats.appendChild(b);
+      });
+    }
+    fmBox.innerHTML = '';
+    const list = CARD_STYLES_100.filter((s) => {
+      if (activeStyleFamily !== 'all' && s.family !== activeStyleFamily) return false;
+      if (styleSearchQuery && !s.name.toLowerCase().includes(styleSearchQuery)) return false;
+      return true;
+    });
+    const stCnt = $('cs-style-count');
+    if (stCnt) stCnt.textContent = list.length + ' / 100 نمط';
+
+    const frag = document.createDocumentFragment();
+    list.forEach((st) => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'cs-theme-btn' + (activeDeck.theme === t.id ? ' active' : '');
+      b.dataset.stId = st.id;
+      b.className = 'cs-fmt-btn' + (curStyleId === st.id ? ' active' : '');
+      b.innerHTML = '<span style="font-size:1.05rem;flex-shrink:0;">' + st.icon + '</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(st.name) + '</span>';
+      b.onclick = () => {
+        haptic();
+        pushUndo();
+        activeDeck.styleId = st.id;
+        activeDeck.format = st.family;
+        scheduleSaveDraft();
+        renderCardStudioUI();
+      };
+      frag.appendChild(b);
+    });
+    fmBox.appendChild(frag);
+  } else if (fmBox) {
+    fmBox.querySelectorAll<HTMLButtonElement>('.cs-fmt-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.stId === curStyleId);
+    });
+  }
+
+  const palCats = $('cs-pal-cats');
+  const thBox = $('cs-theme-grid');
+  if (thBox && (lastPaletteRenderKey !== palKey || !thBox.childElementCount)) {
+    lastPaletteRenderKey = palKey;
+    if (palCats) {
+      palCats.innerHTML = '';
+      CARD_PALETTE_CATS.forEach((c) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'cs-cat-pill' + (activePaletteCat === c.id ? ' active' : '');
+        b.textContent = c.name;
+        b.onclick = () => filterCardPaletteCat(c.id);
+        palCats.appendChild(b);
+      });
+    }
+    thBox.innerHTML = '';
+    const plist = CARD_PALETTES_100.filter((p) => {
+      if (activePaletteCat !== 'all' && p.cat !== activePaletteCat) return false;
+      if (paletteSearchQuery && !p.name.toLowerCase().includes(paletteSearchQuery)) return false;
+      return true;
+    });
+    const pCnt = $('cs-pal-count');
+    if (pCnt) pCnt.textContent = plist.length + ' / 100 لون';
+
+    const frag = document.createDocumentFragment();
+    plist.forEach((t) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.thId = t.id;
+      b.className = 'cs-theme-btn' + (curThemeId === t.id ? ' active' : '');
       b.innerHTML = '<span class="cs-swatch" style="background:' + t.swatch + ';"></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(t.name) + '</span>';
       b.onclick = () => {
+        haptic();
         pushUndo();
         activeDeck.theme = t.id;
         scheduleSaveDraft();
         renderCardStudioUI();
       };
-      thBox.appendChild(b);
+      frag.appendChild(b);
+    });
+    thBox.appendChild(frag);
+  } else if (thBox) {
+    thBox.querySelectorAll<HTMLButtonElement>('.cs-theme-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.thId === curThemeId);
     });
   }
-  const fmBox = $('cs-fmt-grid');
-  if (fmBox) {
-    fmBox.innerHTML = '';
-    CARD_FORMATS.forEach((f) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'cs-fmt-btn' + (activeDeck.format === f.id ? ' active' : '');
-      b.innerHTML = '<span style="font-size:1.1rem;">' + f.icon + '</span><span>' + esc(f.name) + '</span>';
-      b.onclick = () => {
-        pushUndo();
-        activeDeck.format = f.id;
-        scheduleSaveDraft();
-        renderCardStudioUI();
-      };
-      fmBox.appendChild(b);
-    });
-  }
+
   const setSel = (id: string, val: string) => { const el = $<HTMLSelectElement>(id); if (el) el.value = val; };
   setSel('cs-ratio', activeDeck.ratio);
   setSel('cs-font', activeDeck.font);
@@ -364,66 +579,139 @@ export function loadCardDemoPreset(preset: 'summary' | 'compare' | 'quote'): voi
 
 export function setCardFiles(files: UploadedFile[]): void {
   cardFiles = files;
+  extractedSegments = [];
+  extractedFullDocText = '';
+  activeScope.selectedSegmentIds = [];
   const box = $('cs-files-chips');
-  if (!box) return;
-  box.innerHTML = '';
-  cardFiles.forEach((f, idx) => {
-    const ch = document.createElement('div');
-    ch.className = 'file-chip';
-    ch.innerHTML = '<span>📎 ' + esc(f.name.slice(0, 22)) + ' (' + f.sizeKB + 'KB)</span>';
-    const x = document.createElement('button');
-    x.type = 'button'; x.textContent = '✕';
-    x.onclick = () => { cardFiles.splice(idx, 1); setCardFiles(cardFiles); };
-    ch.appendChild(x);
-    box.appendChild(ch);
-  });
+  if (box) {
+    box.innerHTML = '';
+    cardFiles.forEach((f, idx) => {
+      const ch = document.createElement('div');
+      ch.className = 'file-chip';
+      ch.innerHTML = '<span>📎 ' + esc(f.name.slice(0, 22)) + ' (' + f.sizeKB + 'KB)</span>';
+      const x = document.createElement('button');
+      x.type = 'button'; x.textContent = '✕';
+      x.onclick = () => { cardFiles.splice(idx, 1); setCardFiles(cardFiles); };
+      ch.appendChild(x);
+      box.appendChild(ch);
+    });
+  }
+  renderExtractedSegmentsUI();
+  refreshScopePreviewUI();
 }
 
 export function getCardFilesRef(): UploadedFile[] {
   return cardFiles;
 }
 
-export function buildCardInstantOffline(): void {
-  const title = ($<HTMLInputElement>('cs-ai-title')?.value || '').trim();
-  const subj = ($<HTMLInputElement>('cs-ai-subject')?.value || '').trim();
+export async function extractCardFileOutline(): Promise<void> {
   const src = ($<HTMLTextAreaElement>('cs-ai-source')?.value || '').trim();
-  if (!title && !src) { toast('اكتب عنوان الدرس أو نقاطه أولاً.'); return; }
+  if (!src && !cardFiles.length) {
+    toast('أرفق ملف كتاب / صور صفحات أو الصق نص الدرس أولاً.');
+    return;
+  }
+  setBusy(true, '📑 جارٍ استخراج فهرس الدروس والفقرات التفاعلي...');
+  try {
+    const res = await extractOutlineFromAttachment({
+      sourceText: src,
+      files: cardFiles,
+      onProgress: (m) => setBusy(true, m)
+    });
+    extractedFullDocText = res.fullText;
+    extractedSegments = res.segments;
+    activeScope.selectedSegmentIds = [];
+    renderExtractedSegmentsUI();
+    refreshScopePreviewUI();
+    toast('✅ تم استخراج ' + extractedSegments.length + ' درساً وفقرة — اضغط على الفقرة التي تريدها!');
+  } catch (err) {
+    toast((err as Error).message);
+  } finally {
+    setBusy(false);
+  }
+}
+
+function renderExtractedSegmentsUI(): void {
+  const box = $('cs-seg-list');
+  if (!box) return;
+  box.innerHTML = '';
+  if (!extractedSegments.length) {
+    box.classList.add('hidden');
+    return;
+  }
+  box.classList.remove('hidden');
+  const kindLbl: Record<ExtractedSegment['kind'], string> = {
+    lesson: '📘 درس',
+    paragraph: '📄 فقرة',
+    rule: '💡 قاعدة',
+    example: '✦ مثال'
+  };
+
+  extractedSegments.forEach((seg) => {
+    const picked = activeScope.selectedSegmentIds.includes(seg.id);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'cs-seg-card' + (picked ? ' picked' : '');
+    btn.innerHTML =
+      '<div class="cs-seg-ttl"><span>' + (picked ? '✅ ' : '') + esc(seg.title) + '</span>' +
+      '<span class="cs-scope-chip">' + kindLbl[seg.kind] + (seg.pageHint ? ' • ' + esc(seg.pageHint) : '') + '</span></div>' +
+      '<div class="cs-seg-ex">' + esc(seg.excerpt) + '</div>';
+    btn.onclick = () => {
+      haptic();
+      if (activeScope.selectedSegmentIds.includes(seg.id)) {
+        activeScope.selectedSegmentIds = activeScope.selectedSegmentIds.filter((x) => x !== seg.id);
+      } else {
+        activeScope.selectedSegmentIds = [...activeScope.selectedSegmentIds, seg.id];
+      }
+      renderExtractedSegmentsUI();
+      refreshScopePreviewUI();
+    };
+    box.appendChild(btn);
+  });
+}
+
+export function clearSelectedSegments(): void {
+  activeScope.selectedSegmentIds = [];
+  renderExtractedSegmentsUI();
+  refreshScopePreviewUI();
+}
+
+export function buildCardInstantOffline(): void {
+  const title = ($<HTMLInputElement>('cs-ai-title')?.value || activeScope.lessonOrTopic || '').trim();
+  const subj = ($<HTMLInputElement>('cs-ai-subject')?.value || '').trim();
+  const rawSrc = extractedFullDocText || ($<HTMLTextAreaElement>('cs-ai-source')?.value || '').trim();
+  const sliced = applyCardScopeSlice(rawSrc, activeScope, extractedSegments);
+  const effective = sliced.selectedLines.map((l) => l.text).join('\n') || rawSrc;
+  if (!title && !effective) { toast('اكتب عنوان الدرس أو نقاطه أولاً.'); return; }
   pushUndo();
   activeDeck.title = title || activeDeck.title;
   activeDeck.subject = subj || activeDeck.subject;
-  activeDeck.slides = [parseTextToEduSlide(src, title, subj)];
+  const sl = parseTextToEduSlide(effective, title, subj);
+  sl.sourceRef = sliced.scopeSummary;
+  activeDeck.slides = [sl];
   activeSlideIdx = 0;
   activePanel = '';
   scheduleSaveDraft();
   renderCardStudioUI();
-  toast('✅ تم تنسيق بطاقتك فوراً!');
+  toast('✅ تم تنسيق بطاقتك فوراً من النطاق المحدد!');
 }
 
 export async function generateCardsFromAI(): Promise<void> {
-  const title = ($<HTMLInputElement>('cs-ai-title')?.value || '').trim();
-  const subj = ($<HTMLInputElement>('cs-ai-subject')?.value || '').trim();
-  const src = ($<HTMLTextAreaElement>('cs-ai-source')?.value || '').trim();
-  const slideCnt = Number($<HTMLSelectElement>('cs-ai-slides')?.value || 1);
-  if (!title && !src && !cardFiles.length) {
-    toast('اكتب موضوع الدرس أو أرفق صورة صفحة كتاب / PDF أولاً.');
-    return;
-  }
-  setBusy(true, '✨ جارٍ بناء بطاقات تعليمية احترافية بالذكاء الصنعي...');
+  await generateScopedCardsFromStudio();
+}
+
+export async function rewriteActiveCardAI(mode: 'simplify' | 'deepen' | 'vocalize' | 'kids' | 'qa'): Promise<void> {
+  const sl = activeDeck.slides[activeSlideIdx];
+  if (!sl) return;
+  setBusy(true, '✨ جارٍ تطوير البطاقة الحالية بالذكاء الصنعي...');
   try {
-    const out = await generateEduCardsWithAI({
-      title, subject: subj, sourceText: src, files: cardFiles,
-      format: activeDeck.format, slideCount: slideCnt,
-      onProgress: (m) => setBusy(true, m)
-    });
+    const updated = await rewriteSingleCardWithAI(sl, mode, (m) => setBusy(true, m));
     pushUndo();
-    activeDeck.title = out.title;
-    activeDeck.subject = out.subject;
-    activeDeck.slides = out.slides;
-    activeSlideIdx = 0;
-    activePanel = '';
+    activeDeck.slides[activeSlideIdx] = updated;
+    if (mode === 'kids') { activeDeck.format = 'story'; activeDeck.styleId = 'st_081'; }
+    if (mode === 'qa') { activeDeck.format = 'qa'; activeDeck.styleId = 'st_061'; }
     scheduleSaveDraft();
     renderCardStudioUI();
-    toast('✅ تم تصميم ' + out.slides.length + ' بطاقة تعليمية احترافية!');
+    toast('✅ تم تحديث البطاقة الحالية بنجاح!');
   } catch (err) {
     toast((err as Error).message);
   } finally {
@@ -513,7 +801,7 @@ export async function openCardGalleryModal(): Promise<void> {
   if (!list.length) {
     const emp = document.createElement('div');
     emp.className = 'empty';
-    emp.textContent = 'لا توجد بطاقات محفوظة بعد — صمّم بطاقة واضغط «حفظ بالمعرض».';
+    emp.textContent = 'لا توجد بطاقات محفوظة بعد — صمّم بطاقة واضغط «حفظ».';
     b.appendChild(emp);
     return;
   }
@@ -656,54 +944,76 @@ export async function downloadCardDeckZip(): Promise<void> {
   }
 }
 
-
-let activeScope: CardScopeConfig = defaultCardScope();
-
 export function getActiveCardScope(): CardScopeConfig {
   return activeScope;
 }
 
 export function updateCardScopeField(field: keyof CardScopeConfig, value: string | boolean | number): void {
-  if (field === 'strictScope') {
-    activeScope.strictScope = Boolean(value);
-  } else if (field === 'vocalizeArabic') {
-    activeScope.vocalizeArabic = Boolean(value);
-  } else if (field === 'includeSourceQuote') {
-    activeScope.includeSourceQuote = Boolean(value);
-  } else if (field === 'pageStart') {
-    const n = Number(value);
-    activeScope.pageStart = n > 0 ? Math.floor(n) : undefined;
-  } else if (field === 'pageEnd') {
-    const n = Number(value);
-    activeScope.pageEnd = n > 0 ? Math.floor(n) : undefined;
-  } else if (field === 'lineStart') {
-    const n = Number(value);
-    activeScope.lineStart = n > 0 ? Math.floor(n) : undefined;
-  } else if (field === 'lineEnd') {
-    const n = Number(value);
-    activeScope.lineEnd = n > 0 ? Math.floor(n) : undefined;
-  } else if (field === 'extractionMode') {
-    activeScope.extractionMode = (value as ExtractionMode) || 'literal';
-  } else if (field === 'bookLabel') {
-    activeScope.bookLabel = String(value || '');
-  } else if (field === 'anchorStart') {
-    activeScope.anchorStart = String(value || '');
-  } else if (field === 'anchorEnd') {
-    activeScope.anchorEnd = String(value || '');
+  switch (field) {
+    case 'strictScope':
+      activeScope.strictScope = Boolean(value);
+      break;
+    case 'vocalizeArabic':
+      activeScope.vocalizeArabic = Boolean(value);
+      break;
+    case 'includeSourceQuote':
+      activeScope.includeSourceQuote = Boolean(value);
+      break;
+    case 'pageStart': {
+      const n = Number(value);
+      activeScope.pageStart = n > 0 ? Math.floor(n) : undefined;
+      break;
+    }
+    case 'pageEnd': {
+      const n = Number(value);
+      activeScope.pageEnd = n > 0 ? Math.floor(n) : undefined;
+      break;
+    }
+    case 'lineStart': {
+      const n = Number(value);
+      activeScope.lineStart = n > 0 ? Math.floor(n) : undefined;
+      break;
+    }
+    case 'lineEnd': {
+      const n = Number(value);
+      activeScope.lineEnd = n > 0 ? Math.floor(n) : undefined;
+      break;
+    }
+    case 'extractionMode':
+      activeScope.extractionMode = (value as ExtractionMode) || 'literal';
+      break;
+    case 'bookLabel':
+      activeScope.bookLabel = String(value || '');
+      break;
+    case 'lessonOrTopic':
+      activeScope.lessonOrTopic = String(value || '');
+      break;
+    case 'anchorStart':
+      activeScope.anchorStart = String(value || '');
+      break;
+    case 'anchorEnd':
+      activeScope.anchorEnd = String(value || '');
+      break;
+    case 'selectedSegmentIds':
+      break;
   }
   refreshScopePreviewUI();
 }
 
 export function refreshScopePreviewUI(): void {
-  const src = ($<HTMLTextAreaElement>('cs-ai-source')?.value || '').trim();
-  const sliced = applyCardScopeSlice(src, activeScope);
+  const src = extractedFullDocText || ($<HTMLTextAreaElement>('cs-ai-source')?.value || '').trim();
+  if (!extractedSegments.length && src.length > 60 && !cardFiles.length) {
+    extractedSegments = extractLocalSegmentsFromText(src);
+    renderExtractedSegmentsUI();
+  }
+  const sliced = applyCardScopeSlice(src, activeScope, extractedSegments);
   const badge = $('cs-scope-summary');
   if (badge) badge.textContent = sliced.scopeSummary;
   const prev = $('cs-scope-preview');
   if (prev) {
     prev.textContent = sliced.selectedLines.length
       ? formatNumberedLinesPreview(sliced.selectedLines, 40)
-      : 'أدخل نص الدرس أو الصق مقطعاً من الكتاب لمعاينة الأسطر المرقّمة قبل التوليد.';
+      : 'أرفق ملف كتاب أو الصق النص ثم اضغط «استخراج فهرس الدروس والفقرات» أو اكتب اسم الدرس/الفقرة أعلاه.';
   }
   const warnEl = $('cs-scope-warnings');
   if (warnEl) {
@@ -717,21 +1027,26 @@ export function refreshScopePreviewUI(): void {
 }
 
 export async function generateScopedCardsFromStudio(): Promise<void> {
-  const title = ($<HTMLInputElement>('cs-ai-title')?.value || '').trim();
+  const title = ($<HTMLInputElement>('cs-ai-title')?.value || activeScope.lessonOrTopic || '').trim();
   const subj = ($<HTMLInputElement>('cs-ai-subject')?.value || '').trim();
-  const src = ($<HTMLTextAreaElement>('cs-ai-source')?.value || '').trim();
+  const src = extractedFullDocText || ($<HTMLTextAreaElement>('cs-ai-source')?.value || '').trim();
   const slideCnt = Number($<HTMLSelectElement>('cs-ai-slides')?.value || 1);
   const files = getCardFilesRef();
-  if (!title && !src && !files.length) {
-    toast('اكتب نص الدرس أو حدّد نطاق الكتاب أولاً.');
+  if (!title && !src && !files.length && !activeScope.lessonOrTopic.trim()) {
+    toast('أرفق ملفاً أو اكتب اسم الدرس/الفقرة أو الصق النص أولاً.');
     return;
   }
-  setBusy(true, '🎯 جارٍ استخراج البطاقات وفق النطاق المحدد بدقة...');
+  setBusy(true, '🎯 جارٍ استخراج البطاقات وفق الدرس/الفقرة المحددة بدقة...');
   try {
     const out = await generateScopedEduCardsWithAI({
-      title, subject: subj, sourceText: src, files,
-      format: activeDeck.format, slideCount: slideCnt,
+      title,
+      subject: subj,
+      sourceText: src,
+      files,
+      format: activeDeck.format,
+      slideCount: slideCnt,
       scope: activeScope,
+      segments: extractedSegments,
       onProgress: (m) => setBusy(true, m)
     });
     pushUndo();
@@ -742,7 +1057,7 @@ export async function generateScopedCardsFromStudio(): Promise<void> {
     activePanel = '';
     scheduleSaveDraft();
     renderCardStudioUI();
-    toast(`✅ تم توليد ${out.slides.length} بطاقة من النطاق: ${out.scopeSummary}`);
+    toast('✅ تم توليد ' + out.slides.length + ' بطاقة من النطاق: ' + out.scopeSummary);
   } catch (err) {
     toast((err as Error).message);
   } finally {
@@ -752,4 +1067,111 @@ export async function generateScopedCardsFromStudio(): Promise<void> {
 
 export function getActiveCardDeck(): EduCardDeck {
   return activeDeck;
+}
+
+
+export function duplicateCardSlide(): void {
+  if (activeDeck.slides.length >= 10) { toast('الحد الأقصى 10 بطاقات في السلسلة.', 'warn'); return; }
+  const cur = activeDeck.slides[activeSlideIdx];
+  if (!cur) return;
+  pushUndo();
+  const clone = JSON.parse(JSON.stringify(cur));
+  activeDeck.slides.splice(activeSlideIdx + 1, 0, clone);
+  activeSlideIdx += 1;
+  scheduleSaveDraft();
+  renderCardStudioUI();
+  toast('✅ تم تكرار الشريحة الحالية بنجاح.', 'ok');
+}
+
+export function moveCardSlide(delta: number): void {
+  const target = activeSlideIdx + delta;
+  if (target < 0 || target >= activeDeck.slides.length) return;
+  pushUndo();
+  const [item] = activeDeck.slides.splice(activeSlideIdx, 1);
+  activeDeck.slides.splice(target, 0, item);
+  activeSlideIdx = target;
+  scheduleSaveDraft();
+  renderCardStudioUI();
+}
+
+export async function exportCardStudioBackupData(): Promise<{
+  gallery: EduCardDeck[];
+  draft: EduCardDeck;
+  favorites: Array<{ id: string; styleId: string; paletteId: string; label: string }>;
+}> {
+  let gallery: EduCardDeck[] = [];
+  try {
+    const rec = await idbGet<{ key: string; list?: EduCardDeck[] }>('kv', GALLERY_IDB_KEY);
+    if (Array.isArray(rec?.list)) gallery = rec.list;
+  } catch (_) {}
+  return {
+    gallery,
+    draft: JSON.parse(JSON.stringify(activeDeck)) as EduCardDeck,
+    favorites: favCombos.slice()
+  };
+}
+
+export async function restoreCardStudioBackupData(data: {
+  gallery?: EduCardDeck[];
+  draft?: EduCardDeck;
+  favorites?: Array<{ id: string; styleId: string; paletteId: string; label: string }>;
+}): Promise<void> {
+  try {
+    if (Array.isArray(data?.gallery)) {
+      await idbPut('kv', { key: GALLERY_IDB_KEY, list: data.gallery.slice(0, 30), updatedAt: Date.now() });
+    }
+    if (Array.isArray(data?.favorites)) {
+      favCombos = data.favorites.slice(0, 16);
+      await idbPut('kv', { key: FAVS_IDB_KEY, list: favCombos, updatedAt: Date.now() });
+    }
+    if (data?.draft && Array.isArray(data.draft.slides) && data.draft.slides.length) {
+      activeDeck = data.draft;
+      activeSlideIdx = 0;
+      await idbPut('kv', { key: DRAFT_IDB_KEY, deck: activeDeck, updatedAt: Date.now() });
+      renderCardStudioUI();
+    }
+  } catch (_) {}
+}
+
+export function loadReviewDeckFromQuestions(
+  title: string,
+  subject: string,
+  qaPairs: Array<{ q: string; a: string }>
+): void {
+  const clean = qaPairs.filter((x) => x.q || x.a).slice(0, 24);
+  if (!clean.length) {
+    toast('لا توجد أسئلة كافية لتحويلها إلى بطاقات مراجعة.', 'warn');
+    return;
+  }
+  pushUndo();
+  const slides: EduCardDeck['slides'] = [];
+  for (let i = 0; i < clean.length; i += 4) {
+    const chunk = clean.slice(i, i + 4);
+    slides.push({
+      badge: subject || 'بطاقة مراجعة',
+      heading: title + (clean.length > 4 ? ' — الجزء ' + (Math.floor(i / 4) + 1) : ''),
+      subtitle: 'مراجعة سريعة لأهم أسئلة وإجابات الاختبار',
+      items: chunk.map((pair) => ({ title: pair.q, text: pair.a })),
+      takeaway: 'تدرّب على الإجابة شفهياً قبل قراءة الحل النموذجي.'
+    });
+  }
+  activeDeck = {
+    id: 'DK_' + Date.now().toString(36),
+    title: title || 'بطاقات مراجعة الاختبار',
+    subject: subject || 'مراجعة شاملة',
+    format: 'qa',
+    styleId: 'st_061',
+    theme: 'emerald_andalus',
+    ratio: '4:5',
+    font: 'Cairo',
+    fontScale: 1,
+    signMode: 'school',
+    heroStyle: 'top_banner',
+    slides
+  };
+  activeSlideIdx = 0;
+  activePanel = '';
+  scheduleSaveDraft();
+  renderCardStudioUI();
+  toast('✅ تم تحويل ' + clean.length + ' سؤالاً إلى ' + slides.length + ' بطاقة مراجعة جاهزة للنشر!', 'ok');
 }

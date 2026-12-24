@@ -316,6 +316,12 @@ export interface Settings {
   defaultPassMark?: number;
   customLevels?: Record<LevelId, { label: string; ageRange: string }>;
   uiMode?: 'simple' | 'expert';
+  ui3dCards?: boolean;
+  uiTransition?: 'slide3d' | 'fade' | 'spring' | 'instant';
+  uiPerfMode?: boolean;
+  uiSwipeTabs?: boolean;
+  autoBackupFreq?: 'off' | 'daily' | 'weekly';
+  dashboardPrefs?: { quickLaunch: boolean; bento: boolean; pulse: boolean; recent: boolean };
   defaultQuestionLength?: 'short' | 'medium' | 'detailed';
   defaultDifficulty?: 'easy' | 'balanced' | 'challenging';
   defaultVocalizeL1?: boolean;

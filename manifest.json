@@ -1,11 +1,18 @@
 {
-  "name": "بوابة اختبارات مدرسة التوحيد 2027",
-  "short_name": "اختبارات التوحيد",
+  "name": "مدرسة التوحيد 2027 — لوحة المعلم الذكية",
+  "short_name": "مدرسة التوحيد",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#F6EFE2",
   "theme_color": "#9A430B",
-  "description": "بوابة الاختبارات التفاعلية الذكية — تعمل بكفاءة حتى على الشبكات الضعيفة"
+  "icons": [
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
 }

@@ -28,11 +28,27 @@ export function syncStatusBar(hexColor: string, isLight: boolean): void {
 }
 
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
-export function toast(msg: string): void {
+export type ToastTone = 'ok' | 'err' | 'warn' | 'info';
+
+function detectToastTone(msg: string): ToastTone {
+  if (/✅|✓|بنجاح|تم حفظ|تم توليد|تم تحديث|تم تحويل|تم اعتماد|تم تنسيق/.test(msg)) return 'ok';
+  if (/❌|تعذّر|فشل|خطأ|غير صالح|مفقود|ممنوع/.test(msg)) return 'err';
+  if (/⚠️|⏳|تجاوز|انتظر|الحد الأقصى|يجب|لا يوجد|لا توجد|أدخل|أرفق|اكتب/.test(msg)) return 'warn';
+  return 'info';
+}
+
+export function toast(msg: string, tone?: ToastTone): void {
   const el = $('toast'); if (!el) return;
-  el.textContent = msg; el.classList.add('show');
+  const resolved = tone || detectToastTone(msg);
+  el.setAttribute('role', resolved === 'err' ? 'alert' : 'status');
+  el.setAttribute('aria-live', resolved === 'err' ? 'assertive' : 'polite');
+  el.classList.remove('toast-ok', 'toast-err', 'toast-warn', 'toast-info');
+  el.classList.add('toast-' + resolved);
+  el.textContent = msg;
+  el.classList.add('show');
   if (toastTimer) clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+  const dur = resolved === 'err' ? 4600 : (resolved === 'warn' ? 3900 : 3200);
+  toastTimer = setTimeout(() => el.classList.remove('show'), dur);
 }
 
 export function setBusy(on: boolean, msg?: string): void {
