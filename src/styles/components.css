@@ -893,5 +893,6 @@ body.focus-mode .shell { padding-top: 16px; padding-bottom: 72px; }
   background: var(--accent-soft);
   color: var(--text);
 }
+@media (max-height: 760px) { .aw-top-preview-zone .artboard-viewport { max-width: 248px; } }
 
 .hidden { display: none !important; }

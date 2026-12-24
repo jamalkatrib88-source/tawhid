@@ -233,7 +233,7 @@ export function buildOpticalCertificateHtml(
       paletteId: appState.awardPaletteId,
       mascotId: (appState.awardMascotId || 'auto') as AwardMascotId,
       aiMascotDataUrl: appState.awardAiMascotDataUrl || appState.awardBgDataUrl || '',
-      ratio,
+      ratio: ratioStr,
       customTitle: customTitleIn,
       customSub: customSubIn,
       customNote,

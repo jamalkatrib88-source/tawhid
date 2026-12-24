@@ -1642,7 +1642,7 @@ export function buildHonorCard100x100Html(params: {
 /**
  * Smart Instant AI-Style Design Matcher (0 latency, works offline too!)
  */
-export function smartMatchAwardCombo(pctRaw: number, examTitle: string, levelId?: LevelId): {
+export function smartMatchAwardCombo(pctRaw: number, examTitle: string, levelId?: string): {
   designId: string;
   paletteId: string;
   mascotId: AwardMascotId;
