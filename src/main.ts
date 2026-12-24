@@ -152,7 +152,7 @@ function applyThemeAndHeader(): void {
   document.body.setAttribute('data-trans', appState.settings.uiTransition || 'slide3d');
 
   const hs = $('hdr-school'); if (hs) hs.textContent = appState.settings.schoolName || DEFAULTS.schoolName;
-  const ht = $('hdr-teacher'); if (ht) ht.textContent = (appState.settings.signature || DEFAULTS.signature) + ' • v76.0';
+  const ht = $('hdr-teacher'); if (ht) ht.textContent = (appState.settings.signature || DEFAULTS.signature) + ' • v77.0';
   const emb = document.querySelector('.brand-emblem');
   if (emb && appState.settings.schoolLogoDataUrl) emb.innerHTML = '<img src="' + appState.settings.schoolLogoDataUrl + '" alt="شعار" style="width:100%;height:100%;object-fit:cover;border-radius:13px;" />';
   const hm = $('home-model-badge'); if (hm) hm.textContent = appState.settings.lastWorkingModel || appState.settings.geminiModel;
@@ -2845,7 +2845,7 @@ const AppFacade = {
       box.innerHTML = errs.slice(0, 6).map((e) => '<div class="muted" style="font-size:0.72rem;direction:ltr;text-align:left;">[' + esc(e.ts) + '] ' + esc(e.source) + ': ' + esc(e.message) + '</div>').join('');
       b.appendChild(box);
     }
-    const copyDiag = makeBtn('📋 نسخ تقرير التشخيص كاملاً', 'btn-outline btn-block btn-xs', () => void copyText(formatErrorReportText('76.0'), 'تم نسخ تقرير التشخيص.'));
+    const copyDiag = makeBtn('📋 نسخ تقرير التشخيص كاملاً', 'btn-outline btn-block btn-xs', () => void copyText(formatErrorReportText('77.0'), 'تم نسخ تقرير التشخيص.'));
     copyDiag.style.marginTop = '10px';
     b.appendChild(copyDiag);
   },

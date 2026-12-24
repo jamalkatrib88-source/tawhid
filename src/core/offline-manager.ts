@@ -100,6 +100,20 @@ export async function triggerPendingSyncNow(): Promise<void> {
 export function registerTeacherServiceWorker(): void {
   try {
     if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+    const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
+    const isNativeApk = Boolean(cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform());
+    if (isNativeApk) {
+      // Capacitor APK already bundles all assets locally offline; purge any SW so APK updates NEVER show stale UI!
+      void navigator.serviceWorker.getRegistrations().then((regs) => {
+        regs.forEach((r) => { void r.unregister(); });
+      }).catch(() => {});
+      if (typeof caches !== 'undefined') {
+        void caches.keys().then((keys) => {
+          keys.filter((k) => k.startsWith('tawhid-teacher-os-')).forEach((k) => { void caches.delete(k); });
+        }).catch(() => {});
+      }
+      return;
+    }
     if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
       return;
     }

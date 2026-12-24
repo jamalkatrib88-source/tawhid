@@ -270,7 +270,7 @@ test('32. v74.0 Elite Level 2 adds semantic ARIA-live Toast feedback & focus-vis
 test('33. v76.0 ships Teacher App Offline-First Service Worker, manifest, & offline-manager', () => {
   assert.ok(fs.existsSync('public/sw.js') && fs.existsSync('public/manifest.json') && fs.existsSync('src/core/offline-manager.ts'));
   const sw = fs.readFileSync('public/sw.js', 'utf8');
-  assert.ok(sw.includes('tawhid-teacher-os-v76') && sw.includes('generativelanguage.googleapis.com'));
+  assert.ok(sw.includes('tawhid-teacher-os-v77') && sw.includes('generativelanguage.googleapis.com'));
   const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
   assert.ok(sh.includes('id="offline-status-bar"') && sh.includes('id="offline-sync-now-btn"'));
 });
