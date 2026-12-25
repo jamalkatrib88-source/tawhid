@@ -707,7 +707,7 @@ test('93. v89.0 V6.1 ships 10 Scoped Surgical AI Design Actions incl. Content-Aw
   for (const act of ['design_for_me', 'make_professional', 'improve_hierarchy', 'simplify_layout', 'make_elegant', 'make_colorful', 'improve_typography', 'fix_overflow', 'suggest_colors', 'generate_variations']) {
     assert.ok(ca.includes("'" + act + "'"), 'Missing AI action ' + act);
   }
-  assert.ok(sh.includes('App.exportEnterprisePng(') && cs.includes('exportEnterprisePng'));
+  assert.ok(sh.includes('App.exportEnterprisePng(') && fs.readFileSync('src/cards/card-studio.ts', 'utf8').includes('exportEnterprisePng'));
 });
 
 test('94. v89.0 V6.1 implements Non-Destructive Overrides, Layers Panel (Hide/Lock/Reorder), & Live-Only Safe-Margin Guides', () => {
