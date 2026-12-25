@@ -1,4 +1,4 @@
-import { $, esc, getPreferredExportQuality, resolveExportPixelRatio } from '../core/state';
+import { $, esc, getPreferredExportQuality, resolveExportPixelRatio , appState } from '../core/state';
 import { idbGet, idbPut } from '../core/idb';
 import { askConfirmAsync, askPrompt } from '../ui/dialogs';
 import { buildPdfUint8FromJpegPages, buildZipUint8, dataUrlToUint8, uint8ToBase64Chunked } from '../core/crypto-qr';
@@ -10,6 +10,8 @@ import {
   CONTENT_KIND_GOVERNANCE,
   EDU_TEMPLATES_20,
   EDU_TPL20_CATS,
+  FULL_ART_EDU_STYLES_10,
+  type FullArtPosterRecord,
   STUDY_DIRECTIONS_15,
   type EduTpl20Cat,
   validateTemplateManifestQuality,
@@ -60,7 +62,10 @@ import {
   auditEduCardDeckQuality,
   buildDesignVariationsForDeck,
   convertEduDeckToExamQuestions,
+  buildFullArtEduPosterPrompt,
   extractOutlineFromAttachment,
+  extractPosterPointsFromSourceAI,
+  generateFullArtEduPosterAI,
   generateCardHeroIllustration,
   generateScopedEduCardsWithAI,
   parseTextToEduSlide,
@@ -223,12 +228,12 @@ export function renderCardStudioUI(): void {
   if (activeSlideIdx >= activeDeck.slides.length) activeSlideIdx = activeDeck.slides.length - 1;
   if (activeSlideIdx < 0) activeSlideIdx = 0;
 
-  const cntEl = $('cs-slide-counter');
+  const cntEl = document.getElementById('cs-slide-counter');
   if (cntEl) cntEl.textContent = 'بطاقة ' + (activeSlideIdx + 1) + ' / ' + activeDeck.slides.length;
 
-  const pager = $('cs-pager');
+  const pager = document.getElementById('cs-pager');
   if (pager) pager.classList.toggle('hidden', activeDeck.slides.length <= 1);
-  const pagerLbl = $('cs-pager-lbl');
+  const pagerLbl = document.getElementById('cs-pager-lbl');
   if (pagerLbl) pagerLbl.textContent = 'الشريحة ' + (activeSlideIdx + 1) + ' من ' + activeDeck.slides.length;
 
   mountLiveEduCard(activeDeck, activeSlideIdx, () => {
@@ -289,8 +294,8 @@ export function searchCardStyles(q: string): void {
 export function applySmartCardMatch(): void {
   haptic();
   const sl = activeDeck.slides[activeSlideIdx];
-  const topic = ($<HTMLInputElement>('cs-ai-title')?.value || sl?.heading || activeDeck.title || '').trim();
-  const subj = ($<HTMLInputElement>('cs-ai-subject')?.value || activeDeck.subject || '').trim();
+  const topic = ((document.getElementById('cs-ai-title') as HTMLInputElement | null)?.value || sl?.heading || activeDeck.title || '').trim();
+  const subj = ((document.getElementById('cs-ai-subject') as HTMLInputElement | null)?.value || activeDeck.subject || '').trim();
   const pick = suggestBestStyleAndPalette(topic, subj);
   pushUndo();
   activeDeck.styleId = pick.styleId;
@@ -387,8 +392,8 @@ export function applyEduTemplate20(tplId: string): void {
 }
 
 function renderCardDesignSwatches(): void {
-  const catsEl = $('cs-tpl20-cats');
-  const gridEl = $('cs-tpl20-grid');
+  const catsEl = document.getElementById('cs-tpl20-cats');
+  const gridEl = document.getElementById('cs-tpl20-grid');
   if (catsEl) {
     catsEl.innerHTML = '';
     EDU_TPL20_CATS.forEach((c) => {
@@ -402,7 +407,7 @@ function renderCardDesignSwatches(): void {
   }
   if (gridEl) {
     const list = EDU_TEMPLATES_20.filter((t) => activeEduTpl20Cat === 'all' || t.cat === activeEduTpl20Cat);
-    const cntEl = $('cs-tpl20-count');
+    const cntEl = document.getElementById('cs-tpl20-count');
     if (cntEl) cntEl.textContent = list.length + ' قالب';
     gridEl.innerHTML = '';
     const frag = document.createDocumentFragment();
@@ -429,13 +434,13 @@ function renderCardDesignSwatches(): void {
     });
     gridEl.appendChild(frag);
   }
-  const fSel = $<HTMLSelectElement>('cs-font'); if (fSel) fSel.value = activeDeck.font || 'Cairo';
-  const rSel = $<HTMLSelectElement>('cs-ratio'); if (rSel) rSel.value = activeDeck.ratio || '4:5';
-  const sSel = $<HTMLSelectElement>('cs-sign-mode'); if (sSel) sSel.value = activeDeck.signMode || 'school';
-  const fsIn = $<HTMLInputElement>('cs-fscale'); if (fsIn) fsIn.value = String(activeDeck.fontScale || 1);
-  const fsLbl = $('cs-fscale-lbl'); if (fsLbl) fsLbl.textContent = Math.round((activeDeck.fontScale || 1) * 100) + '%';
+  const fSel = (document.getElementById('cs-font') as HTMLSelectElement | null); if (fSel) fSel.value = activeDeck.font || 'Cairo';
+  const rSel = (document.getElementById('cs-ratio') as HTMLSelectElement | null); if (rSel) rSel.value = activeDeck.ratio || '4:5';
+  const sSel = (document.getElementById('cs-sign-mode') as HTMLSelectElement | null); if (sSel) sSel.value = activeDeck.signMode || 'school';
+  const fsIn = (document.getElementById('cs-fscale') as HTMLInputElement | null); if (fsIn) fsIn.value = String(activeDeck.fontScale || 1);
+  const fsLbl = document.getElementById('cs-fscale-lbl'); if (fsLbl) fsLbl.textContent = Math.round((activeDeck.fontScale || 1) * 100) + '%';
 
-  const aiStyleSel = $<HTMLSelectElement>('cs-ai-style');
+  const aiStyleSel = (document.getElementById('cs-ai-style') as HTMLSelectElement | null);
   if (aiStyleSel && !aiStyleSel.options.length) {
     CARD_AI_STYLES.forEach((s) => {
       const o = document.createElement('option');
@@ -459,7 +464,7 @@ function syncCardTextInputsIfIdle(force = false): void {
   setV('cs-ed-subtitle', sl.subtitle || '');
   setV('cs-ed-takeaway', sl.takeaway || '');
 
-  const wrap = $('cs-ed-items');
+  const wrap = document.getElementById('cs-ed-items');
   if (!wrap) return;
   if (!force && active && wrap.contains(active)) return;
   wrap.innerHTML = '';
@@ -505,11 +510,11 @@ export function onCardDesignChange(prop: string, val: string): void {
 export function onCardFieldEdit(): void {
   const sl = activeDeck.slides[activeSlideIdx];
   if (!sl) return;
-  activeDeck.subject = $<HTMLInputElement>('cs-ed-subject')?.value || '';
-  sl.badge = $<HTMLInputElement>('cs-ed-badge')?.value || '';
-  sl.heading = $<HTMLInputElement>('cs-ed-heading')?.value || '';
-  sl.subtitle = $<HTMLInputElement>('cs-ed-subtitle')?.value || '';
-  sl.takeaway = $<HTMLInputElement>('cs-ed-takeaway')?.value || '';
+  activeDeck.subject = (document.getElementById('cs-ed-subject') as HTMLInputElement | null)?.value || '';
+  sl.badge = (document.getElementById('cs-ed-badge') as HTMLInputElement | null)?.value || '';
+  sl.heading = (document.getElementById('cs-ed-heading') as HTMLInputElement | null)?.value || '';
+  sl.subtitle = (document.getElementById('cs-ed-subtitle') as HTMLInputElement | null)?.value || '';
+  sl.takeaway = (document.getElementById('cs-ed-takeaway') as HTMLInputElement | null)?.value || '';
   scheduleSaveDraft();
   mountLiveEduCard(activeDeck, activeSlideIdx);
 }
@@ -597,8 +602,8 @@ export function onCardContentKindChange(kindVal: string): void {
   const gov = CONTENT_KIND_GOVERNANCE[k];
   activeDeck.contentKind = k;
   const pick = suggestBestStyleAndPalette(
-    $<HTMLInputElement>('cs-ai-title')?.value || activeDeck.title,
-    $<HTMLInputElement>('cs-ai-subject')?.value || activeDeck.subject,
+    (document.getElementById('cs-ai-title') as HTMLInputElement | null)?.value || activeDeck.title,
+    (document.getElementById('cs-ai-subject') as HTMLInputElement | null)?.value || activeDeck.subject,
     k
   );
   activeDeck.format = pick.format;
@@ -618,7 +623,7 @@ export function onCardDifficultyChange(diffVal: string): void {
 }
 
 export function runCardDeckQualityAudit(): CardQualityReport {
-  const src = extractedFullDocText || ($<HTMLTextAreaElement>('cs-ai-source')?.value || '').trim();
+  const src = extractedFullDocText || ((document.getElementById('cs-ai-source') as HTMLTextAreaElement | null)?.value || '').trim();
   const rep = auditEduCardDeckQuality(activeDeck, src);
   const t = $('ms-title'), b = $('ms-body');
   if (t && b) {
@@ -714,7 +719,7 @@ export function setCardFiles(files: UploadedFile[]): void {
   extractedSegments = [];
   extractedFullDocText = '';
   activeScope.selectedSegmentIds = [];
-  const box = $('cs-files-chips');
+  const box = document.getElementById('cs-files-chips');
   if (box) {
     box.innerHTML = '';
     cardFiles.forEach((f, idx) => {
@@ -737,7 +742,7 @@ export function getCardFilesRef(): UploadedFile[] {
 }
 
 export async function extractCardFileOutline(): Promise<void> {
-  const src = ($<HTMLTextAreaElement>('cs-ai-source')?.value || '').trim();
+  const src = ((document.getElementById('cs-ai-source') as HTMLTextAreaElement | null)?.value || '').trim();
   if (!src && !cardFiles.length) {
     toast('أرفق ملف كتاب / صور صفحات أو الصق نص الدرس أولاً.');
     return;
@@ -763,7 +768,7 @@ export async function extractCardFileOutline(): Promise<void> {
 }
 
 function renderExtractedSegmentsUI(): void {
-  const box = $('cs-seg-list');
+  const box = document.getElementById('cs-seg-list');
   if (!box) return;
   box.innerHTML = '';
   if (!extractedSegments.length) {
@@ -808,9 +813,9 @@ export function clearSelectedSegments(): void {
 }
 
 export function buildCardInstantOffline(): void {
-  const title = ($<HTMLInputElement>('cs-ai-title')?.value || activeScope.lessonOrTopic || '').trim();
-  const subj = ($<HTMLInputElement>('cs-ai-subject')?.value || '').trim();
-  const rawSrc = extractedFullDocText || ($<HTMLTextAreaElement>('cs-ai-source')?.value || '').trim();
+  const title = ((document.getElementById('cs-ai-title') as HTMLInputElement | null)?.value || activeScope.lessonOrTopic || '').trim();
+  const subj = ((document.getElementById('cs-ai-subject') as HTMLInputElement | null)?.value || '').trim();
+  const rawSrc = extractedFullDocText || ((document.getElementById('cs-ai-source') as HTMLTextAreaElement | null)?.value || '').trim();
   const sliced = applyCardScopeSlice(rawSrc, activeScope, extractedSegments);
   const effective = sliced.selectedLines.map((l) => l.text).join('\n') || rawSrc;
   if (!title && !effective) { toast('اكتب عنوان الدرس أو نقاطه أولاً.'); return; }
@@ -848,8 +853,8 @@ export async function rewriteActiveCardAI(mode: 'simplify' | 'deepen' | 'vocaliz
 export async function generateCardHeroAI(): Promise<void> {
   const sl = activeDeck.slides[activeSlideIdx];
   if (!sl) return;
-  const topic = ($<HTMLInputElement>('cs-ai-title')?.value || sl.heading || activeDeck.title || 'درس تعليمي').trim();
-  const styleId = $<HTMLSelectElement>('cs-ai-style')?.value || 'glass_3d';
+  const topic = ((document.getElementById('cs-ai-title') as HTMLInputElement | null)?.value || sl.heading || activeDeck.title || 'درس تعليمي').trim();
+  const styleId = (document.getElementById('cs-ai-style') as HTMLSelectElement | null)?.value || 'glass_3d';
   setBusy(true, '🎨 جارٍ توليد صورة إيضاحية نظيفة لإطار البطاقة...');
   try {
     const { dataUrl, provider } = await generateCardHeroIllustration(topic, styleId, (m) => setBusy(true, m));
@@ -1127,13 +1132,13 @@ export function updateCardScopeField(field: keyof CardScopeConfig, value: string
 }
 
 export function refreshScopePreviewUI(): void {
-  const src = extractedFullDocText || ($<HTMLTextAreaElement>('cs-ai-source')?.value || '').trim();
+  const src = extractedFullDocText || ((document.getElementById('cs-ai-source') as HTMLTextAreaElement | null)?.value || '').trim();
   if (!extractedSegments.length && src.length > 60 && !cardFiles.length) {
     extractedSegments = extractLocalSegmentsFromText(src);
     renderExtractedSegmentsUI();
   }
   const sliced = applyCardScopeSlice(src, activeScope, extractedSegments);
-  const badge = $('cs-scope-summary');
+  const badge = document.getElementById('cs-scope-summary');
   if (badge) badge.textContent = sliced.scopeSummary;
   const prev = document.getElementById('cs-scope-preview');
   if (prev) {
@@ -1141,7 +1146,7 @@ export function refreshScopePreviewUI(): void {
       ? formatNumberedLinesPreview(sliced.selectedLines, 40)
       : 'أرفق ملف كتاب أو الصق النص ثم اضغط «استخراج فهرس الدروس والفقرات» أو اكتب اسم الدرس/الفقرة أعلاه.';
   }
-  const warnEl = $('cs-scope-warnings');
+  const warnEl = document.getElementById('cs-scope-warnings');
   if (warnEl) {
     if (sliced.warnings.length) {
       warnEl.textContent = '⚠️ ' + sliced.warnings.join(' | ');
@@ -1153,10 +1158,10 @@ export function refreshScopePreviewUI(): void {
 }
 
 export async function generateScopedCardsFromStudio(): Promise<void> {
-  const title = ($<HTMLInputElement>('cs-ai-title')?.value || activeScope.lessonOrTopic || '').trim();
-  const subj = ($<HTMLInputElement>('cs-ai-subject')?.value || '').trim();
-  const src = extractedFullDocText || ($<HTMLTextAreaElement>('cs-ai-source')?.value || '').trim();
-  const slideCnt = Number($<HTMLSelectElement>('cs-ai-slides')?.value || 1);
+  const title = ((document.getElementById('cs-ai-title') as HTMLInputElement | null)?.value || activeScope.lessonOrTopic || '').trim();
+  const subj = ((document.getElementById('cs-ai-subject') as HTMLInputElement | null)?.value || '').trim();
+  const src = extractedFullDocText || ((document.getElementById('cs-ai-source') as HTMLTextAreaElement | null)?.value || '').trim();
+  const slideCnt = Number((document.getElementById('cs-ai-slides') as HTMLSelectElement | null)?.value || 1);
   const files = getCardFilesRef();
   if (!title && !src && !files.length && !activeScope.lessonOrTopic.trim()) {
     toast('أرفق ملفاً أو اكتب اسم الدرس/الفقرة أو الصق النص أولاً.');
@@ -1171,7 +1176,7 @@ export async function generateScopedCardsFromStudio(): Promise<void> {
       files,
       format: activeDeck.format,
       slideCount: slideCnt,
-      contentKind: ($<HTMLSelectElement>('cs-content-kind')?.value || activeDeck.contentKind || 'summary') as EduContentKind,
+      contentKind: ((document.getElementById('cs-content-kind') as HTMLSelectElement | null)?.value || activeDeck.contentKind || 'summary') as EduContentKind,
       difficulty: ((document.getElementById('cs-difficulty') as HTMLSelectElement | null)?.value || activeDeck.difficulty || 'intermediate') as EduDifficulty,
       scope: activeScope,
       segments: extractedSegments,
@@ -1767,11 +1772,11 @@ export function studioStartFrom(action: 'file' | 'text' | 'ai' | 'template' | 'g
   activePanel = '';
   toggleCardPanel('ai');
   if (action === 'file') {
-    ($<HTMLInputElement>('cs-ai-file'))?.click();
+    ((document.getElementById('cs-ai-file') as HTMLInputElement | null))?.click();
   } else if (action === 'text') {
-    ($<HTMLTextAreaElement>('cs-ai-source'))?.focus();
+    ((document.getElementById('cs-ai-source') as HTMLTextAreaElement | null))?.focus();
   } else if (action === 'ai') {
-    ($<HTMLInputElement>('cs-ai-title'))?.focus();
+    ((document.getElementById('cs-ai-title') as HTMLInputElement | null))?.focus();
   }
 }
 
@@ -2022,4 +2027,363 @@ export function openFlashcardStudyModeModal(): void {
 
   drawStudyCard();
   $('modal-sheet')?.classList.remove('hidden');
+}
+
+// ==================== v92.0 AI FULL-ART ILLUSTRATED POSTER STUDIO CONTROLLER (ZERO OLD HTML BOXES!) ====================
+const FULL_ART_GALLERY_IDB_KEY = 'tawhid_full_art_posters_v1';
+const FULL_ART_DRAFT_IDB_KEY = 'tawhid_full_art_draft_v1';
+
+interface FullArtStudioState {
+  title: string;
+  subject: string;
+  ageGroup: 'kids' | 'junior' | 'youth';
+  styleId: string;
+  ratio: '4:5' | '1:1' | '9:16';
+  pointsText: string;
+  takeaway: string;
+  signMode: 'gold_fb' | 'gold_cam' | 'text_only' | 'none';
+  imageDataUrl: string;
+  promptUsed: string;
+  provider: string;
+}
+
+let apState: FullArtStudioState = {
+  title: 'أركان الإسلام الخمسة',
+  subject: 'التربية الإسلامية',
+  ageGroup: 'junior',
+  styleId: 'art_hijri_grid',
+  ratio: '4:5',
+  pointsText:
+    'الشهادتان: أشهد أن لا إله إلا الله وأن محمداً رسول الله\n' +
+    'إقام الصلاة: خمس صلوات في اليوم والليلة صلة بين العبد وربه\n' +
+    'إيتاء الزكاة: إخراج جزء من المال للمحتاجين تطهيراً وبركة\n' +
+    'صوم رمضان: الامتناع عن الطعام والشراب من الفجر إلى المغرب\n' +
+    'حج البيت: زيارة بيت الله الحرام لمن استطاع إليه سبيلاً',
+  takeaway: 'بُني الإسلام على خمسة أركان عظيمة هي أساس ديننا.',
+  signMode: 'gold_fb',
+  imageDataUrl: '',
+  promptUsed: '',
+  provider: ''
+};
+
+let apFiles: UploadedFile[] = [];
+let apGalleryCache: FullArtPosterRecord[] = [];
+
+export async function initFullArtPosterStudio(): Promise<void> {
+  try {
+    const dr = await idbGet<{ key: string; state?: Partial<FullArtStudioState> }>('kv', FULL_ART_DRAFT_IDB_KEY);
+    if (dr?.state) apState = { ...apState, ...dr.state };
+    const gl = await idbGet<{ key: string; list?: FullArtPosterRecord[] }>('kv', FULL_ART_GALLERY_IDB_KEY);
+    if (Array.isArray(gl?.list)) apGalleryCache = gl.list;
+  } catch (_) {}
+  renderFullArtStudioUI();
+}
+
+function saveFullArtDraftNow(): void {
+  void idbPut('kv', { key: FULL_ART_DRAFT_IDB_KEY, state: apState, updatedAt: Date.now() }).catch(() => {});
+}
+
+export function renderFullArtStudioUI(): void {
+  // 1. Sync inputs if idle
+  const syncVal = (id: string, val: string) => {
+    const el = $<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(id);
+    if (el && document.activeElement !== el) el.value = val;
+  };
+  syncVal('ap-title', apState.title);
+  syncVal('ap-subject', apState.subject);
+  syncVal('ap-age', apState.ageGroup);
+  syncVal('ap-ratio', apState.ratio);
+  syncVal('ap-sign', apState.signMode);
+  syncVal('ap-points', apState.pointsText);
+  syncVal('ap-takeaway', apState.takeaway);
+
+  // 2. Render 10 Full-Art Style Cards
+  const grid = $('ap-styles-grid');
+  if (grid) {
+    grid.innerHTML = '';
+    const frag = document.createDocumentFragment();
+    FULL_ART_EDU_STYLES_10.forEach((st) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.artId = st.id;
+      b.className = 'ap-style-card' + (apState.styleId === st.id ? ' active' : '');
+      b.innerHTML =
+        '<div class="ap-style-banner" style="background:linear-gradient(135deg,' + st.swatchA + ' 0%,' + st.swatchB + ' 100%);border-color:' + st.accent + ';">' +
+          '<span style="font-size:1.2rem;line-height:1;">' + st.icon + '</span>' +
+          '<span style="width:12px;height:12px;border-radius:50%;background:' + st.accent + ';"></span>' +
+        '</div>' +
+        '<div class="ap-style-name">' + esc(st.name) + '</div>' +
+        '<div class="ap-style-sub">' + esc(st.subtitle) + '</div>';
+      b.onclick = () => selectFullArtEduStyle(st.id);
+      frag.appendChild(b);
+    });
+    grid.appendChild(frag);
+  }
+
+  // 3. Render Live Poster Stage (ONLY the full-art illustrated image — ZERO old HTML boxes!)
+  const stage = $('ap-stage');
+  if (stage) {
+    if (apState.imageDataUrl) {
+      stage.innerHTML =
+        '<img id="ap-poster-img" class="ap-stage-img" src="' + apState.imageDataUrl + '" alt="' + esc(apState.title) + '" />';
+    } else {
+      const curSt = FULL_ART_EDU_STYLES_10.find((s) => s.id === apState.styleId) || FULL_ART_EDU_STYLES_10[0];
+      stage.innerHTML =
+        '<div class="ap-empty-hero">' +
+          '<div class="ap-empty-ico">' + curSt.icon + '</div>' +
+          '<div class="ap-empty-ttl">بوستر مصوّر كامل بالذكاء: ' + esc(curSt.name) + '</div>' +
+          '<div class="ap-empty-sub">اكتب عنوان درسك (أو أرفق ملف PDF/صورة) واضغط <b>«✨ توليد البوستر المصوّر»</b> لتوليد تصميم فني متكامل برسوم وخط عربي واضح، أو انسخ الأمر لـ Gemini وأدرج الصورة هنا.</div>' +
+        '</div>';
+    }
+  }
+
+  // 4. Toggle Export/Share Actions Bar
+  $('ap-ready-actions')?.classList.toggle('hidden', !apState.imageDataUrl);
+  const provEl = $('ap-provider-badge');
+  if (provEl) {
+    provEl.textContent = apState.provider ? '✓ ' + apState.provider : 'جاهز للتوليد';
+  }
+}
+
+export function selectFullArtEduStyle(styleId: string): void {
+  const st = FULL_ART_EDU_STYLES_10.find((s) => s.id === styleId);
+  if (!st) return;
+  haptic();
+  apState.styleId = st.id;
+  apState.ratio = st.defaultRatio;
+  saveFullArtDraftNow();
+  renderFullArtStudioUI();
+}
+
+export function onFullArtFieldChange(): void {
+  apState.title = ($<HTMLInputElement>('ap-title')?.value || '').trim();
+  apState.subject = ($<HTMLInputElement>('ap-subject')?.value || '').trim();
+  apState.ageGroup = ($<HTMLSelectElement>('ap-age')?.value || 'junior') as FullArtStudioState['ageGroup'];
+  apState.ratio = ($<HTMLSelectElement>('ap-ratio')?.value || '4:5') as FullArtStudioState['ratio'];
+  apState.signMode = ($<HTMLSelectElement>('ap-sign')?.value || 'gold_fb') as FullArtStudioState['signMode'];
+  apState.pointsText = $<HTMLTextAreaElement>('ap-points')?.value || '';
+  apState.takeaway = ($<HTMLInputElement>('ap-takeaway')?.value || '').trim();
+  saveFullArtDraftNow();
+}
+
+export function setFullArtSourceFiles(files: UploadedFile[]): void {
+  apFiles = files;
+  const box = $('ap-files-chips');
+  if (!box) return;
+  box.innerHTML = '';
+  apFiles.forEach((f, idx) => {
+    const ch = document.createElement('span');
+    ch.className = 'file-chip';
+    ch.textContent = '📎 ' + f.name;
+    const x = document.createElement('button');
+    x.type = 'button';
+    x.textContent = '×';
+    x.onclick = () => {
+      apFiles.splice(idx, 1);
+      setFullArtSourceFiles(apFiles);
+    };
+    ch.appendChild(x);
+    box.appendChild(ch);
+  });
+}
+
+export async function extractFullArtPointsFromFiles(): Promise<void> {
+  onFullArtFieldChange();
+  if (!apFiles.length && !apState.title && !apState.pointsText.trim()) {
+    toast('أرفق ملف PDF/صورة أو اكتب عنوان الدرس أولاً.', 'warn');
+    return;
+  }
+  setBusy(true, '📑 جارٍ استخراج نقاط الدرس بدقة وتدقيق الحروف العربية...');
+  try {
+    const out = await extractPosterPointsFromSourceAI({
+      title: apState.title,
+      subject: apState.subject,
+      ageGroup: apState.ageGroup,
+      sourceText: apState.pointsText,
+      files: apFiles,
+      onProgress: (m) => setBusy(true, m)
+    });
+    apState.title = out.title;
+    apState.subject = out.subject;
+    apState.pointsText = out.pointsText;
+    apState.takeaway = out.takeaway;
+    saveFullArtDraftNow();
+    renderFullArtStudioUI();
+    toast('✅ تم استخراج النقاط بدقة — راجع النص ثم اضغط «✨ توليد البوستر المصوّر»!', 'ok');
+  } catch (err) {
+    toast((err as Error).message, 'err');
+  } finally {
+    setBusy(false);
+  }
+}
+
+export async function generateFullArtPosterNow(): Promise<void> {
+  onFullArtFieldChange();
+  if (!apState.title && !apState.pointsText.trim()) {
+    toast('اكتب عنوان الدرس والنقاط أولاً قبل التوليد.', 'warn');
+    return;
+  }
+  setBusy(true, '🎨 جارٍ رسم البوستر التعليمي المصوّر بالذكاء الاصطناعي (Nano Banana Pro)...');
+  try {
+    const res = await generateFullArtEduPosterAI({
+      title: apState.title,
+      subject: apState.subject,
+      ageGroup: apState.ageGroup,
+      styleId: apState.styleId,
+      ratio: apState.ratio,
+      pointsText: apState.pointsText,
+      takeaway: apState.takeaway,
+      signMode: apState.signMode,
+      signatureName: appState.settings.signature || 'جمال خالد قطريب',
+      schoolName: appState.settings.schoolName || 'مدرسة التوحيد',
+      onProgress: (m) => setBusy(true, m)
+    });
+    apState.imageDataUrl = res.dataUrl;
+    apState.promptUsed = res.promptUsed;
+    apState.provider = res.provider;
+    saveFullArtDraftNow();
+    renderFullArtStudioUI();
+    toast('✅ تم توليد البوستر التعليمي المصوّر بنجاح!', 'ok');
+  } catch (err) {
+    toast((err as Error).message, 'err');
+  } finally {
+    setBusy(false);
+  }
+}
+
+export async function copyFullArtPromptForGemini(): Promise<void> {
+  onFullArtFieldChange();
+  const prompt = buildFullArtEduPosterPrompt({
+    title: apState.title,
+    subject: apState.subject,
+    ageGroup: apState.ageGroup,
+    styleId: apState.styleId,
+    ratio: apState.ratio,
+    pointsText: apState.pointsText,
+    takeaway: apState.takeaway,
+    signMode: apState.signMode,
+    signatureName: appState.settings.signature || 'جمال خالد قطريب',
+    schoolName: appState.settings.schoolName || 'مدرسة التوحيد'
+  });
+  try {
+    await navigator.clipboard.writeText(prompt);
+    toast('📋 تم نسخ الأمر الاحترافي — الصقه في تطبيق Gemini ثم أدرج الصورة هنا!', 'ok');
+  } catch (_) {
+    const ta = document.createElement('textarea');
+    ta.value = prompt;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    toast('📋 تم نسخ الأمر الاحترافي لـ Gemini!', 'ok');
+  }
+}
+
+export async function importFullArtPosterFromPhone(input: HTMLInputElement): Promise<void> {
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file) return;
+  const dataUrl = await new Promise<string>((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = () => resolve(String(fr.result || ''));
+    fr.onerror = () => reject(new Error('تعذّرت قراءة الصورة.'));
+    fr.readAsDataURL(file);
+  });
+  apState.imageDataUrl = dataUrl;
+  apState.provider = 'صورة مخصّصة من الهاتف';
+  saveFullArtDraftNow();
+  renderFullArtStudioUI();
+  toast('✅ تم إدراج البوستر المصوّر بنجاح — جاهز للمشاركة والحفظ!', 'ok');
+}
+
+export async function shareFullArtPosterPng(): Promise<void> {
+  if (!apState.imageDataUrl) { toast('ولّد أو أدرج بوستراً أولاً.', 'warn'); return; }
+  const b64 = apState.imageDataUrl.split(',')[1] || '';
+  const mime = apState.imageDataUrl.startsWith('data:image/jpeg') ? 'image/jpeg' : 'image/png';
+  const ext = mime === 'image/jpeg' ? '.jpg' : '.png';
+  await shareBase64File('Tawhid_Poster_' + Date.now() + ext, b64, mime, apState.title || 'بوستر تعليمي', apState.title || 'بوستر تعليمي — مدرسة التوحيد');
+}
+
+export function downloadFullArtPosterPng(): void {
+  if (!apState.imageDataUrl) { toast('ولّد أو أدرج بوستراً أولاً.', 'warn'); return; }
+  const mime = apState.imageDataUrl.startsWith('data:image/jpeg') ? 'image/jpeg' : 'image/png';
+  const ext = mime === 'image/jpeg' ? '.jpg' : '.png';
+  triggerBlobDownload(new Blob([dataUrlToUint8(apState.imageDataUrl) as BlobPart], { type: mime }), 'Tawhid_Poster_' + Date.now() + ext);
+  toast('💾 تم حفظ البوستر المصوّر بأعلى جودة!', 'ok');
+}
+
+export async function saveFullArtPosterToGallery(): Promise<void> {
+  if (!apState.imageDataUrl) { toast('ولّد أو أدرج بوستراً أولاً لحفظه.', 'warn'); return; }
+  const rec: FullArtPosterRecord = {
+    id: 'AP_' + Date.now().toString(36),
+    title: apState.title || 'بوستر تعليمي',
+    subject: apState.subject || 'عام',
+    ageGroup: apState.ageGroup,
+    styleId: apState.styleId,
+    ratio: apState.ratio,
+    pointsText: apState.pointsText,
+    takeaway: apState.takeaway,
+    signMode: apState.signMode,
+    imageDataUrl: apState.imageDataUrl,
+    promptUsed: apState.promptUsed,
+    provider: apState.provider,
+    createdAtIso: new Date().toISOString()
+  };
+  apGalleryCache = [rec, ...apGalleryCache].slice(0, 24);
+  await idbPut('kv', { key: FULL_ART_GALLERY_IDB_KEY, list: apGalleryCache, updatedAt: Date.now() }).catch(() => {});
+  toast('⭐ تم حفظ البوستر في معرض بوستراتك!', 'ok');
+}
+
+export async function openFullArtGalleryModal(): Promise<void> {
+  const t = $('ms-title'), b = $('ms-body');
+  if (!t || !b) return;
+  try {
+    const gl = await idbGet<{ key: string; list?: FullArtPosterRecord[] }>('kv', FULL_ART_GALLERY_IDB_KEY);
+    if (Array.isArray(gl?.list)) apGalleryCache = gl.list;
+  } catch (_) {}
+  t.textContent = '🗂️ معرض البوسترات المصوّرة (' + apGalleryCache.length + ')';
+  b.innerHTML = '';
+  if (!apGalleryCache.length) {
+    b.innerHTML = '<div class="empty">لا توجد بوسترات محفوظة بعد — ولّد بوسترك الأول واضغط «⭐ حفظ بالمعرض».</div>';
+  } else {
+    const g = document.createElement('div');
+    g.className = 'ap-gal-grid';
+    apGalleryCache.forEach((rec) => {
+      const it = document.createElement('div');
+      it.className = 'ap-gal-item';
+      it.innerHTML = '<img src="' + rec.imageDataUrl + '" alt="' + esc(rec.title) + '"/><div class="ap-gal-meta">' + esc(rec.title) + '</div>';
+      it.onclick = () => {
+        apState = { ...apState, ...rec };
+        saveFullArtDraftNow();
+        renderFullArtStudioUI();
+        $('modal-sheet')?.classList.add('hidden');
+        toast('تم تحميل البوستر من المعرض.', 'ok');
+      };
+      g.appendChild(it);
+    });
+    b.appendChild(g);
+  }
+  $('modal-sheet')?.classList.remove('hidden');
+}
+
+export function getFullArtQuizPayload() {
+  onFullArtFieldChange();
+  const lines = apState.pointsText.split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+  const items = lines.map((ln) => {
+    const parts = ln.split(/[:：—]/);
+    return parts.length > 1
+      ? { title: parts[0].trim(), text: parts.slice(1).join(' — ').trim() }
+      : { title: ln, text: ln };
+  });
+  const tmpDeck: EduCardDeck = {
+    ...activeDeck,
+    title: apState.title || 'اختبار من البوستر التعليمي',
+    subject: apState.subject || 'عام',
+    slides: [{ badge: apState.subject, heading: apState.title, subtitle: '', items, takeaway: apState.takeaway }]
+  };
+  return {
+    title: tmpDeck.title,
+    subject: tmpDeck.subject,
+    questions: convertEduDeckToExamQuestions(tmpDeck)
+  };
 }

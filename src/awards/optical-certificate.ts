@@ -190,8 +190,8 @@ export function buildOpticalCertificateHtml(
   const r = target as StudentResult;
   const pct = Math.max(0, Math.min(100, Math.round(Number(r.percentage) || 0)));
   const customNote = $<HTMLInputElement>('aw-note')?.value || '';
-  const customTitleIn = ($<HTMLInputElement>('aw-custom-title')?.value || '').trim();
-  const customSubIn = ($<HTMLInputElement>('aw-custom-sub')?.value || '').trim();
+  const customTitleIn = ((document.getElementById('aw-custom-title') as HTMLInputElement | null)?.value || '').trim();
+  const customSubIn = ((document.getElementById('aw-custom-sub') as HTMLInputElement | null)?.value || '').trim();
   const qrSvg = appState.settings.showQrVerifyOnCert
     ? buildQrSvg('TW27|' + (r.submissionId || 'CERT') + '|' + pct + '%|' + (r.examId || 'EX'), 80)
     : '';
@@ -215,10 +215,10 @@ export function buildOpticalCertificateHtml(
     customSub: customSubIn,
     customNote,
     customSubject: ($<HTMLInputElement>('aw-subject')?.value || '').trim(),
-    customGrade: ($<HTMLInputElement>('aw-grade')?.value || '').trim(),
-    customDate: ($<HTMLInputElement>('aw-date')?.value || '').trim(),
-    customSchool: ($<HTMLInputElement>('aw-school-ov')?.value || '').trim(),
-    customTeacher: ($<HTMLInputElement>('aw-teacher-ov')?.value || '').trim(),
+    customGrade: ((document.getElementById('aw-grade') as HTMLInputElement | null)?.value || '').trim(),
+    customDate: ((document.getElementById('aw-date') as HTMLInputElement | null)?.value || '').trim(),
+    customSchool: ((document.getElementById('aw-school-ov') as HTMLInputElement | null)?.value || '').trim(),
+    customTeacher: ((document.getElementById('aw-teacher-ov') as HTMLInputElement | null)?.value || '').trim(),
     hideScore: appState.awardHideScore,
     qrSvg,
     dateStr: formatDualDate(),
@@ -244,12 +244,30 @@ export function mountLiveCertificate(
   pageIdx = 0
 ): { totalPages: number } {
   const host = $('aw-artboard-host');
-  const { html, W, H, totalPages } = buildOpticalCertificateHtml(mode, target, arch, ratioStr, pageIdx, true);
-  if (!host) return { totalPages };
-  if (activeCertResizeObserver) {
-    try { activeCertResizeObserver.disconnect(); } catch (_) {}
-    activeCertResizeObserver = null;
+  if (!host) return { totalPages: 1 };
+  disconnectCertObserver();
+
+  if (mode === 'single') {
+    const r = target as StudentResult;
+    const pct = Math.max(0, Math.min(100, Math.round(Number(r?.percentage) || 0)));
+    const mark = (r?.score ?? 0) + ' / ' + (r?.totalPoints ?? 10);
+    if (appState.awardFullArtDataUrl) {
+      host.style.height = 'auto';
+      host.innerHTML =
+        '<img id="aw-artboard-root" class="ap-stage-img" src="' + appState.awardFullArtDataUrl + '" alt="' + esc(r?.studentName || 'بطاقة تكريم') + '" />';
+    } else {
+      host.style.height = 'auto';
+      host.innerHTML =
+        '<div id="aw-artboard-root" class="ap-empty-hero">' +
+          '<div class="ap-empty-ico">🏆</div>' +
+          '<div class="ap-empty-ttl">' + esc(r?.studentName || 'طالب متميز') + ' — <bdi dir="ltr">' + esc(mark) + ' (' + pct + '%)</bdi></div>' +
+          '<div class="ap-empty-sub">اختر أحد الـ 10 أساليب الفنية بالأسفل ثم اضغط <b>«✨ توليد بطاقة التكريم المصوّرة»</b> لتوليد بطاقة فنية كاملة بالرسوم والخط العربي، أو انسخ الأمر لـ Gemini وأدرج الصورة هنا.</div>' +
+        '</div>';
+    }
+    return { totalPages: 1 };
   }
+
+  const { html, W, H, totalPages } = buildOpticalCertificateHtml(mode, target, arch, ratioStr, pageIdx, true);
   host.innerHTML = html;
   const root = $('aw-artboard-root');
   if (root) {

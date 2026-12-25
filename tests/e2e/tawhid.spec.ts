@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Tawhid OS 2027 v91.0 Zero-Clutter 20+20 Studios & Swipe-Guard Verification (Audio + Notif + Haptics + Live Widgets + 3D/Motion) & 100x100 Card Studio — Full E2E Verification', () => {
+test.describe('Tawhid OS 2027 v92.0 AI Full-Art Illustrated Poster & Exam-Result Award Studios (Audio + Notif + Haptics + Live Widgets + 3D/Motion) & 100x100 Card Studio — Full E2E Verification', () => {
   test('Home Bento Dashboard boots cleanly with 3-tab dock (zero Studio), Command Palette & Settings work', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -108,43 +108,22 @@ test.describe('Tawhid OS 2027 v91.0 Zero-Clutter 20+20 Studios & Swipe-Guard Ver
     expect(errors).toEqual([]);
   });
 
-  test('v91.0 Clean Educational Card Studio opens directly on 20 integrated templates, switches template & edits text with 0 errors', async ({ page }) => {
+  test('v92.0 AI Full-Art Illustrated Poster Studio renders 10 art styles, edits points, & converts to exam with 0 errors', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto('/');
     await page.click('.dock-btn[data-tab="studio"]');
     await expect(page.locator('#page-studio')).toBeVisible();
-    await expect(page.locator('#ec-card-root')).toBeVisible();
+    await expect(page.locator('#ap-stage')).toBeVisible();
+    await expect(page.locator('#ap-styles-grid .ap-style-card')).toHaveCount(10);
 
-    await expect(page.locator('#cs-panel-design')).toBeVisible();
-    await expect(page.locator('#cs-tpl20-grid .tpl20-card')).toHaveCount(20);
-    await page.locator('#cs-tpl20-grid .tpl20-card').nth(1).click();
-    await expect(page.locator('#ec-card-root')).toHaveClass(/ec-t-emerald_andalus/);
+    await page.locator('#ap-styles-grid .ap-style-card').nth(1).click();
+    await expect(page.locator('#ap-styles-grid .ap-style-card').nth(1)).toHaveClass(/active/);
 
-    await page.click('#cs-btn-edit');
-    await expect(page.locator('#cs-panel-edit')).toBeVisible();
-    const headIn = page.locator('#cs-ed-heading');
-    await headIn.fill('قواعد *التجويد* الميسّرة');
-    await headIn.press('Backspace');
-    await expect(headIn).toBeFocused();
-    await expect(page.locator('#ec-card-root .ec-h1')).toContainText('قواعد');
+    await page.fill('#ap-title', 'أشهر السنة الهجرية');
+    await expect(page.locator('#ap-btn-generate')).toBeVisible();
 
-    await page.click('#cs-btn-ai');
-    await expect(page.locator('#cs-sc-lesson')).toBeVisible();
-    await page.fill('#cs-sc-lesson', 'أحكام الذبح');
-    await expect(page.locator('#cs-scope-summary')).toContainText('أحكام الذبح');
-
-    await page.click('#cs-btn-study-mode');
-    await expect(page.locator('#study-flip-card')).toBeVisible();
-    await page.click('#study-reveal-btn');
-    await expect(page.locator('#study-answer-box')).toBeVisible();
-    await page.keyboard.press('Escape');
-
-    await page.click('#cs-btn-export');
-    await page.click('#cs-btn-qa');
-    await expect(page.locator('#modal-sheet')).toBeVisible();
-    await page.keyboard.press('Escape');
-    await page.click('#cs-btn-to-quiz');
+    await page.click('#ap-btn-to-quiz');
     await expect(page.locator('#page-exams')).toBeVisible();
     await expect(page.locator('#ex-step-2')).toBeVisible();
     expect(errors).toEqual([]);
@@ -202,7 +181,7 @@ test.describe('Tawhid OS 2027 v91.0 Zero-Clutter 20+20 Studios & Swipe-Guard Ver
     expect(errors).toEqual([]);
   });
 
-  test('v91.0 Clean 20-Template Exam-Result Award Studio binds exact student score & 4-Theme Exam Print works with 0 errors', async ({ page }) => {
+  test('v92.0 AI Full-Art Exam-Result Award Studio renders 10 art styles & binds exact student score with 0 errors', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto('/');
@@ -210,10 +189,8 @@ test.describe('Tawhid OS 2027 v91.0 Zero-Clutter 20+20 Studios & Swipe-Guard Ver
     await page.click('button:has-text("شهادات هارفارد 2027")');
     await expect(page.locator('#modal-award')).toBeVisible();
     await expect(page.locator('#aw-artboard-root')).toBeVisible();
-    await expect(page.locator('#aw-tpl20-grid .tpl20-card')).toHaveCount(20);
-    await expect(page.locator('#aw-mascots-strip .aw-mascot-pill')).toHaveCount(16);
+    await expect(page.locator('#aw-art-styles-grid .ap-style-card')).toHaveCount(10);
 
-    await page.click('#aw-tbtn-data');
     await page.fill('#aw-st-name', 'عمر خالد قطريب');
     await page.fill('#aw-score-val', '18');
     await page.fill('#aw-score-max', '20');

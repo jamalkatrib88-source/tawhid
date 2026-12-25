@@ -433,3 +433,155 @@ export const EDU_TEMPLATES_20: EduTemplate20[] = [
   { id: 'et_19', name: 'أوبسيديان والذهب',      subtitle: 'بوستر آية أو حديث أو حكمة',      cat: 'kids_quote',      icon: '✨', contentKind: 'poster',      format: 'quote',     styleId: 'st_042', paletteId: 'obsidian_gold',   font: 'Amiri',                ratio: '4:5' },
   { id: 'et_20', name: 'بوستر العرض والسبورة',  subtitle: 'مقاس عريض للعرض الصفي',         cat: 'kids_quote',      icon: '📽️', contentKind: 'poster',      format: 'editorial', styleId: 'st_092', paletteId: 'p014',            font: 'Cairo',                ratio: '16:9' }
 ];
+
+// ==================== v92.0 AI FULL-ART ILLUSTRATED POSTER STUDIO (MODELED ON USER'S 10 REFERENCE POSTERS) ====================
+export interface FullArtPosterStyle {
+  id: string;
+  name: string;
+  subtitle: string;
+  icon: string;
+  swatchA: string;
+  swatchB: string;
+  accent: string;
+  defaultRatio: '4:5' | '1:1' | '9:16';
+  artDirectionPrompt: string;
+}
+
+export const FULL_ART_EDU_STYLES_10: FullArtPosterStyle[] = [
+  {
+    id: 'art_hijri_grid',
+    name: 'إنفوجرافيك مصوّر ملوّن',
+    subtitle: 'بطاقات مائية بأيقونات مرسومة وتشكيل',
+    icon: '🕌',
+    swatchA: '#FFF8EB',
+    swatchB: '#D1FAE5',
+    accent: '#0F766E',
+    defaultRatio: '4:5',
+    artDirectionPrompt:
+      'Vibrant Arabic educational children infographic poster on warm cream paper, decorated at the top with a glowing Islamic lantern, golden crescent, cute mosque domes, green leaves and blossoms, a curved teal banner subtitle, and a clean 2-column grid of soft pastel color-coded rounded panels with numbered colored corner tags; each panel contains its own charming hand-painted watercolor illustration matching that point and crisp bold vocalized Arabic typography'
+  },
+  {
+    id: 'art_pixar_plaque',
+    name: 'بيكسار 3D ولوحة حجرية',
+    subtitle: 'شخصية 3D مبتسمة بجانب لوحة منحوتة',
+    icon: '🌟',
+    swatchA: '#F5EDE1',
+    swatchB: '#E2D4BC',
+    accent: '#3F6212',
+    defaultRatio: '4:5',
+    artDirectionPrompt:
+      'Ultra-detailed Pixar Disney 3D studio render in a sunlit Islamic courtyard with soft green climbing leaves and warm bokeh; on the right stands an adorable cheerful Arab boy in a clean white traditional thobe smiling warmly while holding a white daisy flower; on the left stands a sculpted warm cream limestone plaque with raised embossed 3D green and terracotta Arabic calligraphy title and rounded carved horizontal bars each paired with a glossy 3D circular icon medallion'
+  },
+  {
+    id: 'art_dark_emerald_3d',
+    name: 'علمي زمردي وذهبي 3D',
+    subtitle: 'خلفية زمردية داكنة ورسم 3D مضيء',
+    icon: '✨',
+    swatchA: '#06211B',
+    swatchB: '#0F3D33',
+    accent: '#EAB308',
+    defaultRatio: '4:5',
+    artDirectionPrompt:
+      'Luxury dark emerald green and brushed 24k gold 3D scientific educational infographic poster; luminous dramatic 3D central visual illustration with soft golden glow points, thin crisp golden leader lines pointing to neat dark-emerald gold-bordered info badges with clear icons and bold white/gold Arabic typography, golden ornate title at top, and a tidy horizontal summary icon strip at the bottom'
+  },
+  {
+    id: 'art_kids_watercolor',
+    name: 'قصص أطفال مائية دافئة',
+    subtitle: 'ألوان مائية ناعمة ومشاهد كرتونية مشكّلة',
+    icon: '🎨',
+    swatchA: '#FDF8EE',
+    swatchB: '#E0F2FE',
+    accent: '#0284C7',
+    defaultRatio: '4:5',
+    artDirectionPrompt:
+      'Warm storybook watercolor children educational poster with soft pastel sky-blue and cream parchment panels inside a delicate ornamental border, hanging golden lanterns, tiny cute birds and stars, expressive friendly cartoon children illustrating the lesson step-by-step, and very large ultra-clear black vocalized Arabic calligraphy with full tashkeel'
+  },
+  {
+    id: 'art_mindmap_radial',
+    name: 'خريطة ذهنية مصوّرة',
+    subtitle: 'دائرة مركزية وفروع ملوّنة برسوم',
+    icon: '🧠',
+    swatchA: '#F4F7E8',
+    swatchB: '#DCFCE7',
+    accent: '#15803D',
+    defaultRatio: '4:5',
+    artDirectionPrompt:
+      'Rich illustrated Arabic radial mind-map infographic poster on warm cream parchment with subtle botanical leaves and hanging Islamic lantern at top; a bold emerald green central circle with white Arabic title connected by smooth color-coded curved branches to numbered pastel rounded cards arranged harmoniously around the center, each card containing a tiny cute hand-painted illustration and crisp concise Arabic text, plus a neat bottom memory-recap strip'
+  },
+  {
+    id: 'art_pillars_cartoon',
+    name: 'بطاقات أركان كرتونية 3D',
+    subtitle: 'مشاهد كرتونية محبّبة لكل ركن وخطوة',
+    icon: '🎈',
+    swatchA: '#FFF9F0',
+    swatchB: '#FCE7F3',
+    accent: '#DB2777',
+    defaultRatio: '4:5',
+    artDirectionPrompt:
+      'Cheerful modern Islamic children poster with colorful puffy 3D Arabic title flanked by a smiling golden crescent and cute cloud; organized into vibrant color-coded vertical rounded cards (green, sky blue, amber, rose, purple), each topped with a numbered circle badge, bold colored title pill, an adorable 3D storybook cartoon scene depicting that exact point, and clean readable Arabic explanation underneath'
+  },
+  {
+    id: 'art_minimal_arrows',
+    name: 'أبيض نقي وأسهم ملونة',
+    subtitle: 'قاعدة أو آية بإطار ذهبي وأسهم للرسوم',
+    icon: '🎯',
+    swatchA: '#FFFFFF',
+    swatchB: '#ECFDF5',
+    accent: '#B45309',
+    defaultRatio: '1:1',
+    artDirectionPrompt:
+      'Ultra-clean minimalist educational poster on a pure crisp white background; at the top sits an elegant golden Islamic ornamental cartouche framing the main Arabic verse or rule with key words highlighted in distinct colors (amber, emerald, crimson); smooth color-coded curved arrows flow gracefully downward from each colored keyword directly to high-detail realistic painted illustrations in the middle, anchored by a soft mint watercolor brushstroke takeaway note at the bottom'
+  },
+  {
+    id: 'art_heritage_ivory',
+    name: 'موسوعة تراثية مائية',
+    subtitle: 'ورق عاجي ورسوم يدوية متراصّة بلا صناديق',
+    icon: '📜',
+    swatchA: '#FAF5E8',
+    swatchB: '#EFE4CE',
+    accent: '#78350F',
+    defaultRatio: '4:5',
+    artDirectionPrompt:
+      'Museum-grade classic Arabic heritage encyclopedia poster on warm ivory cotton watercolor paper with ZERO boxes or heavy borders; refined dark-brown Arabic calligraphy title at top, followed by an airy well-spaced grid of exquisite hand-drawn ink-and-watercolor illustrations with clean bold Arabic term titles and short 1-line definitions printed neatly underneath each illustration'
+  },
+  {
+    id: 'art_ink_comic',
+    name: 'حبر وكوميكس تعليمي',
+    subtitle: 'رسم حبري أبيض وأسود بلمسة حمراء',
+    icon: '✒️',
+    swatchA: '#FFFFFF',
+    swatchB: '#FEE2E2',
+    accent: '#B91C1C',
+    defaultRatio: '4:5',
+    artDirectionPrompt:
+      'Striking hand-drawn black-ink editorial sketch educational poster on pure white paper with bold crimson red accents; hand-sketched wooden signboard header at top with large impactful black and red Arabic calligraphy, followed by clean circular illustrated emblem badges arranged neatly in balanced rows with expressive ink drawings and crisp bold Arabic captions underneath, plus a classic framed reference bar at the bottom'
+  },
+  {
+    id: 'art_parchment_flow',
+    name: 'مخطط مسار على ورق عتيق',
+    subtitle: 'مخطوطات وأسهم منحنية ورسوم تعبيرية',
+    icon: '🧭',
+    swatchA: '#F5EAD6',
+    swatchB: '#E7D3B0',
+    accent: '#9A3412',
+    defaultRatio: '1:1',
+    artDirectionPrompt:
+      'Engaging hand-drawn visual-thinking flow poster on warm antique parchment paper; unrolled cream paper banners connected by sweeping dark-ink curved arrows guiding the eye from top to bottom through short impactful Arabic phrases (key words highlighted in deep crimson), paired with expressive charming hand-drawn watercolor doodles, glowing lightbulb, sprouting plant, warm golden sunrise and subtle mosque silhouette in the lower corners'
+  }
+];
+
+export interface FullArtPosterRecord {
+  id: string;
+  title: string;
+  subject: string;
+  ageGroup: 'kids' | 'junior' | 'youth';
+  styleId: string;
+  ratio: '4:5' | '1:1' | '9:16';
+  pointsText: string;
+  takeaway: string;
+  signMode: 'gold_fb' | 'gold_cam' | 'text_only' | 'none';
+  imageDataUrl: string;
+  promptUsed: string;
+  provider: string;
+  createdAtIso: string;
+}

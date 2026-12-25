@@ -1,7 +1,7 @@
 import type { Question, UploadedFile } from '../core/types';
 import { callGeminiSmart, generateImageWithGemini, safeParseAIJson, type GeminiPart } from '../ai/gemini-engine';
 import { getCachedDocExtract, setCachedDocExtract } from '../ai/doc-cache';
-import { CARD_AI_STYLES, CONTENT_KIND_GOVERNANCE, type AiDesignActionId, type CardFormat, type CardQualityReport, type CreativeDirectionBrief, type DesignVariationOption, type EduCardDeck, type EduCardSlide, type EduContentKind, type EduDifficulty } from './card-types';
+import { CARD_AI_STYLES, CONTENT_KIND_GOVERNANCE, FULL_ART_EDU_STYLES_10, type AiDesignActionId, type CardFormat, type CardQualityReport, type CreativeDirectionBrief, type DesignVariationOption, type EduCardDeck, type EduCardSlide, type EduContentKind, type EduDifficulty } from './card-types';
 import { CARD_PALETTES_100, getCardPaletteById } from './card-palettes-100';
 import { CARD_STYLES_100 } from './card-styles-100';
 import {
@@ -803,4 +803,132 @@ export function applyAiDesignActionToDeck(
     };
   }
   return { deck: next, message: 'تم تحديث التصميم.' };
+}
+
+// ==================== v92.0 AI FULL-ART ILLUSTRATED EDUCATIONAL POSTER ENGINE ====================
+export async function extractPosterPointsFromSourceAI(params: {
+  title: string;
+  subject: string;
+  ageGroup: 'kids' | 'junior' | 'youth';
+  sourceText: string;
+  files: UploadedFile[];
+  onProgress?: (m: string) => void;
+}): Promise<{ title: string; subject: string; pointsText: string; takeaway: string }> {
+  const ageDesc =
+    params.ageGroup === 'kids' ? 'براعم (5–8 سنوات — جمل قصيرة مشكّلة بالتشكيل الكامل)'
+    : params.ageGroup === 'youth' ? 'روّاد (12+ سنة — أسلوب علمي دقيق موجز)'
+    : 'أشبال (9–11 سنة — أسلوب تعليمي واضح ومشوّق)';
+
+  const mediaParts: GeminiPart[] = (params.files || []).map((f) => ({
+    inline_data: { mime_type: f.mimeType, data: f.data }
+  }));
+
+  const prompt =
+    'أنت مصمم محتوى تعليمي عربي خبير. استخرج من الملف أو الموضوع التالي نص بوستر تعليمي مصوّر جاهز للرسم بالذكاء الاصطناعي (ممنوع الإطالة أو اختراع معلومات خارج المصدر).\n' +
+    'قواعد صارمة:\n' +
+    '1) العنوان الرئيسي قصير وواضح جداً (2 إلى 6 كلمات، بالتشكيل العربي الصحيح إن لزم).\n' +
+    '2) 4 إلى 8 نقاط مركّزة جداً (كل سطر على شكل: «عنوان قصير: شرح موجز من 4 إلى 9 كلمات»).\n' +
+    '3) سطر خلاصة قصير ومؤثر في الأسفل (6 إلى 12 كلمة).\n' +
+    '4) الفئة العمرية: ' + ageDesc + '\n' +
+    (params.title ? 'العنوان المطلوب: ' + params.title + '\n' : '') +
+    (params.subject ? 'المادة: ' + params.subject + '\n' : '') +
+    (params.sourceText ? 'النص المصدر:\n' + params.sourceText.slice(0, 8000) + '\n' : '') +
+    'أعد JSON صالحاً فقط بهذا الشكل: {"title":"","subject":"","points":["نقطة 1","نقطة 2"],"takeaway":""}';
+
+  const res = await callGeminiSmart([{ text: prompt }, ...mediaParts], {
+    isJson: true,
+    maxTokens: 2048,
+    temperature: 0.2,
+    timeoutMs: 65000,
+    onProgress: params.onProgress
+  });
+
+  const parsed = safeParseAIJson<{ title?: string; subject?: string; points?: string[]; takeaway?: string }>(res.text);
+  const pts = Array.isArray(parsed?.points)
+    ? parsed.points.map((x) => String(x || '').trim()).filter(Boolean).slice(0, 12)
+    : [];
+  if (!pts.length) {
+    throw new Error('لم يتم استخراج نقاط واضحة — اكتب الموضوع أو تأكد من وضوح الملف المرفق.');
+  }
+  return {
+    title: String(parsed?.title || params.title || 'درس تعليمي مصوّر').trim(),
+    subject: String(parsed?.subject || params.subject || 'التربية الإسلامية').trim(),
+    pointsText: pts.join('\n'),
+    takeaway: String(parsed?.takeaway || '').trim()
+  };
+}
+
+export function buildFullArtEduPosterPrompt(params: {
+  title: string;
+  subject: string;
+  ageGroup: 'kids' | 'junior' | 'youth';
+  styleId: string;
+  ratio: '4:5' | '1:1' | '9:16';
+  pointsText: string;
+  takeaway: string;
+  signMode: 'gold_fb' | 'gold_cam' | 'text_only' | 'none';
+  signatureName: string;
+  schoolName: string;
+}): string {
+  const st = FULL_ART_EDU_STYLES_10.find((s) => s.id === params.styleId) || FULL_ART_EDU_STYLES_10[0];
+  const lines = String(params.pointsText || '')
+    .split(/\r?\n/)
+    .map((x) => x.trim())
+    .filter(Boolean)
+    .slice(0, 12);
+
+  const ageCue =
+    params.ageGroup === 'kids' ? 'Target audience: young Muslim children (ages 5–8), warm friendly joyful storybook illustrations, full Arabic diacritics (tashkeel).'
+    : params.ageGroup === 'youth' ? 'Target audience: older students (ages 12+), refined scholarly editorial illustration with high visual authority.'
+    : 'Target audience: elementary & middle school students (ages 9–11), clear engaging colorful educational illustration.';
+
+  const sigDirective =
+    params.signMode === 'none'
+      ? 'Do NOT put any artist signature or social media handle anywhere.'
+      : params.signMode === 'gold_fb'
+        ? 'In the extreme bottom-left corner, place a very delicate, small, refined handwritten golden Arabic signature reading «' + params.signatureName + '» paired with a tiny subtle golden Facebook icon.'
+        : params.signMode === 'gold_cam'
+          ? 'In the extreme bottom-left corner, place a very delicate, small, refined handwritten golden Arabic signature reading «' + params.signatureName + '» paired with a tiny subtle golden modern camera icon.'
+          : 'In the extreme bottom-left corner, place a small neat Arabic footer reading «' + params.signatureName + ' — ' + params.schoolName + '».';
+
+  const numberedItems = lines.length
+    ? lines.map((ln, idx) => (idx + 1) + '. «' + ln + '»').join('\n')
+    : '1. «اشرح الموضوع الرئيسي بوضوح بصري جذاب»';
+
+  return (
+    'Create a masterpiece, publication-grade Arabic RTL illustrated educational infographic poster (' + params.ratio + ' aspect ratio, ultra-crisp 8K studio quality).\n' +
+    'VISUAL ART DIRECTION: ' + st.artDirectionPrompt + '.\n' +
+    ageCue + '\n' +
+    'STRICT ARABIC SPELLING & ISLAMIC MODESTY RULES:\n' +
+    '- Every single Arabic word MUST be spelled 100% accurately, properly connected right-to-left (RTL), sharp, legible, with ZERO gibberish letters, ZERO typos, ZERO random foreign text, and ZERO third-party watermarks or news logos.\n' +
+    '- Every illustrated character must follow modest family-safe Islamic attire (if any female appears, full modest hijab; zero immodest figures).\n' +
+    '- Visually illustrate EACH point with its own relevant, charming custom drawing/icon seamlessly integrated into the artwork (NOT plain flat HTML boxes!).\n' +
+    'EXACT ARABIC CONTENT TO RENDER INSIDE THE POSTER:\n' +
+    '- العنوان الرئيسي الكبير: «' + (params.title.trim() || 'بطاقة تعليمية مصوّرة') + '»\n' +
+    (params.subject.trim() ? '- التصنيف / المادة: «' + params.subject.trim() + '»\n' : '') +
+    '- العناصر والنقاط المطلوب رسمها وكتابتها بدقة حرفية:\n' + numberedItems + '\n' +
+    (params.takeaway.trim() ? '- الخلاصة السفلية: «' + params.takeaway.trim() + '»\n' : '') +
+    '- ' + sigDirective
+  );
+}
+
+export async function generateFullArtEduPosterAI(params: {
+  title: string;
+  subject: string;
+  ageGroup: 'kids' | 'junior' | 'youth';
+  styleId: string;
+  ratio: '4:5' | '1:1' | '9:16';
+  pointsText: string;
+  takeaway: string;
+  signMode: 'gold_fb' | 'gold_cam' | 'text_only' | 'none';
+  signatureName: string;
+  schoolName: string;
+  onProgress?: (m: string) => void;
+}): Promise<{ dataUrl: string; provider: string; promptUsed: string }> {
+  const promptUsed = buildFullArtEduPosterPrompt(params);
+  const res = await generateImageWithGemini(promptUsed, params.onProgress, params.ratio, {
+    strictGeminiOnly: true,
+    negativePrompt: 'gibberish arabic text, broken disconnected arabic letters, spelling mistakes, watermark, third-party logo, blurry text, overlapping text, immodest clothing'
+  });
+  return { dataUrl: res.dataUrl, provider: res.provider, promptUsed };
 }

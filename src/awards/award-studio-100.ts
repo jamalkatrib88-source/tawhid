@@ -2649,4 +2649,203 @@ export function runStructuredAwardOrchestration(
   };
 }
 
+
+// ==================== v92.0 AI FULL-ART ILLUSTRATED EXAM-RESULT AWARD POSTERS (10 ART STYLES — ZERO OLD HTML BOXES!) ====================
+export interface AwardFullArtStyle {
+  id: string;
+  name: string;
+  subtitle: string;
+  icon: string;
+  swatchA: string;
+  swatchB: string;
+  accent: string;
+  defaultRatio: '4:5' | '1:1' | '9:16';
+  artPrompt: string;
+}
+
+export const AWARD_FULL_ART_STYLES_10: AwardFullArtStyle[] = [
+  {
+    id: 'aw_pixar_hero',
+    name: 'بطل بيكسار 3D ولوحة حجرية',
+    subtitle: 'شخصية 3D مبتسمة بجانب لوحة الدرجة',
+    icon: '🏆',
+    swatchA: '#F5EDE1',
+    swatchB: '#D9C5A3',
+    accent: '#9A430B',
+    defaultRatio: '4:5',
+    artPrompt:
+      'Pixar Disney 3D studio render in a warm sunlit courtyard with subtle olive leaves and golden sparkles; on the right stands a joyful Arab student character in neat modest traditional attire proudly holding a gleaming golden trophy cup; on the left stands a sculpted warm limestone honor plaque with raised 3D golden and emerald Arabic calligraphy displaying the student name, exam title, score badge, and motivational phrase'
+  },
+  {
+    id: 'aw_emerald_gold',
+    name: 'الوسام الزمردي والذهبي 3D',
+    subtitle: 'خلفية زمردية داكنة وإطار ذهبي منحوت',
+    icon: '👑',
+    swatchA: '#06211B',
+    swatchB: '#0E4438',
+    accent: '#F59E0B',
+    defaultRatio: '4:5',
+    artPrompt:
+      'Ultra-luxury dark emerald green and sculpted 24k brushed gold 3D academic exam achievement poster; ornate illuminated golden medallion crest at the top, soft glowing emerald radial light behind crisp golden and ivory Arabic calligraphy honoring the student name, glowing golden circular score badge, and refined gold laurel accents at bottom'
+  },
+  {
+    id: 'aw_kids_watercolor',
+    name: 'بطاقة براعم مائية مبهجة',
+    subtitle: 'ألوان مائية ناعمة وفوانيس ونجوم ذهبية',
+    icon: '🎈',
+    swatchA: '#FFF9EB',
+    swatchB: '#DBEAFE',
+    accent: '#0284C7',
+    defaultRatio: '4:5',
+    artPrompt:
+      'Joyful storybook watercolor children exam achievement poster on warm cream paper; soft pastel sky clouds, glowing Islamic lanterns, tiny happy birds, floating golden stars and celebratory ribbons framing ultra-clear bold Arabic calligraphy with the student name, large celebratory score star badge, and warm encouraging words'
+  },
+  {
+    id: 'aw_ivory_andalus',
+    name: 'شهادة أندلسية على ورق عاجي',
+    subtitle: 'زخارف إسلامية مائية وخط عربي رفيع',
+    icon: '🕌',
+    swatchA: '#FAF5E8',
+    swatchB: '#EFE2C6',
+    accent: '#0F766E',
+    defaultRatio: '4:5',
+    artPrompt:
+      'Museum-grade Andalusian Islamic illumination exam excellence certificate painted on fine ivory cotton paper; delicate teal and 24k gold geometric arabesque archway border, generous clean breathing space, master Arabic Thuluth/Naskh calligraphy for the student name, official exam score seal, and school/teacher signature'
+  },
+  {
+    id: 'aw_space_star',
+    name: 'نجم الفضاء والنجوم 3D',
+    subtitle: 'صاروخ ونجوم متألقة للعلامة الكاملة',
+    icon: '🚀',
+    swatchA: '#0F172A',
+    swatchB: '#312E81',
+    accent: '#FACC15',
+    defaultRatio: '1:1',
+    artPrompt:
+      'Vibrant 3D animated space celebration exam honor poster; cute glowing 3D rocket launching through soft golden star trails and colorful nebula clouds around a bright clean glowing glass-like center plaque showcasing the student name, giant gleaming 3D golden percentage badge, five glowing stars, and uplifting Arabic text'
+  },
+  {
+    id: 'aw_minimal_laurel',
+    name: 'أكاديمي أبيض وإكليل ذهبي',
+    subtitle: 'خلفية بيضاء نقية وتصميم رسمي راقٍ',
+    icon: '🎓',
+    swatchA: '#FFFFFF',
+    swatchB: '#F8FAFC',
+    accent: '#B45309',
+    defaultRatio: '4:5',
+    artPrompt:
+      'Ultra-clean minimalist luxury academic exam award poster on a pure crisp white background; delicate hand-painted watercolor golden laurel wreath at the top, refined deep navy and gold Arabic typography with generous negative space, crisp gold-rimmed score emblem, zero clutter, ready for high-end framing and printing'
+  },
+  {
+    id: 'aw_growth_sprout',
+    name: 'بطاقة التحسّن والنمو المائية',
+    subtitle: 'نبتة مزهرة وشمس مشرقة للتطوّر',
+    icon: '🌱',
+    swatchA: '#F0FDF4',
+    swatchB: '#FEF3C7',
+    accent: '#15803D',
+    defaultRatio: '1:1',
+    artPrompt:
+      'Warm uplifting watercolor growth-mindset exam progress poster on cream paper; a glowing green sprouting plant growing into flowers under a gentle golden rising sun, soft curved progress ribbon highlighting the student name, exam score, and proud encouraging Arabic message celebrating effort and improvement'
+  },
+  {
+    id: 'aw_cartoon_medal',
+    name: 'ميدالية كرتون 3D احتفالية',
+    subtitle: 'مشهد كرتوني ديزني وميدالية ذهبية',
+    icon: '🏅',
+    swatchA: '#FEF3C7',
+    swatchB: '#FCE7F3',
+    accent: '#DB2777',
+    defaultRatio: '1:1',
+    artPrompt:
+      'Cheerful Disney 3D animated celebration poster featuring a shiny oversized 3D golden star medal with silk ribbon, festive pastel confetti and soft sparkles framing a clean cream central banner with crisp bold Arabic text displaying the student name, exact exam score, and cheerful congratulatory phrase'
+  },
+  {
+    id: 'aw_parchment_ink',
+    name: 'مخطوطة إنجاز تراثية',
+    subtitle: 'ورق عتيق وزخرفة حبر وذهب خطّية',
+    icon: '📜',
+    swatchA: '#F5EAD6',
+    swatchB: '#DFC7A0',
+    accent: '#7C2D12',
+    defaultRatio: '4:5',
+    artPrompt:
+      'Hand-drawn classic Arabic parchment scroll exam award poster on warm antique textured paper; graceful rolled scroll edges, delicate gold-and-ink Islamic corner flourishes, refined calligraphic Arabic lettering in deep sepia and crimson highlighting the student name, exact score medallion, and poetic encouraging words'
+  },
+  {
+    id: 'aw_floral_pastel',
+    name: 'باستيل وزهور مائية ناعمة',
+    subtitle: 'إطار زهور مائية رقيق وألوان هادئة',
+    icon: '🌸',
+    swatchA: '#FFF1F2',
+    swatchB: '#F3E8FF',
+    accent: '#9D174D',
+    defaultRatio: '4:5',
+    artPrompt:
+      'Elegant soft-pastel watercolor floral exam honor card on warm blush-ivory paper; delicate hand-painted rose blossoms, sage leaves, and tiny golden stars framing a crisp uncluttered center with refined Arabic calligraphy displaying the student name, exact exam score badge, and warm inspiring praise'
+  }
+];
+
+export function buildFullArtAwardPrompt(params: {
+  ctx: ExamCardContext;
+  styleId: string;
+  ratio: string;
+  customTitle?: string;
+  customNote?: string;
+  customSchool?: string;
+  customTeacher?: string;
+  hideScore?: boolean;
+}): string {
+  const st = AWARD_FULL_ART_STYLES_10.find((s) => s.id === params.styleId) || AWARD_FULL_ART_STYLES_10[0];
+  const ctx = params.ctx;
+  const school = (params.customSchool || appState.settings.schoolName || 'مدرسة التوحيد').trim();
+  const teacher = (params.customTeacher || appState.settings.signature || 'جمال خالد قطريب').trim();
+  const titleTxt = (params.customTitle || ctx.tier.badgeText).trim();
+  const praiseTxt = (params.customNote || pickExamMotivationalPhrase(ctx)).replace(/\*/g, '').trim();
+  const fem = isFeminineArabicStudent(ctx.studentName);
+
+  const scoreLine = params.hideScore
+    ? 'التقدير الظاهر فقط (ممنوع كتابة الرقم): «' + ctx.tier.labelAr + '»'
+    : 'الدرجة الرسمية الدقيقة الظاهرة بوضوح: «' + ctx.score + ' / ' + ctx.totalPoints + '» والنسبة: «' + ctx.percentage + '%» (' + ctx.tier.labelAr + ')';
+
+  const deltaLine =
+    ctx.comparable && ctx.deltaPct !== null && ctx.deltaPct > 0
+      ? 'شارة تحسّن إضافية: «تحسّن +' + ctx.deltaPct + '% عن الاختبار السابق»\n'
+      : '';
+
+  return (
+    'Create a breathtaking, museum-grade Arabic RTL illustrated exam achievement poster (' + params.ratio + ' aspect ratio, ultra-sharp 8K quality).\n' +
+    'ART STYLE: ' + st.artPrompt + '.\n' +
+    'STRICT ARABIC TYPOGRAPHY RULES: Render EVERY Arabic word below with 100% accurate spelling, connected Arabic letters, crystal-clear readability, zero gibberish, zero typos, zero extra random words, zero third-party watermarks. Modest family-safe Islamic aesthetic (if any girl/female figure appears, modest headscarf/hijab; if a boy appears, neat modest attire).\n' +
+    'EXACT ARABIC TEXT TO RENDER INSIDE THE ARTWORK (RTL):\n' +
+    '- الترويسة العلوية: «' + school + '»\n' +
+    '- عنوان التكريم: «' + titleTxt + '»\n' +
+    '- ' + (fem ? 'اسم الطالبة المكرّمة (أكبر وأوضح عنصر في التصميم):' : 'اسم الطالب المكرّم (أكبر وأوضح عنصر في التصميم):') + ' «' + ctx.studentName + '»\n' +
+    '- الاختبار والمادة: «' + ctx.examTitle + (ctx.subject ? ' — ' + ctx.subject : '') + '»\n' +
+    '- ' + scoreLine + '\n' +
+    deltaLine +
+    '- العبارة التحفيزية: «' + praiseTxt + '»\n' +
+    '- التوقيع في أقصى الزاوية السفلى اليسرى بخط يد ذهبي ناعم صغير: «' + teacher + '» مع التاريخ «' + ctx.examDate + '».'
+  );
+}
+
+export async function generateFullArtAwardPosterAI(params: {
+  ctx: ExamCardContext;
+  styleId: string;
+  ratio: '4:5' | '1:1' | '9:16';
+  customTitle?: string;
+  customNote?: string;
+  customSchool?: string;
+  customTeacher?: string;
+  hideScore?: boolean;
+  onProgress?: (m: string) => void;
+}): Promise<{ dataUrl: string; provider: string; promptUsed: string }> {
+  const promptUsed = buildFullArtAwardPrompt(params);
+  const res = await generateImageWithGemini(promptUsed, params.onProgress, params.ratio, {
+    strictGeminiOnly: true,
+    negativePrompt: 'gibberish arabic, broken letters, disconnected arabic characters, spelling errors, watermark, third-party logo, blurry, immodest clothing'
+  });
+  return { dataUrl: res.dataUrl, provider: res.provider, promptUsed };
+}
+
 export { CARD_PALETTES_100 };

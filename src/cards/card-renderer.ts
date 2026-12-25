@@ -431,7 +431,7 @@ export function mountLiveEduCard(
   slideIdx: number,
   onMutate?: () => void
 ): void {
-  const host = $('cs-stage-host');
+  const host = document.getElementById('cs-stage-host');
   if (!host) return;
   const { html, W, H } = buildEduCardHtml(deck, slideIdx, true);
   host.innerHTML = html;

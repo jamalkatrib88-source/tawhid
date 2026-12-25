@@ -311,11 +311,13 @@ export async function generateImageWithGemini(
   const neg = String(opts.negativePrompt || 'watermark, gibberish text, blurry, lowres, third-party logos').trim();
   const fullPrompt = promptText + (neg ? ('. Avoid: ' + neg) : '');
 
-  const imgModels = [
-    appState.settings.imageModel || 'gemini-2.5-flash-image',
-    'gemini-2.0-flash-exp-image-generation',
-    'gemini-2.5-flash-image-preview'
-  ];
+  const imgModels = Array.from(new Set([
+    appState.settings.imageModel || 'gemini-3-pro-image-preview',
+    'gemini-3-pro-image-preview',
+    'gemini-2.5-flash-image',
+    'gemini-2.5-flash-image-preview',
+    'gemini-2.0-flash-exp-image-generation'
+  ]));
   let geminiErr = '';
 
   if (apiKey || appState.settings.useServerGeminiKey) {
@@ -376,6 +378,14 @@ export async function generateImageWithGemini(
         recordAppError('geminiImg:' + model, e);
       }
     }
+  }
+
+  if (opts.strictGeminiOnly) {
+    throw new Error(
+      'لم يتمكن محرك صور Gemini من توليد البوستر حالياً (' +
+        (geminiErr || 'تأكد من مفتاح Gemini API أو الحصة اليومية') +
+        '). اضغط «📋 نسخ الأمر لـ Gemini» لتوليده مجاناً في تطبيق Gemini ثم أدرجه من هاتفك.'
+    );
   }
 
   if (onProgress) {
