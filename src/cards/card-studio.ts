@@ -879,7 +879,7 @@ export async function rewriteActiveCardAI(mode: 'simplify' | 'deepen' | 'vocaliz
   setBusy(true, '✨ جارٍ تطوير البطاقة الحالية بالذكاء الصنعي...');
   try {
     const updated = await rewriteSingleCardWithAI(sl, mode, (m) => setBusy(true, m));
-        openSingleCardDiffModal(cur, updated);
+    openSingleCardDiffModal(sl, updated);
   } catch (err) {
     toast((err as Error).message);
   } finally {
