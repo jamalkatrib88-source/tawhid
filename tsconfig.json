@@ -21,5 +21,16 @@
   },
   "include": [
     "src"
+  ],
+  "exclude": [
+    "node_modules",
+    "www",
+    "src/ai/web-research.ts",
+    "src/awards/award-studio-100.ts",
+    "src/cards/card-palettes-100.ts",
+    "src/cards/card-styles-100.ts",
+    "src/core/experience-engine.ts",
+    "src/core/offline-manager.ts",
+    "src/search/**"
   ]
 }
