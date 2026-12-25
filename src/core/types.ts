@@ -24,34 +24,20 @@ export type AwardArchId =
   | 'titanium_medallion'
   | 'sprout_garden'
   | 'skill_badge'
+  | 'podium_honor'
   | 'royal_laurel'
   | 'neon_champion'
   | 'minimal_nordic'
-  | 'podium_honor'
-  | 'exam_perfect_100'
-  | 'exam_excellence_90'
-  | 'exam_excellent_80'
-  | 'exam_very_good_70'
-  | 'exam_good_60'
-  | 'exam_good_start_50'
-  | 'exam_encourage_low'
-  | 'exam_improvement_up'
-  | 'exam_perseverance'
-  | 'exam_completion'
-  | 'cert_andalus_gold'
-  | 'cert_damascus_silk'
-  | 'cert_oxford_crest'
-  | 'cert_emerald_diploma';
-
-export interface AwardTierThresholds {
-  perfect: number;
-  excellence: number;
-  excellent: number;
-  veryGood: number;
-  good: number;
-  goodStart: number;
-  improvementDelta: number;
-}
+  | 'royal_marble_gold'
+  | 'obsidian_prestige'
+  | 'andalus_emerald_gold'
+  | 'girly_pearl_rose'
+  | 'girly_purple_stars'
+  | 'girly_floral_pastel'
+  | 'boyish_space_hero'
+  | 'boyish_sport_blue'
+  | 'academic_ivory_seal'
+  | 'growth_sprout';
 
 export interface QuestionPair {
   left: string;
@@ -340,12 +326,6 @@ export interface Settings {
   defaultPassMark?: number;
   customLevels?: Record<LevelId, { label: string; ageRange: string }>;
   uiMode?: 'simple' | 'expert';
-  ui3dCards?: boolean;
-  uiTransition?: 'slide3d' | 'fade' | 'spring' | 'instant';
-  uiPerfMode?: boolean;
-  uiSwipeTabs?: boolean;
-  autoBackupFreq?: 'off' | 'daily' | 'weekly';
-  dashboardPrefs?: { quickLaunch: boolean; bento: boolean; pulse: boolean; recent: boolean };
   defaultQuestionLength?: 'short' | 'medium' | 'detailed';
   defaultDifficulty?: 'easy' | 'balanced' | 'challenging';
   defaultVocalizeL1?: boolean;
@@ -365,88 +345,7 @@ export interface Settings {
   customGradeLabels?: { g90: string; g80: string; g70: string; g60: string; gLow: string };
   studioPresets?: StudioBrandPreset[];
   exportQuality?: '2k' | '4k' | '8k';
-  awardTierThresholds?: AwardTierThresholds;
-  requireAwardApproval?: boolean;
-  experience?: ExperienceSettings;
-  customLauncherIconDataUrl?: string;
 }
-
-export type SoundTonePack = 'crystal' | 'marimba' | 'classic' | 'soft_chime' | 'digital' | 'oud_warm';
-export type SoundEventKind = 'click' | 'success' | 'alert' | 'error' | 'nav';
-export type NotificationCategory = 'exam_results' | 'sync_status' | 'backup_alerts' | 'reminders';
-export type VibrationPatternId = 'short' | 'double' | 'triple' | 'long' | 'gentle' | 'strong' | 'custom';
-export type WidgetStyleMode = 'compact' | 'medium' | 'detailed' | 'minimal' | 'transparent' | 'dark' | 'light';
-export type WidgetCardId = 'exams' | 'results' | 'honor' | 'cards' | 'sync' | 'backup';
-export type MotionStyleId = 'slide_rtl' | 'fade' | 'scale' | 'vertical' | 'none';
-export type MotionSpeedId = 'fast' | 'normal' | 'relaxed';
-export type SurfaceStyleId = 'classic' | 'minimal' | 'elevated3d' | 'neumorphic';
-export type Depth3dLevel = 'off' | 'soft' | 'rich' | 'ultra';
-
-export interface CustomThemePreset {
-  id: string;
-  name: string;
-  primary: string;
-  accent: string;
-  radiusPx: number;
-  surfaceStyle: SurfaceStyleId;
-  depth3d: Depth3dLevel;
-}
-
-export interface ExperienceSettings {
-  audio: {
-    enabled: boolean;
-    volume: number;
-    tonePack: SoundTonePack;
-    clicks: boolean;
-    success: boolean;
-    alerts: boolean;
-    errors: boolean;
-    navigation: boolean;
-    hasCustomAudio?: boolean;
-    customAudioName?: string;
-  };
-  notifications: {
-    enabled: boolean;
-    displayMode: 'banner' | 'toast' | 'system';
-    categories: Record<NotificationCategory, { enabled: boolean; sound: boolean; vibrate: boolean }>;
-  };
-  vibration: {
-    enabled: boolean;
-    interactions: boolean;
-    notifications: boolean;
-    alerts: boolean;
-    pattern: VibrationPatternId;
-    customPatternStr: string;
-  };
-  widgets: {
-    enabled: boolean;
-    style: WidgetStyleMode;
-    radiusPx: number;
-    showExamQuick: boolean;
-    showResultsPulse: boolean;
-    showSyncStatus: boolean;
-    showHonorQuick: boolean;
-    showCardsQuick: boolean;
-    showBackupStatus: boolean;
-    order?: WidgetCardId[];
-  };
-  design: {
-    customColorsEnabled: boolean;
-    primaryHex: string;
-    accentHex: string;
-    radiusPx: number;
-    surfaceStyle: SurfaceStyleId;
-    depth3d: Depth3dLevel;
-    customPresets: CustomThemePreset[];
-  };
-  motion: {
-    enabled: boolean;
-    style: MotionStyleId;
-    speed: MotionSpeedId;
-    reducedMotion: boolean;
-  };
-}
-
 
 export interface StudioBrandPreset {
   id: string;

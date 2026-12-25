@@ -1,4 +1,4 @@
-import { $, getExperienceSettings } from './state';
+import { $ } from './state';
 
 interface CapPlugins {
   Haptics?: { impact: (opts: { style: string }) => void };
@@ -14,15 +14,7 @@ function getCap(): CapPlugins | undefined {
 }
 
 export function haptic(): void {
-  const exp = getExperienceSettings();
-  if (!exp.vibration.enabled || !exp.vibration.interactions) return;
-  try { getCap()?.Haptics?.impact({ style: exp.vibration.pattern === 'strong' || exp.vibration.pattern === 'long' ? 'HEAVY' : (exp.vibration.pattern === 'double' || exp.vibration.pattern === 'triple' ? 'MEDIUM' : 'LIGHT') }); } catch (_) {}
-  try {
-    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-      const ms = exp.vibration.pattern === 'gentle' ? [14] : exp.vibration.pattern === 'double' ? [26, 50, 26] : exp.vibration.pattern === 'long' ? [110] : [20];
-      navigator.vibrate(ms);
-    }
-  } catch (_) {}
+  try { getCap()?.Haptics?.impact({ style: 'LIGHT' }); } catch (_) {}
 }
 
 export function syncStatusBar(hexColor: string, isLight: boolean): void {
@@ -36,33 +28,26 @@ export function syncStatusBar(hexColor: string, isLight: boolean): void {
 }
 
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
-export type ToastTone = 'ok' | 'err' | 'warn' | 'info';
+export type ToastTone = 'info' | 'ok' | 'warn' | 'err';
 
 function detectToastTone(msg: string): ToastTone {
-  if (/✅|✓|بنجاح|تم حفظ|تم توليد|تم تحديث|تم تحويل|تم اعتماد|تم تنسيق/.test(msg)) return 'ok';
-  if (/❌|تعذّر|فشل|خطأ|غير صالح|مفقود|ممنوع/.test(msg)) return 'err';
-  if (/⚠️|⏳|تجاوز|انتظر|الحد الأقصى|يجب|لا يوجد|لا توجد|أدخل|أرفق|اكتب/.test(msg)) return 'warn';
+  const s = String(msg || '');
+  if (/❌|خطأ|تعذّر|فشل|غير صالح/.test(s)) return 'err';
+  if (/⚠️|تنبيه|تحذير|انتبه/.test(s)) return 'warn';
+  if (/✅|✓|نجاح|تم حفظ|تم التصدير|تم اعتماد/.test(s)) return 'ok';
   return 'info';
-}
-
-let toastFeedbackHook: ((resolvedTone: ToastTone) => void) | null = null;
-export function registerToastFeedbackHook(fn: (resolvedTone: ToastTone) => void): void {
-  toastFeedbackHook = fn;
 }
 
 export function toast(msg: string, tone?: ToastTone): void {
   const el = $('toast'); if (!el) return;
   const resolved = tone || detectToastTone(msg);
-  try { toastFeedbackHook?.(resolved); } catch (_) {}
-  el.setAttribute('role', resolved === 'err' ? 'alert' : 'status');
+  el.setAttribute('role', 'status');
   el.setAttribute('aria-live', resolved === 'err' ? 'assertive' : 'polite');
-  el.classList.remove('toast-ok', 'toast-err', 'toast-warn', 'toast-info');
+  el.classList.remove('toast-info', 'toast-ok', 'toast-warn', 'toast-err');
   el.classList.add('toast-' + resolved);
-  el.textContent = msg;
-  el.classList.add('show');
+  el.textContent = msg; el.classList.add('show');
   if (toastTimer) clearTimeout(toastTimer);
-  const dur = resolved === 'err' ? 4600 : (resolved === 'warn' ? 3900 : 3200);
-  toastTimer = setTimeout(() => el.classList.remove('show'), dur);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3400);
 }
 
 export function setBusy(on: boolean, msg?: string): void {

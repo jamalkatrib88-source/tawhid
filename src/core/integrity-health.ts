@@ -1,30 +1,22 @@
 import { appState } from './state';
 import { getRecentErrors } from './error-log';
-import { getOfflineStatusSnapshot } from './offline-manager';
-import { listLocalBackupSnapshots } from './backup-vault';
-import { countSuspiciousLegacyResults } from '../analytics/student-directory';
 import { getStorageUsageSummary } from './storage-idb';
+import { listLocalBackupSnapshots } from './backup-vault';
+import { isSuspiciousLegacyResult } from '../analytics/student-directory';
 
 export interface DataIntegrityReport {
-  checkedAtIso: string;
   healthy: boolean;
   examsCount: number;
   duplicateExamIds: number;
   resultsCount: number;
   suspiciousLegacyResults: number;
-  outOfRangePercentages: number;
   pendingSyncMutations: number;
   localSnapshotsCount: number;
   recentErrorsCount: number;
   storageSummary: string;
-  online: boolean;
   notes: string[];
 }
 
-/**
- * Pure non-destructive data integrity & operational health scanner.
- * Never exposes student PII, API keys, or passwords.
- */
 export async function runDataIntegrityHealthAudit(): Promise<DataIntegrityReport> {
   const seenExamIds = new Set<string>();
   let duplicateExamIds = 0;
@@ -35,48 +27,28 @@ export async function runDataIntegrityHealthAudit(): Promise<DataIntegrityReport
     else seenExamIds.add(id);
   });
 
-  const results = appState.results || [];
-  const suspiciousLegacyResults = countSuspiciousLegacyResults(results);
-  let outOfRangePercentages = 0;
-  results.forEach((r) => {
-    const p = Number(r?.percentage);
-    if (!Number.isFinite(p) || p < 0 || p > 100) outOfRangePercentages++;
-  });
-
-  const off = getOfflineStatusSnapshot();
-  const snaps = await listLocalBackupSnapshots();
-  const errs = getRecentErrors();
-  let storageSummary = 'غير متاح';
-  try {
-    const su = await getStorageUsageSummary();
-    storageSummary =
-      'IndexedDB: ' + su.idbEstKB + ' KB (' + su.idbKeys + ' سجل) • احتياطي: ' + su.lsEstKB + ' KB' +
-      (su.persisted ? ' • تخزين دائم ✓' : '');
-  } catch (_) {
-    storageSummary = 'غير متاح';
-  }
+  const suspiciousLegacyResults = (appState.results || []).filter((r) => isSuspiciousLegacyResult(r)).length;
+  const pendingSyncMutations = (appState.offlineQueue || []).length;
+  const [snaps, storage] = await Promise.all([listLocalBackupSnapshots(), getStorageUsageSummary()]);
+  const recentErrorsCount = getRecentErrors().length;
 
   const notes: string[] = [];
-  if (duplicateExamIds > 0) notes.push('تم رصد ' + duplicateExamIds + ' معرّف اختبار مكرر.');
-  if (suspiciousLegacyResults > 0) notes.push('درع السجلات القديمة يعزل تلقائياً ' + suspiciousLegacyResults + ' صفاً تجريبياً عن الكشف التراكمي.');
-  if (outOfRangePercentages > 0) notes.push('يوجد ' + outOfRangePercentages + ' نتيجة بنسبة مئوية خارج النطاق (0–100).');
-  if (off.pendingCount > 0) notes.push('يوجد ' + off.pendingCount + ' عملية معلّقة بانتظار المزامنة.');
-  if (!snaps.length) notes.push('لم تُحفظ نقطة أمان محلية بعد — يُنصح بإنشاء أول نقطة من خزنة النسخ.');
-  if (!notes.length) notes.push('جميع الفحوص الهيكلية سليمة ومتّسقة 100% ✓');
+  if (duplicateExamIds > 0) notes.push('تم رصد ' + duplicateExamIds + ' معرف اختبار مكرر.');
+  if (suspiciousLegacyResults > 0) notes.push('يوجد ' + suspiciousLegacyResults + ' سجل قديم غير مكتمل (معزول تلقائياً عن كشف العلامات).');
+  if (pendingSyncMutations > 0) notes.push('توجد ' + pendingSyncMutations + ' عملية بانتظار المزامنة السحابية.');
+  if (!snaps.length) notes.push('يُنصح بحفظ نقطة أمان محلية في خزنة النسخ الاحتياطي.');
+  if (!notes.length) notes.push('جميع السجلات المحلية متّسقة وسليمة 100%.');
 
   return {
-    checkedAtIso: new Date().toISOString(),
-    healthy: duplicateExamIds === 0 && outOfRangePercentages === 0 && errs.length === 0,
+    healthy: duplicateExamIds === 0 && recentErrorsCount === 0,
     examsCount: (appState.exams || []).length,
     duplicateExamIds,
-    resultsCount: results.length,
+    resultsCount: (appState.results || []).length,
     suspiciousLegacyResults,
-    outOfRangePercentages,
-    pendingSyncMutations: off.pendingCount,
+    pendingSyncMutations,
     localSnapshotsCount: snaps.length,
-    recentErrorsCount: errs.length,
-    storageSummary,
-    online: off.online,
+    recentErrorsCount,
+    storageSummary: 'IndexedDB: ' + storage.idbEstKB + ' KB (' + storage.idbKeys + ' سجل)',
     notes
   };
 }

@@ -1,8 +1,6 @@
 import { loadCollectionWithMigration, persistCollectionAsync } from './storage-idb';
 import type {
   AwardArchId,
-  AwardTierThresholds,
-  ExperienceSettings,
   ExamRecord,
   LevelId,
   DetectedLessonItem,
@@ -18,105 +16,6 @@ import type {
   AttendanceRecord
 } from './types';
 
-export const DEFAULT_AWARD_THRESHOLDS: AwardTierThresholds = {
-  perfect: 100,
-  excellence: 90,
-  excellent: 80,
-  veryGood: 70,
-  good: 60,
-  goodStart: 50,
-  improvementDelta: 5
-};
-
-export const DEFAULT_EXPERIENCE_SETTINGS: ExperienceSettings = {
-  audio: {
-    enabled: true,
-    volume: 0.55,
-    tonePack: 'crystal',
-    clicks: false,
-    success: true,
-    alerts: true,
-    errors: true,
-    navigation: false,
-    hasCustomAudio: false,
-    customAudioName: ''
-  },
-  notifications: {
-    enabled: true,
-    displayMode: 'banner',
-    categories: {
-      exam_results:  { enabled: true, sound: true,  vibrate: true },
-      sync_status:   { enabled: true, sound: false, vibrate: false },
-      backup_alerts: { enabled: true, sound: true,  vibrate: true },
-      reminders:     { enabled: true, sound: true,  vibrate: true }
-    }
-  },
-  vibration: {
-    enabled: true,
-    interactions: true,
-    notifications: true,
-    alerts: true,
-    pattern: 'short',
-    customPatternStr: '30,60,30'
-  },
-  widgets: {
-    enabled: true,
-    style: 'medium',
-    radiusPx: 18,
-    showExamQuick: true,
-    showResultsPulse: true,
-    showSyncStatus: true,
-    showHonorQuick: true,
-    showCardsQuick: true,
-    showBackupStatus: false,
-    order: ['exams', 'results', 'honor', 'cards', 'sync', 'backup']
-  },
-  design: {
-    customColorsEnabled: false,
-    primaryHex: '#9A430B',
-    accentHex: '#D97706',
-    radiusPx: 18,
-    surfaceStyle: 'elevated3d',
-    depth3d: 'rich',
-    customPresets: []
-  },
-  motion: {
-    enabled: true,
-    style: 'slide_rtl',
-    speed: 'normal',
-    reducedMotion: false
-  }
-};
-
-export function getExperienceSettings(): ExperienceSettings {
-  const s = appState.settings.experience;
-  return {
-    audio: { ...DEFAULT_EXPERIENCE_SETTINGS.audio, ...(s?.audio || {}) },
-    notifications: {
-      ...DEFAULT_EXPERIENCE_SETTINGS.notifications,
-      ...(s?.notifications || {}),
-      categories: {
-        exam_results:  { ...DEFAULT_EXPERIENCE_SETTINGS.notifications.categories.exam_results,  ...(s?.notifications?.categories?.exam_results || {}) },
-        sync_status:   { ...DEFAULT_EXPERIENCE_SETTINGS.notifications.categories.sync_status,   ...(s?.notifications?.categories?.sync_status || {}) },
-        backup_alerts: { ...DEFAULT_EXPERIENCE_SETTINGS.notifications.categories.backup_alerts, ...(s?.notifications?.categories?.backup_alerts || {}) },
-        reminders:     { ...DEFAULT_EXPERIENCE_SETTINGS.notifications.categories.reminders,     ...(s?.notifications?.categories?.reminders || {}) }
-      }
-    },
-    vibration: { ...DEFAULT_EXPERIENCE_SETTINGS.vibration, ...(s?.vibration || {}) },
-    widgets: {
-      ...DEFAULT_EXPERIENCE_SETTINGS.widgets,
-      ...(s?.widgets || {}),
-      order: Array.isArray(s?.widgets?.order) && s.widgets.order.length ? s.widgets.order : [...(DEFAULT_EXPERIENCE_SETTINGS.widgets.order || [])]
-    },
-    design: {
-      ...DEFAULT_EXPERIENCE_SETTINGS.design,
-      ...(s?.design || {}),
-      customPresets: Array.isArray(s?.design?.customPresets) ? s.design.customPresets : []
-    },
-    motion: { ...DEFAULT_EXPERIENCE_SETTINGS.motion, ...(s?.motion || {}) }
-  };
-}
-
 export const DEFAULTS: Settings = {
   schoolName: 'مدرسة التوحيد',
   signature: 'جمال خالد قطريب',
@@ -127,16 +26,10 @@ export const DEFAULTS: Settings = {
   useServerGeminiKey: false,
   connectionMode: 'relay',
   geminiModel: 'gemini-3.5-flash-lite',
-  imageModel: 'gemini-3-pro-image-preview',
+  imageModel: 'gemini-2.5-flash-image',
   lastWorkingModel: '',
-  theme: 'royal-sand-3d',
+  theme: 'cobalt-2027',
   fontSize: 'md',
-  ui3dCards: true,
-  uiTransition: 'slide3d',
-  uiPerfMode: false,
-  uiSwipeTabs: true,
-  autoBackupFreq: 'daily',
-  dashboardPrefs: { quickLaunch: true, bento: true, pulse: true, recent: true },
   appPinHash: '',
   schoolLogoDataUrl: '',
   signatureDataUrl: '',
@@ -184,9 +77,6 @@ export const DEFAULTS: Settings = {
     gLow: 'يحتاج متابعة'
   },
   exportQuality: '8k' as '2k' | '4k' | '8k',
-  awardTierThresholds: { ...DEFAULT_AWARD_THRESHOLDS },
-  requireAwardApproval: true,
-  experience: JSON.parse(JSON.stringify(DEFAULT_EXPERIENCE_SETTINGS)) as ExperienceSettings,
   studioPresets: [
     { id: 'pre_islamic', name: 'شرعيات وتراث ذهبي', arch: 'heritage_gold', primary: '#D4A037', accent: '#FDE68A', font: 'Amiri', ratio: '4:5', scrim: '0.7' },
     { id: 'pre_sci', name: 'علوم ورياضيات عصري', arch: 'bento_modern', primary: '#2563EB', accent: '#38BDF8', font: 'IBM Plex Sans Arabic', ratio: '4:5', scrim: '0.7' },
@@ -222,44 +112,29 @@ export function resolveGradeLabel(pct: number, fallback?: string): string {
 }
 
 export const FALLBACK_MODELS = [
-  'gemini-2.5-flash-lite',
-  'gemini-2.5-flash',
   'gemini-3.5-flash-lite',
   'gemini-3.8-flash',
-  'gemini-4-hydrogen'
+  'gemini-4-hydrogen',
+  'gemini-4-neon'
 ];
 
-export interface AppThemeMeta {
-  id: string;
-  name: string;
-  desc: string;
-  dot: string;
-  dots: [string, string, string];
-  status: string;
-  dark: boolean;
-}
-
-export const THEMES: AppThemeMeta[] = [
-  { id: 'royal-sand-3d',      name: 'رملي ذهبي ملكي 3D',  desc: 'الرملي الفاخر والذهبي الدافئ 3D',      dot: '#D97706', dots: ['#F59E0B', '#B45309', '#EFE6D5'], status: '#9A430B', dark: false },
-  { id: 'ceramic-emerald-3d', name: 'خزفي زمردي 3D',      desc: 'أبيض خزفي نقي ولمسات زمردية بارزة',    dot: '#059669', dots: ['#10B981', '#047857', '#E6F4EE'], status: '#065F46', dark: false },
-  { id: 'apricot-clay-3d',    name: 'مشمشي طيني 3D',      desc: 'طيني ناعم دافئ وأزرار مشمشية 3D',      dot: '#EA580C', dots: ['#FB923C', '#C2410C', '#FCECE2'], status: '#9A3412', dark: false },
-  { id: 'sky-glass-3d',       name: 'سماوي زجاجي 3D',     desc: 'أزرق سماوي صافي بلمعان عصري 3D',       dot: '#0284C7', dots: ['#38BDF8', '#0369A1', '#E6F3FB'], status: '#075985', dark: false },
-  { id: 'mint-breeze-3d',     name: 'نسيم النعناع 3D',    desc: 'نعناعي هادئ مريح للعين طوال اليوم',    dot: '#0D9488', dots: ['#2DD4BF', '#0F766E', '#E6F7F4'], status: '#115E59', dark: false },
-  { id: 'lavender-silk-3d',   name: 'حرير اللافندر 3D',   desc: 'بنفسجي ناعم وبريق لؤلؤي عصري',         dot: '#7C3AED', dots: ['#A78BFA', '#6D28D9', '#F1EBFE'], status: '#5B21B6', dark: false },
-  { id: 'coral-glow-3d',      name: 'شفق المرجان 3D',     desc: 'مرجاني حيوي مع سطوح عاجية صافية',      dot: '#E11D48', dots: ['#FB7185', '#BE123C', '#FDECEF'], status: '#9F1239', dark: false },
-  { id: 'turquoise-water-3d', name: 'فيروزي مائي 3D',     desc: 'صفاء مائي ولمسات فيروزية نافرة 3D',    dot: '#0891B2', dots: ['#22D3EE', '#0E7490', '#E6F7FA'], status: '#155E75', dark: false },
-  { id: 'harvard-ivory',      name: 'عاجي هارفارد 3D',    desc: 'عاجي أكاديمي ملكي بقرمزي عميق',        dot: '#6B0F1A', dots: ['#9B1B30', '#B88628', '#F6F1E7'], status: '#6B0F1A', dark: false },
-  { id: 'daylight-pure',      name: 'النهار الصافي 3D',   desc: 'أبيض نقي مع كحلي أكاديمي متزن',        dot: '#1D4ED8', dots: ['#2563EB', '#0B1F3A', '#EEF3FA'], status: '#0B1F3A', dark: false },
-  { id: 'sage-academic',      name: 'الزيتوني الأكاديمي', desc: 'أخضر زيتوني هادئ ومريح للدراسة',       dot: '#15803D', dots: ['#22C55E', '#166534', '#ECF4EE'], status: '#166534', dark: false },
-  { id: 'warm-sand',          name: 'الرملي الأكاديمي',   desc: 'تباين دافئ نظيف بلمسات تركوازية',      dot: '#B45309', dots: ['#D97706', '#0F766E', '#F5F7FA'], status: '#92400E', dark: false },
-  { id: 'obsidian-gold',      name: 'أوبسيديان والذهب',   desc: 'أسود فاخر مع إضاءة ذهبية ملكية',       dot: '#F5C451', dots: ['#F5C451', '#C8942E', '#191920'], status: '#070709', dark: true },
-  { id: 'cobalt-2027',        name: 'كوبالت نيون 2027',   desc: 'كحلي ليلي عصري بسماوي مشرق',           dot: '#38BDF8', dots: ['#38BDF8', '#F5C451', '#13203B'], status: '#060B16', dark: true },
-  { id: 'emerald-slate',      name: 'الزمرد المعماري',    desc: 'زمردي ليلي عميق ومريح للعين',          dot: '#34D399', dots: ['#34D399', '#F5C451', '#0F2E27'], status: '#041310', dark: true },
-  { id: 'midnight-royal',     name: 'الكحلي الملكي',      desc: 'منتصف الليل الملكي بلمسات ذهبية',      dot: '#60A5FA', dots: ['#60A5FA', '#F5C451', '#19284C'], status: '#090E1E', dark: true },
-  { id: 'oxford-royal',       name: 'أكسفورد الملكي',     desc: 'أكاديمي ليلي بذهب أكسفورد الأصيل',     dot: '#C9A227', dots: ['#F5C451', '#38BDF8', '#182C54'], status: '#0B162C', dark: true },
-  { id: 'aurora-pro',         name: 'أورورا 2027 الفائق', desc: 'بنفسجي فضائي بوميض سماوي',             dot: '#A855F7', dots: ['#A855F7', '#38BDF8', '#18183A'], status: '#080818', dark: true },
-  { id: 'espresso-gold-3d',   name: 'إسبريسو وذهب 3D',    desc: 'قهوة دافئة ليلية بلمعان ذهبي 3D',      dot: '#F59E0B', dots: ['#FBBF24', '#B45309', '#241811'], status: '#160E09', dark: true },
-  { id: 'velvet-plum-3d',     name: 'مخمل التوت 3D',      desc: 'مخمل داكن أنيق بلمسة وردية ذهبية',     dot: '#F472B6', dots: ['#F472B6', '#F5C451', '#26142A'], status: '#140917', dark: true }
+export const THEMES = [
+  { id: 'cobalt-2027',    name: 'كوبالت نيون 2027',   dot: '#38BDF8', status: '#060B16' },
+  { id: 'harvard-ivory',  name: 'عاجي هارفارد الملكي', dot: '#6B0F1A', status: '#F6F1E7' },
+  { id: 'obsidian-gold',  name: 'أوبسيديان والذهب',    dot: '#F5C451', status: '#070709' },
+  { id: 'daylight-pure',  name: 'النهار الصافي',       dot: '#0B1F3A', status: '#F2F5FA' },
+  { id: 'emerald-slate',  name: 'الزمرد المعماري',     dot: '#34D399', status: '#041310' },
+  { id: 'midnight-royal', name: 'الكحلي الملكي',       dot: '#60A5FA', status: '#090E1E' },
+  { id: 'oxford-royal',   name: 'أكسفورد الملكي',      dot: '#C9A227', status: '#0B162C' },
+  { id: 'sage-academic',  name: 'الزيتوني الأكاديمي',  dot: '#15803D', status: '#F4F7F4' },
+  { id: 'aurora-pro',     name: 'أورورا 2027 الفائق',  dot: '#A855F7', status: '#080818' },
+  { id: 'warm-sand',      name: 'الرملي الأكاديمي',     dot: '#B45309', status: '#FAF6F0' },
+  { id: 'royal-sand-3d',  name: 'الرملي الملكي 3D',     dot: '#D97706', status: '#F6EFE2' },
+  { id: 'andalus-emerald',name: 'الزمرد الأندلسي',      dot: '#0F766E', status: '#EEF7F3' },
+  { id: 'damascus-rose',  name: 'الورد الدمشقي',        dot: '#BE185D', status: '#FDF4F6' },
+  { id: 'espresso-gold',  name: 'الإسبريسو والذهب',     dot: '#F5C451', status: '#120E0B' },
+  { id: 'azure-clarity',  name: 'الأزرق الصافي',        dot: '#2563EB', status: '#EFF6FF' },
+  { id: 'plum-velvet',    name: 'البنفسجي المخملي',     dot: '#A855F7', status: '#140D24' }
 ];
 
 export const LEVEL_META: Array<{ id: LevelId; label: string; ageRange: string }> = [
@@ -468,35 +343,27 @@ export const POSTER_ARCHS: Array<{ id: PosterArchId; tag: string; name: string; 
   }
 ];
 
-export type AwardArchCat = 'all' | 'encourage' | 'honor' | 'badges';
-
-export const AWARD_ARCHS: Array<{ id: AwardArchId; name: string; cat: Exclude<AwardArchCat, 'all'> }> = [
-  { id: 'exam_perfect_100',     name: '💯 العلامة الكاملة (100%)',         cat: 'encourage' },
-  { id: 'exam_excellence_90',   name: '🌟 تفوّق متميز (90–99%)',           cat: 'encourage' },
-  { id: 'exam_excellent_80',    name: '🏅 أداء ممتاز (80–89%)',            cat: 'encourage' },
-  { id: 'exam_very_good_70',    name: '📈 أداء جيد جداً (70–79%)',         cat: 'encourage' },
-  { id: 'exam_good_60',         name: '✅ أداء جيد (60–69%)',              cat: 'encourage' },
-  { id: 'exam_good_start_50',   name: '🌱 بداية موفّقة (50–59%)',          cat: 'encourage' },
-  { id: 'exam_encourage_low',   name: '💪 تشجيع على التعلم والمحاولة',     cat: 'encourage' },
-  { id: 'exam_improvement_up',  name: '🚀 بطاقة التحسن عن الاختبار السابق', cat: 'encourage' },
-  { id: 'exam_perseverance',    name: '🔄 بطاقة المثابرة والعودة أقوى',    cat: 'encourage' },
-  { id: 'exam_completion',      name: '🎯 بطاقة إنجاز وإكمال الاختبار',    cat: 'encourage' },
-
-  { id: 'sprout_garden',        name: '✨ بطاقة نتائج المرحلة التأسيسية',  cat: 'honor' },
-  { id: 'royal_laurel',         name: '👑 إكليل تفوّق الاختبارات',         cat: 'honor' },
-  { id: 'cert_andalus_gold',    name: '🏛️ شهادة امتياز الاختبار المذهّبة', cat: 'honor' },
-  { id: 'cert_damascus_silk',   name: '📜 شهادة نتائج الاختبار الكلاسيكية',cat: 'honor' },
-  { id: 'cert_oxford_crest',    name: '🎓 شهادة التفوّق الأكاديمي',        cat: 'honor' },
-  { id: 'cert_emerald_diploma', name: '💎 شهادة التميّز الأفقية A4',       cat: 'honor' },
-  { id: 'harvard_diploma',      name: '📜 دبلوم تفوّق الاختبار',           cat: 'honor' },
-  { id: 'harvard_a4_landscape', name: '🏆 شهادة الاختبار الأفقية A4',      cat: 'honor' },
-  { id: 'crystal_slab',         name: '💎 بطاقة النتيجة الزجاجية',         cat: 'honor' },
-  { id: 'minimal_nordic',       name: '🌿 بطاقة النتيجة العصرية',          cat: 'honor' },
-
-  { id: 'skill_badge',          name: '🎀 وسام نتيجة الاختبار',            cat: 'badges' },
-  { id: 'neon_champion',        name: '⚡ وسام الإتقان الرقمي',            cat: 'badges' },
-  { id: 'titanium_medallion',   name: '🚀 وسام قفزة النتائج',              cat: 'badges' },
-  { id: 'podium_honor',         name: '🥇 منصة أوائل الاختبار 3D',         cat: 'badges' }
+export const AWARD_ARCHS: Array<{ id: AwardArchId; name: string }> = [
+  { id: 'sprout_garden',        name: '✨ حديقة البراعم (ديزني)' },
+  { id: 'royal_laurel',         name: '👑 إكليل الغار (قصر الأندلس)' },
+  { id: 'neon_champion',        name: '⚡ البطل الرقمي (أدوبي)' },
+  { id: 'skill_badge',          name: '🎀 وسام الوردة الإبداعي' },
+  { id: 'titanium_medallion',   name: '🚀 رحلة النجوم (بيكسار)' },
+  { id: 'crystal_slab',         name: '💎 كريستال أبل السائل' },
+  { id: 'minimal_nordic',       name: '🌿 المينيمال العضوي' },
+  { id: 'harvard_diploma',      name: '📜 دبلوم هارفارد الكلاسيكي' },
+  { id: 'harvard_a4_landscape', name: '🏆 شهادة التميّز الأفقية A4' },
+  { id: 'royal_marble_gold',    name: '🏛️ الرخام الأبيض والذهب' },
+  { id: 'obsidian_prestige',    name: '🖤 الأسود الملكي والذهب' },
+  { id: 'andalus_emerald_gold', name: '🕌 الزمرد الأندلسي والذهب' },
+  { id: 'girly_pearl_rose',     name: '🌸 اللؤلؤ والورود (بناتي)' },
+  { id: 'girly_purple_stars',   name: '💜 البنفسجي والنجوم (بناتي)' },
+  { id: 'girly_floral_pastel',  name: '🌷 الباستيل والزهور (بناتي)' },
+  { id: 'boyish_space_hero',    name: '🛸 بطل الفضاء (صبياني)' },
+  { id: 'boyish_sport_blue',    name: '⚽ الأزرق الرياضي (صبياني)' },
+  { id: 'academic_ivory_seal',  name: '🎓 الشهادة الرسمية العاجية' },
+  { id: 'growth_sprout',        name: '🌱 شهادة التحسّن والنمو' },
+  { id: 'podium_honor',         name: '🥇 منصة الشرف 3D' }
 ];
 
 export const appState = {
@@ -572,23 +439,6 @@ export const appState = {
   awardBgImg: null as HTMLImageElement | null,
   awardBgDataUrl: '',
   awardHideScore: false,
-  awardDesignId: 'aw_001',
-  awardPaletteId: 'emerald_andalus',
-  awardMascotId: 'auto' as string,
-  awardAiMascotDataUrl: '',
-  awardFullArtDataUrl: '',
-  awardArtStyleId: 'aw_pixar_hero',
-  awardFont: 'Cairo',
-  awardFontScale: 1,
-  awardSignMode: 'school' as 'school' | 'fb_gold' | 'cam_gold' | 'none',
-  awardVisibility: {
-    showMeter: true,
-    showStars: true,
-    showMascot: true,
-    showDelta: true,
-    showCorrectWrong: true,
-    showQr: true
-  },
   awardSkillBadge: 'نجم التحسّن والتفوّق',
   customBrandPrimary: '',
   customBrandAccent: '',
@@ -671,14 +521,7 @@ export function loadAllLocal(): void {
     const s = JSON.parse(localStorage.getItem('tawhid_settings_v1') || 'null');
     if (s && typeof s === 'object') {
       appState.settings = { ...DEFAULTS, ...s };
-      if (!THEMES.some((t) => t.id === appState.settings.theme)) appState.settings.theme = 'royal-sand-3d';
-    }
-    // One-time non-destructive visual upgrade for in-place APK updates from pre-3D dark themes
-    if (localStorage.getItem('tawhid_3d_look_v93') !== '1') {
-      appState.settings.theme = 'royal-sand-3d';
-      appState.settings.ui3dCards = true;
-      localStorage.setItem('tawhid_3d_look_v93', '1');
-      localStorage.setItem('tawhid_settings_v1', JSON.stringify(appState.settings));
+      if (!THEMES.some((t) => t.id === appState.settings.theme)) appState.settings.theme = 'cobalt-2027';
     }
     const ex = JSON.parse(localStorage.getItem('tawhid_cache_exams_v1') || '[]'); if (Array.isArray(ex)) appState.exams = ex;
     const rs = JSON.parse(localStorage.getItem('tawhid_cache_results_v1') || '[]'); if (Array.isArray(rs)) appState.results = rs;

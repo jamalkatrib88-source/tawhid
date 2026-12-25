@@ -11,9 +11,9 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
-          if (id.includes('card-palettes-100') || id.includes('card-styles-100')) return 'design-catalogs';
           if (id.includes('/src/awards/')) return 'awards-studio';
-          if (id.includes('/src/search/')) return 'hybrid-search';
+          if (id.includes('/src/cards/')) return 'cards-studio';
+          if (id.includes('/src/analytics/')) return 'analytics-core';
           return undefined;
         }
       }

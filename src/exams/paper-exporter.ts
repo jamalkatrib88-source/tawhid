@@ -2,8 +2,6 @@ import { appState, esc, getActiveLevelMeta, resolveGradeLabel } from '../core/st
 import type { Question, StudentResult } from '../core/types';
 import { triggerBlobDownload, toast } from '../core/native-bridge';
 
-export type ExamPaperStyle = 'royal_official' | 'modern_exec' | 'kids_friendly' | 'bubble_omr';
-
 function secureRandIndex(maxExclusive: number): number {
   try {
     if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
@@ -24,15 +22,22 @@ function shuffleCopy<T>(arr: T[]): T[] {
   return c;
 }
 
-function formatExamDualDate(): string {
-  const now = new Date();
-  const g = now.toLocaleDateString('ar-SY', { year: 'numeric', month: '2-digit', day: '2-digit' });
-  try {
-    const h = new Intl.DateTimeFormat('ar-SA-u-ca-islamic', { year: 'numeric', month: 'long', day: 'numeric' }).format(now);
-    return g + ' م  •  ' + h;
-  } catch (_) {
-    return g;
-  }
+export type ExamPaperStyle = 'royal_official' | 'modern_exec' | 'kids_friendly' | 'bubble_omr';
+
+function renderOmrSheet(title: string, qs: Question[]): string {
+  const letters = ['أ', 'ب', 'ج', 'د'];
+  return (
+    '<section class="sheet omr-sheet"><header><h1>ورقة التظليل الضوئي (OMR) — ' + esc(appState.settings.schoolName) + '</h1>' +
+    '<p><strong>' + esc(title) + '</strong> • ظلّل الدائرة الصحيحة بالكامل بقلم غامق</p>' +
+    '<div class="st-meta">الاسم الثلاثي: ........................................ &nbsp;&nbsp; الصف: ............ &nbsp;&nbsp; الدرجة: .....</div></header>' +
+    '<div class="omr-grid">' +
+    qs.map((_, idx) =>
+      '<div class="omr-row"><span class="omr-num">' + (idx + 1) + '</span>' +
+      letters.map((l) => '<span class="omr-bub">' + l + '</span>').join('') +
+      '</div>'
+    ).join('') +
+    '</div></section>'
+  );
 }
 
 export function exportPrintablePaperExam(
@@ -44,73 +49,39 @@ export function exportPrintablePaperExam(
   paperStyle: ExamPaperStyle = 'royal_official'
 ): void {
   if (!questions.length) {
-    toast('لا توجد أسئلة للطباعة.', 'warn');
+    toast('لا توجد أسئلة للطباعة.');
     return;
   }
   const formA = questions;
   const formB = shuffleCopy(questions);
   const letters = ['أ', 'ب', 'ج', 'د', 'هـ'];
-  const totalPts = questions.reduce((s, q) => s + (Number(q.points) || 1), 0);
-  const dateStr = formatExamDualDate();
-  const schoolLogo = appState.settings.schoolLogoDataUrl
-    ? '<img class="emblem" src="' + appState.settings.schoolLogoDataUrl + '" alt="" />'
-    : '<div class="emblem-fallback">✦</div>';
 
-  const renderOmrSheet = (label: string, qs: Question[], withAnswers: boolean) => {
-    const rows = qs.map((q, idx) => {
-      const bubbles = (q.type === 'mcq' || q.type === 'tf')
-        ? (q.options || []).map((_, k) =>
-            '<span class="bub' + (withAnswers && k === q.correctIndex ? ' filled' : '') + '">' + (letters[k] || String(k + 1)) + '</span>'
-          ).join('')
-        : '<span class="omr-txt-hint">إجابة مكتوبة على ورقة الأسئلة</span>';
-      return '<div class="omr-row"><span class="omr-num">' + (idx + 1) + '</span><div class="omr-bubs">' + bubbles + '</div></div>';
-    }).join('');
-    return (
-      '<section class="sheet omr-sheet">' +
-      '<div class="bismillah">بسم الله الرحمن الرحيم</div>' +
-      '<header class="ex-hdr">' + schoolLogo +
-      '<div class="hdr-mid"><h1>' + esc(appState.settings.schoolName) + ' — ورقة التظليل والإجابة (OMR)</h1>' +
-      '<p><strong>' + esc(title) + '</strong> • ' + esc(label) + '</p></div>' +
-      '<div class="grade-box"><small>الدرجة</small><strong>..... / ' + totalPts + '</strong></div></header>' +
-      '<div class="st-grid"><div>اسم الطالب الثلاثي: .............................................</div><div>الشعبة / المستوى: ......................</div></div>' +
-      '<div class="omr-note">ظلّل الدائرة الصحيحة بالكامل بقلم غامق لكل سؤال:</div>' +
-      '<div class="omr-grid">' + rows + '</div>' +
-      '<footer class="ex-ft"><span>التاريخ: ' + esc(dateStr) + '</span><span>إشراف المعلم: ' + esc(appState.settings.signature) + '</span></footer>' +
-      '</section>'
-    );
-  };
-
-  const renderForm = (label: string, qs: Question[], withAnswers: boolean) => {
-    const qItems = qs.map((q, idx) => {
+  const styleCls = 'ps-' + paperStyle;
+  const renderForm = (label: string, qs: Question[], withAnswers: boolean) =>
+    '<section class="sheet ' + styleCls + '"><header>' +
+    '<div style="text-align:center;font-weight:900;font-size:13px;margin-bottom:4px;">بسم الله الرحمن الرحيم</div>' +
+    '<h1>' + esc(appState.settings.schoolName) + ' — ' + esc(label) + '</h1>' +
+    '<p><strong>' + esc(title) + '</strong> • المادة: ' + esc(subject || 'عام') + ' • المدة: ' + durationMin + ' دقيقة • عدد الأسئلة: ' + qs.length + '</p>' +
+    (!withAnswers
+      ? '<div class="st-meta">اسم الطالب: ........................................ &nbsp;&nbsp; الشعبة: ............ &nbsp;&nbsp; الدرجة: ..... / ' + qs.reduce((s, q) => s + q.points, 0) + '</div>'
+      : '') +
+    '</header><ol>' +
+    qs.map((q) => {
       let bodyHtml = '';
       if (q.type === 'mcq' || q.type === 'tf') {
-        bodyHtml =
-          '<div class="opts">' +
-          (q.options || []).map((o, k) =>
-            '<span class="opt' + (withAnswers && k === q.correctIndex ? ' ans' : '') + '">' +
-            '<span class="circ">' + (letters[k] || String(k + 1)) + '</span> ' + esc(o) +
-            '</span>'
-          ).join('') +
-          '</div>';
+        bodyHtml = '<div class="opts">' + (q.options || []).map((o, k) =>
+          '<span class="opt' + (withAnswers && k === q.correctIndex ? ' ans' : '') + '">' + (letters[k] || String(k + 1)) + ') ' + esc(o) + '</span>'
+        ).join('') + '</div>';
       } else if (q.type === 'short') {
-        bodyHtml = withAnswers
-          ? ''
-          : '<div class="blank-line">الإجابة: ................................................................................................</div>' +
-            '<div class="blank-line">........................................................................................................</div>';
+        bodyHtml = withAnswers ? '' : '<div class="blank-line">الإجابة: ........................................................................</div>';
       } else if (q.type === 'order') {
         const shown = withAnswers ? (q.items || []) : shuffleCopy(q.items || []);
-        bodyHtml =
-          '<div class="opts">' +
-          shown.map((it, k) => '<span class="opt"><span class="sq">' + (withAnswers ? (k + 1) : '&nbsp;') + '</span> ' + esc(it) + '</span>').join('') +
-          '</div>';
+        bodyHtml = '<div class="opts">' + shown.map((it, k) => '<span class="opt">[' + (withAnswers ? (k + 1) : ' ') + '] ' + esc(it) + '</span>').join('') + '</div>';
       } else if (q.type === 'match') {
         const rights = withAnswers ? (q.pairs || []).map((p) => p.right) : shuffleCopy((q.pairs || []).map((p) => p.right));
-        bodyHtml =
-          '<div class="match-grid">' +
-          (q.pairs || []).map((p, k) =>
-            '<div class="m-row"><span><strong>' + (k + 1) + '.</strong> ' + esc(p.left) + '</span><span class="m-arr">⇄</span><span><strong>' + (letters[k] || String(k + 1)) + '.</strong> ' + esc(rights[k] || '') + '</span></div>'
-          ).join('') +
-          '</div>';
+        bodyHtml = '<div class="match-grid">' + (q.pairs || []).map((p, k) =>
+          '<div>' + (k + 1) + '. ' + esc(p.left) + ' &nbsp;&nbsp; ⇄ &nbsp;&nbsp; ' + esc(rights[k] || '') + '</div>'
+        ).join('') + '</div>';
       }
 
       const keyTxt =
@@ -123,39 +94,11 @@ export function exportPrintablePaperExam(
               : (q.options[q.correctIndex] || '');
 
       const ansLine = withAnswers
-        ? '<div class="key">✓ الإجابة المعتمدة: ' + esc(keyTxt) + (q.explanation ? (' — <em>' + esc(q.explanation) + '</em>') : '') + '</div>'
+        ? '<div class="key">الإجابة المعتمدة: ' + esc(keyTxt) + (q.explanation ? (' — ' + esc(q.explanation)) : '') + '</div>'
         : '';
-
-      return (
-        '<li class="q-item">' +
-        '<div class="q-top"><span class="q-num">' + (idx + 1) + '</span><div class="qt">' + esc(q.text) + '</div><span class="q-pts">' + (Number(q.points) || 1) + ' د</span></div>' +
-        bodyHtml + ansLine +
-        '</li>'
-      );
-    }).join('');
-
-    const formSheet =
-      '<section class="sheet st-' + paperStyle + '">' +
-      '<div class="bismillah">بسم الله الرحمن الرحيم</div>' +
-      '<header class="ex-hdr">' + schoolLogo +
-      '<div class="hdr-mid">' +
-      '<h1>' + esc(appState.settings.schoolName) + '</h1>' +
-      '<div class="ex-sub">' + esc(title) + ' — <span class="badge-lbl">' + esc(label) + '</span></div>' +
-      '<div class="ex-meta-line">المادة: <strong>' + esc(subject || 'عام') + '</strong> • الزمن: <strong>' + durationMin + ' دقيقة</strong> • الأسئلة: <strong>' + qs.length + '</strong> • التاريخ: ' + esc(dateStr) + '</div>' +
-      '</div>' +
-      '<div class="grade-box"><small>الدرجة</small><strong>' + (withAnswers ? (totalPts + ' / ' + totalPts) : ('..... / ' + totalPts)) + '</strong></div>' +
-      '</header>' +
-      (!withAnswers
-        ? '<div class="st-grid"><div>اسم الطالب الثلاثي: .............................................</div><div>المستوى / الشعبة: ......................</div></div>'
-        : '<div class="teacher-banner">🔑 نموذج الإجابة الرسمي والتعليل العلمي — خاص بالمعلم</div>') +
-      '<ol class="q-list' + (paperStyle === 'modern_exec' ? ' two-col' : '') + '">' + qItems + '</ol>' +
-      '<footer class="ex-ft"><span>مع أطيب الأمنيات بالتوفيق والنجاح والتفوّق</span><span>توقيع المعلم: <strong>' + esc(appState.settings.signature) + '</strong></span></footer>' +
-      '</section>';
-
-    return paperStyle === 'bubble_omr' && !withAnswers
-      ? formSheet + renderOmrSheet(label, qs, false)
-      : formSheet;
-  };
+      return '<li><div class="qt">' + esc(q.text) + ' <small>(' + q.points + ' د)</small></div>' + bodyHtml + ansLine + '</li>';
+    }).join('') +
+    '</ol><footer>إشراف المعلم: ' + esc(appState.settings.signature) + '</footer></section>';
 
   const sheets =
     mode === 'student'
@@ -166,61 +109,33 @@ export function exportPrintablePaperExam(
           renderForm('نموذج (ب) — أسئلة مخلوطة', formB, false) +
           renderForm('نموذج الإجابة الرسمي للمعلم', formA, true);
 
-  const fontSizeBase = paperStyle === 'kids_friendly' ? '16px' : (paperStyle === 'modern_exec' ? '13px' : '14px');
   const html =
-    '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>' + esc(title) + ' — طباعة A4 احترافية</title>' +
-    '<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Cairo:wght@600;700;800;900&display=swap" rel="stylesheet"/>' +
-    '<style>' +
-    '@page{size:A4;margin:10mm;}*{box-sizing:border-box;}' +
-    'body{font-family:Cairo,Tahoma,sans-serif;font-size:' + fontSizeBase + ';color:#111827;background:#F1F5F9;margin:0;padding:12px;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}' +
-    '.pbar{position:sticky;top:0;z-index:20;background:#1E293B;color:#fff;padding:10px 14px;border-radius:12px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;}' +
-    '.pbar button{padding:8px 18px;border:none;border-radius:10px;background:#D97706;color:#fff;font-family:inherit;font-weight:900;cursor:pointer;}' +
-    '.sheet{background:#FFFFFF;page-break-after:always;border:2px solid #9A430B;border-radius:14px;padding:16px 20px;margin:0 auto 18px;max-width:820px;box-shadow:0 8px 26px rgba(0,0,0,0.08);}' +
-    '.sheet.st-kids_friendly{border-color:#059669;border-width:3px;border-radius:22px;}' +
-    '.bismillah{text-align:center;font-family:Amiri,serif;font-size:16px;font-weight:700;color:#6B310B;margin-bottom:6px;}' +
-    '.ex-hdr{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:2.5px solid #B45309;padding-bottom:10px;margin-bottom:10px;}' +
-    '.emblem{width:54px;height:54px;border-radius:12px;object-fit:cover;border:1.5px solid #D97706;}' +
-    '.emblem-fallback{width:54px;height:54px;border-radius:12px;background:#FEF3C7;color:#B45309;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900;border:1.5px solid #D97706;}' +
-    '.hdr-mid{flex:1;text-align:center;}h1{margin:0;font-size:19px;font-weight:900;color:#1F2937;}' +
-    '.ex-sub{font-size:15px;font-weight:800;color:#9A430B;margin:3px 0;}.badge-lbl{background:#FEF3C7;padding:1px 9px;border-radius:999px;font-size:12px;}' +
-    '.ex-meta-line{font-size:11.5px;color:#475569;margin-top:2px;}' +
-    '.grade-box{min-width:86px;border:2px solid #0F172A;border-radius:10px;padding:5px 8px;text-align:center;background:#F8FAFC;}' +
-    '.grade-box small{display:block;font-size:10px;font-weight:800;color:#475569;}.grade-box strong{font-size:14px;font-weight:900;direction:ltr;display:inline-block;}' +
-    '.st-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:10px;padding:8px 12px;border:1.5px dashed #CBD5E1;border-radius:10px;background:#FAF8F4;font-weight:800;font-size:13px;margin-bottom:12px;}' +
-    '.teacher-banner{padding:7px 12px;border-radius:10px;background:#ECFDF5;border:1.5px solid #10B981;color:#065F46;font-weight:900;text-align:center;margin-bottom:12px;font-size:13px;}' +
-    '.q-list{list-style:none;margin:0;padding:0;}.q-list.two-col{column-count:2;column-gap:16px;}' +
-    '.q-item{break-inside:avoid;border:1px solid #E2E8F0;border-radius:11px;padding:9px 11px;margin-bottom:9px;background:#FFFFFF;}' +
-    '.st-kids_friendly .q-item{border-width:2px;border-color:#A7F3D0;border-radius:16px;padding:12px 14px;margin-bottom:12px;}' +
-    '.q-top{display:flex;align-items:flex-start;gap:8px;margin-bottom:6px;}' +
-    '.q-num{width:24px;height:24px;border-radius:7px;background:#9A430B;color:#fff;font-size:12px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;}' +
-    '.st-kids_friendly .q-num{background:#059669;border-radius:50%;width:28px;height:28px;font-size:14px;}' +
-    '.qt{flex:1;font-weight:800;line-height:1.5;}.q-pts{font-size:11px;font-weight:900;color:#64748B;background:#F1F5F9;padding:2px 7px;border-radius:999px;flex-shrink:0;}' +
-    '.opts{display:flex;flex-wrap:wrap;gap:10px 16px;padding-right:30px;}' +
-    '.opt{display:inline-flex;align-items:center;gap:6px;font-weight:700;}.opt.ans{color:#059669;font-weight:900;}' +
-    '.circ{width:20px;height:20px;border-radius:50%;border:1.5px solid #64748B;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;flex-shrink:0;}' +
-    '.opt.ans .circ{background:#059669;border-color:#059669;color:#fff;}' +
-    '.sq{width:20px;height:20px;border-radius:4px;border:1.5px solid #64748B;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;}' +
-    '.blank-line{margin-top:6px;padding-right:30px;color:#64748B;font-size:12.5px;}' +
-    '.match-grid{padding-right:30px;display:flex;flex-direction:column;gap:4px;}.m-row{display:flex;gap:12px;align-items:center;}.m-arr{color:#B45309;font-weight:900;}' +
-    '.key{margin-top:6px;padding:5px 10px;border-radius:8px;background:#ECFDF5;border-right:4px solid #059669;color:#065F46;font-size:12px;font-weight:800;}' +
-    '.ex-ft{margin-top:12px;border-top:1.5px solid #CBD5E1;padding-top:8px;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#334155;}' +
-    '.omr-note{font-size:12.5px;font-weight:800;color:#475569;margin-bottom:10px;}.omr-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;}' +
-    '.omr-row{display:flex;align-items:center;gap:10px;padding:6px 10px;border:1px solid #CBD5E1;border-radius:9px;}.omr-num{width:26px;font-weight:900;color:#0F172A;}' +
-    '.omr-bubs{display:flex;gap:8px;}.bub{width:24px;height:24px;border-radius:50%;border:1.8px solid #334155;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;}' +
-    '.bub.filled{background:#059669;border-color:#059669;color:#fff;}.omr-txt-hint{font-size:11px;color:#64748B;}' +
-    '@media print{.pbar{display:none!important;}body{background:#fff;padding:0;}.sheet{box-shadow:none;margin:0;max-width:none;}}' +
-    '</style></head><body>' +
-    '<div class="pbar"><span>🖨️ ورقة اختبار مدرسة التوحيد الاحترافية A4</span><button type="button" onclick="window.print()">طباعة أو حفظ PDF الآن</button></div>' +
+    '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>' + esc(title) + '</title>' +
+    '<style>@page{size:A4;margin:14mm;}body{font-family:Cairo,Tahoma,sans-serif;color:#111;margin:0;padding:12px;}' +
+    '.sheet{page-break-after:always;border:1.5px solid #222;border-radius:10px;padding:18px 20px;margin-bottom:20px;}' +
+    'header{border-bottom:2px solid #0B1F3A;padding-bottom:8px;margin-bottom:14px;text-align:center;}h1{margin:0 0 4px;font-size:20px;}' +
+    '.st-meta{margin-top:10px;font-size:13px;font-weight:700;text-align:right;}ol{padding-right:20px;}li{margin-bottom:12px;break-inside:avoid;}' +
+    '.qt{font-weight:800;margin-bottom:5px;}.opts{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;}.ans{color:#059669;font-weight:900;text-decoration:underline;}' +
+    '.blank-line{margin-top:6px;font-size:13px;color:#444;}.match-grid{font-size:13px;line-height:1.8;}' +
+    '.key{margin-top:4px;font-size:12px;color:#059669;font-weight:700;}footer{margin-top:16px;border-top:1px solid #ccc;padding-top:6px;text-align:left;font-weight:700;font-size:12px;}' +
+    '' + styleExtraCss + '</style></head><body>' +
     sheets +
-    '</body></html>';
+    '' + omrExtra + '</body></html>';
 
   const suffix = mode === 'student' ? '_نسخة_الطالب' : mode === 'teacher' ? '_نموذج_المعلم' : '_كامل_A4';
   triggerBlobDownload(
     new Blob([html], { type: 'text/html;charset=utf-8' }),
     'ورقة_اختبار_' + title.slice(0, 22).replace(/\s+/g, '_') + suffix + '.html'
   );
-  toast('✅ تم تصدير ورقة الاختبار A4 الاحترافية بنجاح!', 'ok');
+  toast(
+    mode === 'student'
+      ? 'تم تصدير نسخة الطالب A4 (بدون حل).'
+      : mode === 'teacher'
+        ? 'تم تصدير نموذج الإجابة الرسمي للمعلم A4.'
+        : 'تم تصدير ورقة الطباعة A4 (نموذج أ + نموذج ب + نموذج الإجابة للمعلم).'
+  );
 }
+
 
 export function exportGradebookSheet(title: string, results: StudentResult[]): void {
   if (!results.length) {

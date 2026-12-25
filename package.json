@@ -1,9 +1,9 @@
 {
   "name": "tawhid-os-2027",
-  "version": "93.0.0",
+  "version": "70.0.0",
   "private": true,
   "type": "module",
-  "description": "مدرسة التوحيد — Tawhid OS 2027 v93.0 EDU CREATIVE STUDIO Enterprise Edition (50 Distinct Deterministic Local Templates across 7 Categories + Sticky Original Image Preview + Visual Layers Editor + Undo/Redo + Safe Award & Flashcard Engines + Offline PNG/PDF/Batch Export + 0 Gemini Dependency for Design)",
+  "description": "مدرسة التوحيد — Tawhid OS 2027 v70.0 Master 7-Stage Edition (Clean v69 Core + Security & Lifecycle + 16 Themes + Focus & Safe Swipe + 4-Theme A4/OMR Exams + 20 Local Award Designs w/ Auto-Fit & Student Picker + 16-Theme/8-Format Card Studio w/ Scoped File Extraction, Sticky Source Bar, Flip Study & 4-Up Print + Verified Backup Vault & Health Monitor)",
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",

@@ -45,23 +45,13 @@ export function levenshtein(a: string, b: string): number {
   return v0[t.length];
 }
 
-
-const LEGACY_LESSON_PREFIX_RE = /^(?:الدرس|الوحدة|الفصل|اختبار|مسابقة)\s+/;
-
 export function isSuspiciousLegacyResult(r: StudentResult): boolean {
-  const sName = String(r.studentName || '').trim();
-  if (!sName) return true;
-  if (LEGACY_LESSON_PREFIX_RE.test(sName)) return true;
-  const maxPts = Number(r.totalPoints);
-  const pct = Number(r.percentage);
-  if ((!Number.isFinite(maxPts) || maxPts <= 0 || maxPts > 10000) && (!Number.isFinite(pct) || pct === 0)) {
-    return true;
-  }
+  const nm = String(r?.studentName || '').trim();
+  if (!nm || nm.length < 2) return true;
+  if (/^(undefined|null|nan|test|demo)$/i.test(nm)) return true;
+  const pct = Number(r?.percentage);
+  if (!Number.isFinite(pct) || pct < 0 || pct > 105) return true;
   return false;
-}
-
-export function countSuspiciousLegacyResults(results: StudentResult[]): number {
-  return (results || []).filter((r) => isSuspiciousLegacyResult(r)).length;
 }
 
 export function buildCumulativeDirectory(

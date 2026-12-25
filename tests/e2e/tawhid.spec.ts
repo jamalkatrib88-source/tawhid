@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Tawhid OS 2027 v93.0 EDU CREATIVE STUDIO — 50 Local Templates, Sticky Preview, Offline Independence & E2E (Audio + Notif + Haptics + Live Widgets + 3D/Motion) & 100x100 Card Studio — Full E2E Verification', () => {
+test.describe('Tawhid OS 2027 v70.0 Master 7-Stage Edition — Full E2E Verification', () => {
   test('Home Bento Dashboard boots cleanly with 3-tab dock (zero Studio), Command Palette & Settings work', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -108,152 +108,90 @@ test.describe('Tawhid OS 2027 v93.0 EDU CREATIVE STUDIO — 50 Local Templates, 
     expect(errors).toEqual([]);
   });
 
-  test('v93.0 EDU CREATIVE STUDIO works 100% offline with Gemini API blocked: 50 templates, category filter, award/flashcard flip, layers & save with 0 errors', async ({ page }) => {
+  test('New World-Class Educational Card Studio renders cleanly, switches themes/formats, and edits text with 0 errors', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
-
-    // Explicitly block ALL Gemini API traffic to prove 100% design/preview independence!
-    await page.route('**/*generativelanguage.googleapis.com/**', (route) => route.abort());
-
     await page.goto('/');
     await page.click('.dock-btn[data-tab="studio"]');
     await expect(page.locator('#page-studio')).toBeVisible();
-    await expect(page.locator('#es-card-root')).toBeVisible();
-    await expect(page.locator('#es-tpl-grid .es-tpl-card')).toHaveCount(50);
+    await expect(page.locator('#ec-card-root')).toBeVisible();
 
-    // Switch template non-destructively (student name must remain intact!)
-    await page.click('#es-nav-content');
-    await page.fill('#es-aw-student', 'آية خالد قطريب');
-    await page.fill('#es-aw-score', '19');
-    await page.fill('#es-aw-max', '20');
-    await expect(page.locator('#es-card-root')).toContainText('آية خالد قطريب');
-    await expect(page.locator('#es-card-root')).toContainText('95%');
+    await page.click('#cs-btn-design');
+    await expect(page.locator('#cs-panel-design')).toBeVisible();
+    await page.locator('#cs-theme-grid .cs-theme-btn').nth(1).click();
+    await expect(page.locator('#ec-card-root')).toHaveClass(/ec-t-obsidian_gold/);
 
-    await page.click('#es-nav-templates');
-    await page.locator('#es-tpl-grid .es-tpl-card').nth(8).click();
-    await expect(page.locator('#es-card-root')).toContainText('آية خالد قطريب');
+    await page.click('#cs-btn-edit');
+    await expect(page.locator('#cs-panel-edit')).toBeVisible();
+    const headIn = page.locator('#cs-ed-heading');
+    await headIn.fill('قواعد *التجويد* الميسّرة');
+    await headIn.press('Backspace');
+    await expect(headIn).toBeFocused();
+    await expect(page.locator('#ec-card-root .ec-h1')).toContainText('قواعد');
+    expect(errors).toEqual([]);
+  });
 
-    // Switch to Educational Flashcard Mode & test Two-Sided Flip
-    await page.click('#es-mode-flashcard');
-    await page.click('#es-nav-content');
-    await page.selectOption('#es-fc-display', 'two_sided');
-    await page.click('#es-btn-flip');
-    await expect(page.locator('#es-card-root')).toContainText('الوجه الخلفي');
+  test('v70.0 Stages 2-5 Offline Independence (Gemini API blocked): Focus Mode, 16-theme/8-format Card Studio + Scope + Study Flip + Cards->Quiz work with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.route('**/*generativelanguage.googleapis.com/**', (route) => route.abort());
+    await page.goto('/');
 
-    // Open Visual Editor & verify 12 palettes + Advanced Layers
-    await page.click('#es-nav-editor');
-    await expect(page.locator('#es-palettes-grid .es-pal-btn')).toHaveCount(12);
-    await page.click('#es-btn-adv-mode');
-    await expect(page.locator('#es-layers-list .cs-layer-row')).toHaveCount(11);
+    await page.click('#btn-focus-top');
+    await expect(page.locator('#btn-exit-focus')).toBeVisible();
+    await page.click('#btn-exit-focus');
+    await expect(page.locator('#btn-exit-focus')).toBeHidden();
 
-    // Convert Educational Flashcard to Exam Builder
-    await page.click('#es-nav-export');
-    await page.click('#es-btn-to-quiz');
+    await page.click('.dock-btn[data-tab="studio"]');
+    await page.click('#cs-btn-design');
+    await expect(page.locator('#cs-theme-grid .cs-theme-btn')).toHaveCount(16);
+    await expect(page.locator('#cs-fmt-grid .cs-fmt-btn')).toHaveCount(8);
+
+    await page.click('#cs-btn-ai');
+    await page.fill('#cs-sc-lesson', 'أحكام الذبح');
+    await expect(page.locator('#cs-scope-summary')).toContainText('أحكام الذبح');
+
+    await page.click('#cs-btn-study-flip');
+    await expect(page.locator('#study-flip-card')).toBeVisible();
+    await page.click('#study-reveal-btn');
+    await expect(page.locator('#study-answer-box')).toBeVisible();
+    await page.keyboard.press('Escape');
+
+    await page.click('#cs-btn-export');
+    await page.click('#cs-btn-to-quiz');
     await expect(page.locator('#page-exams')).toBeVisible();
-    await expect(page.locator('#ex-step-2')).toBeVisible();
+    await expect(page.locator('#ex-blueprint-bar')).toBeVisible();
     expect(errors).toEqual([]);
   });
 
-  test('v76.0 Level 4 Backup Vault, Data Integrity Health, Live Web Research, & Dashboard Customizer work with 0 errors', async ({ page }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (e) => errors.push(e.message));
-    await page.goto('/');
-    await expect(page.locator('#home-levels-hub')).toBeVisible();
-
-    await page.click('#btn-quick-modes');
-    await expect(page.locator('#qm-theme-mini .theme-opt')).toHaveCount(20);
-    await expect(page.locator('#dp-bento')).toBeVisible();
-    await page.click('#dp-bento');
-    await expect(page.locator('#home-sec-bento')).toBeHidden();
-    await page.click('#dp-bento');
-    await expect(page.locator('#home-sec-bento')).toBeVisible();
-    await page.keyboard.press('Escape');
-
-    await page.click('button:has-text("🌐 بحث حي بمصادر")');
-    await expect(page.locator('#modal-sheet')).toBeVisible();
-    await expect(page.locator('#web-research-q')).toBeVisible();
-    await page.keyboard.press('Escape');
-
-    await page.click('#btn-settings-top');
-    await page.click('#set-t-look');
-    await expect(page.locator('#set-auto-backup')).toBeVisible();
-    await expect(page.locator('#launcher-icon-grid .theme-opt')).toHaveCount(20);
-    await page.click('button:has-text("🩺 فحص سلامة البيانات والتخزين المحلي")');
-    await expect(page.locator('#modal-sheet')).toBeVisible();
-    await page.keyboard.press('Escape');
-    await page.click('button:has-text("🕒 سجل نقاط الأمان (5)")');
-    await expect(page.locator('#modal-sheet')).toBeVisible();
-    await page.keyboard.press('Escape');
-    expect(errors).toEqual([]);
-  });
-
-  test('v79.0 Hybrid Research Center runs repeatable 10-query Arabic Benchmark & Provider Registry with 0 errors', async ({ page }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (e) => errors.push(e.message));
-    await page.goto('/');
-    await page.click('button:has-text("🌐 بحث حي بمصادر")');
-    await expect(page.locator('#web-research-q')).toBeVisible();
-    await expect(page.locator('#sr-strict-ar')).toBeChecked();
-
-    await page.click('#sr-btn-bench');
-    await expect(page.locator('#web-research-out')).toContainText('Precision@10');
-    await expect(page.locator('#web-research-out')).toContainText('Precision@20');
-
-    await page.click('#sr-btn-providers');
-    await expect(page.locator('#web-research-out')).toContainText('OpenAlex');
-    await expect(page.locator('#web-research-out')).toContainText('Crossref');
-    await page.keyboard.press('Escape');
-    expect(errors).toEqual([]);
-  });
-
-  test('v92.0 AI Full-Art Exam-Result Award Studio renders 10 art styles & binds exact student score with 0 errors', async ({ page }) => {
+  test('v70.0 Stages 3, 4 & 6: 20 Local Award Designs + Exact Score Binding, 4-Theme Exam Print, Backup Vault & Health Audit work with 0 errors', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto('/');
 
     await page.click('button:has-text("شهادات هارفارد 2027")');
     await expect(page.locator('#modal-award')).toBeVisible();
-    await expect(page.locator('#aw-artboard-root')).toBeVisible();
-    await expect(page.locator('#aw-art-styles-grid .ap-style-card')).toHaveCount(10);
-
-    await page.fill('#aw-st-name', 'عمر خالد قطريب');
-    await page.fill('#aw-score-val', '18');
+    await expect(page.locator('#aw-arch-strip .chip-btn')).toHaveCount(19);
+    await page.fill('#aw-st-name', 'آية خالد قطريب');
+    await page.fill('#aw-score-val', '19');
     await page.fill('#aw-score-max', '20');
-    await expect(page.locator('#aw-score-pct')).toHaveValue('90');
-    await expect(page.locator('#aw-artboard-root')).toContainText('عمر خالد قطريب');
-    await expect(page.locator('#aw-artboard-root')).toContainText('18 / 20');
-    await expect(page.locator('#aw-artboard-root')).toContainText('90%');
+    await expect(page.locator('#aw-score-pct')).toHaveValue('95');
+    await expect(page.locator('#aw-artboard-root')).toContainText('آية خالد قطريب');
     await page.keyboard.press('Escape');
 
     await page.click('.dock-btn[data-tab="exams"]');
     await page.click('#ex-s2-btn');
-    await expect(page.locator('#ex-blueprint-bar')).toBeVisible();
     await page.click('button:has-text("طباعة A4")');
     await expect(page.locator('#pe-style-sel')).toBeVisible();
     await page.keyboard.press('Escape');
-    expect(errors).toEqual([]);
-  });
-
-  test('v86.0 NEON TITAN v4.0 Experience Center (Audio, Notifications, Vibration, Live Widgets, 3D/Motion) works with 0 errors', async ({ page }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (e) => errors.push(e.message));
-    await page.goto('/');
-    await expect(page.locator('#home-widgets-rack')).toBeVisible();
-    await expect(page.locator('#home-widgets-rack .hw-card')).toHaveCount(5);
 
     await page.click('#btn-settings-top');
     await page.click('#set-t-look');
-    await expect(page.locator('#exp-audio-card')).toBeVisible();
-    await expect(page.locator('#exp-notif-card')).toBeVisible();
-    await expect(page.locator('#exp-vib-card')).toBeVisible();
-    await expect(page.locator('#exp-widget-card')).toBeVisible();
-    await expect(page.locator('#exp-design-card')).toBeVisible();
-
-    await page.click('#exp-ntf-test-btn');
-    await expect(page.locator('#smart-notif-banner')).toBeVisible();
-    await page.click('#snb-close-btn');
-    await expect(page.locator('#smart-notif-banner')).toBeHidden();
-    await page.click('#exp-ntf-inbox-btn');
+    await expect(page.locator('#theme-grid .theme-opt')).toHaveCount(16);
+    await page.click('#btn-backup-history');
+    await expect(page.locator('#modal-sheet')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.click('#btn-data-health');
     await expect(page.locator('#modal-sheet')).toBeVisible();
     await page.keyboard.press('Escape');
     expect(errors).toEqual([]);

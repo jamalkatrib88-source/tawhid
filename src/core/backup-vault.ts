@@ -4,310 +4,153 @@ import {
   saveStudentProfilesOnly, saveWaDispatchedOnly
 } from './state';
 import { idbGet, idbPut } from './idb';
-import { toast, triggerBlobDownload } from './native-bridge';
-import type { EduCardDeck } from '../cards/card-types';
+import { triggerBlobDownload, toast } from './native-bridge';
+import type { ExamRecord, Roster, Settings, StudentProfileMeta, StudentResult } from './types';
 
-export type BackupScopeMode = 'full' | 'personal_data' | 'settings_only';
-export type AutoBackupFreq = 'off' | 'daily' | 'weekly';
-
-export interface BackupPayloadV76 {
-  schema: 'tawhid-os-backup-v2';
+export interface VerifiedBackupPayload {
+  schema: 'tawhid-vault-v1';
   version: string;
-  scope: BackupScopeMode;
   exportedAt: string;
-  integrityHash: string;
-  counts: {
-    exams: number;
-    results: number;
-    rosters: number;
-    qBank: number;
-    attendance: number;
-    cardGallery: number;
+  checksum: string;
+  data: {
+    settings: Settings;
+    exams: ExamRecord[];
+    results: StudentResult[];
+    rosters: Roster[];
+    qBank: typeof appState.qBank;
+    levelOverrides: typeof appState.levelOverrides;
+    attendance: typeof appState.attendance;
+    studentProfiles: Record<string, StudentProfileMeta>;
+    waDispatched: typeof appState.waDispatched;
   };
-  settings?: Record<string, unknown>;
-  exams?: unknown[];
-  results?: unknown[];
-  rosters?: unknown[];
-  qBank?: unknown[];
-  levelOverrides?: Record<string, string>;
-  attendance?: unknown[];
-  studentProfiles?: Record<string, unknown>;
-  waDispatched?: Record<string, unknown>;
-  cardGallery?: EduCardDeck[];
-  cardDraft?: EduCardDeck;
-  cardFavorites?: Array<{ id: string; styleId: string; paletteId: string; label: string }>;
-  honorAchievementLog?: unknown[];
-  honorFavorites?: unknown[];
 }
 
 export interface LocalBackupSnapshot {
   id: string;
   reason: string;
-  createdAt: string;
-  scope: BackupScopeMode;
-  counts: BackupPayloadV76['counts'];
-  payload: BackupPayloadV76;
+  createdAt: number;
+  counts: { exams: number; results: number; rosters: number };
+  payload: VerifiedBackupPayload;
 }
 
-export interface BackupValidationReport {
-  valid: boolean;
-  warnings: string[];
-  errors: string[];
-  checksumStatus: 'verified' | 'legacy_no_checksum' | 'mismatch';
-  scope: BackupScopeMode;
-  version: string;
-  exportedAt: string;
-  counts: BackupPayloadV76['counts'];
-}
+const SNAPSHOTS_KEY = 'tawhid_local_snapshots_v1';
 
-const SNAPSHOTS_IDB_KEY = 'tawhid_backup_snapshots_v1';
-const LAST_AUTO_BK_LS_KEY = 'tawhid_last_auto_backup_ms_v1';
-const MAX_LOCAL_SNAPSHOTS = 5;
-
-export function computeIntegrityHash(obj: Record<string, unknown>): string {
-  const clone: Record<string, unknown> = { ...obj };
-  delete clone.integrityHash;
-  const raw = JSON.stringify(clone);
-  let h1 = 0x811c9dc5;
-  let h2 = 0x01000193;
-  for (let i = 0; i < raw.length; i++) {
-    const c = raw.charCodeAt(i);
-    h1 ^= c;
-    h1 = Math.imul(h1, 0x01000193) >>> 0;
-    h2 ^= (c + (i & 255));
-    h2 = Math.imul(h2, 0x85ebca6b) >>> 0;
+export function computeIntegrityHash(input: string): string {
+  let h1 = 0xdeadbeef ^ input.length;
+  let h2 = 0x41c6ce57 ^ input.length;
+  for (let i = 0; i < input.length; i++) {
+    const ch = input.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
   }
-  return h1.toString(16).padStart(8, '0') + '-' + h2.toString(16).padStart(8, '0');
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return ((h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0')).toUpperCase();
 }
 
-export function buildVerifiedBackupPayload(
-  scope: BackupScopeMode,
-  cardsSnap: {
-    gallery: EduCardDeck[];
-    draft: EduCardDeck;
-    favorites: Array<{ id: string; styleId: string; paletteId: string; label: string }>;
-    honorAchievementLog?: unknown[];
-    honorFavorites?: unknown[];
-  }
-): BackupPayloadV76 {
-  const safeSettings = { ...appState.settings, geminiKey: '', adminKey: '', ...(scope === 'settings_only' ? { pinHash: '' } : {}) } as unknown as Record<string, unknown>;
-  const includeSettings = scope === 'full' || scope === 'settings_only';
-  const includeData = scope === 'full' || scope === 'personal_data';
-
-  const base: BackupPayloadV76 = {
-    schema: 'tawhid-os-backup-v2',
-    version: '85.0',
-    scope,
-    exportedAt: new Date().toISOString(),
-    integrityHash: '',
-    counts: {
-      exams: includeData ? appState.exams.length : 0,
-      results: includeData ? appState.results.length : 0,
-      rosters: includeData ? appState.rosters.length : 0,
-      qBank: includeData ? appState.qBank.length : 0,
-      attendance: includeData ? appState.attendance.length : 0,
-      cardGallery: includeData ? cardsSnap.gallery.length : 0
-    }
+export function buildVerifiedBackupPayload(): VerifiedBackupPayload {
+  const safeSettings: Settings = { ...appState.settings, geminiKey: '', adminKey: '' };
+  const data = {
+    settings: safeSettings,
+    exams: appState.exams,
+    results: appState.results,
+    rosters: appState.rosters,
+    qBank: appState.qBank,
+    levelOverrides: appState.levelOverrides,
+    attendance: appState.attendance,
+    studentProfiles: appState.studentProfiles,
+    waDispatched: appState.waDispatched
   };
-
-  if (includeSettings) {
-    base.settings = safeSettings;
-    base.cardFavorites = cardsSnap.favorites;
-    if (Array.isArray(cardsSnap.honorFavorites)) base.honorFavorites = cardsSnap.honorFavorites;
-  }
-  if (includeData) {
-    base.exams = appState.exams;
-    base.results = appState.results;
-    base.rosters = appState.rosters;
-    base.qBank = appState.qBank;
-    base.levelOverrides = appState.levelOverrides;
-    base.attendance = appState.attendance;
-    base.studentProfiles = appState.studentProfiles as unknown as Record<string, unknown>;
-    base.waDispatched = appState.waDispatched as unknown as Record<string, unknown>;
-    base.cardGallery = cardsSnap.gallery;
-    base.cardDraft = cardsSnap.draft;
-    if (Array.isArray(cardsSnap.honorAchievementLog)) base.honorAchievementLog = cardsSnap.honorAchievementLog;
-  }
-
-  base.integrityHash = computeIntegrityHash(base as unknown as Record<string, unknown>);
-  return base;
-}
-
-export function validateBackupObject(raw: unknown): BackupValidationReport {
-  const errors: string[] = [];
-  const warnings: string[] = [];
-  const emptyCounts = { exams: 0, results: 0, rosters: 0, qBank: 0, attendance: 0, cardGallery: 0 };
-
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-    return {
-      valid: false,
-      warnings,
-      errors: ['الملف ليس بصيغة نسخة احتياطية صالحة (JSON Object).'],
-      checksumStatus: 'mismatch',
-      scope: 'full',
-      version: 'غير معروف',
-      exportedAt: '—',
-      counts: emptyCounts
-    };
-  }
-
-  const p = raw as Record<string, unknown>;
-  const hasAnyDomain =
-    Boolean(p.settings) ||
-    Array.isArray(p.exams) ||
-    Array.isArray(p.results) ||
-    Array.isArray(p.cardGallery) ||
-    Boolean(p.cardDraft);
-
-  if (!hasAnyDomain) {
-    errors.push('الملف لا يحتوي على أي بيانات معروفة لمدرسة التوحيد.');
-  }
-
-  let checksumStatus: BackupValidationReport['checksumStatus'] = 'legacy_no_checksum';
-  if (typeof p.integrityHash === 'string' && p.integrityHash.trim()) {
-    const expected = computeIntegrityHash(p);
-    if (expected === p.integrityHash.trim()) {
-      checksumStatus = 'verified';
-    } else {
-      checksumStatus = 'mismatch';
-      errors.push('فشل فحص سلامة البصمة الرقمية (Checksum) — قد يكون الملف تالفاً أو مُعدّلاً يدوياً.');
-    }
-  } else {
-    warnings.push('نسخة احتياطية من إصدار أقدم (بدون بصمة تحقق رقمية) — يمكن استعادتها بأمان بعد المعاينة.');
-  }
-
-  const rawScope = String(p.scope || 'full');
-  const scope: BackupScopeMode =
-    rawScope === 'personal_data' || rawScope === 'settings_only' ? rawScope : 'full';
-
-  const counts = {
-    exams: Array.isArray(p.exams) ? p.exams.length : 0,
-    results: Array.isArray(p.results) ? p.results.length : 0,
-    rosters: Array.isArray(p.rosters) ? p.rosters.length : 0,
-    qBank: Array.isArray(p.qBank) ? p.qBank.length : 0,
-    attendance: Array.isArray(p.attendance) ? p.attendance.length : 0,
-    cardGallery: Array.isArray(p.cardGallery) ? p.cardGallery.length : 0
-  };
-
+  const checksum = computeIntegrityHash(JSON.stringify(data));
   return {
-    valid: errors.length === 0,
-    warnings,
-    errors,
-    checksumStatus,
-    scope,
-    version: String(p.version || 'إصدار سابق'),
-    exportedAt: String(p.exportedAt || 'غير محدد'),
-    counts
+    schema: 'tawhid-vault-v1',
+    version: '70.0',
+    exportedAt: new Date().toISOString(),
+    checksum,
+    data
   };
+}
+
+export function validateBackupObject(parsed: unknown): {
+  valid: boolean;
+  checksumOk: boolean;
+  counts: { exams: number; results: number; rosters: number };
+  error?: string;
+} {
+  if (!parsed || typeof parsed !== 'object') {
+    return { valid: false, checksumOk: false, counts: { exams: 0, results: 0, rosters: 0 }, error: 'ملف غير صالح.' };
+  }
+  const obj = parsed as Record<string, unknown>;
+  const data = (obj.schema === 'tawhid-vault-v1' && obj.data && typeof obj.data === 'object')
+    ? (obj.data as Record<string, unknown>)
+    : obj;
+  const exams = Array.isArray(data.exams) ? data.exams.length : 0;
+  const results = Array.isArray(data.results) ? data.results.length : 0;
+  const rosters = Array.isArray(data.rosters) ? data.rosters.length : 0;
+  let checksumOk = true;
+  if (obj.schema === 'tawhid-vault-v1' && typeof obj.checksum === 'string') {
+    checksumOk = computeIntegrityHash(JSON.stringify(data)) === obj.checksum;
+  }
+  if (!checksumOk) {
+    return { valid: false, checksumOk: false, counts: { exams, results, rosters }, error: 'البصمة الرقمية للنسخة لا تطابق المحتوى (ملف تالف أو معدّل).' };
+  }
+  return { valid: true, checksumOk, counts: { exams, results, rosters } };
 }
 
 export async function listLocalBackupSnapshots(): Promise<LocalBackupSnapshot[]> {
   try {
-    const rec = await idbGet<{ key: string; list?: LocalBackupSnapshot[] }>('kv', SNAPSHOTS_IDB_KEY);
+    const rec = await idbGet<{ key: string; list?: LocalBackupSnapshot[] }>('kv', SNAPSHOTS_KEY);
     return Array.isArray(rec?.list) ? rec.list : [];
   } catch (_) {
     return [];
   }
 }
 
-export async function saveLocalBackupSnapshot(
-  reason: string,
-  cardsSnap: {
-    gallery: EduCardDeck[];
-    draft: EduCardDeck;
-    favorites: Array<{ id: string; styleId: string; paletteId: string; label: string }>;
-    honorAchievementLog?: unknown[];
-    honorFavorites?: unknown[];
-  }
-): Promise<LocalBackupSnapshot> {
-  const payload = buildVerifiedBackupPayload('full', cardsSnap);
+export async function saveLocalBackupSnapshot(reason: string): Promise<LocalBackupSnapshot> {
+  const payload = buildVerifiedBackupPayload();
   const snap: LocalBackupSnapshot = {
     id: 'SNAP_' + Date.now().toString(36),
     reason,
-    createdAt: payload.exportedAt,
-    scope: 'full',
-    counts: payload.counts,
+    createdAt: Date.now(),
+    counts: {
+      exams: payload.data.exams.length,
+      results: payload.data.results.length,
+      rosters: payload.data.rosters.length
+    },
     payload
   };
-  const existing = await listLocalBackupSnapshots();
-  const next = [snap, ...existing].slice(0, MAX_LOCAL_SNAPSHOTS);
-  await idbPut('kv', { key: SNAPSHOTS_IDB_KEY, list: next, updatedAt: Date.now() });
+  const cur = await listLocalBackupSnapshots();
+  const next = [snap, ...cur].slice(0, 5);
+  await idbPut('kv', { key: SNAPSHOTS_KEY, list: next, updatedAt: Date.now() }).catch(() => {});
   return snap;
 }
 
-export async function maybeRunAutoBackupSnapshot(
-  cardsSnapProvider: () => Promise<{
-    gallery: EduCardDeck[];
-    draft: EduCardDeck;
-    favorites: Array<{ id: string; styleId: string; paletteId: string; label: string }>;
-    honorAchievementLog?: unknown[];
-    honorFavorites?: unknown[];
-  }>
-): Promise<void> {
-  const freq: AutoBackupFreq = appState.settings.autoBackupFreq || 'daily';
-  if (freq === 'off') return;
-  const intervalMs = freq === 'weekly' ? 7 * 86400000 : 86400000;
-  try {
-    const lastMs = Number(localStorage.getItem(LAST_AUTO_BK_LS_KEY) || 0);
-    if (Date.now() - lastMs < intervalMs) return;
-    const cardsSnap = await cardsSnapProvider();
-    await saveLocalBackupSnapshot(freq === 'weekly' ? 'نسخة تلقائية أسبوعية' : 'نسخة تلقائية يومية', cardsSnap);
-    localStorage.setItem(LAST_AUTO_BK_LS_KEY, String(Date.now()));
-  } catch (_) {}
-}
-
-export function downloadVerifiedBackupFile(payload: BackupPayloadV76): void {
-  const scopeTag = payload.scope === 'personal_data' ? 'Data' : (payload.scope === 'settings_only' ? 'Settings' : 'Full');
-  const json = JSON.stringify(payload, null, 2);
-  triggerBlobDownload(
-    new Blob([json], { type: 'application/json;charset=utf-8;' }),
-    'Tawhid_' + scopeTag + '_Backup_v85_' + Date.now() + '.json'
-  );
-  toast('✅ تم حفظ النسخة الاحتياطية الموثّقة ببصمة السلامة (' + scopeTag + ')!', 'ok');
-}
-
-export async function applyValidatedBackupRestore(
-  raw: Record<string, unknown>,
-  restoreCardsFn: (d: {
-    gallery?: EduCardDeck[];
-    draft?: EduCardDeck;
-    favorites?: Array<{ id: string; styleId: string; paletteId: string; label: string }>;
-  }) => Promise<void>
-): Promise<void> {
-  if (raw.settings && typeof raw.settings === 'object') {
+export async function applyValidatedBackupRestore(parsed: Record<string, unknown>): Promise<void> {
+  const data = (parsed.schema === 'tawhid-vault-v1' && parsed.data && typeof parsed.data === 'object')
+    ? (parsed.data as Record<string, unknown>)
+    : parsed;
+  if (data.settings && typeof data.settings === 'object') {
     appState.settings = {
       ...DEFAULTS,
-      ...(raw.settings as Record<string, unknown>),
+      ...(data.settings as Partial<Settings>),
       geminiKey: appState.settings.geminiKey || '',
       adminKey: appState.settings.adminKey || ''
-    } as typeof appState.settings;
+    };
     saveSettingsOnly();
   }
-  if (Array.isArray(raw.exams)) { appState.exams = raw.exams as typeof appState.exams; saveExamsCache(); }
-  if (Array.isArray(raw.results)) { appState.results = raw.results as typeof appState.results; saveResultsCache(); }
-  if (Array.isArray(raw.rosters)) { appState.rosters = raw.rosters as typeof appState.rosters; saveRostersOnly(); }
-  if (Array.isArray(raw.qBank)) { appState.qBank = raw.qBank as typeof appState.qBank; saveQBankOnly(); }
-  if (raw.levelOverrides && typeof raw.levelOverrides === 'object') {
-    appState.levelOverrides = raw.levelOverrides as typeof appState.levelOverrides;
-    saveLevelOverridesOnly();
-  }
-  if (Array.isArray(raw.attendance)) {
-    appState.attendance = raw.attendance as typeof appState.attendance;
-    saveAttendanceOnly();
-  }
-  if (raw.studentProfiles && typeof raw.studentProfiles === 'object') {
-    appState.studentProfiles = raw.studentProfiles as typeof appState.studentProfiles;
-    saveStudentProfilesOnly();
-  }
-  if (raw.waDispatched && typeof raw.waDispatched === 'object') {
-    appState.waDispatched = raw.waDispatched as typeof appState.waDispatched;
-    saveWaDispatchedOnly();
-  }
-  if (Array.isArray(raw.cardGallery) || raw.cardDraft || Array.isArray(raw.cardFavorites)) {
-    await restoreCardsFn({
-      gallery: raw.cardGallery as EduCardDeck[] | undefined,
-      draft: raw.cardDraft as EduCardDeck | undefined,
-      favorites: raw.cardFavorites as Array<{ id: string; styleId: string; paletteId: string; label: string }> | undefined
-    });
-  }
+  if (Array.isArray(data.exams)) { appState.exams = data.exams as ExamRecord[]; saveExamsCache(); }
+  if (Array.isArray(data.results)) { appState.results = data.results as StudentResult[]; saveResultsCache(); }
+  if (Array.isArray(data.rosters)) { appState.rosters = data.rosters as Roster[]; saveRostersOnly(); }
+  if (Array.isArray(data.qBank)) { appState.qBank = data.qBank as typeof appState.qBank; saveQBankOnly(); }
+  if (data.levelOverrides && typeof data.levelOverrides === 'object') { appState.levelOverrides = data.levelOverrides as typeof appState.levelOverrides; saveLevelOverridesOnly(); }
+  if (Array.isArray(data.attendance)) { appState.attendance = data.attendance as typeof appState.attendance; saveAttendanceOnly(); }
+  if (data.studentProfiles && typeof data.studentProfiles === 'object') { appState.studentProfiles = data.studentProfiles as Record<string, StudentProfileMeta>; saveStudentProfilesOnly(); }
+  if (data.waDispatched && typeof data.waDispatched === 'object') { appState.waDispatched = data.waDispatched as typeof appState.waDispatched; saveWaDispatchedOnly(); }
+}
+
+export function downloadVerifiedBackupFile(payload?: VerifiedBackupPayload): void {
+  const p = payload || buildVerifiedBackupPayload();
+  const json = JSON.stringify(p, null, 2);
+  triggerBlobDownload(new Blob([json], { type: 'application/json;charset=utf-8;' }), 'Tawhid_Vault_v70_' + Date.now() + '.json');
+  toast('✅ تم تنزيل النسخة الاحتياطية الموثّقة بالبصمة الرقمية!', 'ok');
 }
