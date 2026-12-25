@@ -387,7 +387,7 @@ export const appState = {
   examsView: 'create' as 'create' | 'bank' | 'qbank',
   resultsView: 'papers' as 'papers' | 'classes' | 'analytics' | 'lms',
   classMode: 'levels' as 'levels' | 'unified',
-  settingsView: 'ai' as 'ai' | 'exams' | 'studio' | 'rosters' | 'look',
+  settingsView: 'ai' as 'ai' | 'exams' | 'studio' | 'rosters' | 'look' | 'exp',
   isMultiLevel: true,
   activeLevel: 'L1' as LevelId,
   draftQuestions: [] as Question[],

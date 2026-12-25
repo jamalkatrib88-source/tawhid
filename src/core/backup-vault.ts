@@ -67,7 +67,7 @@ export function computeIntegrityHash(input: string): string {
 }
 
 export function buildVerifiedBackupPayload(): VerifiedBackupPayload {
-  const safeSettings: Settings = { ...appState.settings, geminiKey: '', adminKey: '', pinHash: '' };
+  const safeSettings: Settings = { ...appState.settings, geminiKey: '', adminKey: '', appPinHash: '' };
   const data = {
     settings: safeSettings,
     exams: appState.exams,
@@ -91,7 +91,7 @@ export function buildVerifiedBackupPayload(): VerifiedBackupPayload {
 }
 
 export async function buildVerifiedBackupPayloadAsync(mode: BackupExportMode = 'full'): Promise<VerifiedBackupPayload> {
-  const safeSettings: Settings = { ...appState.settings, geminiKey: '', adminKey: '', pinHash: '' };
+  const safeSettings: Settings = { ...appState.settings, geminiKey: '', adminKey: '', appPinHash: '' };
   let cardGallery: unknown[] = [];
   let cardDraft: unknown = undefined;
   let experienceCfg: unknown = undefined;
@@ -296,7 +296,7 @@ export async function applyValidatedBackupRestore(parsed: Record<string, unknown
       ...(data.settings as Partial<Settings>),
       geminiKey: appState.settings.geminiKey || '',
       adminKey: appState.settings.adminKey || '',
-      pinHash: appState.settings.pinHash || ''
+      appPinHash: appState.settings.appPinHash || ''
     };
     saveSettingsOnly();
   }
@@ -355,7 +355,7 @@ export async function runBackupIntegritySelfTest(): Promise<BackupSelfTestResult
     const tamperRejected = !tamperRep.valid && !tamperRep.checksumOk;
 
     const s = parsed.data.settings;
-    const secretsStripped = Boolean(!s || (!s.geminiKey && !s.adminKey && !s.pinHash));
+    const secretsStripped = Boolean(!s || (!s.geminiKey && !s.adminKey && !s.appPinHash));
 
     return {
       ok: checksumVerified && tamperRejected && secretsStripped,
