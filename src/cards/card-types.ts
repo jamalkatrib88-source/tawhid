@@ -259,3 +259,119 @@ export interface CreativeDirectionBrief {
   visualMoodAr: string;
   suggestions: string[];
 }
+
+// ==================== PHASE 3: UNIFIED PROFESSIONAL TEMPLATE ENGINE & SM-2 ACTIVE RECALL (v90.0) ====================
+export interface UnifiedTemplateManifest {
+  templateId: string;
+  version: string;
+  studio: 'flashcards' | 'awards';
+  name: string;
+  direction: string;
+  category: string;
+  supportedContentTypes: string[];
+  paletteId: string;
+  font: string;
+  aspectRatios: string[];
+  rtlCompliant: boolean;
+}
+
+export interface TemplateQualityGateResult {
+  passed: boolean;
+  score: number;
+  issues: string[];
+}
+
+export function validateTemplateManifestQuality(m: UnifiedTemplateManifest): TemplateQualityGateResult {
+  const issues: string[] = [];
+  if (!m.templateId.trim()) issues.push('Missing templateId');
+  if (!m.name.trim()) issues.push('Missing template name');
+  if (!m.supportedContentTypes.length) issues.push('No supportedContentTypes');
+  if (!m.rtlCompliant) issues.push('Template is not RTL-certified');
+  if (!m.aspectRatios.length) issues.push('No aspect ratios defined');
+  const palExists = CARD_PALETTES_100.some((p) => p.id === m.paletteId);
+  if (!palExists) issues.push('Invalid paletteId: ' + m.paletteId);
+  const score = Math.max(0, 100 - issues.length * 25);
+  return { passed: issues.length === 0, score, issues };
+}
+
+export interface StudyDirectionSpec {
+  id: string;
+  name: string;
+  directionEn: string;
+  icon: string;
+  contentKind: EduContentKind;
+  format: CardFormat;
+  styleId: string;
+  paletteId: string;
+  font: string;
+  ratio: CardRatio;
+  desc: string;
+}
+
+export const STUDY_DIRECTIONS_15: StudyDirectionSpec[] = [
+  { id: 'sd_01', name: 'الأكاديمي المينيمال',       directionEn: 'Academic Minimal',         icon: '📄', contentKind: 'summary',     format: 'summary',   styleId: 'st_001', paletteId: 'swiss_ivory',     font: 'IBM Plex Sans Arabic', ratio: '4:5', desc: 'وضوح سويسري هادئ للمذاكرة العميقة' },
+  { id: 'sd_02', name: 'بطاقات الدراسة الفاخرة',    directionEn: 'Premium Study Cards',      icon: '🎓', contentKind: 'summary',     format: 'summary',   styleId: 'st_005', paletteId: 'emerald_andalus', font: 'Cairo',                ratio: '4:5', desc: 'تدرّج بصري راقٍ للملخصات المتكاملة' },
+  { id: 'sd_03', name: 'العلمي الحديث',             directionEn: 'Modern Scientific',        icon: '🔬', contentKind: 'infographic', format: 'editorial', styleId: 'st_091', paletteId: 'cobalt_apple',    font: 'IBM Plex Sans Arabic', ratio: '4:5', desc: 'شبكة منظّمة للحقائق والعلوم التجريبية' },
+  { id: 'sd_04', name: 'التعلم المرمّز بالألوان',   directionEn: 'Color-Coded Learning',     icon: '🎨', contentKind: 'summary',     format: 'steps',     styleId: 'st_032', paletteId: 'p024',            font: 'Cairo',                ratio: '4:5', desc: 'تمييز بصري للمراحل والأفكار المتسلسلة' },
+  { id: 'sd_05', name: 'بطاقات الذاكرة البصرية',    directionEn: 'Visual Memory Cards',      icon: '🧠', contentKind: 'infographic', format: 'mindmap',   styleId: 'st_052', paletteId: 'p031',            font: 'Cairo',                ratio: '1:1', desc: 'خرائط ذهنية لربط الفروع بالمفهوم المركزي' },
+  { id: 'sd_06', name: 'التعلم المصوّر (Dual Code)',directionEn: 'Illustrated Learning',     icon: '🖼️', contentKind: 'poster',      format: 'editorial', styleId: 'st_092', paletteId: 'royal_sand_c',    font: 'Cairo',                ratio: '4:5', desc: 'دمج الصورة التوضيحية مع نص موجز' },
+  { id: 'sd_07', name: 'بطاقات المفردات اللغوية',   directionEn: 'Vocabulary Cards',         icon: '🔤', contentKind: 'flashcards',  format: 'concept',   styleId: 'st_012', paletteId: 'p012',            font: 'Amiri',                ratio: '1:1', desc: 'المفردة، المعنى، والسياق اللغوي الدقيق' },
+  { id: 'sd_08', name: 'بطاقات سؤال وجواب',         directionEn: 'Question & Answer Cards',  icon: '❓', contentKind: 'flashcards',  format: 'qa',        styleId: 'st_062', paletteId: 'p061',            font: 'Cairo',                ratio: '1:1', desc: 'استرجاع نشط مباشر بسؤال واضح وإجابة دقيقة' },
+  { id: 'sd_09', name: 'التعريف والمفهوم',          directionEn: 'Definition & Concept',     icon: '💡', contentKind: 'flashcards',  format: 'concept',   styleId: 'st_011', paletteId: 'p014',            font: 'Cairo',                ratio: '4:5', desc: 'تحديد المفهوم مع مثال تطبيقي ملموس' },
+  { id: 'sd_10', name: 'بطاقات القوانين والمعادلات',directionEn: 'Formula Cards',            icon: '📐', contentKind: 'flashcards',  format: 'formula',   styleId: 'st_072', paletteId: 'p032',            font: 'IBM Plex Sans Arabic', ratio: '4:5', desc: 'القانون الرياضي + شرح الرموز + مثال محلول' },
+  { id: 'sd_11', name: 'بطاقات المقارنة VS',        directionEn: 'Comparison Cards',         icon: '⚖️', contentKind: 'infographic', format: 'compare',   styleId: 'st_022', paletteId: 'cobalt_apple',    font: 'Cairo',                ratio: '4:5', desc: 'عمودان متقابلان لإبراز الفروق الجوهرية' },
+  { id: 'sd_12', name: 'تعلّم اللغات والإعراب',     directionEn: 'Language Learning Cards',  icon: '✒️', contentKind: 'flashcards',  format: 'concept',   styleId: 'st_015', paletteId: 'p018',            font: 'Amiri',                ratio: '4:5', desc: 'قواعد النحو واللغات بوضوح تشكيلي كامل' },
+  { id: 'sd_13', name: 'الطبي والعلمي الدقيق',      directionEn: 'Medical & Scientific',     icon: '🩺', contentKind: 'infographic', format: 'steps',     styleId: 'st_035', paletteId: 'imperial_teal',   font: 'IBM Plex Sans Arabic', ratio: '4:5', desc: 'تسلسل منهجي عالي التباين للعلوم الدقيقة' },
+  { id: 'sd_14', name: 'تعليم البراعم المشوّق',     directionEn: 'Children Learning Cards',  icon: '🌟', contentKind: 'flashcards',  format: 'story',     styleId: 'st_081', paletteId: 'kids_sunshine',   font: 'Tajawal',              ratio: '1:1', desc: 'أسلوب مبسّط ومبهج للفئة العمرية 5–8 سنوات' },
+  { id: 'sd_15', name: 'بطاقات المراجعة الراقية',   directionEn: 'Elegant Revision Cards',   icon: '✨', contentKind: 'poster',      format: 'quote',     styleId: 'st_042', paletteId: 'obsidian_gold',   font: 'Amiri',                ratio: '4:5', desc: 'مراجعة نهائية مركّزة للقواعد والآيات والحكم' }
+];
+
+export type StudyMasteryRating = 'again' | 'hard' | 'good' | 'easy';
+
+export interface FlashcardStudyProgress {
+  cardKey: string;
+  repetitions: number;
+  intervalDays: number;
+  easeFactor: number;
+  lastRating: StudyMasteryRating;
+  nextReviewIso: string;
+  updatedAtIso: string;
+}
+
+/**
+ * Pure SM-2 Spaced Repetition Scheduler (100% offline, deterministic).
+ */
+export function computeNextSm2Progress(
+  prev: FlashcardStudyProgress | undefined,
+  cardKey: string,
+  rating: StudyMasteryRating
+): FlashcardStudyProgress {
+  const q = rating === 'again' ? 1 : (rating === 'hard' ? 3 : (rating === 'good' ? 4 : 5));
+  let reps = prev ? prev.repetitions : 0;
+  let interval = prev ? prev.intervalDays : 0;
+  let ef = prev ? prev.easeFactor : 2.5;
+
+  if (q < 3) {
+    reps = 0;
+    interval = 1;
+  } else {
+    if (reps === 0) interval = 1;
+    else if (reps === 1) interval = 4;
+    else interval = Math.max(1, Math.round(interval * ef));
+    if (rating === 'hard') interval = Math.max(1, Math.round(interval * 0.8));
+    if (rating === 'easy') interval = Math.max(2, Math.round(interval * 1.3));
+    reps += 1;
+  }
+
+  ef = Math.max(1.3, Number((ef + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02))).toFixed(2)));
+  const nextMs = Date.now() + interval * 86400000;
+  return {
+    cardKey,
+    repetitions: reps,
+    intervalDays: interval,
+    easeFactor: ef,
+    lastRating: rating,
+    nextReviewIso: new Date(nextMs).toISOString(),
+    updatedAtIso: new Date().toISOString()
+  };
+}

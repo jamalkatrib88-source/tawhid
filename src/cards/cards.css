@@ -314,3 +314,137 @@
   font-size: 0.74rem;
   font-weight: 800;
 }
+
+
+/* ==================== v90.0 ZERO-BASED STUDIO A START HUB + ACTIVE RECALL 3D FLIP STUDY MODE ==================== */
+.cs-hub-card {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 20px;
+  padding: 10px 11px;
+  margin-bottom: 10px;
+  box-shadow: var(--card-3d-shadow, none);
+}
+.cs-hub-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.cs-hub-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 56px;
+  padding: 6px 4px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.70rem;
+  font-weight: 800;
+  cursor: pointer;
+  text-align: center;
+}
+.cs-hub-btn.is-study {
+  background: var(--accent-soft);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.cs-dir-strip {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 2px 8px;
+  margin-bottom: 8px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.cs-dir-strip::-webkit-scrollbar { display: none; }
+.cs-dir-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 11px;
+  border-radius: 13px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.73rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.cs-dir-chip.active {
+  background: var(--btn-3d-grad, var(--primary));
+  color: var(--primary-txt);
+  border-color: transparent;
+}
+
+/* Active Recall 3D Flip Study Stage */
+.study-stage {
+  perspective: 1000px;
+  margin: 10px 0 12px;
+}
+.study-flip-card {
+  position: relative;
+  min-height: 215px;
+  border-radius: 22px;
+  border: 2px solid var(--primary);
+  background: var(--surface-2);
+  padding: 18px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.14);
+  transition: transform 0.24s ease, border-color 0.18s ease;
+}
+.study-flip-card.is-flipped {
+  border-color: var(--success);
+  background: var(--surface);
+}
+.study-q-txt {
+  font-size: 1.05rem;
+  font-weight: 900;
+  color: var(--text);
+  line-height: 1.55;
+  text-align: center;
+}
+.study-a-txt {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.65;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  border-right: 4px solid var(--success);
+}
+.study-rate-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+.study-rate-btn {
+  min-height: 44px;
+  padding: 6px 4px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+.study-rate-btn.r-again { border-color: #EF4444; color: #DC2626; }
+.study-rate-btn.r-hard  { border-color: #D97706; color: #B45309; }
+.study-rate-btn.r-good  { border-color: #0284C7; color: #0369A1; }
+.study-rate-btn.r-easy  { border-color: #10B981; color: #047857; }

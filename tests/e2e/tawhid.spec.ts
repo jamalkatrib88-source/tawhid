@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Tawhid OS 2027 v89.0 V6.1 Hybrid Creative Studio (4 Modes + AI Director + 3 Variations + Pro Layers) (Audio + Notif + Haptics + Live Widgets + 3D/Motion) & 100x100 Card Studio — Full E2E Verification', () => {
+test.describe('Tawhid OS 2027 v90.0 Zero-Based Reconstruction (Studio A Start Hub + 15 Directions + SM-2 Flip | Studio B Start Hub + 20 Directions + AI Pipeline) (Audio + Notif + Haptics + Live Widgets + 3D/Motion) & 100x100 Card Studio — Full E2E Verification', () => {
   test('Home Bento Dashboard boots cleanly with 3-tab dock (zero Studio), Command Palette & Settings work', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -303,6 +303,33 @@ test.describe('Tawhid OS 2027 v89.0 V6.1 Hybrid Creative Studio (4 Modes + AI Di
     await expect(page.locator('#cs-pro-drawer')).toBeVisible();
     await page.click('#cs-pro-drawer summary');
     await expect(page.locator('#cs-layers-list .cs-layer-row')).toHaveCount(5);
+    expect(errors).toEqual([]);
+  });
+
+  test('v90.0 Zero-Based Studios: Studio A Start Hub + SM-2 Flip Study Mode + 15 Directions & Studio B Start Hub + 20 Directions + AI Plan work with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+
+    // Studio A: Start Hub -> Active Recall 3D Flip Study Mode -> Reveal Answer
+    await page.click('.dock-btn[data-tab="studio"]');
+    await expect(page.locator('#cs-launch-hub')).toBeVisible();
+    await page.click('#cs-btn-study-mode');
+    await expect(page.locator('#study-flip-card')).toBeVisible();
+    await page.click('#study-reveal-btn');
+    await expect(page.locator('#study-answer-box')).toBeVisible();
+    await page.keyboard.press('Escape');
+
+    // Studio A: 15 Specialized Study Directions
+    await page.click('#cs-btn-design');
+    await expect(page.locator('#cs-study-dirs .cs-dir-chip')).toHaveCount(15);
+
+    // Studio B: Start Hub + 20 Curated Luxury Directions + Phase 4 AI Plan
+    await page.click('.dock-btn[data-tab="home"]');
+    await page.click('button:has-text("شهادات هارفارد 2027")');
+    await expect(page.locator('#aw-launch-hub')).toBeVisible();
+    await expect(page.locator('#aw-directions-strip .cs-dir-chip')).toHaveCount(20);
+    await page.keyboard.press('Escape');
     expect(errors).toEqual([]);
   });
 });

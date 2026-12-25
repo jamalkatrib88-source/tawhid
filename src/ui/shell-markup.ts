@@ -21,9 +21,9 @@ export function buildShellMarkup(): string {
         <div class="brand-info">
           <div class="brand-title-row">
             <h1 class="brand-title" id="hdr-school">مدرسة التوحيد</h1>
-            <span class="ver-pill">v89.0</span>
+            <span class="ver-pill">v90.0</span>
           </div>
-          <p class="brand-sub"><span id="net-dot" class="status-dot"></span><span id="hdr-teacher">جمال خالد قطريب • v89.0</span></p>
+          <p class="brand-sub"><span id="net-dot" class="status-dot"></span><span id="hdr-teacher">جمال خالد قطريب • v90.0</span></p>
         </div>
       </div>
       <div class="top-actions">
@@ -220,7 +220,7 @@ export function buildShellMarkup(): string {
       </div>
 
       <details class="drawer">
-        <summary><span>أدوات سريعة (التشخيص، المستويات، واتساب، الإنقاذ)</span><span class="badge b-accent">v89.0</span></summary>
+        <summary><span>أدوات سريعة (التشخيص، المستويات، واتساب، الإنقاذ)</span><span class="badge b-accent">v90.0</span></summary>
         <div class="drawer-body">
           <div class="btn-row" style="margin-bottom:8px;">
             <button class="btn btn-gold btn-xs" type="button" onclick="App.openLevelPromotionRadar()">📊 رادار المستويات</button>
@@ -240,8 +240,23 @@ export function buildShellMarkup(): string {
       </details>
     </section>
 
-    <!-- ==================== 2. استوديو البطاقات التعليمية العالمي (v89.0 — 100 لون × 100 نمط) ==================== -->
+    <!-- ==================== 2. استوديو البطاقات التعليمية العالمي (v90.0 — 100 لون × 100 نمط) ==================== -->
     <section id="page-studio" class="page">
+      <div id="cs-launch-hub" class="cs-hub-card">
+        <div class="card-hd" style="margin-bottom:6px;">
+          <strong style="font-size:0.82rem;">📚 استوديو البطاقات التعليمية (اختر طريقة البدء)</strong>
+          <button class="btn btn-gold btn-xs" type="button" onclick="App.openFlashcardStudyModeModal()">🧠 وضع الدراسة والقلب</button>
+        </div>
+        <div class="cs-hub-grid">
+          <button class="cs-hub-btn" type="button" onclick="App.studioStartFrom('file')"><span>📎</span><span>من ملف PDF/صورة</span></button>
+          <button class="cs-hub-btn" type="button" onclick="App.studioStartFrom('text')"><span>📝</span><span>من نص / فقرة</span></button>
+          <button class="cs-hub-btn" type="button" onclick="App.studioStartFrom('ai')"><span>✨</span><span>بمساعدة AI</span></button>
+          <button class="cs-hub-btn" type="button" onclick="App.studioStartFrom('template')"><span>🎨</span><span>قالب جاهز (15)</span></button>
+          <button class="cs-hub-btn" type="button" onclick="App.studioStartFrom('gallery')"><span>🗂️</span><span>مشاريعي السابقة</span></button>
+          <button id="cs-btn-study-mode" class="cs-hub-btn is-study" type="button" onclick="App.studioStartFrom('study')"><span>🧠</span><span>مراجعة SM-2</span></button>
+        </div>
+      </div>
+
       <div class="split-pane">
         <div>
           <div class="cs-topbar">
@@ -460,6 +475,8 @@ export function buildShellMarkup(): string {
               <button class="btn btn-outline btn-xs" type="button" onclick="App.toggleCurrentCardFavorite()">⭐ حفظ بالمفضلة</button>
             </div>
             <div id="cs-fav-bar" class="cs-fav-bar hidden"></div>
+            <div style="font-weight:900;font-size:0.8rem;margin-bottom:5px;">🎓 15 اتجاهاً تعليمياً متخصصاً (حسب نوع المعرفة):</div>
+            <div id="cs-study-dirs" class="cs-dir-strip"></div>
 
             <div class="card-hd" style="margin-bottom:6px;">
               <strong style="font-size:0.82rem;">📐 الأنماط التصميمية (100 نمط)</strong>
@@ -1298,7 +1315,7 @@ export function buildShellMarkup(): string {
           </div>
                     <div id="set-live-preview" class="set-live-prev">
             <div style="font-weight:900;margin-bottom:2px;">👁️ معاينة حيّة للخط والتباين (WCAG AA + BiDi)</div>
-            <div style="font-size:0.86rem;">قواعد التجويد و <bdi dir="ltr">Tawhid OS v89.0</bdi> • العلامة: <bdi dir="ltr">19 / 20 (95%)</bdi> — <span class="badge b-ok">ممتاز ✓</span></div>
+            <div style="font-size:0.86rem;">قواعد التجويد و <bdi dir="ltr">Tawhid OS v90.0</bdi> • العلامة: <bdi dir="ltr">19 / 20 (95%)</bdi> — <span class="badge b-ok">ممتاز ✓</span></div>
           </div>
           <div id="theme-grid" class="theme-grid" style="margin-top:10px;"></div>
           <div style="border-top:1px solid var(--border);margin-top:12px;padding-top:10px;">
@@ -1495,6 +1512,16 @@ export function buildShellMarkup(): string {
         </div>
       </div>
 
+      <div id="aw-launch-hub" class="aw-hub-strip">
+        <button class="aw-hub-pill is-primary" type="button" onclick="App.openStructuredAwardOrchestrationModal()">✨ خطة AI المنظّمة</button>
+        <button class="aw-hub-pill" type="button" onclick="App.awardHubFocusCategory('perfect')">💯 العلامة الكاملة</button>
+        <button class="aw-hub-pill" type="button" onclick="App.awardHubFocusCategory('excellence')">🌟 التفوّق والتميّز</button>
+        <button class="aw-hub-pill" type="button" onclick="App.awardHubFocusCategory('improvement')">🚀 التحسّن</button>
+        <button class="aw-hub-pill" type="button" onclick="App.awardHubFocusCategory('encourage')">💪 التشجيع</button>
+        <button class="aw-hub-pill" type="button" onclick="App.openBatchAwardsStudioModal()">📦 تكريم جماعي</button>
+        <button class="aw-hub-pill" type="button" onclick="App.openAwardPersonalTemplatesModal()">⭐ قوالبي المحفوظة</button>
+      </div>
+
       <div id="aw-student-nav" class="aw-student-nav">
         <button class="btn btn-outline btn-xs" type="button" onclick="App.stepAwardStudent(-1)" aria-label="الطالب السابق">▶</button>
         <select id="aw-student-pick" class="select" onchange="App.onAwardStudentPick(this.value)">
@@ -1578,6 +1605,8 @@ export function buildShellMarkup(): string {
           <button class="btn btn-outline btn-xs" type="button" onclick="App.toggleHonorFavorite()">⭐ حفظ بالمفضلة</button>
         </div>
         <div id="aw-fav-bar" class="cs-fav-bar hidden"></div>
+        <div style="font-weight:900;font-size:0.8rem;margin-bottom:5px;">🏛️ 20 اتجاهاً فاخراً لشهادات نتائج الاختبارات:</div>
+        <div id="aw-directions-strip" class="cs-dir-strip"></div>
 
         <div class="card-hd" style="margin-bottom:6px;">
           <strong style="font-size:0.82rem;">📐 قوالب نتائج الاختبارات (100 قالب • 10 فئات)</strong>
@@ -1760,6 +1789,8 @@ export function buildShellMarkup(): string {
         <div class="btn-row">
           <button class="btn btn-outline btn-xs" type="button" onclick="App.exportVectorAwardPdf()">🖨️ طباعة PDF متجه ∞</button>
           <button class="btn btn-outline btn-xs" type="button" onclick="App.exportAwardReel()">🎬 فيديو Reels</button>
+          <button class="btn btn-outline btn-xs" type="button" onclick="App.downloadAwardJpeg()">🖼️ حفظ JPEG</button>
+          <button class="btn btn-outline btn-xs" type="button" onclick="App.saveCurrentAwardAsPersonalTemplate()">⭐ حفظ كقالب شخصي</button>
           <button class="btn btn-outline btn-xs" type="button" onclick="App.openClassroomProjector('award')">📽️ السبورة</button>
         </div>
       </div>

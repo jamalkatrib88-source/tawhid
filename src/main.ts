@@ -38,7 +38,7 @@ import { clearSavedSignature, clearSignaturePad, initSignaturePad, saveSignature
 import { captureOpticalCertificate, disconnectCertObserver, mountLiveCertificate } from './awards/optical-certificate';
 import {
   aiAutoDesignHonorCardWithAI, auditExamAwardCardQuality,
-  AWARD_DESIGNS_100, AWARD_DESIGN_FAMILIES, AWARD_MASCOTS_16,
+  AWARD_DESIGNS_100, AWARD_DESIGN_FAMILIES, AWARD_DIRECTIONS_20, AWARD_MASCOTS_16,
   buildExamCardContext, generateAwardMascotWithAI, generateAwardPraiseWithAI,
   getActiveAwardThresholds, listHonorFavorites, listStudentAchievementLog,
   saveAwardToAchievementLog, saveHonorFavorites,
@@ -46,7 +46,7 @@ import {
   type AwardDesignFamily, type AwardMascotId,
   type HonorAiArtStyle, type HonorAiTone, type HonorFavoriteCombo,
   type HonorSignMode, type HonorVisibilityFlags
-} from './awards/award-studio-100';
+, listAwardPersonalTemplates, runStructuredAwardOrchestration, saveAwardPersonalTemplate } from './awards/award-studio-100';
 import { CARD_PALETTES_100, CARD_PALETTE_CATS, type CardPaletteCat } from './cards/card-palettes-100';
 
 import { toggleTeacherVoiceRecording, uploadQuestionImageToDrive } from './exams/media-uploader';
@@ -64,7 +64,7 @@ import {
   openCardGalleryModal, randomizeCardStyleAndColor, refreshScopePreviewUI, renderCardStudioUI, restoreCardStudioBackupData,
   rewriteActiveCardAI, saveCurrentCardDeck, searchCardPalettes, searchCardStyles, setCardFiles, setCardHeroImageDataUrl,
   shareCardDeckPdf, shareCardPng, stepCardSlide, toggleCardPanel, toggleCurrentCardFavorite, undoCardEdit, updateCardScopeField
-, downloadCardJpeg, exportCardPrintPdf, getConvertedQuizFromCardDeck, onCardContentKindChange, onCardDifficultyChange, redoCardEdit, runCardDeckQualityAudit, toggleCardStageZoom , copyCardDesignStyle, openCreativeDirectorBriefModal, openDeckVersionsModal, openDesignVariationsModal, pasteCardDesignStyle, resetCardOverrides, runCardAiDesignAction, saveCurrentAsBrandIdentity, saveDeckVersionSnapshot, setHybridCreationMode, updateCardOverride } from './cards/card-studio';
+, downloadCardJpeg, exportCardPrintPdf, getConvertedQuizFromCardDeck, onCardContentKindChange, onCardDifficultyChange, redoCardEdit, runCardDeckQualityAudit, toggleCardStageZoom , copyCardDesignStyle, openCreativeDirectorBriefModal, openDeckVersionsModal, openDesignVariationsModal, pasteCardDesignStyle, resetCardOverrides, runCardAiDesignAction, saveCurrentAsBrandIdentity, saveDeckVersionSnapshot, setHybridCreationMode, updateCardOverride , applyStudyDirectionById, openFlashcardStudyModeModal, studioStartFrom } from './cards/card-studio';
 import {
   getLastSyncLabel, getOfflineStatusSnapshot, recordLastSuccessfulSync,
   registerTeacherServiceWorker, triggerPendingSyncNow, updateOfflineStatusUI
@@ -585,7 +585,7 @@ function applyThemeAndHeader(): void {
   document.body.setAttribute('data-trans', appState.settings.uiTransition || 'slide3d');
 
   const hs = $('hdr-school'); if (hs) hs.textContent = appState.settings.schoolName || DEFAULTS.schoolName;
-  const ht = $('hdr-teacher'); if (ht) ht.textContent = (appState.settings.signature || DEFAULTS.signature) + ' • v89.0';
+  const ht = $('hdr-teacher'); if (ht) ht.textContent = (appState.settings.signature || DEFAULTS.signature) + ' • v90.0';
   const emb = document.querySelector('.brand-emblem');
   if (emb) {
     const srcLogo = appState.settings.schoolLogoDataUrl || './icon-512.png';
@@ -2797,6 +2797,7 @@ function setAwardToolTab(tab: 'designs' | 'ai' | 'data' | 'export' | ''): void {
     $('aw-tbtn-' + t)?.classList.toggle('active', t === activeAwardToolTab);
   });
   if (activeAwardToolTab === 'designs') {
+    renderAward20DirectionsStrip();
     renderAward100DesignsGrid();
     renderAwardMascotsStrip();
     renderAward100ColorsGrid();
@@ -3370,6 +3371,7 @@ function renderAwardArchStrip(): void {
 
 function syncAwardModalModeChrome(mode: 'single' | 'group' | 'journey'): void {
   const isSingle = mode === 'single';
+  $('aw-launch-hub')?.classList.toggle('hidden', !isSingle);
   $('aw-student-nav')?.classList.toggle('hidden', !isSingle);
   $('aw-exam-ctx-bar')?.classList.toggle('hidden', !isSingle);
   $('aw-tbtn-ai')?.classList.toggle('hidden', !isSingle);
@@ -3378,6 +3380,164 @@ function syncAwardModalModeChrome(mode: 'single' | 'group' | 'journey'): void {
   if (!isSingle) {
     activeAwardToolTab = '';
     setAwardToolTab('export');
+  }
+}
+
+
+function renderAward20DirectionsStrip(): void {
+  const strip = $('aw-directions-strip');
+  if (!strip) return;
+  strip.innerHTML = '';
+  AWARD_DIRECTIONS_20.forEach((d) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'cs-dir-chip' + (appState.awardDesignId === d.designId && appState.awardPaletteId === d.paletteId ? ' active' : '');
+    b.title = d.desc;
+    b.textContent = d.icon + ' ' + d.name;
+    b.onclick = () => applyAwardDirectionById(d.id);
+    strip.appendChild(b);
+  });
+}
+
+function applyAwardDirectionById(dirId: string): void {
+  const d = AWARD_DIRECTIONS_20.find((x) => x.id === dirId);
+  if (!d) return;
+  haptic();
+  pushHonorUndo();
+  appState.awardDesignId = d.designId;
+  appState.awardPaletteId = d.paletteId;
+  appState.awardFont = d.font;
+  appState.awardVisibility = { ...appState.awardVisibility, showMascot: d.showMascot };
+  const rat = $<HTMLSelectElement>('aw-ratio');
+  if (rat) rat.value = d.ratio;
+  syncHonorDesignControlsUI();
+  renderAward20DirectionsStrip();
+  renderAward100DesignsGrid();
+  renderAward100ColorsGrid();
+  renderAwardNow();
+  toast('🏛️ تم تطبيق اتجاه «' + d.name + '» بنجاح!', 'ok');
+}
+
+function awardHubFocusCategory(cat: AwardDesignFamily): void {
+  haptic();
+  activeAwardDesignFam = cat;
+  activeAwardToolTab = '';
+  setAwardToolTab('designs');
+  renderAward100DesignsGrid();
+}
+
+function openStructuredAwardOrchestrationModal(): void {
+  if (appState.awardMode !== 'single' || !appState.awardTarget) {
+    toast('التوجيه المنظّم متاح لبطاقات نتائج الاختبارات الفردية.', 'info');
+    return;
+  }
+  const r = appState.awardTarget as StudentResult;
+  const ctx = buildExamCardContext(r, appState.results, appState.exams, {
+    subject: $<HTMLInputElement>('aw-subject')?.value || '',
+    grade: $<HTMLInputElement>('aw-grade')?.value || ''
+  });
+  const plan = runStructuredAwardOrchestration(ctx, $<HTMLInputElement>('aw-note')?.value || '');
+  const t = $('ms-title'), b = $('ms-body');
+  if (!t || !b) return;
+  t.textContent = '✨ خطة التوجيه التصميمي المنظّمة (Phase 4 Pipeline)';
+  b.innerHTML =
+    '<div class="alert alert-ok" style="margin-bottom:8px;">' +
+      '<strong>الاتجاه الموصى به: ' + plan.recommendedDirection.icon + ' ' + esc(plan.recommendedDirection.name) + '</strong>' +
+      ' • الملاءمة: ' + plan.suitabilityScore + '%' +
+    '</div>' +
+    '<div class="snap-card"><strong>الجمهور المستهدف:</strong> ' + esc(plan.audienceLabel) + '<br/><strong>الهدف التصميمي:</strong> ' + esc(plan.designIntent) + '</div>' +
+    '<div class="snap-card"><strong>مراحل التحقق المنفّذة:</strong><br/>' + plan.stagesCompleted.map((s) => '✓ ' + esc(s)).join('<br/>') + '</div>' +
+    '<div class="snap-card"><strong>العبارة المقترحة:</strong><br/>' + esc(plan.phrase) + '</div>';
+
+  const row = document.createElement('div');
+  row.className = 'grid-2';
+  row.style.marginTop = '10px';
+  row.append(
+    makeBtn('✓ اعتماد وتطبيق الخطة', 'btn-primary btn-sm', () => {
+      closeModal('modal-sheet');
+      applyAwardDirectionById(plan.recommendedDirection.id);
+      const nEl = $<HTMLInputElement>('aw-note');
+      if (nEl) nEl.value = plan.phrase;
+      renderAwardNow();
+    }),
+    makeBtn('إبقاء تصميمي الحالي', 'btn-outline btn-sm', () => closeModal('modal-sheet'))
+  );
+  b.appendChild(row);
+  $('modal-sheet')?.classList.remove('hidden');
+}
+
+async function saveCurrentAwardAsPersonalTemplate(): Promise<void> {
+  const name = await askPrompt({
+    title: 'حفظ كقالب تكريم شخصي',
+    message: 'أدخل اسماً لقالب شهادة الاختبار الشخصي لاستخدامه في أي وقت:',
+    defaultValue: 'قالبي الملكي للاختبارات',
+    okText: 'حفظ القالب'
+  });
+  if (!name || !name.trim()) return;
+  const saved = await saveAwardPersonalTemplate({
+    name: name.trim().slice(0, 32),
+    designId: appState.awardDesignId || 'aw_001',
+    paletteId: appState.awardPaletteId || 'emerald_andalus',
+    mascotId: (appState.awardMascotId || 'auto') as AwardMascotId,
+    font: appState.awardFont || 'Cairo',
+    fontScale: appState.awardFontScale || 1,
+    signMode: appState.awardSignMode || 'school',
+    ratio: $<HTMLSelectElement>('aw-ratio')?.value || '1:1'
+  });
+  toast('⭐ تم حفظ القالب الشخصي «' + saved.name + '» بنجاح!', 'ok');
+}
+
+async function openAwardPersonalTemplatesModal(): Promise<void> {
+  const t = $('ms-title'), b = $('ms-body');
+  if (!t || !b) return;
+  t.textContent = '⭐ قوالب التكريم الشخصية المحفوظة';
+  const list = await listAwardPersonalTemplates();
+  b.innerHTML = '';
+  if (!list.length) {
+    b.innerHTML = '<div class="empty">لا توجد قوالب شخصية بعد — افتح تبويب «تصدير وسجل» واضغط «⭐ حفظ كقالب شخصي».</div>';
+  } else {
+    list.forEach((tpl) => {
+      const row = document.createElement('div');
+      row.className = 'snap-card';
+      row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;';
+      row.innerHTML = '<div><strong>⭐ ' + esc(tpl.name) + '</strong><div class="muted" style="font-size:0.72rem;">' + esc(tpl.font) + ' • ' + esc(tpl.ratio) + '</div></div>';
+      row.appendChild(makeBtn('تطبيق', 'btn-primary btn-xs', () => {
+        pushHonorUndo();
+        appState.awardDesignId = tpl.designId;
+        appState.awardPaletteId = tpl.paletteId;
+        appState.awardMascotId = tpl.mascotId;
+        appState.awardFont = tpl.font;
+        appState.awardFontScale = tpl.fontScale;
+        appState.awardSignMode = tpl.signMode;
+        const rat = $<HTMLSelectElement>('aw-ratio');
+        if (rat) rat.value = tpl.ratio;
+        syncHonorDesignControlsUI();
+        renderAward20DirectionsStrip();
+        renderAward100DesignsGrid();
+        renderAward100ColorsGrid();
+        renderAwardNow();
+        closeModal('modal-sheet');
+        toast('✅ تم تطبيق قالبك الشخصي «' + tpl.name + '»!', 'ok');
+      }));
+      b.appendChild(row);
+    });
+  }
+  $('modal-sheet')?.classList.remove('hidden');
+}
+
+async function downloadAwardJpeg(): Promise<void> {
+  if (!appState.awardTarget) return;
+  const q = getPreferredExportQuality('aw-export-res');
+  const ratio = $<HTMLSelectElement>('aw-ratio')?.value || '1:1';
+  const { W, H } = dimsForRatio(ratio);
+  const pr = Math.min(resolveExportPixelRatio(W, H, q), 3.5);
+  setBusy(true, 'جارٍ حفظ البطاقة بصيغة JPEG...');
+  try {
+    const o = await captureOpticalCertificate(appState.awardMode, appState.awardTarget, appState.awardArch, ratio, appState.awardPage, 'image/jpeg', pr);
+    triggerBlobDownload(new Blob([dataUrlToUint8(o.dataUrl) as BlobPart], { type: 'image/jpeg' }), 'Tawhid_Honor_' + o.W + 'x' + o.H + '.jpg');
+    toast('✅ تم حفظ بطاقة التكريم بصيغة JPEG (' + o.W + '×' + o.H + ')!', 'ok');
+  } finally {
+    setBusy(false);
   }
 }
 
@@ -4067,7 +4227,7 @@ const AppFacade = {
       box.innerHTML = errs.slice(0, 6).map((e) => '<div class="muted" style="font-size:0.72rem;direction:ltr;text-align:left;">[' + esc(e.ts) + '] ' + esc(e.source) + ': ' + esc(e.message) + '</div>').join('');
       b.appendChild(box);
     }
-    const copyDiag = makeBtn('📋 نسخ تقرير التشخيص كاملاً', 'btn-outline btn-block btn-xs', () => void copyText(formatErrorReportText('89.0'), 'تم نسخ تقرير التشخيص.'));
+    const copyDiag = makeBtn('📋 نسخ تقرير التشخيص كاملاً', 'btn-outline btn-block btn-xs', () => void copyText(formatErrorReportText('90.0'), 'تم نسخ تقرير التشخيص.'));
     copyDiag.style.marginTop = '10px';
     b.appendChild(copyDiag);
   },
@@ -4081,7 +4241,7 @@ const AppFacade = {
   filterAwardArchCat, onAwardStudentPick, onAwardDataInput, toggleFocusMode, clearSettingsSearch,
   setAwardToolTab, searchAwardDesigns100, searchAwardColors100, stepAwardStudent, randomizeAward100x100, applySmartAwardAI, generateAwardPraiseAI, generateAwardMascotAI, toggleAwardPreviewZoom, saveCurrentAwardRecord, openAwardAchievementHistory,
   undoHonorEdit, onHonorDesignChange, nudgeHonorFontScale, onHonorVisToggle, toggleHonorFavorite, aiAutoDesignHonorCard,
-  updateExperienceFromUI, testExperienceSound, testExperienceVibration, testExperienceNotification, requestAppNotificationPermission, openNotificationInboxModal, onCustomAudioUpload, clearCustomAudioFile, onCustomIconUpload, restoreDefaultLauncherIcon, saveCustomThemePresetPrompt, resetExperienceAll, scheduleAppReminder, cancelAppReminder, convertCardsToExam, runActiveAwardQualityAudit, openBatchAwardsStudioModal, downloadCardJpeg, exportCardPrintPdf, onCardContentKindChange, onCardDifficultyChange, redoCardEdit, runCardDeckQualityAudit, toggleCardStageZoom, copyCardDesignStyle, openCreativeDirectorBriefModal, openDeckVersionsModal, openDesignVariationsModal, pasteCardDesignStyle, resetCardOverrides, runCardAiDesignAction, saveCurrentAsBrandIdentity, saveDeckVersionSnapshot, setHybridCreationMode, updateCardOverride,
+  updateExperienceFromUI, testExperienceSound, testExperienceVibration, testExperienceNotification, requestAppNotificationPermission, openNotificationInboxModal, onCustomAudioUpload, clearCustomAudioFile, onCustomIconUpload, restoreDefaultLauncherIcon, saveCustomThemePresetPrompt, resetExperienceAll, scheduleAppReminder, cancelAppReminder, convertCardsToExam, runActiveAwardQualityAudit, openBatchAwardsStudioModal, downloadCardJpeg, exportCardPrintPdf, onCardContentKindChange, onCardDifficultyChange, redoCardEdit, runCardDeckQualityAudit, toggleCardStageZoom, copyCardDesignStyle, openCreativeDirectorBriefModal, openDeckVersionsModal, openDesignVariationsModal, pasteCardDesignStyle, resetCardOverrides, runCardAiDesignAction, saveCurrentAsBrandIdentity, saveDeckVersionSnapshot, setHybridCreationMode, updateCardOverride, applyStudyDirectionById, openFlashcardStudyModeModal, studioStartFrom, applyAwardDirectionById, awardHubFocusCategory, openStructuredAwardOrchestrationModal, saveCurrentAwardAsPersonalTemplate, openAwardPersonalTemplatesModal, downloadAwardJpeg,
   quickLaunchExam: () => {
     const topic = ($<HTMLInputElement>('home-topic')?.value || '').trim();
     goTab('exams'); AppFacade.setExamsView('create'); AppFacade.setExamStep(1);

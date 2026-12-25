@@ -529,3 +529,39 @@
   color: #F5C451;
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
 }
+
+
+/* ==================== v90.0 STUDIO B ZERO-BASED START HUB & 20 LUXURY DIRECTIONS ==================== */
+.aw-hub-strip {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 2px 8px;
+  margin-bottom: 8px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.aw-hub-strip::-webkit-scrollbar { display: none; }
+.aw-hub-pill {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 6px 11px;
+  border-radius: 13px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.73rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.aw-hub-pill.active,
+.aw-hub-pill.is-primary {
+  background: var(--btn-3d-grad, var(--primary));
+  color: var(--primary-txt);
+  border-color: transparent;
+}

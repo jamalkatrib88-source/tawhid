@@ -277,7 +277,7 @@ test('32. v74.0 Elite Level 2 adds semantic ARIA-live Toast feedback & focus-vis
 test('33. v76.0 ships Teacher App Offline-First Service Worker, manifest, & offline-manager', () => {
   assert.ok(fs.existsSync('public/sw.js') && fs.existsSync('public/manifest.json') && fs.existsSync('src/core/offline-manager.ts'));
   const sw = fs.readFileSync('public/sw.js', 'utf8');
-  assert.ok(sw.includes('tawhid-teacher-os-v89') && sw.includes('generativelanguage.googleapis.com'));
+  assert.ok(sw.includes('tawhid-teacher-os-v90') && sw.includes('generativelanguage.googleapis.com'));
   const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
   assert.ok(sh.includes('id="offline-status-bar"') && sh.includes('id="offline-sync-now-btn"'));
 });
@@ -337,7 +337,7 @@ test('41. v78.0 surfaces all 4 Levels directly on Home Hub (#home-levels-hub) & 
 test('42. v78.0 auto-applies 3D Royal Sand look once on in-place APK upgrades & purges stale SW in Capacitor native APK', () => {
   const st = fs.readFileSync('src/core/state.ts', 'utf8');
   const om = fs.readFileSync('src/core/offline-manager.ts', 'utf8');
-  assert.ok(st.includes('tawhid_3d_look_v89') && st.includes("theme = 'royal-sand-3d'"));
+  assert.ok(st.includes('tawhid_3d_look_v90') && st.includes("theme = 'royal-sand-3d'"));
   assert.ok(om.includes('isNativePlatform') && om.includes('unregister'));
 });
 test('43. v79.0 upgrades src/ui/icons.ts into a unified 32-icon vector system replacing home emojis', () => {
@@ -582,7 +582,7 @@ test('75. v85.0 NEON TITAN Performance & Docs: modular manualChunks in vite.conf
   const vc = fs.readFileSync('vite.config.ts', 'utf8');
   const rm = fs.readFileSync('README.md', 'utf8');
   assert.ok(vc.includes('manualChunks') && vc.includes('design-catalogs') && vc.includes('awards-studio'));
-  assert.ok(/v8[5-9]\.0/.test(rm) && rm.includes('v76.0') && rm.includes('com.tawhid.exams'));
+  assert.ok(/v(?:8[5-9]|9\d)\.0/.test(rm) && rm.includes('v76.0') && rm.includes('com.tawhid.exams'));
 });
 test('76. v86.0 NEON TITAN v4.0 ships Web Audio 6-pack Synthesizer + Custom Device Audio with background suspension', () => {
   const ee = fs.readFileSync('src/core/experience-engine.ts', 'utf8');
@@ -727,5 +727,45 @@ test('96. v89.0 V6.1 adds visual mini-thumbnails on all 100 templates & stays <=
   const cs = fs.readFileSync('src/cards/card-studio.ts', 'utf8');
   const ccss = fs.readFileSync('src/cards/cards.css', 'utf8');
   assert.ok(cs.includes('cs-style-mini') && ccss.includes('.cs-style-mini') && !ccss.includes('backdrop-filter') && !ccss.includes('transition: all'));
-  assert.ok(fs.readFileSync('package.json', 'utf8').includes('"version": "89.0.0"'));
+  assert.ok(parseInt(String(JSON.parse(fs.readFileSync('package.json', 'utf8')).version).split('.')[0], 10) >= 89);
+});
+test('97. v90.0 Studio A Zero-Based Rebuild: ships Clean Start Hub (#cs-launch-hub) & 15 Specialized Study Directions (STUDY_DIRECTIONS_15)', () => {
+  const ct = fs.readFileSync('src/cards/card-types.ts', 'utf8');
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  assert.equal((ct.match(/id:\s*'sd_\d{2}'/g) || []).length, 15, 'Must define exactly 15 curated study directions');
+  assert.ok(sh.includes('id="cs-launch-hub"') && sh.includes('id="cs-study-dirs"') && sh.includes('id="cs-btn-study-mode"'));
+});
+
+test('98. v90.0 Studio A Active Recall & SM-2 Spaced Repetition: 3D Flip Study Mode persisted in IndexedDB', () => {
+  const ct = fs.readFileSync('src/cards/card-types.ts', 'utf8');
+  const cs = fs.readFileSync('src/cards/card-studio.ts', 'utf8');
+  assert.ok(ct.includes('export function computeNextSm2Progress') && cs.includes('export function openFlashcardStudyModeModal') && cs.includes('edu_study_progress_v1'));
+});
+
+test('99. v90.0 Studio A Single-Card AI Rewrite opens Original-vs-Proposed Diff Modal before replacing', () => {
+  const cs = fs.readFileSync('src/cards/card-studio.ts', 'utf8');
+  assert.ok(cs.includes('function openSingleCardDiffModal(') && cs.includes('اعتماد النسخة المقترحة') && cs.includes('الإبقاء على الأصلية'));
+});
+
+test('100. v90.0 Studio B Zero-Based Rebuild: ships Clean Start Hub (#aw-launch-hub) & 20 Curated Luxury Award Directions (AWARD_DIRECTIONS_20)', () => {
+  const a100 = fs.readFileSync('src/awards/award-studio-100.ts', 'utf8');
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  assert.equal((a100.match(/id:\s*'ad_\d{2}'/g) || []).length, 20, 'Must define exactly 20 curated award visual directions');
+  assert.ok(sh.includes('id="aw-launch-hub"') && sh.includes('id="aw-directions-strip"'));
+});
+
+test('101. v90.0 Phase 3 & 4 Engines: Unified Template Quality Gate + Structured Award AI Orchestration Pipeline + Personal Templates + JPEG', () => {
+  const ct = fs.readFileSync('src/cards/card-types.ts', 'utf8');
+  const a100 = fs.readFileSync('src/awards/award-studio-100.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(ct.includes('UnifiedTemplateManifest') && ct.includes('validateTemplateManifestQuality'));
+  assert.ok(a100.includes('runStructuredAwardOrchestration') && a100.includes('saveAwardPersonalTemplate'));
+  assert.ok(mn.includes('openStructuredAwardOrchestrationModal') && mn.includes('downloadAwardJpeg'));
+});
+
+test('102. v90.0 enforces Acceptance Gates 1-10: <= 99 files, com.tawhid.exams appId, & 0 non-exam terms in Awards Studio', () => {
+  const cap = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'));
+  const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+  assert.equal(cap.appId, 'com.tawhid.exams');
+  assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 90);
 });

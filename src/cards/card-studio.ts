@@ -6,7 +6,12 @@ import { haptic, setBusy, shareBase64File, toast, triggerBlobDownload } from '..
 import type { UploadedFile } from '../core/types';
 import {
   CARD_AI_STYLES,
+  computeNextSm2Progress,
   CONTENT_KIND_GOVERNANCE,
+  STUDY_DIRECTIONS_15,
+  validateTemplateManifestQuality,
+  type FlashcardStudyProgress,
+  type StudyMasteryRating,
   type CardQualityReport,
   type EduContentKind,
   type AiDesignActionId,
@@ -24,7 +29,7 @@ import {
   type CardRatio,
   type CardSignMode,
   type EduCardDeck
-} from './card-types';
+, type EduCardSlide } from './card-types';
 import {
   CARD_PALETTES_100,
   CARD_PALETTE_CATS,
@@ -66,6 +71,7 @@ const DRAFT_IDB_KEY = 'edu_card_draft_v1';
 const FAVS_IDB_KEY = 'edu_card_favs_v1';
 const BRANDS_IDB_KEY = 'edu_card_brands_v1';
 const VERSIONS_IDB_KEY = 'edu_card_versions_v1';
+const STUDY_PROGRESS_IDB_KEY = 'edu_study_progress_v1';
 
 let activeDeck: EduCardDeck = createDefaultShowcaseDeck('summary');
 let activeSlideIdx = 0;
@@ -83,6 +89,7 @@ let lastPaletteRenderKey = '';
 let favCombos: Array<{ id: string; styleId: string; paletteId: string; label: string }> = [];
 let brandProfiles: BrandIdentityProfile[] = [];
 let deckVersions: DeckVersionSnapshot[] = [];
+let studyProgressMap: Record<string, FlashcardStudyProgress> = {};
 let copiedCardStyleSnap: { format: EduCardDeck['format']; styleId?: string; theme: string; font: string; fontScale: number; signMode: CardSignMode; overrides?: CardDesignOverrides } | null = null;
 
 let activeScope: CardScopeConfig = defaultCardScope();
@@ -364,6 +371,7 @@ function renderCardDesignSwatches(): void {
   const styleKey = activeStyleFamily + '|' + styleSearchQuery;
   const palKey = activePaletteCat + '|' + paletteSearchQuery;
 
+  renderStudyDirectionsStrip();
   const stCats = $('cs-style-cats');
   const fmBox = $('cs-fmt-grid');
   if (fmBox && (lastStyleRenderKey !== styleKey || !fmBox.childElementCount)) {
@@ -871,13 +879,7 @@ export async function rewriteActiveCardAI(mode: 'simplify' | 'deepen' | 'vocaliz
   setBusy(true, '✨ جارٍ تطوير البطاقة الحالية بالذكاء الصنعي...');
   try {
     const updated = await rewriteSingleCardWithAI(sl, mode, (m) => setBusy(true, m));
-    pushUndo();
-    activeDeck.slides[activeSlideIdx] = updated;
-    if (mode === 'kids') { activeDeck.format = 'story'; activeDeck.styleId = 'st_081'; }
-    if (mode === 'qa') { activeDeck.format = 'qa'; activeDeck.styleId = 'st_061'; }
-    scheduleSaveDraft();
-    renderCardStudioUI();
-    toast('✅ تم تحديث البطاقة الحالية بنجاح!');
+        openSingleCardDiffModal(cur, updated);
   } catch (err) {
     toast((err as Error).message);
   } finally {
@@ -1784,5 +1786,282 @@ export function openDeckVersionsModal(): void {
       b.appendChild(row);
     });
   }
+  $('modal-sheet')?.classList.remove('hidden');
+}
+
+// ==================== v90.0 STUDIO A: START HUB, 15 STUDY DIRECTIONS, SINGLE-CARD DIFF & ACTIVE RECALL SM-2 FLIP MODE ====================
+export function studioStartFrom(action: 'file' | 'text' | 'ai' | 'template' | 'gallery' | 'study'): void {
+  haptic();
+  if (action === 'gallery') {
+    void openCardGalleryModal();
+    return;
+  }
+  if (action === 'study') {
+    openFlashcardStudyModeModal();
+    return;
+  }
+  if (action === 'template') {
+    activePanel = '';
+    toggleCardPanel('design');
+    toast('🎨 اختر أحد الـ 15 اتجاهاً تعليمياً أو الـ 100 قالب.', 'info');
+    return;
+  }
+  activePanel = '';
+  toggleCardPanel('ai');
+  if (action === 'file') {
+    ($<HTMLInputElement>('cs-ai-file'))?.click();
+  } else if (action === 'text') {
+    ($<HTMLTextAreaElement>('cs-ai-source'))?.focus();
+  } else if (action === 'ai') {
+    ($<HTMLInputElement>('cs-ai-title'))?.focus();
+  }
+}
+
+export function renderStudyDirectionsStrip(): void {
+  const strip = $('cs-study-dirs');
+  if (!strip) return;
+  strip.innerHTML = '';
+  STUDY_DIRECTIONS_15.forEach((dir) => {
+    const qa = validateTemplateManifestQuality({
+      templateId: dir.id,
+      version: '2.0',
+      studio: 'flashcards',
+      name: dir.name,
+      direction: dir.directionEn,
+      category: dir.contentKind,
+      supportedContentTypes: [dir.contentKind, dir.format],
+      paletteId: dir.paletteId,
+      font: dir.font,
+      aspectRatios: [dir.ratio],
+      rtlCompliant: true
+    });
+    if (!qa.passed) return;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'cs-dir-chip' + (activeDeck.styleId === dir.styleId && activeDeck.theme === dir.paletteId ? ' active' : '');
+    b.title = dir.desc;
+    b.textContent = dir.icon + ' ' + dir.name;
+    b.onclick = () => applyStudyDirectionById(dir.id);
+    strip.appendChild(b);
+  });
+}
+
+export function applyStudyDirectionById(dirId: string): void {
+  const dir = STUDY_DIRECTIONS_15.find((d) => d.id === dirId);
+  if (!dir) return;
+  haptic();
+  pushUndo();
+  activeDeck.contentKind = dir.contentKind;
+  activeDeck.format = dir.format;
+  activeDeck.styleId = dir.styleId;
+  activeDeck.theme = dir.paletteId;
+  activeDeck.font = dir.font;
+  activeDeck.ratio = dir.ratio;
+  activeStyleFamily = dir.format;
+  scheduleSaveDraft();
+  renderCardStudioUI();
+  toast('🎓 تم تطبيق اتجاه «' + dir.name + '» مع الحفاظ على كامل محتواك.', 'ok');
+}
+
+function openSingleCardDiffModal(original: EduCardSlide, proposed: EduCardSlide): void {
+  const t = $('ms-title'), b = $('ms-body');
+  if (!t || !b) {
+    pushUndo();
+    activeDeck.slides[activeSlideIdx] = proposed;
+    scheduleSaveDraft();
+    renderCardStudioUI();
+    return;
+  }
+  t.textContent = '🔍 مقارنة النسخة الأصلية بالمقترحة (بطاقة واحدة فقط)';
+  const fmtItems = (sl: EduCardSlide) =>
+    (sl.items || []).map((it) => '• <strong>' + esc(it.title) + ':</strong> ' + esc(it.text)).join('<br/>') || '—';
+
+  b.innerHTML =
+    '<div class="muted" style="font-size:0.73rem;margin-bottom:8px;">لن تتأثر بقية شرائح المشروع — قارن ثم اختر الاعتماد أو الإبقاء على الأصل:</div>' +
+    '<div class="snap-card" style="border-right:4px solid var(--muted);">' +
+      '<div style="font-weight:900;font-size:0.76rem;color:var(--muted);margin-bottom:4px;">النسخة الأصلية الحالية</div>' +
+      '<div style="font-weight:900;margin-bottom:4px;">' + esc(original.heading) + '</div>' +
+      '<div style="font-size:0.76rem;line-height:1.55;">' + fmtItems(original) + '</div>' +
+    '</div>' +
+    '<div class="snap-card" style="border-right:4px solid var(--success);">' +
+      '<div style="font-weight:900;font-size:0.76rem;color:var(--success);margin-bottom:4px;">✨ النسخة المقترحة بالذكاء الاصطناعي</div>' +
+      '<div style="font-weight:900;margin-bottom:4px;">' + esc(proposed.heading) + '</div>' +
+      '<div style="font-size:0.76rem;line-height:1.55;">' + fmtItems(proposed) + '</div>' +
+    '</div>';
+
+  const row = document.createElement('div');
+  row.className = 'grid-2';
+  row.style.marginTop = '10px';
+  const okB = document.createElement('button');
+  okB.type = 'button';
+  okB.className = 'btn btn-success btn-sm';
+  okB.textContent = '✓ اعتماد النسخة المقترحة';
+  okB.onclick = () => {
+    pushUndo();
+    activeDeck.slides[activeSlideIdx] = proposed;
+    scheduleSaveDraft();
+    renderCardStudioUI();
+    $('modal-sheet')?.classList.add('hidden');
+    toast('✅ تم اعتماد النسخة المطوّرة للبطاقة الحالية!', 'ok');
+  };
+  const keepB = document.createElement('button');
+  keepB.type = 'button';
+  keepB.className = 'btn btn-outline btn-sm';
+  keepB.textContent = '✕ الإبقاء على الأصلية';
+  keepB.onclick = () => $('modal-sheet')?.classList.add('hidden');
+  row.append(okB, keepB);
+  b.appendChild(row);
+  $('modal-sheet')?.classList.remove('hidden');
+}
+
+/**
+ * STUDIO A6: ACTIVE RECALL 3D FLIP STUDY & SM-2 SPACED REPETITION MODE
+ * Flattens all slides & Q&A items into interactive study cards with real SM-2 scheduling saved in IndexedDB!
+ */
+export function openFlashcardStudyModeModal(): void {
+  const t = $('ms-title'), b = $('ms-body');
+  if (!t || !b) return;
+
+  interface StudyCardUnit {
+    key: string;
+    topic: string;
+    question: string;
+    answer: string;
+    takeaway: string;
+    sourceRef: string;
+  }
+
+  const units: StudyCardUnit[] = [];
+  (activeDeck.slides || []).forEach((sl, sIdx) => {
+    const items = Array.isArray(sl.items) ? sl.items : [];
+    if (items.length) {
+      items.forEach((it, iIdx) => {
+        const q = String(it.title || sl.heading).replace(/\*/g, '').trim();
+        const a = String(it.text || sl.takeaway || sl.subtitle).replace(/\*/g, '').trim();
+        if (q || a) {
+          units.push({
+            key: activeDeck.id + ':' + sIdx + ':' + iIdx,
+            topic: sl.badge || activeDeck.subject || 'مراجعة',
+            question: q,
+            answer: a || 'راجع تفاصيل الشريحة.',
+            takeaway: sl.takeaway || '',
+            sourceRef: sl.sourceRef || ''
+          });
+        }
+      });
+    } else if (sl.heading) {
+      units.push({
+        key: activeDeck.id + ':' + sIdx + ':0',
+        topic: sl.badge || activeDeck.subject || 'مراجعة',
+        question: sl.heading.replace(/\*/g, ''),
+        answer: (sl.subtitle || sl.takeaway || 'مفهوم مركّز للمراجعة.').replace(/\*/g, ''),
+        takeaway: sl.takeaway || '',
+        sourceRef: sl.sourceRef || ''
+      });
+    }
+  });
+
+  t.textContent = '🧠 وضع الدراسة والمراجعة (Active Recall + SM-2)';
+  if (!units.length) {
+    b.innerHTML = '<div class="empty">أضف بطاقة تعليمية واحدة على الأقل لبدء جلسة الدراسة والقلب.</div>';
+    $('modal-sheet')?.classList.remove('hidden');
+    return;
+  }
+
+  let curIdx = 0;
+  let revealed = false;
+
+  const drawStudyCard = () => {
+    const u = units[curIdx];
+    const prog = studyProgressMap[u.key];
+    const masteredCnt = units.filter((x) => (studyProgressMap[x.key]?.repetitions || 0) >= 1).length;
+    const pctDone = Math.round((masteredCnt / units.length) * 100);
+
+    b.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;font-size:0.75rem;font-weight:800;">' +
+        '<span>بطاقة <bdi dir="ltr">' + (curIdx + 1) + ' / ' + units.length + '</bdi> • ' + esc(u.topic) + '</span>' +
+        '<span class="badge b-ok">إتقان الجلسة: ' + pctDone + '%</span>' +
+      '</div>' +
+      '<div style="height:7px;border-radius:999px;background:var(--surface-3);overflow:hidden;margin-bottom:8px;">' +
+        '<div style="width:' + pctDone + '%;height:100%;background:var(--success);"></div>' +
+      '</div>';
+
+    const stage = document.createElement('div');
+    stage.className = 'study-stage';
+    const card = document.createElement('div');
+    card.id = 'study-flip-card';
+    card.className = 'study-flip-card' + (revealed ? ' is-flipped' : '');
+    card.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;font-size:0.72rem;font-weight:800;color:var(--muted);">' +
+        '<span>' + (revealed ? '✅ الإجابة والشرح' : '❓ السؤال / المفهوم (اضغط للقلب)') + '</span>' +
+        (prog ? '<span class="badge b-primary">المراجعة القادمة: بعد ' + prog.intervalDays + ' يوم</span>' : '<span class="badge b-accent">جديدة</span>') +
+      '</div>' +
+      '<div class="study-q-txt">' + esc(u.question) + '</div>' +
+      (revealed
+        ? '<div id="study-answer-box" class="study-a-txt">' + esc(u.answer) +
+          (u.sourceRef ? '<div class="muted" style="font-size:0.7rem;margin-top:6px;">📌 المصدر: ' + esc(u.sourceRef) + '</div>' : '') +
+          '</div>'
+        : '<div class="muted" style="text-align:center;font-size:0.75rem;">اختبر استرجاعك ذهنياً أولاً ثم اضغط على البطاقة لكشف الإجابة 👆</div>');
+
+    card.onclick = () => {
+      haptic();
+      revealed = !revealed;
+      drawStudyCard();
+    };
+    stage.appendChild(card);
+    b.appendChild(stage);
+
+    if (revealed) {
+      const rateLbl = document.createElement('div');
+      rateLbl.className = 'muted';
+      rateLbl.style.cssText = 'font-size:0.73rem;font-weight:800;text-align:center;margin-bottom:4px;';
+      rateLbl.textContent = 'قيّم مستوى فهمك لجدولة التكرار المتباعد (SM-2):';
+      const rGrid = document.createElement('div');
+      rGrid.className = 'study-rate-grid';
+
+      const rateDefs: Array<{ id: StudyMasteryRating; lbl: string; cls: string }> = [
+        { id: 'again', lbl: '🔄 أعدها', cls: 'r-again' },
+        { id: 'hard',  lbl: '😓 صعبة',  cls: 'r-hard' },
+        { id: 'good',  lbl: '✅ جيدة',  cls: 'r-good' },
+        { id: 'easy',  lbl: '🚀 سهلة',  cls: 'r-easy' }
+      ];
+      rateDefs.forEach((rd) => {
+        const rb = document.createElement('button');
+        rb.type = 'button';
+        rb.className = 'study-rate-btn ' + rd.cls;
+        rb.textContent = rd.lbl;
+        rb.onclick = () => {
+          haptic();
+          const nextP = computeNextSm2Progress(studyProgressMap[u.key], u.key, rd.id);
+          studyProgressMap[u.key] = nextP;
+          void idbPut('kv', { key: STUDY_PROGRESS_IDB_KEY, map: studyProgressMap, updatedAt: Date.now() }).catch(() => {});
+          revealed = false;
+          curIdx = (curIdx + 1) % units.length;
+          drawStudyCard();
+          toast('🧠 حُفظ تقييمك (المراجعة القادمة بعد ' + nextP.intervalDays + ' يوم).', 'ok');
+        };
+        rGrid.appendChild(rb);
+      });
+      b.append(rateLbl, rGrid);
+    }
+
+    const nav = document.createElement('div');
+    nav.className = 'pager-row';
+    nav.style.marginTop = '10px';
+    const prevB = document.createElement('button');
+    prevB.type = 'button'; prevB.className = 'btn btn-outline btn-xs'; prevB.textContent = '▶ السابقة';
+    prevB.onclick = () => { revealed = false; curIdx = (curIdx - 1 + units.length) % units.length; drawStudyCard(); };
+    const flipB = document.createElement('button');
+    flipB.id = 'study-reveal-btn';
+    flipB.type = 'button'; flipB.className = 'btn btn-primary btn-xs'; flipB.textContent = revealed ? 'إخفاء الإجابة' : 'كشف الإجابة ↺';
+    flipB.onclick = () => { revealed = !revealed; drawStudyCard(); };
+    const nextB = document.createElement('button');
+    nextB.type = 'button'; nextB.className = 'btn btn-outline btn-xs'; nextB.textContent = 'التالية ◀';
+    nextB.onclick = () => { revealed = false; curIdx = (curIdx + 1) % units.length; drawStudyCard(); };
+    nav.append(prevB, flipB, nextB);
+    b.appendChild(nav);
+  };
+
+  drawStudyCard();
   $('modal-sheet')?.classList.remove('hidden');
 }
