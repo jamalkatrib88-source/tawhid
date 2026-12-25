@@ -208,7 +208,7 @@ test('24. Card Studio v69.0 exposes 8 high-contrast themes, 5 formats, unique SV
 test('25. boot() invokes initCardStudio() and goTab() renders Card Studio on studio tab switch', () => {
   const mn = fs.readFileSync('src/main.ts', 'utf8');
   const gt = mn.slice(mn.indexOf('function goTab('), mn.indexOf('function closeModal('));
-  assert.ok(gt.includes("if (tabId === 'studio') renderCardStudioUI();"), 'goTab must call renderCardStudioUI()');
+  assert.ok(gt.includes("if (tabId === 'studio') renderFullArtStudioUI();"), 'goTab must call renderFullArtStudioUI()');
   const bt = mn.slice(mn.indexOf('async function boot()'));
   assert.ok(bt.includes('void initCardStudio();'), 'boot() must invoke initCardStudio()');
 });
