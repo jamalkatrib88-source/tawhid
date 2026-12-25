@@ -212,10 +212,10 @@ export function openCommandPalette(actions: {
         row.onclick = () => { saveSearchHistoryTerm(rawQ); $('modal-sheet')?.classList.add('hidden'); actions.openExamResults?.(e.examId); };
         box.appendChild(row);
       });
-      (appState.rosters || []).filter((ro) => normSearchAr(ro.name).includes(q) || (ro.students || []).some((s) => normSearchAr(s).includes(q))).slice(0, 4).forEach((ro) => {
+      (appState.rosters || []).filter((ro) => normSearchAr(ro.name).includes(q) || (ro.names || []).some((s) => normSearchAr(s).includes(q))).slice(0, 4).forEach((ro) => {
         matchCount++;
         const row = document.createElement('div'); row.className = 'st-row'; row.style.cursor = 'pointer';
-        row.innerHTML = '<span>[صف محلي] <strong>' + esc(ro.name) + '</strong></span><span class="badge b-primary">' + (ro.students || []).length + ' طالب</span>';
+        row.innerHTML = '<span>[صف محلي] <strong>' + esc(ro.name) + '</strong></span><span class="badge b-primary">' + (ro.names || []).length + ' طالب</span>';
         row.onclick = () => { saveSearchHistoryTerm(rawQ); $('modal-sheet')?.classList.add('hidden'); actions.goTab('settings'); };
         box.appendChild(row);
       });
