@@ -2500,10 +2500,21 @@ export function validateBatchExamResultsForAwards(results: StudentResult[]): Bat
 
 
 // ==================== STUDIO B ZERO-BASED RECONSTRUCTION: 20 CURATED AWARD DIRECTIONS, PHASE 4 AI PIPELINE & PERSONAL TEMPLATES (v90.0) ====================
+export type AwardTpl20Cat = 'all' | 'top' | 'good' | 'growth' | 'diploma';
+
+export const AWARD_TPL20_CATS: Array<{ id: AwardTpl20Cat; name: string }> = [
+  { id: 'all',     name: 'الكل (20)' },
+  { id: 'top',     name: 'تفوّق و100%' },
+  { id: 'good',    name: 'ممتاز وجيد' },
+  { id: 'growth',  name: 'تشجيع وتحسّن' },
+  { id: 'diploma', name: 'دبلومات A4' }
+];
+
 export interface AwardDirectionSpec {
   id: string;
   name: string;
   directionEn: string;
+  cat?: Exclude<AwardTpl20Cat, 'all'>;
   icon: string;
   designId: string;
   paletteId: string;
@@ -2514,26 +2525,26 @@ export interface AwardDirectionSpec {
 }
 
 export const AWARD_DIRECTIONS_20: AwardDirectionSpec[] = [
-  { id: 'ad_01', name: 'الفخامة الراقية',           directionEn: 'Luxury Elegant',            icon: '👑', designId: 'aw_001', paletteId: 'obsidian_gold',   font: 'Amiri',                ratio: '4:5',     showMascot: true,  desc: 'توازن ملكي راقٍ مع إطار مذهّب متقن' },
-  { id: 'ad_02', name: 'الذهبي الملكي',             directionEn: 'Royal Gold',                icon: '✨', designId: 'aw_006', paletteId: 'royal_sand_c',    font: 'Amiri',                ratio: '4:5',     showMascot: true,  desc: 'تألق رملي ذهبي يعزّز قيمة العلامة الكاملة' },
-  { id: 'ad_03', name: 'المينيمال الفاخر',          directionEn: 'Minimal Premium',           icon: '🤍', designId: 'aw_015', paletteId: 'swiss_ivory',     font: 'IBM Plex Sans Arabic', ratio: '4:5',     showMascot: false, desc: 'صفاء تصميمي بدون زخارف زائدة وبأعلى تباين' },
-  { id: 'ad_04', name: 'المؤسسي العصري',            directionEn: 'Modern Corporate',          icon: '🏢', designId: 'aw_022', paletteId: 'cobalt_apple',    font: 'IBM Plex Sans Arabic', ratio: 'a4_land', showMascot: false, desc: 'تخطيط عمودين احترافي لنتائج الاختبارات الرسمية' },
-  { id: 'ad_05', name: 'التميّز الأكاديمي',         directionEn: 'Academic Excellence',       icon: '🎓', designId: 'aw_016', paletteId: 'p052',            font: 'Amiri',                ratio: 'a4_land', showMascot: false, desc: 'وثيقة تفوّق أكاديمية رصينة للطباعة A4' },
-  { id: 'ad_06', name: 'الشهادة الكلاسيكية',        directionEn: 'Classic Certificate',       icon: '📜', designId: 'aw_026', paletteId: 'p017',            font: 'Amiri',                ratio: 'a4_land', showMascot: false, desc: 'إطار مزدوج تقليدي وتوسيط وقور' },
-  { id: 'ad_07', name: 'التحريري المعاصر',          directionEn: 'Contemporary Editorial',    icon: '📰', designId: 'aw_012', paletteId: 'p012',            font: 'Cairo',                ratio: '4:5',     showMascot: true,  desc: 'تقسيم مجلّي حديث يبرز الاسم والعلامة' },
-  { id: 'ad_08', name: 'الوردي والأناقة الهادئة',   directionEn: 'Floral Elegant',            icon: '🌸', designId: 'aw_010', paletteId: 'p056',            font: 'Tajawal',              ratio: '4:5',     showMascot: true,  desc: 'لوحة دافئة ناعمة بإطار نباتي متزن' },
-  { id: 'ad_09', name: 'الهندسي الفاخر',            directionEn: 'Geometric Premium',         icon: '🔷', designId: 'aw_005', paletteId: 'p031',            font: 'Cairo',                ratio: '1:1',     showMascot: true,  desc: 'بطاقات Bento هندسية دقيقة لنتيجة الاختبار' },
-  { id: 'ad_10', name: 'التخرّج والارتقاء الحديث',  directionEn: 'Modern Graduation',         icon: '🎖️', designId: 'aw_077', paletteId: 'p014',            font: 'Amiri',                ratio: 'a4_land', showMascot: true,  desc: 'احتفاء بالترقية والارتقاء بين مستويات الاختبار' },
-  { id: 'ad_11', name: 'إنجاز البراعم المبهج',      directionEn: 'Children Achievement',      icon: '🎈', designId: 'aw_004', paletteId: 'kids_sunshine',   font: 'Tajawal',              ratio: '1:1',     showMascot: true,  desc: 'ألوان مبهجة وشخصية كرتونية محبّبة للصغار' },
-  { id: 'ad_12', name: 'التقدير الرسمي الرصين',     directionEn: 'Formal Appreciation',       icon: '🏛️', designId: 'aw_093', paletteId: 'p080',            font: 'IBM Plex Sans Arabic', ratio: 'a4_land', showMascot: false, desc: 'مناسب للطباعة والتوثيق المدرسي الرسمي' },
-  { id: 'ad_13', name: 'الاحتفال الإبداعي',         directionEn: 'Creative Celebration',      icon: '🎉', designId: 'aw_072', paletteId: 'p082',            font: 'Cairo',                ratio: '1:1',     showMascot: true,  desc: 'احتفاء حيوي بقفزة الدرجات والتحسّن الملموس' },
-  { id: 'ad_14', name: 'الأسود والذهب الفخم',       directionEn: 'Black & Gold',              icon: '🖤', designId: 'aw_001', paletteId: 'obsidian_gold',   font: 'Cairo',                ratio: '1:1',     showMascot: true,  desc: 'تباين داكن فخم مع بريق ذهبي للنسبة الكاملة' },
-  { id: 'ad_15', name: 'العاجي والذهب',             directionEn: 'Ivory & Gold',              icon: '🤍', designId: 'aw_006', paletteId: 'p011',            font: 'Amiri',                ratio: '4:5',     showMascot: false, desc: 'سطح عاجي نقي ومريح للطباعة الورقية' },
-  { id: 'ad_16', name: 'الكحلي والفضي الأكاديمي',   directionEn: 'Navy & Silver',             icon: '🌌', designId: 'aw_008', paletteId: 'royal_night',     font: 'IBM Plex Sans Arabic', ratio: '1:1',     showMascot: true,  desc: 'كحلي عميق رصين للمرحلة الإعدادية والثانوية' },
-  { id: 'ad_17', name: 'الزمرد والذهب الأندلسي',    directionEn: 'Emerald & Gold',            icon: '💚', designId: 'aw_002', paletteId: 'emerald_andalus', font: 'Amiri',                ratio: '4:5',     showMascot: true,  desc: 'هوية زمردية مذهّبة عالية التباين والوقار' },
-  { id: 'ad_18', name: 'الباستيل الناعم الداعم',    directionEn: 'Soft Pastel',               icon: '🌱', designId: 'aw_061', paletteId: 'p025',            font: 'Tajawal',              ratio: '1:1',     showMascot: true,  desc: 'مثالي لبطاقات التشجيع على التعلم والمحاولة' },
-  { id: 'ad_19', name: 'الخط العربي المعاصر',       directionEn: 'Modern Arabic Calligraphy', icon: '✒️', designId: 'aw_007', paletteId: 'p022',            font: 'Aref Ruqaa',           ratio: '4:5',     showMascot: false, desc: 'إبراز جماليات الخط العربي والقوس الأندلسي الآمن' },
-  { id: 'ad_20', name: 'الاحترافي الدولي',          directionEn: 'International Professional',icon: '🌐', designId: 'aw_091', paletteId: 'p072',            font: 'IBM Plex Sans Arabic', ratio: 'a4_land', showMascot: false, desc: 'تصميم دولي نظيف مع رقم تسلسلي وQR موثّق' }
+  { id: 'ad_01', cat: 'top', name: 'الفخامة الراقية',           directionEn: 'Luxury Elegant',            icon: '👑', designId: 'aw_001', paletteId: 'obsidian_gold',   font: 'Amiri',                ratio: '4:5',     showMascot: true,  desc: 'توازن ملكي راقٍ مع إطار مذهّب متقن' },
+  { id: 'ad_02', cat: 'top', name: 'الذهبي الملكي',             directionEn: 'Royal Gold',                icon: '✨', designId: 'aw_006', paletteId: 'royal_sand_c',    font: 'Amiri',                ratio: '4:5',     showMascot: true,  desc: 'تألق رملي ذهبي يعزّز قيمة العلامة الكاملة' },
+  { id: 'ad_03', cat: 'good', name: 'المينيمال الفاخر',          directionEn: 'Minimal Premium',           icon: '🤍', designId: 'aw_015', paletteId: 'swiss_ivory',     font: 'IBM Plex Sans Arabic', ratio: '4:5',     showMascot: false, desc: 'صفاء تصميمي بدون زخارف زائدة وبأعلى تباين' },
+  { id: 'ad_04', cat: 'diploma', name: 'المؤسسي العصري',            directionEn: 'Modern Corporate',          icon: '🏢', designId: 'aw_022', paletteId: 'cobalt_apple',    font: 'IBM Plex Sans Arabic', ratio: 'a4_land', showMascot: false, desc: 'تخطيط عمودين احترافي لنتائج الاختبارات الرسمية' },
+  { id: 'ad_05', cat: 'diploma', name: 'التميّز الأكاديمي',         directionEn: 'Academic Excellence',       icon: '🎓', designId: 'aw_016', paletteId: 'p052',            font: 'Amiri',                ratio: 'a4_land', showMascot: false, desc: 'وثيقة تفوّق أكاديمية رصينة للطباعة A4' },
+  { id: 'ad_06', cat: 'diploma', name: 'الشهادة الكلاسيكية',        directionEn: 'Classic Certificate',       icon: '📜', designId: 'aw_026', paletteId: 'p017',            font: 'Amiri',                ratio: 'a4_land', showMascot: false, desc: 'إطار مزدوج تقليدي وتوسيط وقور' },
+  { id: 'ad_07', cat: 'good', name: 'التحريري المعاصر',          directionEn: 'Contemporary Editorial',    icon: '📰', designId: 'aw_012', paletteId: 'p012',            font: 'Cairo',                ratio: '4:5',     showMascot: true,  desc: 'تقسيم مجلّي حديث يبرز الاسم والعلامة' },
+  { id: 'ad_08', cat: 'good', name: 'الوردي والأناقة الهادئة',   directionEn: 'Floral Elegant',            icon: '🌸', designId: 'aw_010', paletteId: 'p056',            font: 'Tajawal',              ratio: '4:5',     showMascot: true,  desc: 'لوحة دافئة ناعمة بإطار نباتي متزن' },
+  { id: 'ad_09', cat: 'good', name: 'الهندسي الفاخر',            directionEn: 'Geometric Premium',         icon: '🔷', designId: 'aw_005', paletteId: 'p031',            font: 'Cairo',                ratio: '1:1',     showMascot: true,  desc: 'بطاقات Bento هندسية دقيقة لنتيجة الاختبار' },
+  { id: 'ad_10', cat: 'growth', name: 'التخرّج والارتقاء الحديث',  directionEn: 'Modern Graduation',         icon: '🎖️', designId: 'aw_077', paletteId: 'p014',            font: 'Amiri',                ratio: 'a4_land', showMascot: true,  desc: 'احتفاء بالترقية والارتقاء بين مستويات الاختبار' },
+  { id: 'ad_11', cat: 'growth', name: 'إنجاز البراعم المبهج',      directionEn: 'Children Achievement',      icon: '🎈', designId: 'aw_004', paletteId: 'kids_sunshine',   font: 'Tajawal',              ratio: '1:1',     showMascot: true,  desc: 'ألوان مبهجة وشخصية كرتونية محبّبة للصغار' },
+  { id: 'ad_12', cat: 'diploma', name: 'التقدير الرسمي الرصين',     directionEn: 'Formal Appreciation',       icon: '🏛️', designId: 'aw_093', paletteId: 'p080',            font: 'IBM Plex Sans Arabic', ratio: 'a4_land', showMascot: false, desc: 'مناسب للطباعة والتوثيق المدرسي الرسمي' },
+  { id: 'ad_13', cat: 'growth', name: 'الاحتفال الإبداعي',         directionEn: 'Creative Celebration',      icon: '🎉', designId: 'aw_072', paletteId: 'p082',            font: 'Cairo',                ratio: '1:1',     showMascot: true,  desc: 'احتفاء حيوي بقفزة الدرجات والتحسّن الملموس' },
+  { id: 'ad_14', cat: 'top', name: 'الأسود والذهب الفخم',       directionEn: 'Black & Gold',              icon: '🖤', designId: 'aw_001', paletteId: 'obsidian_gold',   font: 'Cairo',                ratio: '1:1',     showMascot: true,  desc: 'تباين داكن فخم مع بريق ذهبي للنسبة الكاملة' },
+  { id: 'ad_15', cat: 'growth', name: 'العاجي والذهب',             directionEn: 'Ivory & Gold',              icon: '🤍', designId: 'aw_006', paletteId: 'p011',            font: 'Amiri',                ratio: '4:5',     showMascot: false, desc: 'سطح عاجي نقي ومريح للطباعة الورقية' },
+  { id: 'ad_16', cat: 'good', name: 'الكحلي والفضي الأكاديمي',   directionEn: 'Navy & Silver',             icon: '🌌', designId: 'aw_008', paletteId: 'royal_night',     font: 'IBM Plex Sans Arabic', ratio: '1:1',     showMascot: true,  desc: 'كحلي عميق رصين للمرحلة الإعدادية والثانوية' },
+  { id: 'ad_17', cat: 'top', name: 'الزمرد والذهب الأندلسي',    directionEn: 'Emerald & Gold',            icon: '💚', designId: 'aw_002', paletteId: 'emerald_andalus', font: 'Amiri',                ratio: '4:5',     showMascot: true,  desc: 'هوية زمردية مذهّبة عالية التباين والوقار' },
+  { id: 'ad_18', cat: 'growth', name: 'الباستيل الناعم الداعم',    directionEn: 'Soft Pastel',               icon: '🌱', designId: 'aw_061', paletteId: 'p025',            font: 'Tajawal',              ratio: '1:1',     showMascot: true,  desc: 'مثالي لبطاقات التشجيع على التعلم والمحاولة' },
+  { id: 'ad_19', cat: 'top', name: 'الخط العربي المعاصر',       directionEn: 'Modern Arabic Calligraphy', icon: '✒️', designId: 'aw_007', paletteId: 'p022',            font: 'Aref Ruqaa',           ratio: '4:5',     showMascot: false, desc: 'إبراز جماليات الخط العربي والقوس الأندلسي الآمن' },
+  { id: 'ad_20', cat: 'diploma', name: 'الاحترافي الدولي',          directionEn: 'International Professional',icon: '🌐', designId: 'aw_091', paletteId: 'p072',            font: 'IBM Plex Sans Arabic', ratio: 'a4_land', showMascot: false, desc: 'تصميم دولي نظيف مع رقم تسلسلي وQR موثّق' }
 ];
 
 export interface AwardPersonalTemplate {

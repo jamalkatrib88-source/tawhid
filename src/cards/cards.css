@@ -448,3 +448,48 @@
 .study-rate-btn.r-hard  { border-color: #D97706; color: #B45309; }
 .study-rate-btn.r-good  { border-color: #0284C7; color: #0369A1; }
 .study-rate-btn.r-easy  { border-color: #10B981; color: #047857; }
+
+
+/* ==================== v91.0 CLEAN 20-TEMPLATE INTEGRATED VISUAL CARDS ==================== */
+.tpl20-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.tpl20-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  padding: 8px 9px 9px;
+  border-radius: 16px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: inherit;
+  text-align: right;
+  cursor: pointer;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.05);
+  transition: transform 0.14s ease, border-color 0.16s ease;
+}
+.tpl20-card:active { transform: scale(0.97); }
+.tpl20-card.active {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2.5px var(--primary), 0 6px 14px rgba(0, 0, 0, 0.10);
+  background: var(--surface);
+}
+.tpl20-preview {
+  height: 36px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 9px;
+  border: 1.5px solid rgba(0, 0, 0, 0.08);
+}
+.tpl20-ico { font-size: 1.15rem; line-height: 1; }
+.tpl20-dots { display: inline-flex; gap: 4px; }
+.tpl20-dot { width: 10px; height: 10px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.7); }
+.tpl20-name { font-size: 0.78rem; font-weight: 900; color: var(--text); line-height: 1.3; }
+.tpl20-sub { font-size: 0.67rem; font-weight: 700; color: var(--muted); line-height: 1.3; }

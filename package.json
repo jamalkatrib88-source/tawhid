@@ -1,9 +1,9 @@
 {
   "name": "tawhid-os-2027",
-  "version": "90.0.0",
+  "version": "91.0.0",
   "private": true,
   "type": "module",
-  "description": "مدرسة التوحيد — Tawhid OS 2027 v90.0 NEON TITAN Total Zero-Based Reconstruction (Independent Studio A: 15 Study Directions + Active Recall 3D Flip & SM-2 + Single-Card Diff | Independent Studio B: 20 Luxury Award Directions + Phase 4 AI Orchestration + Personal Templates + Batch Verified Exam Awards)",
+  "description": "مدرسة التوحيد — Tawhid OS 2027 v91.0 Zero-Clutter 20+20 Studio Rebuild & Swipe-Guard Fix (20 Integrated Educational Card Templates + 20 Integrated Exam-Result Award Templates + Root-Cause Horizontal Swipe Fix + Active Recall SM-2 + 20 Islamic 3D Icons)",
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",

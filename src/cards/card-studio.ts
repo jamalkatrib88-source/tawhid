@@ -8,7 +8,10 @@ import {
   CARD_AI_STYLES,
   computeNextSm2Progress,
   CONTENT_KIND_GOVERNANCE,
+  EDU_TEMPLATES_20,
+  EDU_TPL20_CATS,
   STUDY_DIRECTIONS_15,
+  type EduTpl20Cat,
   validateTemplateManifestQuality,
   type FlashcardStudyProgress,
   type StudyMasteryRating,
@@ -34,7 +37,7 @@ import {
   CARD_PALETTES_100,
   CARD_PALETTE_CATS,
   type CardPaletteCat
-} from './card-palettes-100';
+, getCardPaletteById } from './card-palettes-100';
 import {
   CARD_STYLES_100,
   CARD_STYLE_FAMILIES,
@@ -75,7 +78,8 @@ const STUDY_PROGRESS_IDB_KEY = 'edu_study_progress_v1';
 
 let activeDeck: EduCardDeck = createDefaultShowcaseDeck('summary');
 let activeSlideIdx = 0;
-let activePanel: '' | 'ai' | 'design' | 'edit' | 'export' = '';
+let activePanel: '' | 'ai' | 'design' | 'edit' | 'export' = 'design';
+let activeEduTpl20Cat: EduTpl20Cat = 'all';
 let undoStack: string[] = [];
 let redoStack: string[] = [];
 let cardFiles: UploadedFile[] = [];
@@ -235,6 +239,7 @@ export function renderCardStudioUI(): void {
   syncCardTextInputsIfIdle();
   syncHybridModeBarUI();
   renderCardProInspectorUI();
+  if (activePanel === 'design') renderCardDesignSwatches();
   syncCardPanelVisibility();
 }
 
@@ -249,11 +254,7 @@ export function toggleCardPanel(panel: '' | 'ai' | 'design' | 'edit' | 'export')
   haptic();
   activePanel = activePanel === panel ? '' : panel;
   syncCardPanelVisibility();
-  const stepMap: Record<string, string> = { ai: '1', design: '2', edit: '3', export: '4' };
-  const activeStep = stepMap[activePanel] || '';
-  ['1', '2', '3', '4'].forEach((n) => {
-    $('cs-wiz-' + n)?.classList.toggle('active', n === activeStep);
-  });
+
   if (activePanel === 'edit') syncCardTextInputsIfIdle(true);
   if (activePanel === 'design') renderCardDesignSwatches();
   if (activePanel === 'ai') refreshScopePreviewUI();
@@ -315,7 +316,7 @@ export function randomizeCardStyleAndColor(): void {
 }
 
 function renderFavoritesBar(): void {
-  const bar = $('cs-fav-bar');
+  const bar = document.getElementById('cs-fav-bar');
   if (!bar) return;
   bar.innerHTML = '';
   if (!favCombos.length) {
@@ -363,119 +364,76 @@ export function toggleCurrentCardFavorite(): void {
   renderFavoritesBar();
 }
 
+export function filterEduTpl20Cat(cat: EduTpl20Cat): void {
+  haptic();
+  activeEduTpl20Cat = cat;
+  renderCardDesignSwatches();
+}
+
+export function applyEduTemplate20(tplId: string): void {
+  const tpl = EDU_TEMPLATES_20.find((x) => x.id === tplId);
+  if (!tpl) return;
+  haptic();
+  pushUndo();
+  activeDeck.contentKind = tpl.contentKind;
+  activeDeck.format = tpl.format;
+  activeDeck.styleId = tpl.styleId;
+  activeDeck.theme = tpl.paletteId;
+  activeDeck.font = tpl.font;
+  activeDeck.ratio = tpl.ratio;
+  scheduleSaveDraft();
+  renderCardStudioUI();
+  toast('🎨 تم تطبيق قالب «' + tpl.name + '» بألوانه المدمجة ✓', 'ok');
+}
+
 function renderCardDesignSwatches(): void {
-  renderFavoritesBar();
-
-  const curStyleId = activeDeck.styleId || 'st_001';
-  const curThemeId = activeDeck.theme || 'swiss_ivory';
-  const styleKey = activeStyleFamily + '|' + styleSearchQuery;
-  const palKey = activePaletteCat + '|' + paletteSearchQuery;
-
-  renderStudyDirectionsStrip();
-  const stCats = $('cs-style-cats');
-  const fmBox = $('cs-fmt-grid');
-  if (fmBox && (lastStyleRenderKey !== styleKey || !fmBox.childElementCount)) {
-    lastStyleRenderKey = styleKey;
-    if (stCats) {
-      stCats.innerHTML = '';
-      CARD_STYLE_FAMILIES.forEach((f) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'cs-cat-pill' + (activeStyleFamily === f.id ? ' active' : '');
-        b.textContent = f.icon + ' ' + f.name;
-        b.onclick = () => filterCardStyleFamily(f.id);
-        stCats.appendChild(b);
-      });
-    }
-    fmBox.innerHTML = '';
-    const list = CARD_STYLES_100.filter((s) => {
-      if (activeStyleFamily !== 'all' && s.family !== activeStyleFamily) return false;
-      if (styleSearchQuery && !s.name.toLowerCase().includes(styleSearchQuery)) return false;
-      return true;
-    });
-    const stCnt = $('cs-style-count');
-    if (stCnt) stCnt.textContent = list.length + ' / 100 نمط';
-
-    const frag = document.createDocumentFragment();
-    list.forEach((st) => {
+  const catsEl = $('cs-tpl20-cats');
+  const gridEl = $('cs-tpl20-grid');
+  if (catsEl) {
+    catsEl.innerHTML = '';
+    EDU_TPL20_CATS.forEach((c) => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.dataset.stId = st.id;
-      b.className = 'cs-fmt-btn' + (curStyleId === st.id ? ' active' : '');
-      b.innerHTML = '<span class="cs-style-mini" style="border-radius:' + Math.min(9, Math.round(st.radius / 3)) + 'px;" aria-hidden="true"><i></i><em></em></span><span style="font-size:0.95rem;flex-shrink:0;">' + st.icon + '</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(st.name) + '</span>';
-      b.onclick = () => {
-        haptic();
-        pushUndo();
-        activeDeck.styleId = st.id;
-        activeDeck.format = st.family;
-        scheduleSaveDraft();
-        renderCardStudioUI();
-      };
-      frag.appendChild(b);
-    });
-    fmBox.appendChild(frag);
-  } else if (fmBox) {
-    fmBox.querySelectorAll<HTMLButtonElement>('.cs-fmt-btn').forEach((b) => {
-      b.classList.toggle('active', b.dataset.stId === curStyleId);
+      b.className = 'cs-cat-pill' + (activeEduTpl20Cat === c.id ? ' active' : '');
+      b.textContent = c.name;
+      b.onclick = () => filterEduTpl20Cat(c.id);
+      catsEl.appendChild(b);
     });
   }
-
-  const palCats = $('cs-pal-cats');
-  const thBox = $('cs-theme-grid');
-  if (thBox && (lastPaletteRenderKey !== palKey || !thBox.childElementCount)) {
-    lastPaletteRenderKey = palKey;
-    if (palCats) {
-      palCats.innerHTML = '';
-      CARD_PALETTE_CATS.forEach((c) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'cs-cat-pill' + (activePaletteCat === c.id ? ' active' : '');
-        b.textContent = c.name;
-        b.onclick = () => filterCardPaletteCat(c.id);
-        palCats.appendChild(b);
-      });
-    }
-    thBox.innerHTML = '';
-    const plist = CARD_PALETTES_100.filter((p) => {
-      if (activePaletteCat !== 'all' && p.cat !== activePaletteCat) return false;
-      if (paletteSearchQuery && !p.name.toLowerCase().includes(paletteSearchQuery)) return false;
-      return true;
-    });
-    const pCnt = $('cs-pal-count');
-    if (pCnt) pCnt.textContent = plist.length + ' / 100 لون';
-
+  if (gridEl) {
+    const list = EDU_TEMPLATES_20.filter((t) => activeEduTpl20Cat === 'all' || t.cat === activeEduTpl20Cat);
+    const cntEl = $('cs-tpl20-count');
+    if (cntEl) cntEl.textContent = list.length + ' قالب';
+    gridEl.innerHTML = '';
     const frag = document.createDocumentFragment();
-    plist.forEach((t) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.dataset.thId = t.id;
-      b.className = 'cs-theme-btn' + (curThemeId === t.id ? ' active' : '');
-      b.innerHTML = '<span class="cs-swatch" style="background:' + t.swatch + ';"></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(t.name) + '</span>';
-      b.onclick = () => {
-        haptic();
-        pushUndo();
-        activeDeck.theme = t.id;
-        scheduleSaveDraft();
-        renderCardStudioUI();
-      };
-      frag.appendChild(b);
+    list.forEach((tpl) => {
+      const pal = getCardPaletteById(tpl.paletteId);
+      const isAct = activeDeck.styleId === tpl.styleId && activeDeck.theme === tpl.paletteId;
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.dataset.etId = tpl.id;
+      card.className = 'tpl20-card' + (isAct ? ' active' : '');
+      card.innerHTML =
+        '<div class="tpl20-preview" style="background:linear-gradient(135deg,' + pal.bg + ' 0%,' + pal.bg2 + ' 100%);border-color:' + pal.accent + ';">' +
+          '<span class="tpl20-ico">' + tpl.icon + '</span>' +
+          '<span class="tpl20-dots">' +
+            '<span class="tpl20-dot" style="background:' + pal.accent + ';"></span>' +
+            '<span class="tpl20-dot" style="background:' + pal.accent2 + ';"></span>' +
+            '<span class="tpl20-dot" style="background:' + pal.cardBg + ';"></span>' +
+          '</span>' +
+        '</div>' +
+        '<div class="tpl20-name">' + esc(tpl.name) + '</div>' +
+        '<div class="tpl20-sub">' + esc(tpl.subtitle) + '</div>';
+      card.onclick = () => applyEduTemplate20(tpl.id);
+      frag.appendChild(card);
     });
-    thBox.appendChild(frag);
-  } else if (thBox) {
-    thBox.querySelectorAll<HTMLButtonElement>('.cs-theme-btn').forEach((b) => {
-      b.classList.toggle('active', b.dataset.thId === curThemeId);
-    });
+    gridEl.appendChild(frag);
   }
-
-  const setSel = (id: string, val: string) => { const el = $<HTMLSelectElement>(id); if (el) el.value = val; };
-  setSel('cs-ratio', activeDeck.ratio);
-  setSel('cs-font', activeDeck.font);
-  setSel('cs-sign-mode', activeDeck.signMode);
-  setSel('cs-hero-style', activeDeck.heroStyle);
-  const fRng = $<HTMLInputElement>('cs-fscale');
-  if (fRng) fRng.value = String(activeDeck.fontScale || 1);
-  const fLbl = $('cs-fscale-lbl');
-  if (fLbl) fLbl.textContent = Math.round((activeDeck.fontScale || 1) * 100) + '%';
+  const fSel = $<HTMLSelectElement>('cs-font'); if (fSel) fSel.value = activeDeck.font || 'Cairo';
+  const rSel = $<HTMLSelectElement>('cs-ratio'); if (rSel) rSel.value = activeDeck.ratio || '4:5';
+  const sSel = $<HTMLSelectElement>('cs-sign-mode'); if (sSel) sSel.value = activeDeck.signMode || 'school';
+  const fsIn = $<HTMLInputElement>('cs-fscale'); if (fsIn) fsIn.value = String(activeDeck.fontScale || 1);
+  const fsLbl = $('cs-fscale-lbl'); if (fsLbl) fsLbl.textContent = Math.round((activeDeck.fontScale || 1) * 100) + '%';
 
   const aiStyleSel = $<HTMLSelectElement>('cs-ai-style');
   if (aiStyleSel && !aiStyleSel.options.length) {
@@ -1177,7 +1135,7 @@ export function refreshScopePreviewUI(): void {
   const sliced = applyCardScopeSlice(src, activeScope, extractedSegments);
   const badge = $('cs-scope-summary');
   if (badge) badge.textContent = sliced.scopeSummary;
-  const prev = $('cs-scope-preview');
+  const prev = document.getElementById('cs-scope-preview');
   if (prev) {
     prev.textContent = sliced.selectedLines.length
       ? formatNumberedLinesPreview(sliced.selectedLines, 40)
@@ -1214,7 +1172,7 @@ export async function generateScopedCardsFromStudio(): Promise<void> {
       format: activeDeck.format,
       slideCount: slideCnt,
       contentKind: ($<HTMLSelectElement>('cs-content-kind')?.value || activeDeck.contentKind || 'summary') as EduContentKind,
-      difficulty: ($<HTMLSelectElement>('cs-difficulty')?.value || activeDeck.difficulty || 'intermediate') as EduDifficulty,
+      difficulty: ((document.getElementById('cs-difficulty') as HTMLSelectElement | null)?.value || activeDeck.difficulty || 'intermediate') as EduDifficulty,
       scope: activeScope,
       segments: extractedSegments,
       onProgress: (m) => setBusy(true, m)
@@ -1599,7 +1557,7 @@ export function renderCardProInspectorUI(): void {
   setV('cs-pro-rad', String(ov.radiusPx || 20));
   setC('cs-pro-guides', Boolean(ov.showGuides));
 
-  const layersHost = $('cs-layers-list');
+  const layersHost = document.getElementById('cs-layers-list');
   if (layersHost) {
     const hiddenSet = new Set<CardLayerId>(ov.hiddenLayers || []);
     const lockedSet = new Set<CardLayerId>(ov.lockedLayers || []);
@@ -1652,7 +1610,7 @@ export function renderCardProInspectorUI(): void {
     });
   }
 
-  const brandsHost = $('cs-brands-bar');
+  const brandsHost = document.getElementById('cs-brands-bar');
   if (brandsHost) {
     if (!brandProfiles.length) {
       brandsHost.innerHTML = '<span class="muted" style="font-size:0.72rem;">لا توجد هويات شخصية محفوظة بعد — اضغط «حفظ الهوية الحالية».</span>';
@@ -1818,7 +1776,7 @@ export function studioStartFrom(action: 'file' | 'text' | 'ai' | 'template' | 'g
 }
 
 export function renderStudyDirectionsStrip(): void {
-  const strip = $('cs-study-dirs');
+  const strip = document.getElementById('cs-study-dirs');
   if (!strip) return;
   strip.innerHTML = '';
   STUDY_DIRECTIONS_15.forEach((dir) => {

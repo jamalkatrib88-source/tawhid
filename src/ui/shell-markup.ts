@@ -21,9 +21,9 @@ export function buildShellMarkup(): string {
         <div class="brand-info">
           <div class="brand-title-row">
             <h1 class="brand-title" id="hdr-school">مدرسة التوحيد</h1>
-            <span class="ver-pill">v90.0</span>
+            <span class="ver-pill">v91.0</span>
           </div>
-          <p class="brand-sub"><span id="net-dot" class="status-dot"></span><span id="hdr-teacher">جمال خالد قطريب • v90.0</span></p>
+          <p class="brand-sub"><span id="net-dot" class="status-dot"></span><span id="hdr-teacher">جمال خالد قطريب</span></p>
         </div>
       </div>
       <div class="top-actions">
@@ -220,7 +220,7 @@ export function buildShellMarkup(): string {
       </div>
 
       <details class="drawer">
-        <summary><span>أدوات سريعة (التشخيص، المستويات، واتساب، الإنقاذ)</span><span class="badge b-accent">v90.0</span></summary>
+        <summary><span>أدوات سريعة (التشخيص، المستويات، واتساب، الإنقاذ)</span><span class="badge b-accent">v91.0</span></summary>
         <div class="drawer-body">
           <div class="btn-row" style="margin-bottom:8px;">
             <button class="btn btn-gold btn-xs" type="button" onclick="App.openLevelPromotionRadar()">📊 رادار المستويات</button>
@@ -240,53 +240,25 @@ export function buildShellMarkup(): string {
       </details>
     </section>
 
-    <!-- ==================== 2. استوديو البطاقات التعليمية العالمي (v90.0 — 100 لون × 100 نمط) ==================== -->
+    <!-- ==================== 2. استوديو البطاقات التعليمية العالمي (v91.0 — 100 لون × 100 نمط) ==================== -->
     <section id="page-studio" class="page">
-      <div id="cs-launch-hub" class="cs-hub-card">
-        <div class="card-hd" style="margin-bottom:6px;">
-          <strong style="font-size:0.82rem;">📚 استوديو البطاقات التعليمية (اختر طريقة البدء)</strong>
-          <button class="btn btn-gold btn-xs" type="button" onclick="App.openFlashcardStudyModeModal()">🧠 وضع الدراسة والقلب</button>
-        </div>
-        <div class="cs-hub-grid">
-          <button class="cs-hub-btn" type="button" onclick="App.studioStartFrom('file')"><span>📎</span><span>من ملف PDF/صورة</span></button>
-          <button class="cs-hub-btn" type="button" onclick="App.studioStartFrom('text')"><span>📝</span><span>من نص / فقرة</span></button>
-          <button class="cs-hub-btn" type="button" onclick="App.studioStartFrom('ai')"><span>✨</span><span>بمساعدة AI</span></button>
-          <button class="cs-hub-btn" type="button" onclick="App.studioStartFrom('template')"><span>🎨</span><span>قالب جاهز (15)</span></button>
-          <button class="cs-hub-btn" type="button" onclick="App.studioStartFrom('gallery')"><span>🗂️</span><span>مشاريعي السابقة</span></button>
-          <button id="cs-btn-study-mode" class="cs-hub-btn is-study" type="button" onclick="App.studioStartFrom('study')"><span>🧠</span><span>مراجعة SM-2</span></button>
-        </div>
-      </div>
-
       <div class="split-pane">
         <div>
+          <!-- SLIM SINGLE TOP BAR -->
           <div class="cs-topbar">
             <div style="display:flex;align-items:center;gap:5px;">
               <span class="badge b-accent" id="cs-slide-counter">بطاقة 1 / 1</span>
               <button class="btn btn-outline btn-xs" type="button" onclick="App.undoCardEdit()" aria-label="تراجع">↩</button>
               <button class="btn btn-outline btn-xs" type="button" onclick="App.redoCardEdit()" aria-label="إعادة">↪</button>
-              <button class="btn btn-outline btn-xs" type="button" onclick="App.toggleCardStageZoom()" aria-label="تكبير المعاينة">🔍</button>
             </div>
             <div style="display:flex;align-items:center;gap:5px;">
-              <button class="btn btn-outline btn-xs" type="button" onclick="App.runCardDeckQualityAudit()" title="فحص جودة المحتوى">🩺 جودة</button>
-              <button class="btn btn-outline btn-xs" type="button" onclick="App.openCardGalleryModal()">🗂️ المعرض</button>
+              <button id="cs-btn-study-mode" class="btn btn-gold btn-xs" type="button" onclick="App.openFlashcardStudyModeModal()">🧠 دراسة</button>
+              <button class="btn btn-outline btn-xs" type="button" onclick="App.openCardGalleryModal()">🗂️ محفوظاتي</button>
               <button class="btn btn-primary btn-xs" type="button" onclick="App.saveCurrentCardDeck()">💾 حفظ</button>
             </div>
           </div>
 
-          <div id="cs-wizard-bar" class="cs-wiz-bar">
-            <button id="cs-wiz-1" class="cs-wiz-step" type="button" onclick="App.toggleCardPanel('ai')">1. المحتوى والذكاء</button>
-            <button id="cs-wiz-2" class="cs-wiz-step" type="button" onclick="App.toggleCardPanel('design')">2. القالب واللون</button>
-            <button id="cs-wiz-3" class="cs-wiz-step" type="button" onclick="App.toggleCardPanel('edit')">3. التحرير</button>
-            <button id="cs-wiz-4" class="cs-wiz-step" type="button" onclick="App.toggleCardPanel('export')">4. الجودة والتصدير</button>
-          </div>
-
-          <div id="cs-mode-bar" class="cs-mode-bar" role="group" aria-label="أوضاع الإنشاء الهجينة">
-            <button id="cs-mode-ready_made" class="cs-mode-btn" type="button" onclick="App.setHybridCreationMode('ready_made')"><span>📐</span><span>قالب جاهز</span></button>
-            <button id="cs-mode-ai_design" class="cs-mode-btn" type="button" onclick="App.setHybridCreationMode('ai_design')"><span>✨</span><span>تصميم AI</span></button>
-            <button id="cs-mode-template_ai" class="cs-mode-btn active" type="button" onclick="App.setHybridCreationMode('template_ai')"><span>🧩</span><span>قالب + AI</span></button>
-            <button id="cs-mode-manual_ai" class="cs-mode-btn" type="button" onclick="App.setHybridCreationMode('manual_ai')"><span>✏️</span><span>يدوي + AI</span></button>
-          </div>
-
+          <!-- LIVE CARD PREVIEW IMMEDIATELY AT THE TOP -->
           <div class="cs-stage-frame">
             <div id="cs-stage-host" class="cs-stage-scaler"></div>
           </div>
@@ -297,314 +269,185 @@ export function buildShellMarkup(): string {
             <button class="btn btn-outline btn-xs" type="button" onclick="App.stepCardSlide(1)">التالية ◀</button>
           </div>
 
+          <!-- ONE CLEAN 4-TAB BAR -->
           <div class="cs-tool-dock">
-            <button id="cs-btn-ai" class="cs-tool-btn" type="button" onclick="App.toggleCardPanel('ai')"><span class="cs-tool-ico">✨</span><span>ذكاء AI</span></button>
-            <button id="cs-btn-design" class="cs-tool-btn" type="button" onclick="App.toggleCardPanel('design')"><span class="cs-tool-ico">🎨</span><span>100×100</span></button>
+            <button id="cs-btn-design" class="cs-tool-btn active" type="button" onclick="App.toggleCardPanel('design')"><span class="cs-tool-ico">🎨</span><span>القوالب (20)</span></button>
+            <button id="cs-btn-ai" class="cs-tool-btn" type="button" onclick="App.toggleCardPanel('ai')"><span class="cs-tool-ico">✨</span><span>الذكاء والملف</span></button>
             <button id="cs-btn-edit" class="cs-tool-btn" type="button" onclick="App.toggleCardPanel('edit')"><span class="cs-tool-ico">✏️</span><span>النصوص</span></button>
             <button id="cs-btn-export" class="cs-tool-btn" type="button" onclick="App.toggleCardPanel('export')"><span class="cs-tool-ico">📤</span><span>تصدير</span></button>
           </div>
         </div>
 
         <div>
+          <!-- TAB 1 (OPEN BY DEFAULT): 20 INTEGRATED EDUCATIONAL TEMPLATES (COLORS BUILT-IN!) -->
+          <div id="cs-panel-design" class="card">
+            <div class="card-hd" style="margin-bottom:6px;">
+              <h3 class="card-ttl">🎨 اختر من 20 قالباً تعليمياً (ألوان مدمجة)</h3>
+              <span id="cs-tpl20-count" class="badge b-primary">20 قالب</span>
+            </div>
+            <div id="cs-tpl20-cats" class="cs-cat-strip"></div>
+            <div id="cs-tpl20-grid" class="tpl20-grid"></div>
+
+            <div class="grid-2" style="margin-top:6px;">
+              <div class="field" style="margin-bottom:6px;">
+                <label for="cs-ratio">المقاس</label>
+                <select id="cs-ratio" class="select" onchange="App.onCardDesignChange('ratio', this.value)">
+                  <option value="4:5" selected>4:5 عمودي (جوال)</option>
+                  <option value="1:1">1:1 مربع (واتساب)</option>
+                  <option value="9:16">9:16 ستوري وريلز</option>
+                  <option value="16:9">16:9 سبورة عرضية</option>
+                </select>
+              </div>
+              <div class="field" style="margin-bottom:6px;">
+                <label for="cs-font">الخط العربي</label>
+                <select id="cs-font" class="select" onchange="App.onCardDesignChange('font', this.value)">
+                  <option value="Cairo" selected>Cairo عصري</option>
+                  <option value="IBM Plex Sans Arabic">IBM Plex أكاديمي</option>
+                  <option value="Amiri">Amiri كلاسيكي</option>
+                  <option value="Tajawal">Tajawal ناعم</option>
+                  <option value="Aref Ruqaa">Aref Ruqaa خطّي</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field" style="margin-bottom:0;">
+                <label for="cs-fscale">حجم الخط (<span id="cs-fscale-lbl">100%</span>)</label>
+                <input id="cs-fscale" type="range" min="0.80" max="1.30" step="0.05" value="1" style="width:100%;accent-color:var(--primary);" oninput="App.onCardDesignChange('fontScale', this.value)" />
+              </div>
+              <div class="field" style="margin-bottom:0;">
+                <label for="cs-sign-mode">التوقيع السفلي</label>
+                <select id="cs-sign-mode" class="select" onchange="App.onCardDesignChange('signMode', this.value)">
+                  <option value="school" selected>المدرسة والمعلم</option>
+                  <option value="fb_gold">ذهبي + فيسبوك</option>
+                  <option value="cam_gold">ذهبي + كاميرا</option>
+                  <option value="none">بدون توقيع</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 2: SIMPLE AI & FILE CREATOR -->
           <div id="cs-panel-ai" class="card hidden">
             <div class="card-hd">
-              <h3 class="card-ttl">✨ إنشاء بطاقات بالذكاء وتحديد الدرس/الفقرة</h3>
-              <button class="btn btn-outline btn-xs" type="button" onclick="App.toggleCardPanel('')">إغلاق</button>
+              <h3 class="card-ttl">✨ إنشاء بطاقات من ملف أو نص بالذكاء</h3>
+              <button class="btn btn-outline btn-xs" type="button" onclick="App.toggleCardPanel('design')">القوالب</button>
             </div>
 
             <div class="grid-2" style="margin-bottom:6px;">
               <div class="field" style="margin-bottom:0;">
-                <label for="cs-content-kind">نوع المخرج التعليمي (حوكمة القوالب)</label>
+                <label for="cs-content-kind">نوع البطاقة</label>
                 <select id="cs-content-kind" class="select" onchange="App.onCardContentKindChange(this.value)">
-                  <option value="summary" selected>🧩 ملخص دراسي منظم (Summary)</option>
-                  <option value="flashcards">❓ بطاقات استرجاع نشط (Flashcards)</option>
-                  <option value="infographic">📊 إنفوجرافيك بصري (Infographic)</option>
-                  <option value="poster">✨ ملصق تعليمي / حكمة (Poster)</option>
+                  <option value="summary" selected>🧩 ملخص دراسي</option>
+                  <option value="flashcards">❓ سؤال وجواب</option>
+                  <option value="infographic">📊 إنفوجرافيك ومقارنة</option>
+                  <option value="poster">✨ ملصق وحكمة</option>
                 </select>
               </div>
               <div class="field" style="margin-bottom:0;">
-                <label for="cs-difficulty">المستوى المعرفي (Bloom)</label>
-                <select id="cs-difficulty" class="select" onchange="App.onCardDifficultyChange(this.value)">
-                  <option value="beginner">مبتدئ (تذكّر وفهم)</option>
-                  <option value="intermediate" selected>متوسط (فهم وتطبيق)</option>
-                  <option value="advanced">متقدم (تحليل وتعليل)</option>
-                  <option value="expert">خبير (تقويم وتفكير نقدي)</option>
+                <label for="cs-ai-slides">عدد البطاقات</label>
+                <select id="cs-ai-slides" class="select">
+                  <option value="1" selected>بطاقة واحدة</option>
+                  <option value="2">بطاقتان</option>
+                  <option value="3">3 بطاقات</option>
+                  <option value="5">5 بطاقات</option>
+                  <option value="8">8 بطاقات</option>
                 </select>
               </div>
             </div>
 
             <div class="grid-2">
-              <div class="field"><label for="cs-ai-title">عنوان البطاقة أو الدرس</label><input id="cs-ai-title" class="input" type="text" placeholder="مثال: أحكام الذبح، التناسب..." /></div>
-              <div class="field"><label for="cs-ai-subject">المادة</label><input id="cs-ai-subject" class="input" type="text" placeholder="التربية الإسلامية" /></div>
+              <div class="field" style="margin-bottom:6px;"><label for="cs-ai-title">عنوان الدرس</label><input id="cs-ai-title" class="input" type="text" placeholder="مثال: أحكام الذبح، التناسب..." /></div>
+              <div class="field" style="margin-bottom:6px;"><label for="cs-ai-subject">المادة</label><input id="cs-ai-subject" class="input" type="text" placeholder="التربية الإسلامية" /></div>
             </div>
 
             <input id="cs-ai-file" type="file" accept="image/*,application/pdf" multiple class="hidden" />
-            <div class="grid-2" style="margin-bottom:8px;">
-              <button class="btn btn-outline btn-sm" type="button" onclick="document.getElementById('cs-ai-file').click()">📎 إرفاق كتاب / PDF / صور</button>
-              <button class="btn btn-gold btn-sm" type="button" onclick="App.extractCardFileOutline()">📑 استخراج فهرس الدروس والفقرات</button>
+            <div class="grid-2" style="margin-bottom:6px;">
+              <button class="btn btn-outline btn-sm" type="button" onclick="document.getElementById('cs-ai-file').click()">📎 إرفاق ملف PDF / صورة</button>
+              <button class="btn btn-gold btn-sm" type="button" onclick="App.extractCardFileOutline()">📑 استخراج الدروس والفقرات</button>
             </div>
             <div id="cs-files-chips" class="file-chips"></div>
 
-            <div class="cs-scope-box">
-              <div class="cs-scope-head">
-                <span>🎯 تحديد الفقرة أو الدرس المطلوب (بدقة 100%)</span>
-                <span id="cs-scope-summary" class="cs-scope-chip">كامل النص أو الملف المرفق</span>
-              </div>
+            <div class="field" style="margin-bottom:6px;">
+              <label for="cs-sc-lesson">تحديد درس أو فقرة معينة (اختياري)</label>
+              <input id="cs-sc-lesson" class="input" type="text" placeholder="اكتب اسم الدرس أو الفقرة من الملف..." oninput="App.updateCardScopeField('lessonOrTopic', this.value)" />
+            </div>
+            <div id="cs-scope-summary" class="muted" style="font-size:0.72rem;font-weight:800;margin-bottom:6px;">كامل النص أو الملف المرفق</div>
+            <div id="cs-seg-list" class="cs-seg-list hidden"></div>
+            <div id="cs-scope-warnings" class="alert alert-warn hidden" style="margin-bottom:6px;"></div>
 
-              <div class="field" style="margin-bottom:8px;">
-                <label for="cs-sc-lesson">اسم الدرس أو الفقرة المطلوبة من الملف (الأساسي)</label>
-                <input id="cs-sc-lesson" class="input" type="text" placeholder="مثال: أحكام الذبح، أو: الفقرة الثانية شروط النذر..." oninput="App.updateCardScopeField('lessonOrTopic', this.value)" />
-              </div>
-
-              <div id="cs-seg-list" class="cs-seg-list hidden"></div>
-
-              <div class="grid-2">
-                <div class="field" style="margin-bottom:6px;">
-                  <label for="cs-sc-mode">دقة الاستخراج</label>
-                  <select id="cs-sc-mode" class="select" onchange="App.updateCardScopeField('extractionMode', this.value)">
-                    <option value="literal" selected>حرفي مقيّد بالفقرة فقط</option>
-                    <option value="guided">صياغة تعليمية من الفقرة فقط</option>
-                    <option value="bilingual_gloss">شرح مصطلحات الفقرة</option>
-                  </select>
-                </div>
-                <div class="field" style="margin-bottom:6px;">
-                  <label for="cs-ai-slides">عدد البطاقات</label>
-                  <select id="cs-ai-slides" class="select">
-                    <option value="1" selected>بطاقة واحدة مركّزة</option>
-                    <option value="2">بطاقتان</option>
-                    <option value="3">سلسلة 3 بطاقات</option>
-                    <option value="5">سلسلة 5 بطاقات</option>
-                    <option value="8">سلسلة 8 بطاقات</option>
-                    <option value="10">سلسلة 10 بطاقات</option>
-                  </select>
-                </div>
-              </div>
-
-              <div class="toggle-row" style="padding:4px 0;">
-                <div><span class="t-lbl">تشكيل الحروف العربية تلقائياً (مثالي للبراعم)</span></div>
-                <label class="switch"><input id="cs-sc-voc" type="checkbox" onchange="App.updateCardScopeField('vocalizeArabic', this.checked)" /><span class="slider"></span></label>
-              </div>
-
-              <details class="more-actions-drawer">
-                <summary><span>⚙️ خيارات تحديد متقدمة (عبارة بداية/نهاية أو صفحة/سطر اختيارياً)</span><span>▾</span></summary>
-                <div style="margin-top:8px;">
-                  <div class="field" style="margin-bottom:6px;"><label for="cs-sc-book">اسم الكتاب / المرجع</label><input id="cs-sc-book" class="input" type="text" placeholder="مثال: كتاب التربية الإسلامية" oninput="App.updateCardScopeField('bookLabel', this.value)" /></div>
-                  <div class="grid-2">
-                    <div class="field" style="margin-bottom:6px;"><label for="cs-sc-astart">عبارة البداية</label><input id="cs-sc-astart" class="input" type="text" placeholder="أول كلمات الفقرة..." oninput="App.updateCardScopeField('anchorStart', this.value)" /></div>
-                    <div class="field" style="margin-bottom:6px;"><label for="cs-sc-aend">عبارة النهاية</label><input id="cs-sc-aend" class="input" type="text" placeholder="آخر كلمات الفقرة..." oninput="App.updateCardScopeField('anchorEnd', this.value)" /></div>
-                  </div>
-                  <div class="grid-2">
-                    <div class="field" style="margin-bottom:6px;"><label for="cs-sc-pstart">من صفحة (اختياري)</label><input id="cs-sc-pstart" class="input" type="number" min="1" placeholder="اختياري" oninput="App.updateCardScopeField('pageStart', this.value)" /></div>
-                    <div class="field" style="margin-bottom:6px;"><label for="cs-sc-pend">إلى صفحة (اختياري)</label><input id="cs-sc-pend" class="input" type="number" min="1" placeholder="اختياري" oninput="App.updateCardScopeField('pageEnd', this.value)" /></div>
-                  </div>
-                  <div class="grid-2">
-                    <div class="field" style="margin-bottom:6px;"><label for="cs-sc-lstart">من سطر (اختياري)</label><input id="cs-sc-lstart" class="input" type="number" min="1" placeholder="اختياري" oninput="App.updateCardScopeField('lineStart', this.value)" /></div>
-                    <div class="field" style="margin-bottom:6px;"><label for="cs-sc-lend">إلى سطر (اختياري)</label><input id="cs-sc-lend" class="input" type="number" min="1" placeholder="اختياري" oninput="App.updateCardScopeField('lineEnd', this.value)" /></div>
-                  </div>
-                </div>
-              </details>
-
-              <div id="cs-scope-warnings" class="alert alert-warn hidden" style="margin-top:6px;margin-bottom:4px;"></div>
-              <div id="cs-scope-preview" class="cs-line-preview">أرفق ملف كتاب أو الصق النص ثم اضغط «استخراج فهرس الدروس والفقرات» أو اكتب اسم الدرس/الفقرة أعلاه.</div>
+            <div class="field" style="margin-bottom:8px;">
+              <label for="cs-ai-source">أو الصق نص الدرس هنا</label>
+              <textarea id="cs-ai-source" class="textarea" style="min-height:84px;" placeholder="الصق نص الفقرة أو الدرس..."></textarea>
             </div>
 
-            <div class="field"><label for="cs-ai-source">أو الصق نص الفقرة / الدرس مباشرةً هنا</label><textarea id="cs-ai-source" class="textarea" placeholder="الصق نص الفقرة أو الدرس هنا لاستخراج فقراته فوراً..."></textarea></div>
-
             <div class="grid-2" style="margin-bottom:10px;">
-              <button class="btn btn-primary btn-sm" type="button" onclick="App.generateScopedCardsFromStudio()">🎯 توليد بالذكاء من المحدد</button>
+              <button class="btn btn-primary btn-sm" type="button" onclick="App.generateScopedCardsFromStudio()">✨ توليد بالذكاء</button>
               <button class="btn btn-outline btn-sm" type="button" onclick="App.buildCardInstantOffline()">⚡ تنسيق فوري محلي</button>
             </div>
 
-            <div style="border-top:1px solid var(--border);padding-top:10px;margin-bottom:10px;">
-              <div class="card-hd" style="margin-bottom:6px;">
-                <strong style="font-size:0.8rem;">🎬 المدير الفني AI وعمليات التصميم الذكية (10 عمليات):</strong>
-                <button id="cs-btn-brief" class="btn btn-outline btn-xs" type="button" onclick="App.openCreativeDirectorBriefModal()">📊 تحليل</button>
-              </div>
-              <div id="cs-ai-actions-grid" class="cs-ai-act-grid">
-                <button class="btn btn-gold btn-xs" type="button" onclick="App.runCardAiDesignAction('design_for_me')">✨ صمّمها لي بالذكاء</button>
-                <button id="cs-btn-variations" class="btn btn-primary btn-xs" type="button" onclick="App.openDesignVariationsModal()">🔀 مقارنة 3 بدائل مختلفة</button>
-                <button class="btn btn-outline btn-xs" type="button" onclick="App.runCardAiDesignAction('make_professional')">💼 أكثر احترافية</button>
-                <button class="btn btn-outline btn-xs" type="button" onclick="App.runCardAiDesignAction('improve_hierarchy')">📊 تحسين التسلسل البصري</button>
-                <button class="btn btn-outline btn-xs" type="button" onclick="App.runCardAiDesignAction('simplify_layout')">🧘 تبسيط التوزيع</button>
-                <button class="btn btn-outline btn-xs" type="button" onclick="App.runCardAiDesignAction('make_elegant')">👑 أكثر فخامة</button>
-                <button class="btn btn-outline btn-xs" type="button" onclick="App.runCardAiDesignAction('make_colorful')">🌈 أكثر حيوية</button>
-                <button class="btn btn-outline btn-xs" type="button" onclick="App.runCardAiDesignAction('improve_typography')">🔤 تحسين الخطوط فقط</button>
-                <button id="cs-btn-fix-ovf" class="btn btn-outline btn-xs" type="button" onclick="App.runCardAiDesignAction('fix_overflow')">📐 إصلاح ازدحام النص</button>
-                <button class="btn btn-outline btn-xs" type="button" onclick="App.runCardAiDesignAction('suggest_colors')">🎨 اقتراح ألوان متناسقة</button>
-              </div>
-            </div>
-
-            <div style="border-top:1px solid var(--border);padding-top:10px;margin-bottom:10px;">
-              <div style="font-weight:900;font-size:0.8rem;margin-bottom:6px;">🪄 تطوير البطاقة الحالية بالذكاء بلمسة واحدة:</div>
-              <div class="btn-row">
+            <div style="border-top:1px solid var(--border);padding-top:8px;">
+              <div style="font-weight:900;font-size:0.77rem;margin-bottom:6px;">🪄 تحسين البطاقة الحالية:</div>
+              <div class="btn-row" style="margin-bottom:8px;">
                 <button class="btn btn-outline btn-xs" type="button" onclick="App.rewriteActiveCardAI('simplify')">تبسيط</button>
                 <button class="btn btn-outline btn-xs" type="button" onclick="App.rewriteActiveCardAI('deepen')">تعميق ومثال</button>
-                <button class="btn btn-outline btn-xs" type="button" onclick="App.rewriteActiveCardAI('vocalize')">تشكيل كامل</button>
-                <button class="btn btn-outline btn-xs" type="button" onclick="App.rewriteActiveCardAI('kids')">أسلوب براعم</button>
-                <button class="btn btn-outline btn-xs" type="button" onclick="App.rewriteActiveCardAI('qa')">سؤال وجواب</button>
+                <button class="btn btn-outline btn-xs" type="button" onclick="App.rewriteActiveCardAI('vocalize')">تشكيل</button>
+                <button class="btn btn-outline btn-xs" type="button" onclick="App.runCardAiDesignAction('fix_overflow')">إصلاح الازدحام</button>
               </div>
-            </div>
-
-            <div style="border-top:1px solid var(--border);padding-top:10px;">
-              <div style="font-weight:900;font-size:0.8rem;margin-bottom:8px;">🖼️ صورة إيضاحية AI نظيفة (إطار علوي محمي):</div>
-              <div class="grid-2" style="margin-bottom:8px;">
+              <div class="grid-2" style="margin-bottom:6px;">
                 <select id="cs-ai-style" class="select"></select>
-                <select id="cs-hero-style" class="select" onchange="App.onCardDesignChange('heroStyle', this.value)">
-                  <option value="top_banner" selected>إطار علوي محمي (الأوضح)</option>
-                  <option value="subtle_bg">خلفية هادئة معزولة</option>
-                </select>
+                <button class="btn btn-gold btn-sm" type="button" onclick="App.generateCardHeroAI()">🎨 صورة إيضاحية AI</button>
               </div>
               <input id="cs-hero-upload" type="file" accept="image/*" class="hidden" />
               <div class="btn-row">
-                <button class="btn btn-gold btn-xs" type="button" onclick="App.generateCardHeroAI()">🎨 توليد صورة AI</button>
-                <button class="btn btn-outline btn-xs" type="button" onclick="document.getElementById('cs-hero-upload').click()">صورة من الهاتف</button>
+                <button class="btn btn-outline btn-xs" type="button" onclick="document.getElementById('cs-hero-upload').click()">🖼️ صورة من الهاتف</button>
                 <button class="btn btn-danger btn-xs" type="button" onclick="App.clearCardHeroImage()">إزالة الصورة</button>
               </div>
             </div>
           </div>
 
-          <div id="cs-panel-design" class="card hidden">
-            <div class="card-hd">
-              <h3 class="card-ttl">🎨 استوديو 100 نمط × 100 لون عالمي</h3>
-              <button class="btn btn-outline btn-xs" type="button" onclick="App.toggleCardPanel('')">إغلاق</button>
-            </div>
-
-            <div class="btn-row" style="margin-bottom:8px;">
-              <button class="btn btn-gold btn-xs" type="button" onclick="App.applySmartCardMatch()">✨ اقتراح ذكي</button>
-              <button class="btn btn-outline btn-xs" type="button" onclick="App.randomizeCardStyleAndColor()">🎲 مفاجأة مبهرة</button>
-              <button class="btn btn-outline btn-xs" type="button" onclick="App.toggleCurrentCardFavorite()">⭐ حفظ بالمفضلة</button>
-            </div>
-            <div id="cs-fav-bar" class="cs-fav-bar hidden"></div>
-            <div style="font-weight:900;font-size:0.8rem;margin-bottom:5px;">🎓 15 اتجاهاً تعليمياً متخصصاً (حسب نوع المعرفة):</div>
-            <div id="cs-study-dirs" class="cs-dir-strip"></div>
-
-            <div class="card-hd" style="margin-bottom:6px;">
-              <strong style="font-size:0.82rem;">📐 الأنماط التصميمية (100 نمط)</strong>
-              <span id="cs-style-count" class="badge b-primary">100 / 100 نمط</span>
-            </div>
-            <input id="cs-style-search" class="input" type="search" style="margin-bottom:6px;" placeholder="ابحث في 100 نمط (مقارنة، خريطة، أندلسي، قانون...)" oninput="App.searchCardStyles(this.value)" />
-            <div id="cs-style-cats" class="cs-cat-strip"></div>
-            <div id="cs-fmt-grid" class="cs-fmt-grid"></div>
-
-            <div class="card-hd" style="margin-bottom:6px;margin-top:6px;">
-              <strong style="font-size:0.82rem;">🌈 لوحات الألوان (100 لون)</strong>
-              <span id="cs-pal-count" class="badge b-accent">100 / 100 لون</span>
-            </div>
-            <input id="cs-pal-search" class="input" type="search" style="margin-bottom:6px;" placeholder="ابحث في 100 لون (ذهبي، زمردي، سبورة، سماوي، براعم...)" oninput="App.searchCardPalettes(this.value)" />
-            <div id="cs-pal-cats" class="cs-cat-strip"></div>
-            <div id="cs-theme-grid" class="cs-theme-grid"></div>
-
-            <div class="grid-2">
-              <div class="field"><label for="cs-ratio">المقاس</label><select id="cs-ratio" class="select" onchange="App.onCardDesignChange('ratio', this.value)"><option value="4:5" selected>4:5 عمودي (ممتاز للجوال)</option><option value="1:1">1:1 مربع (فيسبوك)</option><option value="9:16">9:16 ستوري وريلز</option><option value="16:9">16:9 سبورة عرضية</option></select></div>
-              <div class="field"><label for="cs-font">الخط العربي</label><select id="cs-font" class="select" onchange="App.onCardDesignChange('font', this.value)"><option value="Cairo" selected>Cairo عصري</option><option value="IBM Plex Sans Arabic">IBM Plex أكاديمي</option><option value="Amiri">Amiri كلاسيكي</option><option value="Tajawal">Tajawal ناعم</option><option value="Aref Ruqaa">Aref Ruqaa خطّي</option></select></div>
-            </div>
-            <div class="field"><label for="cs-fscale">حجم الخط (<span id="cs-fscale-lbl">100%</span>)</label><input id="cs-fscale" type="range" min="0.80" max="1.30" step="0.05" value="1" style="width:100%;accent-color:var(--accent);" oninput="App.onCardDesignChange('fontScale', this.value)" /></div>
-            <div class="field"><label for="cs-sign-mode">نمط التوقيع السفلي</label><select id="cs-sign-mode" class="select" onchange="App.onCardDesignChange('signMode', this.value)"><option value="school" selected>توقيع المدرسة والمعلم</option><option value="fb_gold">توقيع ذهبي + شعار فيسبوك (الزاوية اليسرى)</option><option value="cam_gold">توقيع ذهبي + شعار كاميرا</option><option value="none">بدون توقيع</option></select></div>
-
-            <details id="cs-pro-drawer" class="more-actions-drawer" style="margin-top:8px;">
-              <summary><span>🎛️ الوضع الاحترافي V6.1 (الطبقات، الهوية الشخصية، والإصدارات)</span><span>▾</span></summary>
-              <div style="margin-top:8px;">
-                <div class="btn-row" style="margin-bottom:8px;">
-                  <button class="btn btn-outline btn-xs" type="button" onclick="App.copyCardDesignStyle()">📋 نسخ النمط</button>
-                  <button class="btn btn-outline btn-xs" type="button" onclick="App.pasteCardDesignStyle()">📌 لصق النمط</button>
-                  <button class="btn btn-outline btn-xs" type="button" onclick="App.saveDeckVersionSnapshot()">🕒 حفظ إصدار</button>
-                  <button class="btn btn-outline btn-xs" type="button" onclick="App.openDeckVersionsModal()">📜 الإصدارات</button>
-                  <button class="btn btn-outline btn-xs" type="button" onclick="App.resetCardOverrides()">↩ ضبط افتراضي</button>
-                </div>
-
-                <div class="grid-2" style="margin-bottom:6px;">
-                  <div class="field" style="margin-bottom:0;">
-                    <label for="cs-pro-align">محاذاة النص</label>
-                    <select id="cs-pro-align" class="select" onchange="App.updateCardOverride('textAlign', this.value)">
-                      <option value="right" selected>يمين (RTL قياسي)</option>
-                      <option value="center">توسيط كامل</option>
-                      <option value="left">يسار</option>
-                    </select>
-                  </div>
-                  <div class="field" style="margin-bottom:0;">
-                    <label for="cs-pro-shadow">عمق الظلال والطبقات</label>
-                    <select id="cs-pro-shadow" class="select" onchange="App.updateCardOverride('shadowDepth', this.value)">
-                      <option value="rich" selected>غني متوازن</option>
-                      <option value="3d">عميق 3D</option>
-                      <option value="soft">ناعم خفيف</option>
-                      <option value="none">بدون ظلال</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div class="grid-3" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:6px;">
-                  <div class="field" style="margin-bottom:0;"><label for="cs-pro-lh">ارتفاع السطر</label><input id="cs-pro-lh" class="input ltr" type="number" step="0.05" min="1.35" max="1.9" value="1.58" onchange="App.updateCardOverride('lineHeight', this.value)" /></div>
-                  <div class="field" style="margin-bottom:0;"><label for="cs-pro-pad">هامش الأمان</label><input id="cs-pro-pad" class="input ltr" type="number" step="4" min="28" max="72" value="48" onchange="App.updateCardOverride('safeMarginPx', this.value)" /></div>
-                  <div class="field" style="margin-bottom:0;"><label for="cs-pro-rad">الزوايا px</label><input id="cs-pro-rad" class="input ltr" type="number" step="2" min="6" max="36" value="20" onchange="App.updateCardOverride('radiusPx', this.value)" /></div>
-                </div>
-
-                <div class="toggle-row" style="margin-bottom:8px;">
-                  <div><span class="t-lbl">إظهار خطوط الشبكة وهوامش الأمان (تُخفى تلقائياً عند التصدير)</span></div>
-                  <label class="switch"><input id="cs-pro-guides" type="checkbox" onchange="App.updateCardOverride('showGuides', this.checked)" /><span class="slider"></span></label>
-                </div>
-
-                <div style="font-weight:900;font-size:0.76rem;margin-bottom:5px;">📑 لوحة الطبقات (إخفاء / قفل / إعادة ترتيب):</div>
-                <div id="cs-layers-list" style="margin-bottom:10px;"></div>
-
-                <div class="card-hd" style="margin-bottom:5px;">
-                  <strong style="font-size:0.76rem;">🏛️ هوياتي البصرية الشخصية (Brand Styles):</strong>
-                  <button class="btn btn-gold btn-xs" type="button" onclick="App.saveCurrentAsBrandIdentity()">+ حفظ الهوية الحالية</button>
-                </div>
-                <div id="cs-brands-bar" class="cs-fav-bar"></div>
-              </div>
-            </details>
-          </div>
-
+          <!-- TAB 3: CLEAN DIRECT TEXT & SLIDES EDITOR -->
           <div id="cs-panel-edit" class="card hidden">
             <div class="card-hd">
-              <h3 class="card-ttl">✏️ تحرير النصوص والشرائح</h3>
+              <h3 class="card-ttl">✏️ تعديل نصوص البطاقة</h3>
               <div style="display:flex;gap:5px;">
                 <button class="btn btn-outline btn-xs" type="button" onclick="App.addCardSlide()">+ شريحة</button>
-                <button class="btn btn-outline btn-xs" type="button" onclick="App.duplicateCardSlide()" title="تكرار الشريحة">⧉ تكرار</button>
-                <button class="btn btn-outline btn-xs" type="button" onclick="App.moveCardSlide(-1)" title="تقديم الشريحة">▶</button>
-                <button class="btn btn-outline btn-xs" type="button" onclick="App.moveCardSlide(1)" title="تأخير الشريحة">◀</button>
+                <button class="btn btn-outline btn-xs" type="button" onclick="App.duplicateCardSlide()">⧉ تكرار</button>
                 <button class="btn btn-danger btn-xs" type="button" onclick="App.deleteCardSlide()">حذف</button>
-                <button class="btn btn-outline btn-xs" type="button" onclick="App.toggleCardPanel('')">إغلاق</button>
               </div>
             </div>
-            <div class="muted" style="font-size:0.74rem;margin-bottom:8px;">💡 ضع أي كلمة بين نجمتين <b>*مثل هذا*</b> لإبرازها بلون متباين أنيق.</div>
+            <div class="muted" style="font-size:0.72rem;margin-bottom:8px;">💡 ضع الكلمة المهمة بين نجمتين <b>*مثل هذا*</b> لإبرازها.</div>
             <div class="grid-2">
-              <div class="field"><label for="cs-ed-subject">المادة</label><input id="cs-ed-subject" class="input" type="text" oninput="App.onCardFieldEdit()" /></div>
-              <div class="field"><label for="cs-ed-badge">الوسم العلوي</label><input id="cs-ed-badge" class="input" type="text" oninput="App.onCardFieldEdit()" /></div>
+              <div class="field" style="margin-bottom:6px;"><label for="cs-ed-subject">المادة</label><input id="cs-ed-subject" class="input" type="text" oninput="App.onCardFieldEdit('subject', this.value)" /></div>
+              <div class="field" style="margin-bottom:6px;"><label for="cs-ed-badge">الشارة العلوية</label><input id="cs-ed-badge" class="input" type="text" oninput="App.onCardFieldEdit('badge', this.value)" /></div>
             </div>
-            <div class="field"><label for="cs-ed-heading">العنوان الرئيسي</label><input id="cs-ed-heading" class="input" type="text" oninput="App.onCardFieldEdit()" /></div>
-            <div class="field"><label for="cs-ed-subtitle">السطر التوضيحي</label><input id="cs-ed-subtitle" class="input" type="text" oninput="App.onCardFieldEdit()" /></div>
-            <div class="card-hd" style="margin:6px 0 8px;">
-              <strong style="font-size:0.82rem;">النقاط والبطاقات:</strong>
-              <button class="btn btn-primary btn-xs" type="button" onclick="App.addCardItem()">+ إضافة نقطة</button>
-            </div>
+            <div class="field" style="margin-bottom:6px;"><label for="cs-ed-heading">عنوان البطاقة</label><input id="cs-ed-heading" class="input" type="text" oninput="App.onCardFieldEdit('heading', this.value)" /></div>
+            <div class="field" style="margin-bottom:6px;"><label for="cs-ed-subtitle">العنوان الفرعي</label><input id="cs-ed-subtitle" class="input" type="text" oninput="App.onCardFieldEdit('subtitle', this.value)" /></div>
+            <div class="card-hd" style="margin:6px 0;"><strong style="font-size:0.78rem;">النقاط داخل البطاقة</strong><button class="btn btn-outline btn-xs" type="button" onclick="App.addCardItem()">+ نقطة</button></div>
             <div id="cs-ed-items"></div>
-            <div class="field"><label for="cs-ed-takeaway">الخلاصة السفلية</label><input id="cs-ed-takeaway" class="input" type="text" oninput="App.onCardFieldEdit()" /></div>
+            <div class="field" style="margin-top:8px;margin-bottom:0;"><label for="cs-ed-takeaway">الخلاصة السفلية</label><input id="cs-ed-takeaway" class="input" type="text" oninput="App.onCardFieldEdit('takeaway', this.value)" /></div>
           </div>
 
+          <!-- TAB 4: CLEAN EXPORT & QUIZ CONVERSION -->
           <div id="cs-panel-export" class="card hidden">
             <div class="card-hd">
-              <h3 class="card-ttl">📤 تصدير ومشاركة بأعلى دقة</h3>
-              <button class="btn btn-outline btn-xs" type="button" onclick="App.toggleCardPanel('')">إغلاق</button>
+              <h3 class="card-ttl">📤 تصدير ومشاركة البطاقة</h3>
             </div>
             <div class="grid-2" style="margin-bottom:8px;">
-              <button class="btn btn-success btn-sm" type="button" onclick="App.shareCardPng()">📲 مشاركة صورة PNG</button>
-              <button class="btn btn-primary btn-sm" type="button" onclick="App.downloadCardPng()">💾 حفظ صورة PNG</button>
+              <button class="btn btn-success btn-sm" type="button" onclick="App.shareCardPng()">📲 مشاركة PNG 8K</button>
+              <button class="btn btn-primary btn-sm" type="button" onclick="App.downloadCardPng()">💾 حفظ PNG 8K</button>
             </div>
             <div class="grid-2" style="margin-bottom:8px;">
-              <button class="btn btn-gold btn-sm" type="button" onclick="App.exportCardVectorPdf(false)">🖨️ PDF متجه ∞</button>
-              <button class="btn btn-outline btn-sm" type="button" onclick="App.shareCardDeckPdf()">📄 كتيّب PDF لكل الشرائح</button>
+              <button class="btn btn-gold btn-sm" type="button" onclick="App.exportCardPrintPdf('A4')">🖨️ بطاقات A4</button>
+              <button class="btn btn-outline btn-sm" type="button" onclick="App.shareCardDeckPdf()">📄 كتيّب PDF</button>
             </div>
             <div class="grid-2" style="margin-bottom:8px;">
-              <button id="cs-btn-qa" class="btn btn-outline btn-sm" type="button" onclick="App.runCardDeckQualityAudit()">🩺 فحص جودة البطاقات</button>
-              <button id="cs-btn-to-quiz" class="btn btn-gold btn-sm" type="button" onclick="App.convertCardsToExam()">📝 تحويل لاختبار ذكي</button>
+              <button id="cs-btn-to-quiz" class="btn btn-gold btn-sm" type="button" onclick="App.convertCardsToExam()">📝 تحويل لاختبار</button>
+              <button id="cs-btn-qa" class="btn btn-outline btn-sm" type="button" onclick="App.runCardDeckQualityAudit()">🩺 فحص الجودة</button>
             </div>
             <div class="btn-row">
               <button class="btn btn-outline btn-xs" type="button" onclick="App.downloadCardJpeg()">🖼️ حفظ JPEG</button>
-              <button class="btn btn-outline btn-xs" type="button" onclick="App.exportCardPrintPdf('A4')">🖨️ بطاقات A4</button>
-              <button class="btn btn-outline btn-xs" type="button" onclick="App.exportCardPrintPdf('A5')">🖨️ بطاقات A5</button>
               <button class="btn btn-outline btn-xs" type="button" onclick="App.downloadCardDeckZip()">📦 كل الشرائح ZIP</button>
-              <button class="btn btn-primary btn-xs" type="button" onclick="App.saveCurrentCardDeck()">💾 حفظ في المعرض</button>
+              <button class="btn btn-primary btn-xs" type="button" onclick="App.saveCurrentCardDeck()">💾 حفظ في محفوظاتي</button>
             </div>
           </div>
         </div>
@@ -1315,7 +1158,7 @@ export function buildShellMarkup(): string {
           </div>
                     <div id="set-live-preview" class="set-live-prev">
             <div style="font-weight:900;margin-bottom:2px;">👁️ معاينة حيّة للخط والتباين (WCAG AA + BiDi)</div>
-            <div style="font-size:0.86rem;">قواعد التجويد و <bdi dir="ltr">Tawhid OS v90.0</bdi> • العلامة: <bdi dir="ltr">19 / 20 (95%)</bdi> — <span class="badge b-ok">ممتاز ✓</span></div>
+            <div style="font-size:0.86rem;">قواعد التجويد و <bdi dir="ltr">Tawhid OS v91.0</bdi> • العلامة: <bdi dir="ltr">19 / 20 (95%)</bdi> — <span class="badge b-ok">ممتاز ✓</span></div>
           </div>
           <div id="theme-grid" class="theme-grid" style="margin-top:10px;"></div>
           <div style="border-top:1px solid var(--border);margin-top:12px;padding-top:10px;">
@@ -1501,27 +1344,17 @@ export function buildShellMarkup(): string {
   <!-- ==================== النوافذ المنبثقة الكاملة ==================== -->
   <div id="modal-award" role="dialog" aria-modal="true" class="modal-bg hidden">
     <div class="hs-modal-sheet">
-      <div class="cs-topbar" style="margin-bottom:8px;">
-        <div style="display:flex;align-items:center;gap:6px;min-width:0;">
-          <h3 class="card-ttl" id="aw-title" style="font-size:0.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">صانع بطاقات التكريم 2027</h3>
-        </div>
+      <!-- SLIM SINGLE TOP BAR -->
+      <div class="cs-topbar" style="margin-bottom:7px;">
+        <h3 class="card-ttl" id="aw-title" style="font-size:0.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0;">بطاقة تكريم الاختبار</h3>
         <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
-          <button class="btn btn-outline btn-xs" type="button" onclick="App.undoHonorEdit()" aria-label="تراجع">↩ تراجع</button>
-          <button class="btn btn-gold btn-xs" type="button" onclick="App.applySmartAwardAI()">✨ ذكي</button>
+          <button class="btn btn-outline btn-xs" type="button" onclick="App.undoHonorEdit()" aria-label="تراجع">↩</button>
+          <button class="btn btn-gold btn-xs" type="button" onclick="App.applySmartAwardAI()">✨ تلقائي</button>
           <button class="btn btn-outline btn-xs" type="button" onclick="App.closeModal('modal-award')" aria-label="إغلاق">إغلاق</button>
         </div>
       </div>
 
-      <div id="aw-launch-hub" class="aw-hub-strip">
-        <button class="aw-hub-pill is-primary" type="button" onclick="App.openStructuredAwardOrchestrationModal()">✨ خطة AI المنظّمة</button>
-        <button class="aw-hub-pill" type="button" onclick="App.awardHubFocusCategory('perfect')">💯 العلامة الكاملة</button>
-        <button class="aw-hub-pill" type="button" onclick="App.awardHubFocusCategory('excellence')">🌟 التفوّق والتميّز</button>
-        <button class="aw-hub-pill" type="button" onclick="App.awardHubFocusCategory('improvement')">🚀 التحسّن</button>
-        <button class="aw-hub-pill" type="button" onclick="App.awardHubFocusCategory('encourage')">💪 التشجيع</button>
-        <button class="aw-hub-pill" type="button" onclick="App.openBatchAwardsStudioModal()">📦 تكريم جماعي</button>
-        <button class="aw-hub-pill" type="button" onclick="App.openAwardPersonalTemplatesModal()">⭐ قوالبي المحفوظة</button>
-      </div>
-
+      <!-- REAL EXAM STUDENT PICKER + 1-LINE RESULT BADGE -->
       <div id="aw-student-nav" class="aw-student-nav">
         <button class="btn btn-outline btn-xs" type="button" onclick="App.stepAwardStudent(-1)" aria-label="الطالب السابق">▶</button>
         <select id="aw-student-pick" class="select" onchange="App.onAwardStudentPick(this.value)">
@@ -1529,12 +1362,12 @@ export function buildShellMarkup(): string {
         </select>
         <button class="btn btn-outline btn-xs" type="button" onclick="App.stepAwardStudent(1)" aria-label="الطالب التالي">◀</button>
       </div>
+      <div id="aw-exam-ctx-bar" class="hs-ctx-strip">📊 مرتبطة بنتائج الاختبارات الفعلية</div>
 
+      <!-- LIVE AWARD CARD PREVIEW IMMEDIATELY AT THE TOP -->
       <div class="hs-stage-frame">
         <div id="aw-artboard-host" class="hs-stage-scaler"></div>
       </div>
-
-      <div id="aw-exam-ctx-bar" class="hs-ctx-strip">📊 مرتبطة بنتائج الاختبارات الفعلية</div>
 
       <div id="aw-pager" class="cs-pager hidden">
         <button class="btn btn-outline btn-xs" type="button" onclick="App.stepAwardPage(-1)">الصفحة السابقة</button>
@@ -1542,151 +1375,103 @@ export function buildShellMarkup(): string {
         <button class="btn btn-outline btn-xs" type="button" onclick="App.stepAwardPage(1)">الصفحة التالية</button>
       </div>
 
+      <!-- ONE CLEAN 4-TAB BAR -->
       <div class="cs-tool-dock">
-        <button id="aw-tbtn-ai" class="cs-tool-btn" type="button" onclick="App.setAwardToolTab('ai')"><span class="cs-tool-ico">✨</span><span>ذكاء AI</span></button>
-        <button id="aw-tbtn-designs" class="cs-tool-btn active" type="button" onclick="App.setAwardToolTab('designs')"><span class="cs-tool-ico">🎨</span><span>100×100</span></button>
-        <button id="aw-tbtn-data" class="cs-tool-btn" type="button" onclick="App.setAwardToolTab('data')"><span class="cs-tool-ico">✏️</span><span>النتيجة والنصوص</span></button>
-        <button id="aw-tbtn-export" class="cs-tool-btn" type="button" onclick="App.setAwardToolTab('export')"><span class="cs-tool-ico">📤</span><span>تصدير وسجل</span></button>
+        <button id="aw-tbtn-designs" class="cs-tool-btn active" type="button" onclick="App.setAwardToolTab('designs')"><span class="cs-tool-ico">🏆</span><span>القوالب (20)</span></button>
+        <button id="aw-tbtn-ai" class="cs-tool-btn" type="button" onclick="App.setAwardToolTab('ai')"><span class="cs-tool-ico">✨</span><span>الذكاء AI</span></button>
+        <button id="aw-tbtn-data" class="cs-tool-btn" type="button" onclick="App.setAwardToolTab('data')"><span class="cs-tool-ico">✏️</span><span>النتيجة</span></button>
+        <button id="aw-tbtn-export" class="cs-tool-btn" type="button" onclick="App.setAwardToolTab('export')"><span class="cs-tool-ico">📤</span><span>تصدير</span></button>
       </div>
 
-      <div id="aw-pane-ai" class="card hidden">
-        <div class="card-hd">
-          <h3 class="card-ttl">✨ الذكاء الاصطناعي لبطاقات نتائج الاختبارات</h3>
-          <button class="btn btn-outline btn-xs" type="button" onclick="App.setAwardToolTab('')">إغلاق</button>
-        </div>
-        <div class="muted" style="font-size:0.74rem;margin-bottom:10px;line-height:1.55;">يقرأ الذكاء النتيجة الرسمية من قاعدة بيانات الاختبارات (دون تعديل أي درجة) ليصمّم لك القالب واللون والشخصية والعبارة الأنسب للطالب.</div>
-
-        <button class="btn btn-gold btn-block btn-sm" style="margin-bottom:10px;" type="button" onclick="App.aiAutoDesignHonorCard()">✨ تصميم بطاقة تكريم كاملة بالذكاء (قالب + لون + عبارة)</button>
-
-        <div class="grid-2" style="margin-bottom:8px;">
-          <div class="field" style="margin-bottom:0;">
-            <label for="aw-ai-tone">أسلوب العبارة التحفيزية</label>
-            <select id="aw-ai-tone" class="select">
-              <option value="warm" selected>تحفيزي دافئ (عقلية النمو)</option>
-              <option value="formal">رسمي أكاديمي رصين</option>
-              <option value="kids">مبسّط ومبهج للبراعم</option>
-              <option value="growth">احتفاء بالتحسّن والتطوّر</option>
-            </select>
-          </div>
-          <div class="field" style="margin-bottom:0;">
-            <label for="aw-ai-style">أسلوب الرسم التوليدي</label>
-            <select id="aw-ai-style" class="select">
-              <option value="pixar3d" selected>بيكسار 3D سينمائي</option>
-              <option value="disney_story">ديزني قصصي مبهج</option>
-              <option value="watercolor">ألوان مائية فنية</option>
-              <option value="royal_gold">شعار ملكي ذهبي 3D</option>
-              <option value="cosmic_space">فضاء ونجوم متألّقة</option>
-              <option value="flat_vector">فيكتور عصري نظيف</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="grid-2" style="margin-bottom:8px;">
-          <button class="btn btn-primary btn-sm" type="button" onclick="App.generateAwardPraiseAI()">✍️ كتابة عبارة بالذكاء</button>
-          <button class="btn btn-outline btn-sm" type="button" onclick="App.generateAwardMascotAI()">🎨 توليد رسم AI 3D</button>
-        </div>
-        <div class="grid-2" style="margin-bottom:8px;">
-          <button class="btn btn-outline btn-sm" type="button" onclick="document.getElementById('aw-bg-picker').click()">🖼️ رفع صورة من الهاتف</button>
-          <button class="btn btn-outline btn-sm" type="button" onclick="App.copyNeonAwardPrompt()">📋 نسخ أمر لـ Gemini</button>
-        </div>
-        <button id="aw-bg-clr" class="btn btn-danger btn-block btn-xs hidden" type="button" onclick="App.clearAwardBackdrop()">🗑️ إزالة الصورة المخصصة والعودة للكرتون المدمج</button>
-        <input id="aw-bg-picker" type="file" accept="image/*" class="hidden" />
-      </div>
-
+      <!-- TAB 1 (OPEN BY DEFAULT): 20 INTEGRATED EXAM-RESULT AWARD TEMPLATES (COLORS BUILT-IN!) -->
       <div id="aw-pane-designs" class="card">
-        <div class="card-hd">
-          <h3 class="card-ttl">🎨 استوديو 100 قالب × 100 لون + التحكم الكامل</h3>
-          <button class="btn btn-outline btn-xs" type="button" onclick="App.setAwardToolTab('')">إغلاق</button>
-        </div>
-
-        <div class="btn-row" style="margin-bottom:8px;">
-          <button class="btn btn-gold btn-xs" type="button" onclick="App.applySmartAwardAI()">✨ اقتراح ذكي</button>
-          <button class="btn btn-outline btn-xs" type="button" onclick="App.randomizeAward100x100()">🎲 مفاجأة مبهرة</button>
-          <button class="btn btn-outline btn-xs" type="button" onclick="App.toggleHonorFavorite()">⭐ حفظ بالمفضلة</button>
-        </div>
-        <div id="aw-fav-bar" class="cs-fav-bar hidden"></div>
-        <div style="font-weight:900;font-size:0.8rem;margin-bottom:5px;">🏛️ 20 اتجاهاً فاخراً لشهادات نتائج الاختبارات:</div>
-        <div id="aw-directions-strip" class="cs-dir-strip"></div>
-
         <div class="card-hd" style="margin-bottom:6px;">
-          <strong style="font-size:0.82rem;">📐 قوالب نتائج الاختبارات (100 قالب • 10 فئات)</strong>
-          <span id="aw-design-count" class="badge b-primary">100 / 100 بطاقة</span>
+          <h3 class="card-ttl">🏆 20 قالباً لنتائج الاختبارات (ألوان مدمجة)</h3>
+          <span id="aw-tpl20-count" class="badge b-primary">20 قالب</span>
         </div>
-        <input id="aw-design-search" class="input" type="search" style="margin-bottom:6px;" placeholder="ابحث في 100 قالب (علامة كاملة، تفوق، ممتاز، جيد، تحسن، مثابرة...)" oninput="App.searchAwardDesigns100(this.value)" />
-        <div id="aw-design-cats" class="cs-cat-strip"></div>
-        <div id="aw-designs-grid" class="cs-fmt-grid"></div>
+        <div id="aw-tpl20-cats" class="cs-cat-strip"></div>
+        <div id="aw-tpl20-grid" class="tpl20-grid"></div>
 
-        <div style="font-weight:900;font-size:0.8rem;margin:8px 0 6px;">🦁 الشخصيات الكرتونية التحفيزية (16 شخصية 8K أوفلاين):</div>
+        <div style="font-weight:900;font-size:0.78rem;margin:6px 0 4px;">🦁 الشخصية الكرتونية (16 شخصية أوفلاين):</div>
         <div id="aw-mascots-strip" class="aw-mascot-strip"></div>
 
-        <div class="card-hd" style="margin-bottom:6px;">
-          <strong style="font-size:0.82rem;">🌈 لوحات الألوان (100 لون • WCAG 2.2 AA ✓)</strong>
-          <span id="aw-color-count" class="badge b-accent">100 / 100 لون</span>
-        </div>
-        <input id="aw-color-search" class="input" type="search" style="margin-bottom:6px;" placeholder="ابحث في 100 لون (ذهبي، زمردي، سماوي، سبورة، دافئ...)" oninput="App.searchAwardColors100(this.value)" />
-        <div id="aw-color-cats" class="cs-cat-strip"></div>
-        <div id="aw-colors-grid" class="cs-theme-grid"></div>
-
-        <div class="grid-2" style="margin-top:8px;">
-          <div class="field">
+        <div class="grid-2" style="margin-top:6px;">
+          <div class="field" style="margin-bottom:6px;">
             <label for="aw-ratio">المقاس</label>
             <select id="aw-ratio" class="select" onchange="App.onHonorDesignChange('ratio', this.value)">
-              <option value="1:1" selected>1:1 مربع (واتساب/فيسبوك)</option>
-              <option value="4:5">4:5 عمودي (ممتاز للجوال)</option>
-              <option value="9:16">9:16 ستوري وريلز</option>
-              <option value="a4_land">A4 شهادة أفقية للطباعة</option>
+              <option value="1:1" selected>1:1 مربع (واتساب)</option>
+              <option value="4:5">4:5 عمودي فاخر</option>
+              <option value="9:16">9:16 ستوري</option>
+              <option value="a4_land">A4 أفقية للطباعة</option>
             </select>
           </div>
-          <div class="field">
+          <div class="field" style="margin-bottom:6px;">
             <label for="aw-font">الخط العربي</label>
             <select id="aw-font" class="select" onchange="App.onHonorDesignChange('font', this.value)">
               <option value="Cairo" selected>Cairo عصري</option>
-              <option value="IBM Plex Sans Arabic">IBM Plex أكاديمي</option>
               <option value="Amiri">Amiri كلاسيكي</option>
+              <option value="IBM Plex Sans Arabic">IBM Plex أكاديمي</option>
               <option value="Tajawal">Tajawal ناعم</option>
               <option value="Aref Ruqaa">Aref Ruqaa خطّي</option>
             </select>
           </div>
         </div>
-
-        <div class="field">
+        <div class="field" style="margin-bottom:6px;">
           <label for="aw-fscale">حجم الخط (<span id="aw-fscale-lbl">100%</span>)</label>
-          <div class="hs-scale-row">
-            <button class="btn btn-outline btn-xs" type="button" onclick="App.nudgeHonorFontScale(-0.05)" aria-label="تصغير الخط">−</button>
-            <input id="aw-fscale" type="range" min="0.80" max="1.30" step="0.05" value="1" oninput="App.onHonorDesignChange('fontScale', this.value)" />
-            <button class="btn btn-outline btn-xs" type="button" onclick="App.nudgeHonorFontScale(0.05)" aria-label="تكبير الخط">+</button>
-          </div>
+          <input id="aw-fscale" type="range" min="0.80" max="1.30" step="0.05" value="1" style="width:100%;accent-color:var(--primary);" oninput="App.onHonorDesignChange('fontScale', this.value)" />
         </div>
-
-        <div class="field">
-          <label for="aw-sign-mode">نمط التوقيع السفلي</label>
-          <select id="aw-sign-mode" class="select" onchange="App.onHonorDesignChange('signMode', this.value)">
-            <option value="school" selected>توقيع المدرسة والمعلم</option>
-            <option value="fb_gold">توقيع ذهبي + شعار فيسبوك</option>
-            <option value="cam_gold">توقيع ذهبي + شعار كاميرا</option>
-            <option value="none">بدون توقيع</option>
-          </select>
-        </div>
-
-        <div style="font-weight:900;font-size:0.79rem;margin-top:8px;">🎛️ إظهار وإخفاء عناصر البطاقة (تحكّم كامل):</div>
         <div class="hs-toggle-grid">
-          <label class="hs-tog-chip"><span>إخفاء الرقم (التصنيف فقط)</span><input id="aw-hide-score" type="checkbox" onchange="App.toggleAwardHideScore()" /></label>
-          <label class="hs-tog-chip"><span>شريط التقدّم البصري</span><input id="aw-show-meter" type="checkbox" checked onchange="App.onHonorVisToggle('showMeter', this.checked)" /></label>
+          <label class="hs-tog-chip"><span>إخفاء الرقم (التقدير فقط)</span><input id="aw-hide-score" type="checkbox" onchange="App.toggleAwardHideScore()" /></label>
+          <label class="hs-tog-chip"><span>إظهار الشخصية</span><input id="aw-show-mascot" type="checkbox" checked onchange="App.onHonorVisToggle('showMascot', this.checked)" /></label>
+          <label class="hs-tog-chip"><span>شريط التقدّم</span><input id="aw-show-meter" type="checkbox" checked onchange="App.onHonorVisToggle('showMeter', this.checked)" /></label>
           <label class="hs-tog-chip"><span>النجوم التقييمية</span><input id="aw-show-stars" type="checkbox" checked onchange="App.onHonorVisToggle('showStars', this.checked)" /></label>
-          <label class="hs-tog-chip"><span>الشخصية / الرسم</span><input id="aw-show-mascot" type="checkbox" checked onchange="App.onHonorVisToggle('showMascot', this.checked)" /></label>
-          <label class="hs-tog-chip"><span>مقارنة الاختبار السابق</span><input id="aw-show-delta" type="checkbox" checked onchange="App.onHonorVisToggle('showDelta', this.checked)" /></label>
-          <label class="hs-tog-chip"><span>عدد الصحيحة والخاطئة</span><input id="aw-show-cw" type="checkbox" checked onchange="App.onHonorVisToggle('showCorrectWrong', this.checked)" /></label>
-          <label class="hs-tog-chip"><span>رمز التحقق QR</span><input id="aw-show-qr" type="checkbox" checked onchange="App.onHonorVisToggle('showQr', this.checked)" /></label>
         </div>
       </div>
 
+      <!-- TAB 2: SIMPLE AI ASSISTANT FOR EXAM-RESULT CARDS -->
+      <div id="aw-pane-ai" class="card hidden">
+        <div class="card-hd">
+          <h3 class="card-ttl">✨ الذكاء الاصطناعي لبطاقة النتيجة</h3>
+        </div>
+        <div class="muted" style="font-size:0.73rem;margin-bottom:8px;line-height:1.5;">يختار الذكاء القالب الأنسب لدرجة الطالب الرسمية ويكتب عبارة تشجيعية متزنة دون تعديل العلامة.</div>
+        <button class="btn btn-gold btn-block btn-sm" style="margin-bottom:8px;" type="button" onclick="App.aiAutoDesignHonorCard()">✨ تصميم وتنسيق ذكي كامل بالذكاء</button>
+        <div class="grid-2" style="margin-bottom:8px;">
+          <div class="field" style="margin-bottom:0;">
+            <label for="aw-ai-tone">أسلوب العبارة</label>
+            <select id="aw-ai-tone" class="select">
+              <option value="warm" selected>تحفيزي دافئ</option>
+              <option value="formal">رسمي أكاديمي</option>
+              <option value="kids">مبسّط للبراعم</option>
+              <option value="growth">احتفاء بالتحسّن</option>
+            </select>
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="aw-ai-style">أسلوب الرسم AI</label>
+            <select id="aw-ai-style" class="select">
+              <option value="pixar3d" selected>بيكسار 3D</option>
+              <option value="disney_story">ديزني قصصي</option>
+              <option value="watercolor">ألوان مائية</option>
+              <option value="royal_gold">شعار ذهبي 3D</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-2" style="margin-bottom:8px;">
+          <button class="btn btn-primary btn-sm" type="button" onclick="App.generateAwardPraiseAI()">✍️ كتابة عبارة بالذكاء</button>
+          <button class="btn btn-outline btn-sm" type="button" onclick="App.generateAwardMascotAI()">🎨 توليد شخصية AI 3D</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-outline btn-xs" type="button" onclick="App.openStructuredAwardOrchestrationModal()">📋 خطة التوجيه المنظّمة</button>
+          <button class="btn btn-outline btn-xs" type="button" onclick="document.getElementById('aw-bg-picker').click()">🖼️ صورة من الهاتف</button>
+          <button id="aw-bg-clr" class="btn btn-danger btn-xs hidden" type="button" onclick="App.clearAwardBackdrop()">🗑️ إزالة الصورة</button>
+        </div>
+        <input id="aw-bg-picker" type="file" accept="image/*" class="hidden" />
+      </div>
+
+      <!-- TAB 3: EXAM RESULT DATA & MOTIVATIONAL PHRASE EDITOR -->
       <div id="aw-pane-data" class="card hidden">
         <div class="card-hd">
-          <h3 class="card-ttl">✏️ تعديل النتيجة والنصوص والبيانات</h3>
-          <button class="btn btn-outline btn-xs" type="button" onclick="App.setAwardToolTab('')">إغلاق</button>
+          <h3 class="card-ttl">✏️ تعديل النتيجة والعبارة</h3>
         </div>
-        <div class="muted" style="font-size:0.73rem;margin-bottom:8px;">💡 ضع أي كلمة في العبارة بين نجمتين <b>*مثل هذا*</b> لإبرازها بلون متباين أنيق.</div>
-
         <div id="aw-student-editor" class="aw-editor-box">
           <div class="grid-2" style="margin-bottom:6px;">
             <input id="aw-st-name" class="input" type="text" placeholder="اسم الطالب الثلاثي..." oninput="App.onAwardDataInput('name')" />
@@ -1702,78 +1487,42 @@ export function buildShellMarkup(): string {
             <div class="field" style="margin-bottom:0;"><label for="aw-score-pct">النسبة %</label><input id="aw-score-pct" class="input ltr" type="number" min="0" max="100" value="100" oninput="App.onAwardDataInput('pct')" /></div>
           </div>
         </div>
-
-        <div class="field" style="margin-bottom:8px;">
-          <label for="aw-praise-sel">مكتبة عبارات نتائج الاختبارات الجاهزة</label>
+        <div class="field" style="margin-bottom:6px;">
+          <label for="aw-praise-sel">عبارات نتائج الاختبارات الجاهزة</label>
           <select id="aw-praise-sel" class="select" onchange="App.applyAwardPraisePreset()">
-            <option value="">✨ عبارة تلقائية ذكية حسب نتيجة الاختبار</option>
+            <option value="">✨ عبارة تلقائية ذكية حسب النتيجة</option>
             <option value="علامة كاملة! أنت *نجم متألق*!">💯 100%: علامة كاملة! أنت نجم متألق!</option>
             <option value="*إنجاز مذهل*، تستحق الفخر!">💯 100%: إنجاز مذهل، تستحق الفخر!</option>
-            <option value="أبدعت وأثبت أنك *قادر على التميز*!">💯 100%: أبدعت وأثبت أنك قادر على التميز!</option>
             <option value="*تفوق رائع*، استمر في الإبداع!">🌟 90–99%: تفوق رائع، استمر في الإبداع!</option>
-            <option value="أنت *قريب جداً من القمة*!">🌟 90–99%: أنت قريب جداً من القمة!</option>
-            <option value="نتيجة *تستحق التصفيق*!">🌟 90–99%: نتيجة تستحق التصفيق!</option>
             <option value="*أداء ممتاز*، واصل تقدمك!">🏅 80–89%: أداء ممتاز، واصل تقدمك!</option>
-            <option value="أنت تتقدم *بخطوات رائعة*!">🏅 80–89%: أنت تتقدم بخطوات رائعة!</option>
-            <option value="*عمل مميز*، أحسنت!">🏅 80–89%: عمل مميز، أحسنت!</option>
             <option value="أحسنت، أنت تسير في *الاتجاه الصحيح*!">📈 70–79%: أحسنت، أنت تسير في الاتجاه الصحيح!</option>
-            <option value="لديك *إمكانيات رائعة*!">📈 70–79%: لديك إمكانيات رائعة!</option>
-            <option value="واصل التدريب وستصل إلى *الأفضل*!">📈 70–79%: واصل التدريب وستصل إلى الأفضل!</option>
             <option value="نتيجة جيدة، تستطيع *تحقيق المزيد*!">✅ 60–69%: نتيجة جيدة، تستطيع تحقيق المزيد!</option>
-            <option value="كل اختبار *فرصة جديدة* للتقدم!">✅ 60–69%: كل اختبار فرصة جديدة للتقدم!</option>
-            <option value="استمر، فأنت *قادر على التحسن*!">✅ 60–69%: استمر، فأنت قادر على التحسن!</option>
             <option value="*بداية موفقة*، والقادم أجمل!">🌱 50–59%: بداية موفقة، والقادم أجمل!</option>
-            <option value="لا تتوقف، فكل محاولة *تعلم جديد*!">🌱 50–59%: لا تتوقف، فكل محاولة تعلم جديد!</option>
-            <option value="ثق بنفسك، أنت *تستطيع التقدم*!">🌱 50–59%: ثق بنفسك، أنت تستطيع التقدم!</option>
             <option value="لا بأس، التعلم *رحلة من المحاولات*!">💪 &lt;50%: لا بأس، التعلم رحلة من المحاولات!</option>
-            <option value="كل خطأ يساعدك على *التعلم*!">💪 &lt;50%: كل خطأ يساعدك على التعلم!</option>
-            <option value="حاول مرة أخرى، نحن *نؤمن بقدرتك*!">💪 &lt;50%: حاول مرة أخرى، نحن نؤمن بقدرتك!</option>
-            <option value="اليوم نتعلم، وغداً *نتقدم*!">💪 &lt;50%: اليوم نتعلم، وغداً نتقدم!</option>
             <option value="رائع! لقد *تحسنت* عن المرة السابقة!">🚀 تحسن: رائع! لقد تحسنت عن المرة السابقة!</option>
-            <option value="تقدمك *يستحق الاحتفال*!">🚀 تحسن: تقدمك يستحق الاحتفال!</option>
-            <option value="أنت تثبت أن *الاجتهاد يصنع الفرق*!">🚀 تحسن: أنت تثبت أن الاجتهاد يصنع الفرق!</option>
           </select>
         </div>
-
-        <div id="aw-note-wrap" class="field" style="margin-bottom:8px;">
-          <label for="aw-note">العبارة التشجيعية (اتركه فارغاً للعبارة التلقائية)</label>
-          <input id="aw-note" class="input" type="text" placeholder="اكتب عبارتك أو عدّلها هنا..." oninput="App.renderAwardNow()" />
-        </div>
+        <div id="aw-note-wrap" class="field" style="margin-bottom:6px;"><input id="aw-note" class="input" type="text" placeholder="العبارة التشجيعية (اتركه فارغاً للتلقائية)..." oninput="App.renderAwardNow()" /></div>
         <div class="grid-2" style="margin-bottom:6px;">
           <input id="aw-custom-title" class="input" type="text" placeholder="عنوان البطاقة (اختياري)..." oninput="App.renderAwardNow()" />
-          <input id="aw-custom-sub" class="input" type="text" placeholder="ديباجة الإهداء (اختياري)..." oninput="App.renderAwardNow()" />
-        </div>
-        <div class="grid-2" style="margin-bottom:6px;">
           <input id="aw-date" class="input" type="text" placeholder="تاريخ الاختبار..." oninput="App.renderAwardNow()" />
+        </div>
+        <div class="grid-2">
           <input id="aw-school-ov" class="input" type="text" placeholder="اسم المدرسة (اختياري)..." oninput="App.renderAwardNow()" />
+          <input id="aw-teacher-ov" class="input" type="text" placeholder="اسم المعلم (اختياري)..." oninput="App.renderAwardNow()" />
         </div>
-        <div class="field" style="margin-bottom:0;">
-          <input id="aw-teacher-ov" class="input" type="text" placeholder="اسم المعلم / التوقيع (اختياري)..." oninput="App.renderAwardNow()" />
-        </div>
-        <div id="aw-skill-wrap" class="field hidden"><select id="aw-skill-sel" class="select" onchange="App.onAwardSkillChange()"><option value="وسام نتيجة الاختبار">وسام نتيجة الاختبار</option></select></div>
-        <div id="aw-cat-strip" class="hidden"><div id="aw-arch-strip"></div></div>
+        <input id="aw-custom-sub" class="input hidden" type="text" oninput="App.renderAwardNow()" />
       </div>
 
+      <!-- TAB 4: APPROVAL, ACHIEVEMENT LOG & EXPORT -->
       <div id="aw-pane-export" class="card hidden">
         <div class="card-hd">
-          <h3 class="card-ttl">📤 الاعتماد، سجل الإنجازات، والتصدير 8K</h3>
-          <button class="btn btn-outline btn-xs" type="button" onclick="App.setAwardToolTab('')">إغلاق</button>
+          <h3 class="card-ttl">📤 الاعتماد، التصدير، والتكريم الجماعي</h3>
         </div>
-
         <div class="toggle-row" style="margin-bottom:10px;padding:8px 11px;border-radius:14px;background:var(--accent-soft);border:1.5px solid var(--primary);">
           <div><span class="t-lbl">✓ اعتماد المعلم للبطاقة قبل الإرسال والمشاركة</span></div>
           <label class="switch"><input id="aw-teacher-approved" type="checkbox" /><span class="slider"></span></label>
         </div>
-
-        <div class="grid-2" style="margin-bottom:8px;">
-          <button id="aw-btn-qa" class="btn btn-outline btn-sm" type="button" onclick="App.runActiveAwardQualityAudit()">🩺 فحص جودة البطاقة</button>
-          <button id="aw-btn-batch" class="btn btn-gold btn-sm" type="button" onclick="App.openBatchAwardsStudioModal()">📦 تكريم جماعي مدقّق</button>
-        </div>
-        <div class="grid-2" style="margin-bottom:8px;">
-          <button class="btn btn-primary btn-sm" type="button" onclick="App.saveCurrentAwardRecord()">💾 حفظ بسجل إنجازات الطالب</button>
-          <button class="btn btn-outline btn-sm" type="button" onclick="App.openAwardAchievementHistory()">📜 سجل إنجازات الطلاب</button>
-        </div>
-
         <div class="grid-2" style="margin-bottom:8px;">
           <select id="aw-export-res" class="select" onchange="App.onChangeExportQuality(this.value)">
             <option value="8k" selected>Ultra-HD أقصى دقة آمنة</option>
@@ -1784,13 +1533,17 @@ export function buildShellMarkup(): string {
         </div>
         <div class="grid-2" style="margin-bottom:8px;">
           <button class="btn btn-primary btn-sm" type="button" onclick="App.downloadAwardPng()">💾 حفظ PNG 8K</button>
-          <button class="btn btn-outline btn-sm" type="button" onclick="App.shareAwardPdf()">📄 مشاركة PDF</button>
+          <button class="btn btn-gold btn-sm" type="button" onclick="App.shareAwardPdf()">📄 مشاركة PDF</button>
+        </div>
+        <div class="grid-2" style="margin-bottom:8px;">
+          <button id="aw-btn-batch" class="btn btn-gold btn-sm" type="button" onclick="App.openBatchAwardsStudioModal()">📦 تكريم جماعي مدقّق</button>
+          <button id="aw-btn-qa" class="btn btn-outline btn-sm" type="button" onclick="App.runActiveAwardQualityAudit()">🩺 فحص جودة البطاقة</button>
         </div>
         <div class="btn-row">
-          <button class="btn btn-outline btn-xs" type="button" onclick="App.exportVectorAwardPdf()">🖨️ طباعة PDF متجه ∞</button>
-          <button class="btn btn-outline btn-xs" type="button" onclick="App.exportAwardReel()">🎬 فيديو Reels</button>
           <button class="btn btn-outline btn-xs" type="button" onclick="App.downloadAwardJpeg()">🖼️ حفظ JPEG</button>
-          <button class="btn btn-outline btn-xs" type="button" onclick="App.saveCurrentAwardAsPersonalTemplate()">⭐ حفظ كقالب شخصي</button>
+          <button class="btn btn-outline btn-xs" type="button" onclick="App.exportVectorAwardPdf()">🖨️ طباعة متجهة</button>
+          <button class="btn btn-outline btn-xs" type="button" onclick="App.saveCurrentAwardRecord()">💾 حفظ بالسجل</button>
+          <button class="btn btn-outline btn-xs" type="button" onclick="App.openAwardAchievementHistory()">📜 السجل</button>
           <button class="btn btn-outline btn-xs" type="button" onclick="App.openClassroomProjector('award')">📽️ السبورة</button>
         </div>
       </div>

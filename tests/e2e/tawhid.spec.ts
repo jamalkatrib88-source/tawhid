@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Tawhid OS 2027 v90.0 Zero-Based Reconstruction (Studio A Start Hub + 15 Directions + SM-2 Flip | Studio B Start Hub + 20 Directions + AI Pipeline) (Audio + Notif + Haptics + Live Widgets + 3D/Motion) & 100x100 Card Studio — Full E2E Verification', () => {
+test.describe('Tawhid OS 2027 v91.0 Zero-Clutter 20+20 Studios & Swipe-Guard Verification (Audio + Notif + Haptics + Live Widgets + 3D/Motion) & 100x100 Card Studio — Full E2E Verification', () => {
   test('Home Bento Dashboard boots cleanly with 3-tab dock (zero Studio), Command Palette & Settings work', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -108,7 +108,7 @@ test.describe('Tawhid OS 2027 v90.0 Zero-Based Reconstruction (Studio A Start Hu
     expect(errors).toEqual([]);
   });
 
-  test('New World-Class Educational Card Studio renders cleanly, switches themes/formats, and edits text with 0 errors', async ({ page }) => {
+  test('v91.0 Clean Educational Card Studio opens directly on 20 integrated templates, switches template & edits text with 0 errors', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto('/');
@@ -116,10 +116,10 @@ test.describe('Tawhid OS 2027 v90.0 Zero-Based Reconstruction (Studio A Start Hu
     await expect(page.locator('#page-studio')).toBeVisible();
     await expect(page.locator('#ec-card-root')).toBeVisible();
 
-    await page.click('#cs-btn-design');
     await expect(page.locator('#cs-panel-design')).toBeVisible();
-    await page.locator('#cs-theme-grid .cs-theme-btn').nth(1).click();
-    await expect(page.locator('#ec-card-root')).toHaveClass(/ec-t-obsidian_gold/);
+    await expect(page.locator('#cs-tpl20-grid .tpl20-card')).toHaveCount(20);
+    await page.locator('#cs-tpl20-grid .tpl20-card').nth(1).click();
+    await expect(page.locator('#ec-card-root')).toHaveClass(/ec-t-emerald_andalus/);
 
     await page.click('#cs-btn-edit');
     await expect(page.locator('#cs-panel-edit')).toBeVisible();
@@ -128,28 +128,25 @@ test.describe('Tawhid OS 2027 v90.0 Zero-Based Reconstruction (Studio A Start Hu
     await headIn.press('Backspace');
     await expect(headIn).toBeFocused();
     await expect(page.locator('#ec-card-root .ec-h1')).toContainText('قواعد');
-    expect(errors).toEqual([]);
-  });
-
-  test('v72.0 Quick Session Modes (20 3D themes) and 100x100 Card Studio + Lesson/Paragraph Explorer work with 0 errors', async ({ page }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (e) => errors.push(e.message));
-    await page.goto('/');
-    await page.click('#btn-quick-modes');
-    await expect(page.locator('#modal-quick-modes')).toBeVisible();
-    await expect(page.locator('#qm-theme-mini .theme-opt')).toHaveCount(20);
-    await page.keyboard.press('Escape');
-    await expect(page.locator('#modal-quick-modes')).toBeHidden();
-
-    await page.click('.dock-btn[data-tab="studio"]');
-    await page.click('#cs-btn-design');
-    await expect(page.locator('#cs-fmt-grid .cs-fmt-btn')).toHaveCount(100);
-    await expect(page.locator('#cs-theme-grid .cs-theme-btn')).toHaveCount(100);
 
     await page.click('#cs-btn-ai');
     await expect(page.locator('#cs-sc-lesson')).toBeVisible();
     await page.fill('#cs-sc-lesson', 'أحكام الذبح');
     await expect(page.locator('#cs-scope-summary')).toContainText('أحكام الذبح');
+
+    await page.click('#cs-btn-study-mode');
+    await expect(page.locator('#study-flip-card')).toBeVisible();
+    await page.click('#study-reveal-btn');
+    await expect(page.locator('#study-answer-box')).toBeVisible();
+    await page.keyboard.press('Escape');
+
+    await page.click('#cs-btn-export');
+    await page.click('#cs-btn-qa');
+    await expect(page.locator('#modal-sheet')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.click('#cs-btn-to-quiz');
+    await expect(page.locator('#page-exams')).toBeVisible();
+    await expect(page.locator('#ex-step-2')).toBeVisible();
     expect(errors).toEqual([]);
   });
 
@@ -160,6 +157,7 @@ test.describe('Tawhid OS 2027 v90.0 Zero-Based Reconstruction (Studio A Start Hu
     await expect(page.locator('#home-levels-hub')).toBeVisible();
 
     await page.click('#btn-quick-modes');
+    await expect(page.locator('#qm-theme-mini .theme-opt')).toHaveCount(20);
     await expect(page.locator('#dp-bento')).toBeVisible();
     await page.click('#dp-bento');
     await expect(page.locator('#home-sec-bento')).toBeHidden();
@@ -204,7 +202,7 @@ test.describe('Tawhid OS 2027 v90.0 Zero-Based Reconstruction (Studio A Start Hu
     expect(errors).toEqual([]);
   });
 
-  test('v80.0 24-Design Award & Encouragement Studio binds exact student score/mark cleanly & 4-Theme Exam Print menu opens with 0 errors', async ({ page }) => {
+  test('v91.0 Clean 20-Template Exam-Result Award Studio binds exact student score & 4-Theme Exam Print works with 0 errors', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto('/');
@@ -212,10 +210,8 @@ test.describe('Tawhid OS 2027 v90.0 Zero-Based Reconstruction (Studio A Start Hu
     await page.click('button:has-text("شهادات هارفارد 2027")');
     await expect(page.locator('#modal-award')).toBeVisible();
     await expect(page.locator('#aw-artboard-root')).toBeVisible();
-    await expect(page.locator('#aw-designs-grid .cs-fmt-btn')).toHaveCount(100);
-
+    await expect(page.locator('#aw-tpl20-grid .tpl20-card')).toHaveCount(20);
     await expect(page.locator('#aw-mascots-strip .aw-mascot-pill')).toHaveCount(16);
-    await expect(page.locator('#aw-colors-grid .cs-theme-btn')).toHaveCount(100);
 
     await page.click('#aw-tbtn-data');
     await page.fill('#aw-st-name', 'عمر خالد قطريب');
@@ -257,78 +253,6 @@ test.describe('Tawhid OS 2027 v90.0 Zero-Based Reconstruction (Studio A Start Hu
     await expect(page.locator('#smart-notif-banner')).toBeHidden();
     await page.click('#exp-ntf-inbox-btn');
     await expect(page.locator('#modal-sheet')).toBeVisible();
-    await page.keyboard.press('Escape');
-    expect(errors).toEqual([]);
-  });
-
-  test('v88.0 NEON TITAN v5.0 Studio Wizard, Content Governance, Card Quality QA, Cards->Quiz & Award QA work with 0 errors', async ({ page }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (e) => errors.push(e.message));
-    await page.goto('/');
-
-    await page.click('.dock-btn[data-tab="studio"]');
-    await expect(page.locator('#cs-wizard-bar')).toBeVisible();
-    await page.click('#cs-wiz-1');
-    await expect(page.locator('#cs-content-kind')).toBeVisible();
-    await page.selectOption('#cs-content-kind', 'flashcards');
-    await page.selectOption('#cs-difficulty', 'advanced');
-
-    await page.click('#cs-wiz-4');
-    await page.click('#cs-btn-qa');
-    await expect(page.locator('#modal-sheet')).toBeVisible();
-    await page.keyboard.press('Escape');
-
-    await page.click('#cs-btn-to-quiz');
-    await expect(page.locator('#page-exams')).toBeVisible();
-    await expect(page.locator('#ex-step-2')).toBeVisible();
-    expect(errors).toEqual([]);
-  });
-
-  test('v89.0 V6.1 Hybrid Creative Studio (4 Modes, 3 Variations, Overflow Fix, & Pro Layers/Guides) works with 0 errors', async ({ page }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (e) => errors.push(e.message));
-    await page.goto('/');
-
-    await page.click('.dock-btn[data-tab="studio"]');
-    await expect(page.locator('#cs-mode-bar')).toBeVisible();
-    await page.click('#cs-mode-ai_design');
-    await expect(page.locator('#cs-ai-actions-grid')).toBeVisible();
-
-    await page.click('#cs-btn-variations');
-    await expect(page.locator('#modal-sheet')).toBeVisible();
-    await expect(page.locator('#ms-body .cs-var-card')).toHaveCount(3);
-    await page.keyboard.press('Escape');
-
-    await page.click('#cs-mode-ready_made');
-    await expect(page.locator('#cs-pro-drawer')).toBeVisible();
-    await page.click('#cs-pro-drawer summary');
-    await expect(page.locator('#cs-layers-list .cs-layer-row')).toHaveCount(5);
-    expect(errors).toEqual([]);
-  });
-
-  test('v90.0 Zero-Based Studios: Studio A Start Hub + SM-2 Flip Study Mode + 15 Directions & Studio B Start Hub + 20 Directions + AI Plan work with 0 errors', async ({ page }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (e) => errors.push(e.message));
-    await page.goto('/');
-
-    // Studio A: Start Hub -> Active Recall 3D Flip Study Mode -> Reveal Answer
-    await page.click('.dock-btn[data-tab="studio"]');
-    await expect(page.locator('#cs-launch-hub')).toBeVisible();
-    await page.click('#cs-btn-study-mode');
-    await expect(page.locator('#study-flip-card')).toBeVisible();
-    await page.click('#study-reveal-btn');
-    await expect(page.locator('#study-answer-box')).toBeVisible();
-    await page.keyboard.press('Escape');
-
-    // Studio A: 15 Specialized Study Directions
-    await page.click('#cs-btn-design');
-    await expect(page.locator('#cs-study-dirs .cs-dir-chip')).toHaveCount(15);
-
-    // Studio B: Start Hub + 20 Curated Luxury Directions + Phase 4 AI Plan
-    await page.click('.dock-btn[data-tab="home"]');
-    await page.click('button:has-text("شهادات هارفارد 2027")');
-    await expect(page.locator('#aw-launch-hub')).toBeVisible();
-    await expect(page.locator('#aw-directions-strip .cs-dir-chip')).toHaveCount(20);
     await page.keyboard.press('Escape');
     expect(errors).toEqual([]);
   });

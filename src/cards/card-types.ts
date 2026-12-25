@@ -375,3 +375,61 @@ export function computeNextSm2Progress(
     updatedAtIso: new Date().toISOString()
   };
 }
+
+// ==================== v91.0 ZERO-CLUTTER STUDIO A: 20 INTEGRATED EDUCATIONAL CARD TEMPLATES ====================
+export type EduTpl20Cat = 'all' | 'summary' | 'qa' | 'compare_steps' | 'mindmap_formula' | 'kids_quote';
+
+export interface EduTemplate20 {
+  id: string;
+  name: string;
+  subtitle: string;
+  cat: Exclude<EduTpl20Cat, 'all'>;
+  icon: string;
+  contentKind: EduContentKind;
+  format: CardFormat;
+  styleId: string;
+  paletteId: string;
+  font: string;
+  ratio: CardRatio;
+}
+
+export const EDU_TPL20_CATS: Array<{ id: EduTpl20Cat; name: string }> = [
+  { id: 'all',             name: 'الكل (20)' },
+  { id: 'summary',         name: 'ملخصات' },
+  { id: 'qa',              name: 'سؤال وجواب' },
+  { id: 'compare_steps',   name: 'مقارنة وخطوات' },
+  { id: 'mindmap_formula', name: 'خرائط وقوانين' },
+  { id: 'kids_quote',      name: 'براعم وحكم' }
+];
+
+export const EDU_TEMPLATES_20: EduTemplate20[] = [
+  // 1-4: Summaries & Academic Concepts
+  { id: 'et_01', name: 'السويسري النقي',        subtitle: 'ملخص أكاديمي أبيض وأزرق',      cat: 'summary',         icon: '📄', contentKind: 'summary',     format: 'summary',   styleId: 'st_001', paletteId: 'swiss_ivory',     font: 'IBM Plex Sans Arabic', ratio: '4:5' },
+  { id: 'et_02', name: 'الزمرد الأندلسي',       subtitle: 'ملخص إسلامي زمردي وذهبي',       cat: 'summary',         icon: '🕌', contentKind: 'summary',     format: 'summary',   styleId: 'st_005', paletteId: 'emerald_andalus', font: 'Amiri',                ratio: '4:5' },
+  { id: 'et_03', name: 'الرملي الملكي',         subtitle: 'بطاقة مفهوم دافئة مريحة',       cat: 'summary',         icon: '💡', contentKind: 'summary',     format: 'concept',   styleId: 'st_012', paletteId: 'royal_sand_c',    font: 'Cairo',                ratio: '4:5' },
+  { id: 'et_04', name: 'الإنفوغرافيك العلمي',   subtitle: 'بطاقة حقائق علمية حديثة',       cat: 'summary',         icon: '🔬', contentKind: 'infographic', format: 'editorial', styleId: 'st_091', paletteId: 'cobalt_apple',    font: 'IBM Plex Sans Arabic', ratio: '4:5' },
+
+  // 5-8: Q&A & Active Recall Flashcards
+  { id: 'et_05', name: 'فلاش كارد بنفسجي',      subtitle: 'سؤال واضح وإجابة مباشرة',       cat: 'qa',              icon: '❓', contentKind: 'flashcards',  format: 'qa',        styleId: 'st_062', paletteId: 'p061',            font: 'Cairo',                ratio: '1:1' },
+  { id: 'et_06', name: 'سبورة المراجعة',        subtitle: 'سؤال وجواب بأسلوب السبورة',     cat: 'qa',              icon: '🖤', contentKind: 'flashcards',  format: 'qa',        styleId: 'st_061', paletteId: 'slate_chalk',     font: 'Cairo',                ratio: '1:1' },
+  { id: 'et_07', name: 'تثبيت المفردات',        subtitle: 'المصطلح والمعنى والمثال',       cat: 'qa',              icon: '🔤', contentKind: 'flashcards',  format: 'concept',   styleId: 'st_011', paletteId: 'p012',            font: 'Amiri',                ratio: '1:1' },
+  { id: 'et_08', name: 'ليلة الامتحان',         subtitle: 'مراجعة سريعة بألوان دافئة',     cat: 'qa',              icon: '⚡', contentKind: 'flashcards',  format: 'qa',        styleId: 'st_064', paletteId: 'p041',            font: 'Cairo',                ratio: '4:5' },
+
+  // 9-12: Comparisons & Sequential Steps
+  { id: 'et_09', name: 'مقارنة VS الكوبالت',    subtitle: 'عمودان متقابلان للمقارنة',       cat: 'compare_steps',   icon: '⚖️', contentKind: 'infographic', format: 'compare',   styleId: 'st_022', paletteId: 'cobalt_apple',    font: 'Cairo',                ratio: '4:5' },
+  { id: 'et_10', name: 'مقارنة هارفارد',        subtitle: 'مقارنة كلاسيكية قرمزي وعاجي',    cat: 'compare_steps',   icon: '🏛️', contentKind: 'infographic', format: 'compare',   styleId: 'st_021', paletteId: 'crimson_gold',    font: 'Amiri',                ratio: '4:5' },
+  { id: 'et_11', name: 'خطوات متسلسلة',         subtitle: 'شرح المراحل مرقّمة بوضوح',       cat: 'compare_steps',   icon: '🪜', contentKind: 'infographic', format: 'steps',     styleId: 'st_032', paletteId: 'p024',            font: 'Cairo',                ratio: '4:5' },
+  { id: 'et_12', name: 'مسار الفيروز العلمي',   subtitle: 'خطوات تجريبية وعملية نظيفة',     cat: 'compare_steps',   icon: '🧭', contentKind: 'infographic', format: 'steps',     styleId: 'st_035', paletteId: 'imperial_teal',   font: 'IBM Plex Sans Arabic', ratio: '4:5' },
+
+  // 13-16: Mind Maps & Math/Science Formulas
+  { id: 'et_13', name: 'خريطة ذهنية سماوية',    subtitle: 'مفهوم مركزي وفروع متوازنة',      cat: 'mindmap_formula', icon: '🧠', contentKind: 'infographic', format: 'mindmap',   styleId: 'st_052', paletteId: 'p031',            font: 'Cairo',                ratio: '1:1' },
+  { id: 'et_14', name: 'خريطة الليل الملكي',    subtitle: 'خريطة داكنة بلمعة نيون هادئة',   cat: 'mindmap_formula', icon: '🌌', contentKind: 'infographic', format: 'mindmap',   styleId: 'st_051', paletteId: 'royal_night',     font: 'Cairo',                ratio: '1:1' },
+  { id: 'et_15', name: 'قانون ومثال محلول',     subtitle: 'للرياضيات والفيزياء والمعادلات', cat: 'mindmap_formula', icon: '📐', contentKind: 'flashcards',  format: 'formula',   styleId: 'st_072', paletteId: 'p032',            font: 'IBM Plex Sans Arabic', ratio: '4:5' },
+  { id: 'et_16', name: 'ملخص القواعد النحوية',  subtitle: 'قواعد اللغة العربية والإعراب',   cat: 'mindmap_formula', icon: '✒️', contentKind: 'summary',     format: 'concept',   styleId: 'st_015', paletteId: 'p018',            font: 'Amiri',                ratio: '4:5' },
+
+  // 17-20: Kids & Quotes/Posters
+  { id: 'et_17', name: 'إشراقة البراعم',        subtitle: 'ألوان مبهجة للصغار 5–8 سنوات',  cat: 'kids_quote',      icon: '🌟', contentKind: 'flashcards',  format: 'story',     styleId: 'st_081', paletteId: 'kids_sunshine',   font: 'Tajawal',              ratio: '1:1' },
+  { id: 'et_18', name: 'حكاية الدرس الملوّنة',  subtitle: 'بطاقة قصصية ناعمة للبراعم',      cat: 'kids_quote',      icon: '🎈', contentKind: 'poster',      format: 'story',     styleId: 'st_082', paletteId: 'p056',            font: 'Tajawal',              ratio: '1:1' },
+  { id: 'et_19', name: 'أوبسيديان والذهب',      subtitle: 'بوستر آية أو حديث أو حكمة',      cat: 'kids_quote',      icon: '✨', contentKind: 'poster',      format: 'quote',     styleId: 'st_042', paletteId: 'obsidian_gold',   font: 'Amiri',                ratio: '4:5' },
+  { id: 'et_20', name: 'بوستر العرض والسبورة',  subtitle: 'مقاس عريض للعرض الصفي',         cat: 'kids_quote',      icon: '📽️', contentKind: 'poster',      format: 'editorial', styleId: 'st_092', paletteId: 'p014',            font: 'Cairo',                ratio: '16:9' }
+];

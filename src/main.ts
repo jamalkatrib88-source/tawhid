@@ -38,7 +38,7 @@ import { clearSavedSignature, clearSignaturePad, initSignaturePad, saveSignature
 import { captureOpticalCertificate, disconnectCertObserver, mountLiveCertificate } from './awards/optical-certificate';
 import {
   aiAutoDesignHonorCardWithAI, auditExamAwardCardQuality,
-  AWARD_DESIGNS_100, AWARD_DESIGN_FAMILIES, AWARD_DIRECTIONS_20, AWARD_MASCOTS_16,
+  AWARD_DESIGNS_100, AWARD_DESIGN_FAMILIES, AWARD_DIRECTIONS_20, AWARD_MASCOTS_16, AWARD_TPL20_CATS, type AwardTpl20Cat,
   buildExamCardContext, generateAwardMascotWithAI, generateAwardPraiseWithAI,
   getActiveAwardThresholds, listHonorFavorites, listStudentAchievementLog,
   saveAwardToAchievementLog, saveHonorFavorites,
@@ -47,7 +47,7 @@ import {
   type HonorAiArtStyle, type HonorAiTone, type HonorFavoriteCombo,
   type HonorSignMode, type HonorVisibilityFlags
 , listAwardPersonalTemplates, runStructuredAwardOrchestration, saveAwardPersonalTemplate } from './awards/award-studio-100';
-import { CARD_PALETTES_100, CARD_PALETTE_CATS, type CardPaletteCat } from './cards/card-palettes-100';
+import { CARD_PALETTES_100, CARD_PALETTE_CATS, getCardPaletteById, type CardPaletteCat } from './cards/card-palettes-100';
 
 import { toggleTeacherVoiceRecording, uploadQuestionImageToDrive } from './exams/media-uploader';
 import { exportGradebookSheet, exportPrintablePaperExam, type ExamPaperStyle } from './exams/paper-exporter';
@@ -64,7 +64,7 @@ import {
   openCardGalleryModal, randomizeCardStyleAndColor, refreshScopePreviewUI, renderCardStudioUI, restoreCardStudioBackupData,
   rewriteActiveCardAI, saveCurrentCardDeck, searchCardPalettes, searchCardStyles, setCardFiles, setCardHeroImageDataUrl,
   shareCardDeckPdf, shareCardPng, stepCardSlide, toggleCardPanel, toggleCurrentCardFavorite, undoCardEdit, updateCardScopeField
-, downloadCardJpeg, exportCardPrintPdf, getConvertedQuizFromCardDeck, onCardContentKindChange, onCardDifficultyChange, redoCardEdit, runCardDeckQualityAudit, toggleCardStageZoom , copyCardDesignStyle, openCreativeDirectorBriefModal, openDeckVersionsModal, openDesignVariationsModal, pasteCardDesignStyle, resetCardOverrides, runCardAiDesignAction, saveCurrentAsBrandIdentity, saveDeckVersionSnapshot, setHybridCreationMode, updateCardOverride , applyStudyDirectionById, openFlashcardStudyModeModal, studioStartFrom } from './cards/card-studio';
+, downloadCardJpeg, exportCardPrintPdf, getConvertedQuizFromCardDeck, onCardContentKindChange, onCardDifficultyChange, redoCardEdit, runCardDeckQualityAudit, toggleCardStageZoom , copyCardDesignStyle, openCreativeDirectorBriefModal, openDeckVersionsModal, openDesignVariationsModal, pasteCardDesignStyle, resetCardOverrides, runCardAiDesignAction, saveCurrentAsBrandIdentity, saveDeckVersionSnapshot, setHybridCreationMode, updateCardOverride , applyStudyDirectionById, openFlashcardStudyModeModal, studioStartFrom , applyEduTemplate20, filterEduTpl20Cat } from './cards/card-studio';
 import {
   getLastSyncLabel, getOfflineStatusSnapshot, recordLastSuccessfulSync,
   registerTeacherServiceWorker, triggerPendingSyncNow, updateOfflineStatusUI
@@ -585,7 +585,7 @@ function applyThemeAndHeader(): void {
   document.body.setAttribute('data-trans', appState.settings.uiTransition || 'slide3d');
 
   const hs = $('hdr-school'); if (hs) hs.textContent = appState.settings.schoolName || DEFAULTS.schoolName;
-  const ht = $('hdr-teacher'); if (ht) ht.textContent = (appState.settings.signature || DEFAULTS.signature) + ' • v90.0';
+  const ht = $('hdr-teacher'); if (ht) ht.textContent = appState.settings.signature || DEFAULTS.signature;
   const emb = document.querySelector('.brand-emblem');
   if (emb) {
     const srcLogo = appState.settings.schoolLogoDataUrl || './icon-512.png';
@@ -1006,25 +1006,51 @@ function installInteractiveShellGestures(): void {
     }, { passive: true });
   }
 
+  function isTouchInsideHorizontalArea(startEl: HTMLElement | null): boolean {
+    if (!startEl) return true;
+    if (document.querySelector('.modal-bg:not(.hidden), .projector-bg:not(.hidden)')) return true;
+    if (startEl.closest('input,textarea,select,canvas,button,[contenteditable="true"],.h-strip,.cs-cat-strip,.cs-dir-strip,.tpl20-grid,.tpl20-card,.aw-hub-strip,.aw-mascot-strip,.cs-fav-bar,.set-tabs-strip,.modal-bg,.sheet-bg,.cs-stage-frame,.hs-stage-frame,.artboard-viewport,#page-studio')) {
+      return true;
+    }
+    let cur: HTMLElement | null = startEl;
+    while (cur && cur !== document.body) {
+      if (cur.scrollWidth > cur.clientWidth + 4) {
+        const ox = window.getComputedStyle(cur).overflowX;
+        if (ox === 'auto' || ox === 'scroll') return true;
+      }
+      cur = cur.parentElement;
+    }
+    return false;
+  }
+
   let sx = 0, sy = 0, tracking = false;
   const tabOrder = ['home', 'studio', 'exams', 'results'];
   document.addEventListener('touchstart', (ev) => {
     if (appState.settings.uiSwipeTabs === false) return;
+    if (ev.touches.length !== 1) { tracking = false; return; }
     const t = ev.target as HTMLElement | null;
-    if (!t || t.closest('input,textarea,select,canvas,.cs-cat-strip,.set-tabs-strip,.modal-bg,.sheet-bg,.cs-stage-frame,[contenteditable="true"]')) return;
+    if (isTouchInsideHorizontalArea(t)) { tracking = false; return; }
     const touch = ev.touches[0];
     if (!touch) return;
     sx = touch.clientX; sy = touch.clientY; tracking = true;
   }, { passive: true });
 
+  document.addEventListener('touchmove', (ev) => {
+    if (!tracking || ev.touches.length !== 1) { tracking = false; return; }
+    const touch = ev.touches[0];
+    if (!touch) return;
+    if (Math.abs(touch.clientY - sy) > 28) tracking = false;
+  }, { passive: true });
+
   document.addEventListener('touchend', (ev) => {
     if (!tracking) return;
     tracking = false;
+    if (document.querySelector('.modal-bg:not(.hidden), .projector-bg:not(.hidden)')) return;
     const touch = ev.changedTouches[0];
     if (!touch) return;
     const dx = touch.clientX - sx;
     const dy = touch.clientY - sy;
-    if (Math.abs(dx) < 88 || Math.abs(dx) < Math.abs(dy) * 1.9) return;
+    if (Math.abs(dx) < 110 || Math.abs(dx) < Math.abs(dy) * 2.2) return;
     const activePage = document.querySelector('.page.active')?.id?.replace('page-', '') || '';
     const idx = tabOrder.indexOf(activePage);
     if (idx < 0) return;
@@ -2670,7 +2696,7 @@ function syncHonorDesignControlsUI(): void {
   const fSel = $<HTMLSelectElement>('aw-font'); if (fSel) fSel.value = appState.awardFont || 'Cairo';
   const fsIn = $<HTMLInputElement>('aw-fscale'); if (fsIn) fsIn.value = String(appState.awardFontScale || 1);
   const fsLbl = $('aw-fscale-lbl'); if (fsLbl) fsLbl.textContent = Math.round((appState.awardFontScale || 1) * 100) + '%';
-  const smSel = $<HTMLSelectElement>('aw-sign-mode'); if (smSel) smSel.value = appState.awardSignMode || 'school';
+  const smSel = (document.getElementById('aw-sign-mode') as HTMLSelectElement | null); if (smSel) smSel.value = appState.awardSignMode || 'school';
   const v = appState.awardVisibility || { showMeter: true, showStars: true, showMascot: true, showDelta: true, showCorrectWrong: true, showQr: true };
   const setChk = (id: string, val: boolean) => { const el = $<HTMLInputElement>(id); if (el) el.checked = val; };
   setChk('aw-show-meter', v.showMeter !== false);
@@ -2709,7 +2735,7 @@ function onHonorVisToggle(key: keyof HonorVisibilityFlags, checked: boolean): vo
 }
 
 function renderHonorFavoritesBar(): void {
-  const bar = $('aw-fav-bar');
+  const bar = document.getElementById('aw-fav-bar');
   if (!bar) return;
   if (!honorFavsCache.length) { bar.classList.add('hidden'); bar.innerHTML = ''; return; }
   bar.classList.remove('hidden');
@@ -2807,8 +2833,8 @@ function setAwardToolTab(tab: 'designs' | 'ai' | 'data' | 'export' | ''): void {
 }
 
 function renderAward100DesignsGrid(): void {
-  const cats = $('aw-design-cats');
-  const grid = $('aw-designs-grid');
+  const cats = document.getElementById('aw-design-cats');
+  const grid = document.getElementById('aw-designs-grid');
   if (!grid) return;
   const key = activeAwardDesignFam + '|' + awardDesignSearchQ;
   if (lastAwDesignKey !== key || !grid.childElementCount) {
@@ -2829,7 +2855,7 @@ function renderAward100DesignsGrid(): void {
       if (awardDesignSearchQ && !d.name.toLowerCase().includes(awardDesignSearchQ)) return false;
       return true;
     });
-    const cnt = $('aw-design-count');
+    const cnt = document.getElementById('aw-design-count');
     if (cnt) cnt.textContent = list.length + ' / 100 بطاقة';
     grid.innerHTML = '';
     const frag = document.createDocumentFragment();
@@ -2879,8 +2905,8 @@ function renderAwardMascotsStrip(): void {
 }
 
 function renderAward100ColorsGrid(): void {
-  const cats = $('aw-color-cats');
-  const grid = $('aw-colors-grid');
+  const cats = document.getElementById('aw-color-cats');
+  const grid = document.getElementById('aw-colors-grid');
   if (!grid) return;
   const key = activeAwardColorCat + '|' + awardColorSearchQ;
   if (lastAwColorKey !== key || !grid.childElementCount) {
@@ -2901,7 +2927,7 @@ function renderAward100ColorsGrid(): void {
       if (awardColorSearchQ && !p.name.toLowerCase().includes(awardColorSearchQ)) return false;
       return true;
     });
-    const cnt = $('aw-color-count');
+    const cnt = document.getElementById('aw-color-count');
     if (cnt) cnt.textContent = list.length + ' / 100 لون';
     grid.innerHTML = '';
     const frag = document.createDocumentFragment();
@@ -3356,7 +3382,7 @@ function onAwardDataInput(changed: 'name' | 'exam' | 'score' | 'max' | 'pct'): v
 }
 
 function renderAwardArchStrip(): void {
-  const strip = $('aw-arch-strip'); if (!strip) return; strip.innerHTML = '';
+  const strip = document.getElementById('aw-arch-strip'); if (!strip) return; strip.innerHTML = '';
   AWARD_ARCHS.forEach((a) => {
     if (appState.awardMode === 'group' && a.id !== 'podium_honor') return;
     if (appState.awardMode === 'single' && a.id === 'podium_honor') return;
@@ -3371,7 +3397,7 @@ function renderAwardArchStrip(): void {
 
 function syncAwardModalModeChrome(mode: 'single' | 'group' | 'journey'): void {
   const isSingle = mode === 'single';
-  $('aw-launch-hub')?.classList.toggle('hidden', !isSingle);
+  document.getElementById('aw-launch-hub')?.classList.toggle('hidden', !isSingle);
   $('aw-student-nav')?.classList.toggle('hidden', !isSingle);
   $('aw-exam-ctx-bar')?.classList.toggle('hidden', !isSingle);
   $('aw-tbtn-ai')?.classList.toggle('hidden', !isSingle);
@@ -3384,8 +3410,63 @@ function syncAwardModalModeChrome(mode: 'single' | 'group' | 'journey'): void {
 }
 
 
+
+let activeAwardTpl20Cat: AwardTpl20Cat = 'all';
+
+function filterAwardTpl20Cat(cat: AwardTpl20Cat): void {
+  haptic();
+  activeAwardTpl20Cat = cat;
+  renderAwardTemplates20Grid();
+}
+
+function renderAwardTemplates20Grid(): void {
+  const catsEl = $('aw-tpl20-cats');
+  const gridEl = $('aw-tpl20-grid');
+  if (catsEl) {
+    catsEl.innerHTML = '';
+    AWARD_TPL20_CATS.forEach((c) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cs-cat-pill' + (activeAwardTpl20Cat === c.id ? ' active' : '');
+      b.textContent = c.name;
+      b.onclick = () => filterAwardTpl20Cat(c.id);
+      catsEl.appendChild(b);
+    });
+  }
+  if (gridEl) {
+    const list = AWARD_DIRECTIONS_20.filter((d) => activeAwardTpl20Cat === 'all' || d.cat === activeAwardTpl20Cat);
+    const cntEl = $('aw-tpl20-count');
+    if (cntEl) cntEl.textContent = list.length + ' قالب';
+    gridEl.innerHTML = '';
+    const frag = document.createDocumentFragment();
+    list.forEach((d) => {
+      const pal = getCardPaletteById(d.paletteId);
+      const isAct = appState.awardDesignId === d.designId && appState.awardPaletteId === d.paletteId;
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.dataset.adId = d.id;
+      card.className = 'tpl20-card' + (isAct ? ' active' : '');
+      card.innerHTML =
+        '<div class="tpl20-preview" style="background:linear-gradient(135deg,' + pal.bg + ' 0%,' + pal.bg2 + ' 100%);border-color:' + pal.accent + ';">' +
+          '<span class="tpl20-ico">' + d.icon + '</span>' +
+          '<span class="tpl20-dots">' +
+            '<span class="tpl20-dot" style="background:' + pal.accent + ';"></span>' +
+            '<span class="tpl20-dot" style="background:' + pal.accent2 + ';"></span>' +
+            '<span class="tpl20-dot" style="background:' + pal.cardBg + ';"></span>' +
+          '</span>' +
+        '</div>' +
+        '<div class="tpl20-name">' + esc(d.name) + '</div>' +
+        '<div class="tpl20-sub">' + esc(d.desc) + '</div>';
+      card.onclick = () => applyAwardDirectionById(d.id);
+      frag.appendChild(card);
+    });
+    gridEl.appendChild(frag);
+  }
+}
+
 function renderAward20DirectionsStrip(): void {
-  const strip = $('aw-directions-strip');
+  renderAwardTemplates20Grid();
+  const strip = document.getElementById('aw-directions-strip');
   if (!strip) return;
   strip.innerHTML = '';
   AWARD_DIRECTIONS_20.forEach((d) => {
@@ -3553,7 +3634,7 @@ function openAwardModal(r: StudentResult): void {
         : (appState.settings.defaultCertL3 || 'royal_laurel');
   const tit = $('aw-title'); if (tit) tit.textContent = 'بطاقة تكريم: ' + copy.studentName;
   $('aw-student-editor')?.classList.remove('hidden');
-  $('aw-cat-strip')?.classList.remove('hidden');
+  document.getElementById('aw-cat-strip')?.classList.remove('hidden');
   $('aw-note-wrap')?.classList.remove('hidden'); $('aw-pager')?.classList.add('hidden');
   const smartPick = smartMatchAwardCombo(copy.percentage, copy.examTitle, copy.levelId, copy);
   appState.awardDesignId = smartPick.designId;
@@ -3580,7 +3661,7 @@ function openPodiumHonorRoll(): void {
   appState.awardMode = 'group'; appState.awardArch = 'podium_honor'; appState.awardPage = 0;
   appState.awardTarget = { title: ex ? ex.title : ('أوائل اختبارات ' + appState.settings.schoolName), list: ranked };
   const tit = $('aw-title'); if (tit) tit.textContent = 'منصة الشرف ثلاثية الأبعاد (' + ranked.length + ' طالب)';
-  $('aw-student-editor')?.classList.add('hidden'); $('aw-cat-strip')?.classList.add('hidden'); $('aw-note-wrap')?.classList.add('hidden');
+  $('aw-student-editor')?.classList.add('hidden'); document.getElementById('aw-cat-strip')?.classList.add('hidden'); $('aw-note-wrap')?.classList.add('hidden');
   const rat = $<HTMLSelectElement>('aw-ratio'); if (rat) rat.value = '4:5';
   syncAwardModalModeChrome('group');
   renderAwardArchStrip(); renderAwardNow();
@@ -3602,7 +3683,7 @@ function openVisualJourneyCard(studentName: string): void {
 function renderAwardNow(): void {
   if (!appState.awardTarget) return;
   const ratio = ($<HTMLSelectElement>('aw-ratio')?.value) || '1:1';
-  $('aw-skill-wrap')?.classList.toggle('hidden', appState.awardArch !== 'skill_badge');
+  document.getElementById('aw-skill-wrap')?.classList.toggle('hidden', appState.awardArch !== 'skill_badge');
   const { totalPages } = mountLiveCertificate(appState.awardMode, appState.awardTarget, appState.awardArch, ratio, appState.awardPage);
   $('aw-pager')?.classList.toggle('hidden', appState.awardMode !== 'group' || totalPages <= 1);
   const pt = $('aw-pager-txt'); if (pt) pt.textContent = 'صفحة ' + (appState.awardPage + 1) + ' من ' + totalPages;
@@ -4227,7 +4308,7 @@ const AppFacade = {
       box.innerHTML = errs.slice(0, 6).map((e) => '<div class="muted" style="font-size:0.72rem;direction:ltr;text-align:left;">[' + esc(e.ts) + '] ' + esc(e.source) + ': ' + esc(e.message) + '</div>').join('');
       b.appendChild(box);
     }
-    const copyDiag = makeBtn('📋 نسخ تقرير التشخيص كاملاً', 'btn-outline btn-block btn-xs', () => void copyText(formatErrorReportText('90.0'), 'تم نسخ تقرير التشخيص.'));
+    const copyDiag = makeBtn('📋 نسخ تقرير التشخيص كاملاً', 'btn-outline btn-block btn-xs', () => void copyText(formatErrorReportText('91.0'), 'تم نسخ تقرير التشخيص.'));
     copyDiag.style.marginTop = '10px';
     b.appendChild(copyDiag);
   },
@@ -4241,7 +4322,7 @@ const AppFacade = {
   filterAwardArchCat, onAwardStudentPick, onAwardDataInput, toggleFocusMode, clearSettingsSearch,
   setAwardToolTab, searchAwardDesigns100, searchAwardColors100, stepAwardStudent, randomizeAward100x100, applySmartAwardAI, generateAwardPraiseAI, generateAwardMascotAI, toggleAwardPreviewZoom, saveCurrentAwardRecord, openAwardAchievementHistory,
   undoHonorEdit, onHonorDesignChange, nudgeHonorFontScale, onHonorVisToggle, toggleHonorFavorite, aiAutoDesignHonorCard,
-  updateExperienceFromUI, testExperienceSound, testExperienceVibration, testExperienceNotification, requestAppNotificationPermission, openNotificationInboxModal, onCustomAudioUpload, clearCustomAudioFile, onCustomIconUpload, restoreDefaultLauncherIcon, saveCustomThemePresetPrompt, resetExperienceAll, scheduleAppReminder, cancelAppReminder, convertCardsToExam, runActiveAwardQualityAudit, openBatchAwardsStudioModal, downloadCardJpeg, exportCardPrintPdf, onCardContentKindChange, onCardDifficultyChange, redoCardEdit, runCardDeckQualityAudit, toggleCardStageZoom, copyCardDesignStyle, openCreativeDirectorBriefModal, openDeckVersionsModal, openDesignVariationsModal, pasteCardDesignStyle, resetCardOverrides, runCardAiDesignAction, saveCurrentAsBrandIdentity, saveDeckVersionSnapshot, setHybridCreationMode, updateCardOverride, applyStudyDirectionById, openFlashcardStudyModeModal, studioStartFrom, applyAwardDirectionById, awardHubFocusCategory, openStructuredAwardOrchestrationModal, saveCurrentAwardAsPersonalTemplate, openAwardPersonalTemplatesModal, downloadAwardJpeg,
+  updateExperienceFromUI, testExperienceSound, testExperienceVibration, testExperienceNotification, requestAppNotificationPermission, openNotificationInboxModal, onCustomAudioUpload, clearCustomAudioFile, onCustomIconUpload, restoreDefaultLauncherIcon, saveCustomThemePresetPrompt, resetExperienceAll, scheduleAppReminder, cancelAppReminder, convertCardsToExam, runActiveAwardQualityAudit, openBatchAwardsStudioModal, downloadCardJpeg, exportCardPrintPdf, onCardContentKindChange, onCardDifficultyChange, redoCardEdit, runCardDeckQualityAudit, toggleCardStageZoom, copyCardDesignStyle, openCreativeDirectorBriefModal, openDeckVersionsModal, openDesignVariationsModal, pasteCardDesignStyle, resetCardOverrides, runCardAiDesignAction, saveCurrentAsBrandIdentity, saveDeckVersionSnapshot, setHybridCreationMode, updateCardOverride, applyStudyDirectionById, applyEduTemplate20, filterEduTpl20Cat, filterAwardTpl20Cat, openFlashcardStudyModeModal, studioStartFrom, applyAwardDirectionById, awardHubFocusCategory, openStructuredAwardOrchestrationModal, saveCurrentAwardAsPersonalTemplate, openAwardPersonalTemplatesModal, downloadAwardJpeg,
   quickLaunchExam: () => {
     const topic = ($<HTMLInputElement>('home-topic')?.value || '').trim();
     goTab('exams'); AppFacade.setExamsView('create'); AppFacade.setExamStep(1);
@@ -4985,7 +5066,7 @@ const AppFacade = {
   },
   // Awards (Unified Optical DOM/SVG Engine v5.0)
   renderAwardNow,
-  onAwardSkillChange: () => { appState.awardSkillBadge = $<HTMLSelectElement>('aw-skill-sel')?.value || 'نجم التحسّن والتفوّق'; renderAwardNow(); },
+  onAwardSkillChange: () => { appState.awardSkillBadge = (document.getElementById('aw-skill-sel') as HTMLSelectElement | null)?.value || 'نجم التحسّن والتفوّق'; renderAwardNow(); },
   applyAwardPraisePreset: () => { const v = $<HTMLSelectElement>('aw-praise-sel')?.value || ''; const n = $<HTMLInputElement>('aw-note'); if (v && n) { n.value = v; renderAwardNow(); } },
   stepAwardPage: (d: number) => {
     const gt = appState.awardTarget as { list?: StudentResult[] } | null;
