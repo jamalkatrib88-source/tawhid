@@ -1,5 +1,4 @@
-/* Tawhid OS 2027 v93.0 — Offline-First Teacher App Service Worker */
-const CACHE_NAME = 'tawhid-teacher-os-v93';
+const CACHE_NAME = 'tawhid-teacher-os-v74';
 const APP_SHELL = ['./', './index.html', './manifest.json', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -19,49 +18,44 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('message', (event) => {
-  if (event.data === 'SKIP_WAITING') self.skipWaiting();
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
-  const url = new URL(req.url);
+  const url = req.url || '';
   if (
-    url.hostname.includes('script.google.com') ||
-    url.hostname.includes('generativelanguage.googleapis.com')
+    url.includes('generativelanguage.googleapis.com') ||
+    url.includes('script.google.com') ||
+    url.includes('script.googleusercontent.com')
   ) {
     return;
   }
-
   if (req.mode === 'navigate') {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          if (res && res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
-          }
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
           return res;
         })
-        .catch(() => caches.match('./index.html'))
+        .catch(() => caches.match('./index.html').then((r) => r || new Response('Offline', { status: 503 })))
     );
     return;
   }
-
-  if (url.origin === self.location.origin || url.hostname.includes('fonts.g')) {
-    event.respondWith(
-      caches.match(req).then((cached) => {
-        const net = fetch(req)
-          .then((res) => {
-            if (res && res.ok) {
-              const copy = res.clone();
-              caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
-            }
-            return res;
-          })
-          .catch(() => cached);
-        return cached || net;
-      })
-    );
-  }
+  event.respondWith(
+    caches.match(req).then((cached) => {
+      if (cached) return cached;
+      return fetch(req).then((res) => {
+        if (res && res.status === 200 && res.type === 'basic') {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
+        }
+        return res;
+      });
+    })
+  );
 });

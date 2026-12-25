@@ -3,6 +3,7 @@ import { ICONS } from './icons';
 export function buildShellMarkup(): string {
   return `
   <div id="top-progress" class="top-progress hidden"></div>
+  <div id="smart-notif-banner" class="smart-notif-banner hidden" role="status" aria-live="polite"></div>
   <div id="app-lock" class="lock-overlay hidden">
     <div class="lock-box">
       <div style="color:var(--accent);margin-bottom:10px;">${ICONS.lock}</div>
@@ -20,11 +21,11 @@ export function buildShellMarkup(): string {
         <div class="brand-emblem">${ICONS.shield}</div>
         <div class="brand-info">
           <h1 class="brand-title" id="hdr-school">مدرسة التوحيد</h1>
-          <p class="brand-sub"><span id="net-dot" class="status-dot"></span><span id="hdr-teacher">جمال خالد قطريب • v70.0</span></p>
+          <p class="brand-sub"><span id="net-dot" class="status-dot"></span><span id="hdr-teacher">جمال خالد قطريب • v78.2</span></p>
         </div>
       </div>
       <div class="top-actions">
-        <button id="btn-focus-top" class="icon-btn" type="button" onclick="App.toggleFocusMode()" title="وضع التركيز" aria-label="وضع التركيز">🎯</button>
+        <button id="btn-focus-top" class="icon-btn" type="button" onclick="App.toggleFocusMode()" title="وضع التركيز" aria-label="وضع التركيز">${ICONS.target}</button>
         <button id="btn-global-search" class="icon-btn" type="button" onclick="App.openGlobalSearch()" title="بحث شامل" aria-label="بحث شامل">${ICONS.search}</button>
         <button id="btn-sync" class="icon-btn" type="button" onclick="App.syncAll(true)" title="مزامنة سحابية" aria-label="مزامنة سحابية">${ICONS.sync}</button>
         <button id="btn-settings-top" class="icon-btn accent" type="button" onclick="App.goTab('settings')" title="الإعدادات" aria-label="الإعدادات">${ICONS.gear}</button>
@@ -40,6 +41,10 @@ export function buildShellMarkup(): string {
         <button id="btn-crumb-home" class="btn btn-outline btn-xs hidden" type="button" onclick="App.goTab('home')">الرئيسية</button>
       </div>
     </div>
+    <div id="offline-status-bar" class="bp-bar hidden" style="border-color:var(--accent);margin-bottom:10px;">
+      <span id="offline-status-txt" style="font-size:0.76rem;font-weight:800;">✈️ الوضع المحلي (أوفلاين)</span>
+      <button id="offline-sync-now-btn" class="btn btn-primary btn-xs hidden" type="button" onclick="App.syncAll(true)">🔄 مزامنة الآن</button>
+    </div>
     <!-- ==================== 1. الرئيسية ==================== -->
     <section id="page-home" class="page active">
       <div id="judge-banner" class="alert alert-warn hidden">
@@ -49,6 +54,8 @@ export function buildShellMarkup(): string {
       <div id="warn-api" class="alert alert-warn hidden">لم تُدخل مفتاح <strong>Google Gemini API</strong> بعد — افتح <strong>الإعدادات</strong> لإضافته.</div>
       <div id="warn-admin" class="alert alert-bad hidden">أدخل <strong>كلمة مرور المعلم السرية</strong> و<strong>رابط خادم Apps Script</strong> لجلب اختباراتك ونتائجك. <button class="btn btn-outline btn-xs mt-8" type="button" onclick="App.openOnboardingWizard()">فتح معالج الإعداد السريع</button></div>
       <div id="warn-sync-err" class="alert alert-bad hidden"></div>
+
+      <div id="home-smart-brief" class="bp-bar hidden" style="margin-bottom:10px;"></div>
 
       <div class="hero-panel">
         <div class="hero-top">
@@ -60,36 +67,38 @@ export function buildShellMarkup(): string {
         <input id="home-file" type="file" accept="image/*,application/pdf" multiple class="hidden" />
         <div class="btn-row">
           <button class="btn btn-primary btn-sm" type="button" onclick="App.quickLaunchExam()">${ICONS.exam} اختبار 3 مستويات</button>
-          <button class="btn btn-gold btn-sm" type="button" onclick="App.goTab('studio')">🎨 استوديو البطاقات</button>
+          <button class="btn btn-gold btn-sm" type="button" onclick="App.goTab('studio')">${ICONS.palette} استوديو البطاقات</button>
         </div>
       </div>
 
-      <div class="bento-launch">
+      <div id="home-bento-card" class="bento-launch">
         <button class="bento-tile t-exam" type="button" onclick="App.goTab('exams');App.setExamsView('bank')">
-          <span class="bento-ico">📚</span>
+          <span class="bento-ico">${ICONS.books}</span>
           <span class="bento-t">بنك الاختبارات</span>
           <span class="bento-s">تعديل، معاينة، وروابط الطلاب</span>
         </button>
         <button class="bento-tile t-dir" type="button" onclick="App.goTab('results');App.setResultsView('classes')">
-          <span class="bento-ico">👥</span>
+          <span class="bento-ico">${ICONS.users}</span>
           <span class="bento-t">الطلاب وكشف 8K</span>
           <span class="bento-s">سجل شامل ودمج الأسماء</span>
         </button>
         <button class="bento-tile t-award" type="button" onclick="App.goTab('results');App.setResultsView('lms')">
-          <span class="bento-ico">⭐</span>
+          <span class="bento-ico">${ICONS.star}</span>
           <span class="bento-t">الحضور والنجوم</span>
           <span class="bento-s">تحضير يومي وتقرير واتساب</span>
         </button>
         <button class="bento-tile t-studio" type="button" onclick="App.openDemoAwardStudio()">
-          <span class="bento-ico">🏆</span>
+          <span class="bento-ico">${ICONS.trophy}</span>
           <span class="bento-t">شهادات هارفارد 2027</span>
           <span class="bento-s">بطاقات تكريم ومنصة الشرف</span>
         </button>
       </div>
 
+      <div id="home-widgets-rack" class="home-widgets-rack hidden"></div>
+
       <div id="home-pulse-card" class="card">
         <div class="card-hd">
-          <h3 class="card-ttl">📊 نبض الصف وأوائل الطلاب</h3>
+          <h3 class="card-ttl">${ICONS.chart} نبض الصف وأوائل الطلاب</h3>
           <span class="badge b-ok" id="home-pass-badge">نسبة النجاح: 0%</span>
         </div>
         <div class="pulse-card">
@@ -109,12 +118,21 @@ export function buildShellMarkup(): string {
             </div>
           </div>
         </div>
+        <div id="home-tier-dist" class="tier-dist-wrap hidden"></div>
         <div id="home-top3-wrap" class="podium-mini hidden"></div>
+      <details id="home-insights-drawer" class="drawer" style="margin-top:10px;margin-bottom:0;">
+        <summary><span>${ICONS.bulb} رؤى وتحليلات ذكية للصف (أوفلاين)</span><span class="badge b-primary">مختصر</span></summary>
+        <div id="home-insights-panel" class="drawer-body">
+          <div id="home-insights-list" class="insight-grid"></div>
+        </div>
+      </details>
       </div>
+
+
 
       <div id="home-at-risk" class="alert alert-warn hidden"></div>
 
-      <div class="card">
+      <div id="home-recent-card" class="card">
         <div class="card-hd">
           <h3 class="card-ttl">${ICONS.award} أحدث النتائج الواصلة</h3>
           <button class="btn btn-outline btn-xs" type="button" onclick="App.goTab('results')">عرض الكل</button>
@@ -122,8 +140,8 @@ export function buildShellMarkup(): string {
         <div id="home-recent"></div>
       </div>
 
-      <details class="drawer">
-        <summary><span>أدوات سريعة (التشخيص، المستويات، واتساب، الإنقاذ)</span><span class="badge b-accent">v70.0</span></summary>
+      <details id="home-tools-drawer" class="drawer">
+        <summary><span>أدوات سريعة (التشخيص، المستويات، واتساب، الإنقاذ)</span><span class="badge b-accent">v78.2</span></summary>
         <div class="drawer-body">
           <div class="btn-row" style="margin-bottom:8px;">
             <button class="btn btn-gold btn-xs" type="button" onclick="App.openLevelPromotionRadar()">📊 رادار المستويات</button>
@@ -137,13 +155,15 @@ export function buildShellMarkup(): string {
           <div class="btn-row">
             <button class="btn btn-outline btn-xs" type="button" onclick="App.runSystemHealthCheck()">🩺 فحص المنظومة</button>
             <button class="btn btn-outline btn-xs" type="button" onclick="App.openDiagnosticsModal()">فحص السحابة والـ Latency</button>
+            <button id="btn-home-web-research" class="btn btn-primary btn-xs" type="button" onclick="App.openWebResearchModal()">🌐 بحث معرفي موثّق</button>
+            <button id="btn-home-dash-cust" class="btn btn-gold btn-xs" type="button" onclick="App.openDashboardCustomizerModal()">🎛️ تخصيص الرئيسية</button>
             <button class="btn btn-outline btn-xs" type="button" onclick="App.toggleJudgeDemoMode()">وضع التحكيم</button>
           </div>
         </div>
       </details>
     </section>
 
-    <!-- ==================== 2. استوديو البطاقات التعليمية العالمي (v70.0) ==================== -->
+    <!-- ==================== 2. استوديو البطاقات التعليمية العالمي (v78.2) ==================== -->
     <section id="page-studio" class="page">
       <div class="split-pane">
         <div>
@@ -176,10 +196,10 @@ export function buildShellMarkup(): string {
           </div>
 
           <div class="cs-tool-dock">
-            <button id="cs-btn-ai" class="cs-tool-btn" type="button" onclick="App.toggleCardPanel('ai')"><span class="cs-tool-ico">✨</span><span>ذكاء AI</span></button>
-            <button id="cs-btn-design" class="cs-tool-btn" type="button" onclick="App.toggleCardPanel('design')"><span class="cs-tool-ico">🎨</span><span>التصميم</span></button>
-            <button id="cs-btn-edit" class="cs-tool-btn" type="button" onclick="App.toggleCardPanel('edit')"><span class="cs-tool-ico">✏️</span><span>النصوص</span></button>
-            <button id="cs-btn-export" class="cs-tool-btn" type="button" onclick="App.toggleCardPanel('export')"><span class="cs-tool-ico">📤</span><span>تصدير</span></button>
+            <button id="cs-btn-ai" class="cs-tool-btn" type="button" onclick="App.toggleCardPanel('ai')"><span class="cs-tool-ico">${ICONS.spark}</span><span>ذكاء AI</span></button>
+            <button id="cs-btn-design" class="cs-tool-btn" type="button" onclick="App.toggleCardPanel('design')"><span class="cs-tool-ico">${ICONS.palette}</span><span>التصميم</span></button>
+            <button id="cs-btn-edit" class="cs-tool-btn" type="button" onclick="App.toggleCardPanel('edit')"><span class="cs-tool-ico">${ICONS.edit}</span><span>النصوص</span></button>
+            <button id="cs-btn-export" class="cs-tool-btn" type="button" onclick="App.toggleCardPanel('export')"><span class="cs-tool-ico">${ICONS.shareOut}</span><span>تصدير</span></button>
           </div>
         </div>
 
@@ -199,7 +219,8 @@ export function buildShellMarkup(): string {
             <div class="grid-2" style="margin-bottom:8px;">
               <button class="btn btn-outline btn-sm" type="button" onclick="document.getElementById('cs-ai-file').click()">📎 إرفاق صورة كتاب / PDF</button>
               <select id="cs-ai-slides" class="select">
-                <option value="1" selected>بطاقة واحدة مركّزة</option>
+                <option value="0" selected>تلقائي ذكي (تغطية 100% دون بتر)</option>
+                <option value="1">بطاقة واحدة مركّزة</option>
                 <option value="3">سلسلة 3 بطاقات</option>
                 <option value="5">سلسلة 5 بطاقات</option>
               </select>
@@ -267,9 +288,9 @@ export function buildShellMarkup(): string {
               <h3 class="card-ttl">🎨 التصميم والهوية البصرية</h3>
               <button class="btn btn-outline btn-xs" type="button" onclick="App.toggleCardPanel('')">إغلاق</button>
             </div>
-            <div style="font-weight:800;font-size:0.78rem;color:var(--muted);margin-bottom:6px;">نوع البطاقة التعليمية (5 أنماط):</div>
+            <div style="font-weight:800;font-size:0.78rem;color:var(--muted);margin-bottom:6px;">نوع البطاقة التعليمية (8 أنماط):</div>
             <div id="cs-fmt-grid" class="cs-fmt-grid"></div>
-            <div style="font-weight:800;font-size:0.78rem;color:var(--muted);margin-bottom:6px;">السمة الفنية (8 سمات عالية التباين):</div>
+            <div style="font-weight:800;font-size:0.78rem;color:var(--muted);margin-bottom:6px;">السمة الفنية (16 سمة متباينة WCAG):</div>
             <div id="cs-theme-grid" class="cs-theme-grid"></div>
             <div class="grid-2">
               <div class="field"><label for="cs-ratio">المقاس</label><select id="cs-ratio" class="select" onchange="App.onCardDesignChange('ratio', this.value)"><option value="4:5" selected>4:5 عمودي (ممتاز للجوال)</option><option value="1:1">1:1 مربع (فيسبوك)</option><option value="9:16">9:16 ستوري وريلز</option><option value="16:9">16:9 سبورة عرضية</option></select></div>
@@ -737,7 +758,14 @@ export function buildShellMarkup(): string {
         </details>
       </div>
 
-      <div id="res-view-papers"><div id="res-list"></div></div>
+      <div id="res-view-papers">
+        <div id="res-mode-bar" class="res-mode-bar" role="tablist" aria-label="طريقة عرض النتائج">
+          <button id="res-vm-cards" class="res-mode-btn active" type="button" onclick="App.setResultsDisplayMode('cards')">${ICONS.grid}<span>بطاقات</span></button>
+          <button id="res-vm-table" class="res-mode-btn" type="button" onclick="App.setResultsDisplayMode('table')">${ICONS.table}<span>جدول تنفيذي</span></button>
+          <button id="res-vm-timeline" class="res-mode-btn" type="button" onclick="App.setResultsDisplayMode('timeline')">${ICONS.timeline}<span>خط زمني</span></button>
+        </div>
+        <div id="res-list"></div>
+      </div>
 
       <div id="res-view-classes" class="hidden">
         <div class="card">
@@ -812,7 +840,7 @@ export function buildShellMarkup(): string {
     <!-- ==================== 5. الإعدادات الكاملة (3 تبويبات كاملة!) ==================== -->
     <section id="page-settings" class="page">
       <div class="set-search-wrap">
-        <input id="set-search-in" class="input" type="search" placeholder="🔍 ابحث عن أي خيار أو إعداد (مثال: صوت، مستويات، رجوع، شهادة، خط، وقت)..." oninput="App.filterSettingsCards(this.value)" />
+        <div style="display:flex;gap:6px;align-items:center;"><input id="set-search-in" class="input" type="search" placeholder="🔍 ابحث عن أي خيار أو إعداد (مثال: صوت، مستويات، رجوع، شهادة، خط، وقت)..." oninput="App.filterSettingsCards(this.value)" /><button id="set-search-clr" class="btn btn-outline btn-xs hidden" type="button" onclick="App.clearSettingsSearch()" aria-label="مسح البحث">✕</button></div>
       </div>
       <div class="set-tabs-strip">
         <button id="set-t-ai" class="set-tab-pill active" type="button" onclick="App.setSettingsView('ai')">1. الذكاء والربط</button>
@@ -820,6 +848,7 @@ export function buildShellMarkup(): string {
         <button id="set-t-studio" class="set-tab-pill" type="button" onclick="App.setSettingsView('studio')">3. الشهادات والتصدير</button>
         <button id="set-t-rosters" class="set-tab-pill" type="button" onclick="App.setSettingsView('rosters')">4. الصفوف والأمان</button>
         <button id="set-t-look" class="set-tab-pill" type="button" onclick="App.setSettingsView('look')">5. المظهر والنسخ</button>
+        <button id="set-t-exp" class="set-tab-pill" type="button" onclick="App.setSettingsView('exp')">6. الصوت والتجربة 3D</button>
       </div>
 
       <!-- TAB 1: الذكاء والربط السحابي -->
@@ -930,13 +959,13 @@ export function buildShellMarkup(): string {
       <!-- TAB 3: الاستوديو والشهادات -->
       <div id="set-v-studio" class="set-pane hidden">
         <div class="card set-card">
-          <div class="card-hd"><h3 class="card-ttl">الإعدادات الافتراضية للبطاقات التشجيعية والشهادات (10 قوالب)</h3></div>
+          <div class="card-hd"><h3 class="card-ttl">الإعدادات الافتراضية للبطاقات التشجيعية والشهادات (20 قالباً محلياً)</h3></div>
           <div class="grid-2">
-            <div class="field"><label for="set-cert-l1">قالب شهادة المستوى 1 (5–8)</label><select id="set-cert-l1" class="select"><option value="sprout_garden" selected>حديقة البراعم</option><option value="crystal_slab">لوح الكريستال 2027</option><option value="harvard_diploma">دبلوم هارفارد العاجي</option><option value="royal_laurel">إكليل الغار الملكي</option><option value="neon_champion">وسام البطل الرقمي</option><option value="minimal_nordic">المينيمال الأوروبي</option><option value="skill_badge">وسام التميّز المهاري</option></select></div>
-            <div class="field"><label for="set-cert-l2">قالب شهادة المستوى 2 (9–11)</label><select id="set-cert-l2" class="select"><option value="crystal_slab" selected>لوح الكريستال 2027</option><option value="sprout_garden">حديقة البراعم</option><option value="harvard_diploma">دبلوم هارفارد العاجي</option><option value="royal_laurel">إكليل الغار الملكي</option><option value="neon_champion">وسام البطل الرقمي</option><option value="minimal_nordic">المينيمال الأوروبي</option><option value="titanium_medallion">وسام التيتانيوم</option></select></div>
+            <div class="field"><label for="set-cert-l1">قالب شهادة المستوى 1 (5–8)</label><select id="set-cert-l1" class="select"><option value="sprout_garden" selected>حديقة البراعم</option><option value="crystal_slab">لوح الكريستال 2027</option><option value="harvard_diploma">دبلوم هارفارد العاجي</option><option value="royal_laurel">إكليل الغار الملكي</option><option value="neon_champion">وسام البطل الرقمي</option><option value="minimal_nordic">المينيمال الأوروبي</option><option value="skill_badge">وسام التميّز المهاري</option><option value="royal_marble_gold">الرخام الأبيض والذهب (100 معيار)</option><option value="obsidian_prestige">الأسود الملكي والذهب</option><option value="andalus_emerald_gold">الزمرد الأندلسي والذهب</option><option value="girly_pearl_rose">اللؤلؤ والورود (بناتي)</option><option value="girly_purple_stars">البنفسجي والنجوم (بناتي)</option><option value="girly_floral_pastel">الباستيل والزهور (بناتي)</option><option value="boyish_space_hero">بطل الفضاء (صبياني)</option><option value="boyish_sport_blue">الأزرق الرياضي (صبياني)</option><option value="academic_ivory_seal">الشهادة الرسمية العاجية</option><option value="growth_sprout">شهادة التحسّن والنمو</option></select></div>
+            <div class="field"><label for="set-cert-l2">قالب شهادة المستوى 2 (9–11)</label><select id="set-cert-l2" class="select"><option value="crystal_slab" selected>لوح الكريستال 2027</option><option value="sprout_garden">حديقة البراعم</option><option value="harvard_diploma">دبلوم هارفارد العاجي</option><option value="royal_laurel">إكليل الغار الملكي</option><option value="neon_champion">وسام البطل الرقمي</option><option value="minimal_nordic">المينيمال الأوروبي</option><option value="titanium_medallion">وسام التيتانيوم</option><option value="royal_marble_gold">الرخام الأبيض والذهب (100 معيار)</option><option value="obsidian_prestige">الأسود الملكي والذهب</option><option value="andalus_emerald_gold">الزمرد الأندلسي والذهب</option><option value="girly_pearl_rose">اللؤلؤ والورود (بناتي)</option><option value="girly_purple_stars">البنفسجي والنجوم (بناتي)</option><option value="girly_floral_pastel">الباستيل والزهور (بناتي)</option><option value="boyish_space_hero">بطل الفضاء (صبياني)</option><option value="boyish_sport_blue">الأزرق الرياضي (صبياني)</option><option value="academic_ivory_seal">الشهادة الرسمية العاجية</option><option value="growth_sprout">شهادة التحسّن والنمو</option></select></div>
           </div>
           <div class="field"><label for="set-export-res">دقة تصدير الصور الافتراضية (الشهادات والكشوف)</label><select id="set-export-res" class="select"><option value="8k" selected>Ultra-HD فائقة (أقصى دقة آمنة)</option><option value="4k">4K احترافية (3840px)</option><option value="2k">Full HD سريعة (2160px)</option></select></div>
-          <div class="field"><label for="set-cert-l3">قالب شهادة المستوى 3 (12+)</label><select id="set-cert-l3" class="select"><option value="royal_laurel" selected>إكليل الغار الملكي</option><option value="harvard_diploma">دبلوم هارفارد العاجي</option><option value="harvard_a4_landscape">شهادة طباعة A4 أفقية</option><option value="crystal_slab">لوح الكريستال 2027</option><option value="titanium_medallion">وسام التيتانيوم</option><option value="neon_champion">وسام البطل الرقمي</option><option value="minimal_nordic">المينيمال الأوروبي</option></select></div>
+          <div class="field"><label for="set-cert-l3">قالب شهادة المستوى 3 (12+)</label><select id="set-cert-l3" class="select"><option value="royal_laurel" selected>إكليل الغار الملكي</option><option value="harvard_diploma">دبلوم هارفارد العاجي</option><option value="harvard_a4_landscape">شهادة طباعة A4 أفقية</option><option value="crystal_slab">لوح الكريستال 2027</option><option value="titanium_medallion">وسام التيتانيوم</option><option value="neon_champion">وسام البطل الرقمي</option><option value="minimal_nordic">المينيمال الأوروبي</option><option value="royal_marble_gold">الرخام الأبيض والذهب (100 معيار)</option><option value="obsidian_prestige">الأسود الملكي والذهب</option><option value="andalus_emerald_gold">الزمرد الأندلسي والذهب</option><option value="girly_pearl_rose">اللؤلؤ والورود (بناتي)</option><option value="girly_purple_stars">البنفسجي والنجوم (بناتي)</option><option value="girly_floral_pastel">الباستيل والزهور (بناتي)</option><option value="boyish_space_hero">بطل الفضاء (صبياني)</option><option value="boyish_sport_blue">الأزرق الرياضي (صبياني)</option><option value="academic_ivory_seal">الشهادة الرسمية العاجية</option><option value="growth_sprout">شهادة التحسّن والنمو</option></select></div>
           <div class="toggle-row"><div><span class="t-lbl">تاريخ هجري وميلادي مزدوج على الشهادات</span></div><label class="switch"><input id="set-hijri" type="checkbox" checked onchange="App.saveSettings()" /><span class="slider"></span></label></div>
           <div class="toggle-row" style="margin-bottom:10px;"><div><span class="t-lbl">ختم تحقق رقمي QR على الشهادات</span></div><label class="switch"><input id="set-qr-cert" type="checkbox" checked onchange="App.saveSettings()" /><span class="slider"></span></label></div>
           <div style="border-top:1px solid var(--border);padding-top:10px;margin:10px 0;">
@@ -1005,7 +1034,7 @@ export function buildShellMarkup(): string {
       <!-- TAB 5: المظهر ووضع العرض والنسخ الاحتياطي -->
       <div id="set-v-look" class="set-pane hidden">
         <div class="card set-card">
-          <div class="card-hd"><h3 class="card-ttl">وضع العرض (بسيط / احترافي) والسمات المعمارية (10 سمات)</h3></div>
+          <div class="card-hd"><h3 class="card-ttl">وضع العرض (بسيط / احترافي) والسمات المعمارية (16 سمة فاخرة)</h3></div>
           <div class="grid-2">
             <div class="field">
               <label for="set-ui-mode">وضع واجهة التطبيق</label>
@@ -1026,7 +1055,19 @@ export function buildShellMarkup(): string {
           <div class="card-hd"><h3 class="card-ttl">النسخ الاحتياطي وتصدير البيانات</h3></div>
           <div class="btn-row" style="margin-bottom:8px;">
             <button class="btn btn-success btn-sm" type="button" onclick="App.exportResultsCSV()">تصدير إكسل CSV</button>
-            <button class="btn btn-outline btn-sm" type="button" onclick="App.exportBackupJSON()">حفظ نسخة احتياطية JSON</button>
+            <button class="btn btn-primary btn-sm" type="button" onclick="App.exportBackupJSON()">💾 نسخة كاملة JSON</button>
+          </div>
+          <div class="grid-2" style="margin-bottom:8px;">
+            <button id="btn-bk-personal" class="btn btn-outline btn-xs" type="button" onclick="App.exportBackupMode('personal_data')">📁 البيانات الشخصية فقط</button>
+            <button id="btn-bk-settings" class="btn btn-outline btn-xs" type="button" onclick="App.exportBackupMode('settings_only')">⚙️ الإعدادات والسمات فقط</button>
+          </div>
+          <div class="field" style="margin-bottom:8px;">
+            <label for="set-auto-bk-freq">تكرار النسخ الاحتياطي التلقائي المحلي</label>
+            <select id="set-auto-bk-freq" class="select" onchange="App.onChangeAutoBackupFreq(this.value)">
+              <option value="daily" selected>يومي تلقائي (موصى به)</option>
+              <option value="weekly">أسبوعي تلقائي</option>
+              <option value="off">إيقاف التلقائي (يدوي فقط)</option>
+            </select>
           </div>
           <input id="restore-file" type="file" accept="application/json" class="hidden" />
           <button class="btn btn-outline btn-block btn-sm" type="button" onclick="document.getElementById('restore-file').click()">استعادة نسخة احتياطية JSON</button>
@@ -1036,6 +1077,175 @@ export function buildShellMarkup(): string {
           </div>
           <div id="set-storage-info" class="muted" style="margin:10px 0 8px;font-size:0.76rem;text-align:center;">مساحة التخزين المحلي: جارٍ الحساب...</div>
           <button class="btn btn-danger btn-block btn-xs" type="button" onclick="App.resetPreferencesSafe()">إعادة ضبط التفضيلات للافتراضي (مع حفظ المفاتيح والروابط)</button>
+        </div>
+      </div>
+
+      <!-- TAB 6: NEON TITAN v4.0 — مركز التحكم الشامل (الصوت، الإشعارات، الاهتزاز، الودجات، 20 أيقونة 3D، الألوان، الحركة) -->
+      <div id="set-v-exp" class="set-pane hidden">
+        <!-- 1. Audio System -->
+        <div id="exp-audio-card" class="card set-card">
+          <div class="card-hd"><h3 class="card-ttl">🔊 النظام الصوتي المتقدم (6 حزم + ملف مخصّص)</h3><button class="btn btn-gold btn-xs" type="button" onclick="App.testExperienceSound()">▶ اختبار الصوت</button></div>
+          <div class="toggle-row"><div><span class="t-lbl">تفعيل أصوات التطبيق</span></div><label class="switch"><input id="exp-aud-en" type="checkbox" checked onchange="App.onExpControlChange()" /><span class="slider"></span></label></div>
+          <div class="grid-2" style="margin-top:8px;">
+            <div class="field"><label for="exp-aud-pack">حزمة النغمات</label>
+              <select id="exp-aud-pack" class="select" onchange="App.onExpControlChange()">
+                <option value="classic_warm">الكلاسيكي الدافئ</option>
+                <option value="modern_digital">الرقمي العصري</option>
+                <option value="calm_edu">الهادئ التربوي</option>
+                <option value="festive_gold">الاحتفالي الذهبي</option>
+                <option value="academic_crisp">الأكاديمي الرصين</option>
+                <option value="nature_soft">الطبيعي اللطيف</option>
+              </select>
+            </div>
+            <div class="field"><label for="exp-aud-vol">مستوى الصوت (<span id="exp-aud-vol-lbl">45%</span>)</label><input id="exp-aud-vol" type="range" min="0.05" max="1" step="0.05" value="0.45" style="width:100%;accent-color:var(--primary);" oninput="App.onExpControlChange()" /></div>
+          </div>
+          <div class="grid-2" style="font-size:0.74rem;font-weight:800;margin-bottom:8px;">
+            <label style="display:flex;align-items:center;gap:6px;"><input id="exp-ac-nav" type="checkbox" checked onchange="App.onExpControlChange()" /><span>صوت التنقل</span></label>
+            <label style="display:flex;align-items:center;gap:6px;"><input id="exp-ac-click" type="checkbox" onchange="App.onExpControlChange()" /><span>صوت النقر</span></label>
+            <label style="display:flex;align-items:center;gap:6px;"><input id="exp-ac-success" type="checkbox" checked onchange="App.onExpControlChange()" /><span>صوت النجاح</span></label>
+            <label style="display:flex;align-items:center;gap:6px;"><input id="exp-ac-warn" type="checkbox" checked onchange="App.onExpControlChange()" /><span>صوت التنبيه</span></label>
+            <label style="display:flex;align-items:center;gap:6px;"><input id="exp-ac-error" type="checkbox" checked onchange="App.onExpControlChange()" /><span>صوت الخطأ</span></label>
+            <label style="display:flex;align-items:center;gap:6px;"><input id="exp-ac-notif" type="checkbox" checked onchange="App.onExpControlChange()" /><span>صوت الإشعار</span></label>
+          </div>
+          <input id="exp-custom-audio-file" type="file" accept="audio/*" class="hidden" onchange="App.onUploadCustomAudio(this)" />
+          <div class="btn-row">
+            <button class="btn btn-outline btn-xs" type="button" onclick="document.getElementById('exp-custom-audio-file').click()">🎵 استيراد نغمة من الجهاز</button>
+            <button class="btn btn-danger btn-xs" type="button" onclick="App.clearCustomAudio()">إزالة المخصّصة</button>
+            <span id="exp-custom-audio-lbl" class="muted" style="font-size:0.7rem;">الافتراضي: المولّد الصوتي المحلي</span>
+          </div>
+        </div>
+
+        <!-- 2. Notification System & Reminders -->
+        <div id="exp-notif-card" class="card set-card">
+          <div class="card-hd"><h3 class="card-ttl">🔔 مركز الإشعارات والتذكيرات</h3><button class="btn btn-gold btn-xs" type="button" onclick="App.previewExperienceNotification()">👁️ معاينة إشعار</button></div>
+          <div id="exp-ntf-status" class="muted" style="font-size:0.73rem;margin-bottom:8px;">جارٍ فحص حالة الإذن...</div>
+          <div class="toggle-row"><div><span class="t-lbl">تفعيل إشعارات التطبيق</span></div><label class="switch"><input id="exp-ntf-en" type="checkbox" checked onchange="App.onExpControlChange()" /><span class="slider"></span></label></div>
+          <div class="toggle-row"><div><span class="t-lbl">إظهار الشريط التفاعلي داخل التطبيق</span></div><label class="switch"><input id="exp-ntf-ban" type="checkbox" checked onchange="App.onExpControlChange()" /><span class="slider"></span></label></div>
+          <div class="btn-row" style="margin:8px 0;">
+            <button id="exp-ntf-perm-btn" class="btn btn-primary btn-xs" type="button" onclick="App.requestNotifPermissionUI()">🔓 طلب إذن النظام</button>
+            <button id="exp-ntf-os-btn" class="btn btn-outline btn-xs" type="button" onclick="App.openOsNotifSettingsUI()">⚙️ قنوات Android</button>
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.openNotifInboxModal()">📥 صندوق الإشعارات (<span id="exp-inbox-cnt">0</span>)</button>
+          </div>
+          <div style="border-top:1px solid var(--border);padding-top:8px;margin-top:6px;">
+            <div style="font-weight:900;font-size:0.78rem;margin-bottom:6px;">⏰ جدولة تذكير سريع:</div>
+            <div class="grid-2" style="margin-bottom:6px;">
+              <input id="exp-rem-title" class="input" type="text" placeholder="مثال: تصحيح اختبار الصف السادس..." />
+              <select id="exp-rem-mins" class="select">
+                <option value="1">بعد دقيقة واحدة (اختبار)</option>
+                <option value="15" selected>بعد 15 دقيقة</option>
+                <option value="30">بعد 30 دقيقة</option>
+                <option value="60">بعد ساعة</option>
+              </select>
+            </div>
+            <button class="btn btn-success btn-block btn-xs" type="button" onclick="App.scheduleAppReminder()">+ جدولة التذكير</button>
+            <div id="exp-rem-list" style="margin-top:6px;"></div>
+          </div>
+        </div>
+
+        <!-- 3. Vibration & Haptics -->
+        <div id="exp-vib-card" class="card set-card">
+          <div class="card-hd"><h3 class="card-ttl">📳 الاهتزاز والاستجابة اللمسية (7 أنماط)</h3><button class="btn btn-gold btn-xs" type="button" onclick="App.testExperienceVibration()">⚡ اختبار الاهتزاز</button></div>
+          <div id="exp-vib-cap" class="muted" style="font-size:0.72rem;margin-bottom:8px;"></div>
+          <div class="toggle-row"><div><span class="t-lbl">تفعيل الاهتزاز العام</span></div><label class="switch"><input id="exp-vib-en" type="checkbox" checked onchange="App.onExpControlChange()" /><span class="slider"></span></label></div>
+          <div class="grid-2" style="font-size:0.74rem;font-weight:800;margin:6px 0 8px;">
+            <label style="display:flex;align-items:center;gap:6px;"><input id="exp-vib-int" type="checkbox" checked onchange="App.onExpControlChange()" /><span>اهتزاز التفاعلات</span></label>
+            <label style="display:flex;align-items:center;gap:6px;"><input id="exp-vib-ntf" type="checkbox" checked onchange="App.onExpControlChange()" /><span>اهتزاز الإشعارات</span></label>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label for="exp-vib-pat">نمط الاهتزاز</label>
+              <select id="exp-vib-pat" class="select" onchange="App.onExpControlChange()">
+                <option value="short">نبضة قصيرة (Short)</option>
+                <option value="double">نبضتان (Double)</option>
+                <option value="triple">ثلاث نبضات (Triple)</option>
+                <option value="long">نبضة طويلة (Long)</option>
+                <option value="gentle">استجابة ناعمة (Gentle)</option>
+                <option value="strong">تنبيه قوي (Strong)</option>
+                <option value="custom">نمط مخصّص (ms)</option>
+              </select>
+            </div>
+            <div class="field"><label for="exp-vib-custom">النمط المخصّص (ms)</label><input id="exp-vib-custom" class="input ltr" type="text" value="35,55,35" onchange="App.onExpControlChange()" /></div>
+          </div>
+          <div id="exp-vib-amp-wrap" class="field" style="margin-bottom:0;"><label for="exp-vib-amp">شدة الاهتزاز للأجهزة الداعمة (<span id="exp-vib-amp-lbl">70%</span>)</label><input id="exp-vib-amp" type="range" min="40" max="255" step="15" value="180" style="width:100%;accent-color:var(--primary);" oninput="App.onExpControlChange()" /></div>
+        </div>
+
+        <!-- 4. Live Interactive Widgets -->
+        <div id="exp-widget-card" class="card set-card">
+          <div class="card-hd"><h3 class="card-ttl">🧩 الودجات التفاعلية للرئيسية (6 أنماط)</h3><span class="badge b-primary">تحديث حي</span></div>
+          <div class="muted" style="font-size:0.71rem;margin-bottom:8px;">مدمج تلقائياً 3 ودجات Android أصلية (<code>AppWidgetProvider</code>: مصغّر، تفاعلي، ليلي 3D) يمكنك إضافتها لشاشة هاتفك الرئيسية، بالإضافة لخيار إظهار الودجات داخل التطبيق.</div>
+          <div class="toggle-row"><div><span class="t-lbl">إظهار شريط الودجات في الرئيسية</span></div><label class="switch"><input id="exp-wid-en" type="checkbox" onchange="App.onExpControlChange()" /><span class="slider"></span></label></div>
+          <div class="grid-2" style="margin-top:8px;">
+            <div class="field"><label for="exp-wid-style">نمط التصميم</label>
+              <select id="exp-wid-style" class="select" onchange="App.onExpControlChange()">
+                <option value="compact">مضغوط (Compact)</option>
+                <option value="medium" selected>متوسط متوازن (Medium)</option>
+                <option value="large">واسع مفصّل (Large)</option>
+                <option value="minimal">بسيط (Minimal)</option>
+                <option value="detailed">معلوماتي (Detailed)</option>
+                <option value="transparent">شفاف (Transparent)</option>
+              </select>
+            </div>
+            <div class="field"><label for="exp-wid-rad">استدارة الزوايا</label><input id="exp-wid-rad" type="range" min="8" max="28" step="2" value="18" style="width:100%;accent-color:var(--primary);" oninput="App.onExpControlChange()" /></div>
+          </div>
+          <div id="exp-wid-order" style="margin-top:6px;"></div>
+        </div>
+
+        <!-- 5. 20 Distinctive 3D Application Icons -->
+        <div id="exp-icons-card" class="card set-card">
+          <div class="card-hd"><h3 class="card-ttl">🕌 مكتبة أيقونات التطبيق المتميزة (20 أيقونة 3D)</h3><button class="btn btn-outline btn-xs" type="button" onclick="App.selectAppIconUI('ic_01')">استعادة الأصلية</button></div>
+          <div class="muted" style="font-size:0.72rem;margin-bottom:6px;line-height:1.5;">مدمج في APK عشرون <code>activity-alias</code> أصلية: النقر على أي أيقونة أدناه يبدّل الأيقونة الخارجية في Launcher الهاتف مباشرةً دون تكرار (قد يستغرق Launcher بضع ثوانٍ للتحديث)، والأيقونة #1 تبقى مرجع الاستعادة الآمن.</div>
+          <div id="exp-icon-gallery" class="icon-gal-grid"></div>
+          <input id="set-custom-icon-file" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" onchange="App.onUploadCustomAppIcon(this)" />
+          <button class="btn btn-outline btn-block btn-xs" type="button" onclick="document.getElementById('set-custom-icon-file').click()">🖼️ استيراد أيقونة خاصة من الجهاز (PNG/JPG/WebP)</button>
+        </div>
+
+        <!-- 6. 3D Depth, Motion, Custom Colors & Presets CRUD -->
+        <div id="exp-3d-card" class="card set-card">
+          <div class="card-hd"><h3 class="card-ttl">🧊 العمق 3D، الحركة، الألوان، وحفظ السمات</h3></div>
+          <div class="grid-2">
+            <div class="field"><label for="exp-depth-3d">عمق التأثير ثلاثي الأبعاد</label>
+              <select id="exp-depth-3d" class="select" onchange="App.onExpControlChange()">
+                <option value="0">مسطّح (0 — موفّر للطاقة)</option>
+                <option value="1">عمق ناعم (1)</option>
+                <option value="2" selected>عمق ثلاثي الأبعاد متوازن (2)</option>
+                <option value="3">عمق بارز غني (3)</option>
+              </select>
+            </div>
+            <div class="field"><label for="exp-rad-px">استدارة البطاقات</label><input id="exp-rad-px" type="range" min="8" max="26" step="2" value="16" style="width:100%;accent-color:var(--primary);" oninput="App.onExpControlChange()" /></div>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label for="exp-mot-style">نمط انتقال الصفحات</label>
+              <select id="exp-mot-style" class="select" onchange="App.onExpControlChange()">
+                <option value="slide" selected>انزلاق أفقي RTL</option>
+                <option value="vertical">كشف عمودي ناعم</option>
+                <option value="fade">تلاشي هادئ</option>
+                <option value="none">بدون حركة</option>
+              </select>
+            </div>
+            <div class="field"><label for="exp-mot-speed">سرعة الحركة</label>
+              <select id="exp-mot-speed" class="select" onchange="App.onExpControlChange()">
+                <option value="fast">سريعة (140ms)</option>
+                <option value="normal" selected>متوازنة (220ms)</option>
+                <option value="smooth">سلسة (340ms)</option>
+              </select>
+            </div>
+          </div>
+          <div class="toggle-row"><div><span class="t-lbl">تقليل الحركة (إمكانية الوصول)</span></div><label class="switch"><input id="exp-red-mot" type="checkbox" onchange="App.onExpControlChange()" /><span class="slider"></span></label></div>
+          <div class="toggle-row" style="margin-bottom:6px;"><div><span class="t-lbl">تفعيل الألوان المخصّصة أدناه</span></div><label class="switch"><input id="exp-col-en" type="checkbox" onchange="App.onExpControlChange()" /><span class="slider"></span></label></div>
+          <div class="exp-color-row">
+            <label class="exp-color-pick"><span>الرئيسي</span><input id="exp-col-pri" type="color" value="#B45309" oninput="App.onExpControlChange()" /></label>
+            <label class="exp-color-pick"><span>الإبراز</span><input id="exp-col-acc" type="color" value="#D97706" oninput="App.onExpControlChange()" /></label>
+            <label class="exp-color-pick"><span>الخلفية</span><input id="exp-col-bg" type="color" value="#F6EFE2" oninput="App.onExpControlChange()" /></label>
+            <label class="exp-color-pick"><span>البطاقات</span><input id="exp-col-surf" type="color" value="#FFFDF8" oninput="App.onExpControlChange()" /></label>
+          </div>
+          <div id="exp-contrast-warn" class="alert alert-warn hidden" style="font-size:0.74rem;margin-bottom:8px;"></div>
+          <div class="btn-row" style="margin-bottom:8px;">
+            <button class="btn btn-primary btn-xs" type="button" onclick="App.saveCustomThemeUI()">💾 حفظ كسمة مخصّصة</button>
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.exportExperienceJsonUI()">⬇️ تصدير الإعدادات</button>
+            <button class="btn btn-outline btn-xs" type="button" onclick="document.getElementById('exp-imp-json').click()">⬆️ استيراد</button>
+            <button class="btn btn-danger btn-xs" type="button" onclick="App.resetExperienceUI()">↩ افتراضي</button>
+          </div>
+          <input id="exp-imp-json" type="file" accept="application/json" class="hidden" onchange="App.importExperienceJsonUI(this)" />
+          <div id="exp-presets-list"></div>
         </div>
       </div>
     </section>
@@ -1051,7 +1261,11 @@ export function buildShellMarkup(): string {
   <!-- ==================== النوافذ المنبثقة الكاملة ==================== -->
   <div id="modal-award" role="dialog" aria-modal="true" class="modal-bg hidden">
     <div class="modal-sheet">
-      <div class="card-hd"><h3 class="card-ttl" id="aw-title">استوديو بطاقات التكريم 2027</h3><button class="btn btn-outline btn-xs" type="button" onclick="App.closeModal('modal-award')">إغلاق</button></div>
+      <div class="card-hd">
+        <h3 class="card-ttl" id="aw-title">استوديو بطاقات التكريم</h3>
+        <button class="btn btn-outline btn-xs" type="button" onclick="App.closeModal('modal-award')">إغلاق</button>
+      </div>
+
       <div id="aw-student-nav" class="aw-student-nav">
         <button class="btn btn-outline btn-xs" type="button" onclick="App.stepAwardStudent(-1)" aria-label="الطالب السابق">▶</button>
         <select id="aw-student-pick" class="select" onchange="App.onAwardStudentPick(this.value)">
@@ -1059,71 +1273,95 @@ export function buildShellMarkup(): string {
         </select>
         <button class="btn btn-outline btn-xs" type="button" onclick="App.stepAwardStudent(1)" aria-label="الطالب التالي">◀</button>
       </div>
-      <div id="aw-student-editor" style="margin-bottom:8px;">
-        <div class="grid-2" style="margin-bottom:6px;">
-          <input id="aw-st-name" class="input" type="text" placeholder="اسم الطالب..." oninput="App.onAwardDataInput('name')" />
-          <input id="aw-exam-title" class="input" type="text" placeholder="اسم الاختبار..." oninput="App.onAwardDataInput('exam')" />
-        </div>
-        <div class="aw-score-grid">
-          <div class="field" style="margin-bottom:0;"><label for="aw-score-val">الدرجة</label><input id="aw-score-val" class="input ltr" type="number" step="0.5" min="0" value="10" oninput="App.onAwardDataInput('score')" /></div>
-          <div class="field" style="margin-bottom:0;"><label for="aw-score-max">النهاية</label><input id="aw-score-max" class="input ltr" type="number" step="0.5" min="1" value="10" oninput="App.onAwardDataInput('max')" /></div>
-          <div class="field" style="margin-bottom:0;"><label for="aw-score-pct">النسبة %</label><input id="aw-score-pct" class="input ltr" type="number" min="0" max="100" value="100" oninput="App.onAwardDataInput('pct')" /></div>
-        </div>
-      </div>
-      <div id="aw-arch-strip" class="h-strip"></div>
-      <div class="grid-2" style="margin-bottom:8px;">
-        <select id="aw-ratio" class="select" onchange="App.renderAwardNow()"><option value="1:1" selected>1:1 مربع</option><option value="4:5">4:5 عمودي</option><option value="a4_land">A4 أفقية للطباعة</option></select>
-        <select id="aw-praise-sel" class="select" onchange="App.applyAwardPraisePreset()">
-          <option value="">عبارة تحفيزية ذكية (تلقائية)</option>
-          <option value="ما شاء الله! همّة عالية وإتقان راسخ يبعث على الفخر، نفع الله بك وبعلمك.">امتياز: همّة عالية</option>
-          <option value="أداء متميّز يدل على اجتهاد واعٍ ومثابرة طيبة، بارك الله في خطواتك.">ممتاز: اجتهاد ومثابرة</option>
-          <option value="بداية طيبة وخطوة موفّقة؛ بمراجعة هادئة للنقاط البسيطة ستصل للقمة بإذن الله.">تشجيع هادئ ومتزن</option>
-        </select>
-      </div>
-      <div class="grid-2" style="margin-bottom:8px;"><input id="aw-custom-title" class="input" type="text" placeholder="عنوان الشهادة (اختياري)..." oninput="App.renderAwardNow()" /><input id="aw-custom-sub" class="input" type="text" placeholder="ديباجة الإهداء (اختياري)..." oninput="App.renderAwardNow()" /></div>
-      <div id="aw-note-wrap" class="field" style="margin-bottom:8px;"><input id="aw-note" class="input" type="text" placeholder="عبارة خاصة اختيارية للطالب..." oninput="App.renderAwardNow()" /></div>
-      <div class="toggle-row" style="margin-bottom:8px;"><div><span class="t-lbl">إخفاء الرقم وإظهار التقدير فقط (مناسب للبراعم)</span></div><label class="switch"><input id="aw-hide-score" type="checkbox" onchange="App.toggleAwardHideScore()" /><span class="slider"></span></label></div>
-      <div id="aw-pager" class="pager-row hidden">
+
+      <div class="artboard-viewport" style="margin-bottom:6px;"><div id="aw-artboard-host" class="artboard-scaler"></div></div>
+      <div class="muted" style="font-size:0.72rem;text-align:center;margin-bottom:8px;">انقر على أي نص فوق الشهادة لتعديله مباشرةً</div>
+
+      <div id="aw-pager" class="pager-row hidden" style="margin-bottom:8px;">
         <button class="btn btn-outline btn-xs" type="button" onclick="App.stepAwardPage(-1)">الصفحة السابقة</button>
         <span id="aw-pager-txt" class="muted" style="font-weight:800;">صفحة 1 من 1</span>
         <button class="btn btn-outline btn-xs" type="button" onclick="App.stepAwardPage(1)">الصفحة التالية</button>
       </div>
-            <div id="aw-skill-wrap" class="field hidden mb-8">
-        <select id="aw-skill-sel" class="select" onchange="App.onAwardSkillChange()">
-          <option value="نجم التحسّن والتفوّق">وسام: نجم التحسّن والتفوّق</option>
-          <option value="وسام النزاهة الكاملة 100%">وسام: النزاهة الكاملة 100%</option>
-          <option value="وسام الأدقّ وقتاً وإنجازاً">وسام: الأدقّ وقتاً وإنجازاً</option>
-          <option value="وسام المثابرة والمواظبة">وسام: المثابرة والمواظبة</option>
-          <option value="نجم التحسّن الأكبر 🚀">وسام: نجم التحسّن الأكبر 🚀</option>
-          <option value="وسام الالتزام والحضور الكامل ⭐">وسام: الالتزام والحضور الكامل ⭐</option>
-          <option value="شهادة الترقية للمستوى الأعلى 🏆">شهادة الترقية للمستوى الأعلى 🏆</option>
-          <option value="وسام التشجيع والمحاولة الشجاعة 🌱">وسام التشجيع (بدون درجة) 🌱</option>
-        </select>
-      </div>
-      <div class="artboard-viewport"><div id="aw-artboard-host" class="artboard-scaler"></div></div>
-      <div class="muted mb-8" style="font-size:0.72rem;text-align:center;">انقر على أي نص داخل الشهادة لتعديله مباشرةً</div>
-      <input id="aw-bg-picker" type="file" accept="image/*" class="hidden" />
+
+      <div id="aw-arch-strip" class="h-strip" style="margin-bottom:10px;"></div>
+
       <div class="grid-2" style="margin-bottom:8px;">
-        <select id="aw-export-res" class="select" onchange="App.onChangeExportQuality(this.value)">
-          <option value="8k" selected>Ultra-HD أقصى دقة آمنة</option>
-          <option value="4k">4K حقيقية (3840px)</option>
-          <option value="2k">دقة 2K سريعة (2160px)</option>
-        </select>
-        <button class="btn btn-success btn-sm" type="button" onclick="App.shareAwardPng()">مشاركة PNG 8K</button>
+        <button class="btn btn-success btn-sm" type="button" onclick="App.shareAwardPng()">📲 مشاركة PNG</button>
+        <button class="btn btn-primary btn-sm" type="button" onclick="App.downloadAwardPng()">💾 حفظ PNG</button>
       </div>
-      <div class="btn-row" style="margin-bottom:8px;">
-        <button class="btn btn-primary btn-sm" type="button" onclick="App.shareAwardPdf()">مشاركة PDF (0% ضغط)</button>
-        <button class="btn btn-gold btn-sm" type="button" onclick="App.downloadAwardPng()">حفظ PNG 8K</button>
+      <div class="grid-2" style="margin-bottom:10px;">
+        <button class="btn btn-gold btn-sm" type="button" onclick="App.exportVectorAwardPdf()">🖨️ PDF للطباعة ∞</button>
+        <button class="btn btn-outline btn-sm" type="button" onclick="App.openClassroomProjector('award')">📺 عرض السبورة</button>
       </div>
-      <div class="btn-row">
-        <button class="btn btn-success btn-xs" type="button" onclick="App.exportVectorAwardPdf()">🖨️ PDF متجه ∞</button>
-        <button class="btn btn-gold btn-xs" type="button" onclick="App.exportAwardReel()">فيديو Reels</button>
-        <button class="btn btn-outline btn-xs" type="button" onclick="App.openClassroomProjector('award')">السبورة</button>
-        <button class="btn btn-outline btn-xs" type="button" onclick="App.downloadAwardPng()">حفظ PNG</button>
-        <button class="btn btn-outline btn-xs" type="button" onclick="App.copyNeonAwardPrompt()">نسخ لـ Gemini Neon</button>
-        <button class="btn btn-outline btn-xs" type="button" onclick="document.getElementById('aw-bg-picker').click()">خلفية من الهاتف</button>
-        <button id="aw-bg-clr" class="btn btn-danger btn-xs hidden" type="button" onclick="App.clearAwardBackdrop()">إزالة الخلفية</button>
-      </div>
+
+      <details open class="snap-card" style="margin-bottom:8px;">
+        <summary style="font-weight:900;font-size:0.82rem;cursor:pointer;">👤 بيانات الطالب والدرجة والمقاس</summary>
+        <div id="aw-student-editor" style="margin-top:8px;">
+          <div class="grid-2" style="margin-bottom:6px;">
+            <input id="aw-st-name" class="input" type="text" placeholder="اسم الطالب..." oninput="App.onAwardDataInput('name')" />
+            <input id="aw-exam-title" class="input" type="text" placeholder="اسم الاختبار..." oninput="App.onAwardDataInput('exam')" />
+          </div>
+          <div class="aw-score-grid">
+            <div class="field" style="margin-bottom:0;"><label for="aw-score-val">الدرجة</label><input id="aw-score-val" class="input ltr" type="number" step="0.5" min="0" value="10" oninput="App.onAwardDataInput('score')" /></div>
+            <div class="field" style="margin-bottom:0;"><label for="aw-score-max">النهاية</label><input id="aw-score-max" class="input ltr" type="number" step="0.5" min="1" value="10" oninput="App.onAwardDataInput('max')" /></div>
+            <div class="field" style="margin-bottom:0;"><label for="aw-score-pct">النسبة %</label><input id="aw-score-pct" class="input ltr" type="number" min="0" max="100" value="100" oninput="App.onAwardDataInput('pct')" /></div>
+          </div>
+        </div>
+        <div class="grid-2" style="margin-top:8px;">
+          <select id="aw-ratio" class="select" onchange="App.renderAwardNow()"><option value="1:1" selected>1:1 مربع (واتساب)</option><option value="4:5">4:5 عمودي للجوال</option><option value="a4_land">A4 أفقية للطباعة</option></select>
+          <div class="toggle-row" style="margin:0;padding:6px 10px;"><div><span class="t-lbl" style="font-size:0.74rem;">إخفاء الرقم (براعم)</span></div><label class="switch"><input id="aw-hide-score" type="checkbox" onchange="App.toggleAwardHideScore()" /><span class="slider"></span></label></div>
+        </div>
+      </details>
+
+      <details class="snap-card" style="margin-bottom:8px;">
+        <summary style="font-weight:900;font-size:0.82rem;cursor:pointer;">✍️ العبارة التحفيزية وتخصيص العنوان</summary>
+        <div style="margin-top:8px;">
+          <select id="aw-praise-sel" class="select" style="margin-bottom:6px;" onchange="App.applyAwardPraisePreset()">
+            <option value="">عبارة تحفيزية تربوية تلقائية (تمدح الجهد)</option>
+            <option value="إتقانك المنهجي ومثابرتك أثمرا هذه النتيجة المشرّفة؛ نفع الله بك وبعلمك.">امتياز: إتقان ومثابرة</option>
+            <option value="اجتهادك الواعي ومراجعتك المنظّمة حقّقا تقدّماً رائعاً؛ واصل التألّق!">ممتاز: اجتهاد وتقدّم</option>
+            <option value="خطوة بداية شجاعة؛ بمراجعة هادئة لفقرة واحدة سنحتفي بقفزتك القادمة!">تشجيع آمن للانطلاق</option>
+          </select>
+          <div class="grid-2" style="margin-bottom:6px;">
+            <input id="aw-custom-title" class="input" type="text" placeholder="عنوان الشهادة (اختياري)..." oninput="App.renderAwardNow()" />
+            <input id="aw-custom-sub" class="input" type="text" placeholder="ديباجة الإهداء (اختياري)..." oninput="App.renderAwardNow()" />
+          </div>
+          <div id="aw-note-wrap" class="field" style="margin-bottom:6px;">
+            <input id="aw-note" class="input" type="text" placeholder="عبارة خاصة اختيارية للطالب..." oninput="App.renderAwardNow()" />
+          </div>
+          <div id="aw-skill-wrap" class="field hidden" style="margin-bottom:0;">
+            <select id="aw-skill-sel" class="select" onchange="App.onAwardSkillChange()">
+              <option value="نجم التحسّن والتفوّق">وسام: نجم التحسّن والتفوّق</option>
+              <option value="وسام النزاهة الكاملة 100%">وسام: النزاهة الكاملة 100%</option>
+              <option value="وسام الأدقّ وقتاً وإنجازاً">وسام: الأدقّ وقتاً وإنجازاً</option>
+              <option value="وسام المثابرة والمواظبة">وسام: المثابرة والمواظبة</option>
+              <option value="شهادة الترقية للمستوى الأعلى">شهادة الترقية للمستوى الأعلى</option>
+              <option value="وسام الانطلاق والمحاولة الشجاعة">وسام الانطلاق والمحاولة الشجاعة</option>
+            </select>
+          </div>
+        </div>
+      </details>
+
+      <details class="snap-card" style="margin-bottom:0;">
+        <summary style="font-weight:900;font-size:0.82rem;cursor:pointer;">⚙️ خيارات متقدمة (الدقة، الخلفية، PDF، فيديو)</summary>
+        <div style="margin-top:8px;">
+          <input id="aw-bg-picker" type="file" accept="image/*" class="hidden" />
+          <div class="grid-2" style="margin-bottom:8px;">
+            <select id="aw-export-res" class="select" onchange="App.onChangeExportQuality(this.value)">
+              <option value="8k" selected>Ultra-HD أقصى دقة آمنة</option>
+              <option value="4k">4K حقيقية (3840px)</option>
+              <option value="2k">دقة 2K سريعة (2160px)</option>
+            </select>
+            <button class="btn btn-outline btn-sm" type="button" onclick="App.shareAwardPdf()">📄 مشاركة PDF</button>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-outline btn-xs" type="button" onclick="document.getElementById('aw-bg-picker').click()">🖼️ خلفية من الهاتف</button>
+            <button id="aw-bg-clr" class="btn btn-danger btn-xs hidden" type="button" onclick="App.clearAwardBackdrop()">إزالة الخلفية</button>
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.exportAwardReel()">🎬 فيديو Reels</button>
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.copyNeonAwardPrompt()">📋 نسخ الوصف</button>
+          </div>
+        </div>
+      </details>
     </div>
   </div>
 

@@ -140,7 +140,7 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 52px 56px 46px;
+  padding: 56px 58px 50px;
   font-family: var(--ec-font, 'Cairo'), 'Cairo', 'IBM Plex Sans Arabic', sans-serif;
   background: var(--ec-bg);
   color: var(--ec-ink);
@@ -643,6 +643,7 @@
   --ec-accent-2: #10B981;
   --ec-accent-soft: rgba(234, 179, 8, 0.18);
   --ec-accent-ink: #FEF08A;
+  --ec-card-accent-ink: #854D0E;
   --ec-hl-ink: #063B2C;
   --ec-hl-bg: #FDE047;
   --ec-pill-bg: rgba(255, 255, 255, 0.12);
@@ -699,6 +700,7 @@
   --ec-accent-2: #F97316;
   --ec-accent-soft: rgba(253, 224, 71, 0.22);
   --ec-accent-ink: #FEF08A;
+  --ec-card-accent-ink: #991B1B;
   --ec-hl-ink: #7F1D1D;
   --ec-hl-bg: #FDE047;
   --ec-pill-bg: rgba(255, 255, 255, 0.14);
@@ -939,3 +941,47 @@
 .study-flip-card.is-flipped { border-color: #10B981; background: var(--surface); }
 .study-q-txt { font-size: 1.05rem; font-weight: 900; color: var(--text); text-align: center; line-height: 1.55; }
 .study-a-txt { font-size: 0.92rem; font-weight: 700; color: var(--text); line-height: 1.6; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border-right: 4px solid #10B981; }
+
+/* ==================== v70.1 LAYER 1 SURGICAL UPGRADE: CONTRAST GUARD + FLEXIBLE CONCEPT & DENSE LAYOUT ==================== */
+.ec-concept-lead-tag {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 16px;
+  border-radius: 999px;
+  background: var(--ec-accent-soft);
+  color: var(--ec-card-accent-ink, var(--ec-accent-ink));
+  font-size: calc(19px * var(--ec-scale, 1));
+  font-weight: 900;
+  border: 1.5px solid var(--ec-accent);
+}
+.ec-dense .ec-concept-box {
+  padding: 24px 26px;
+  gap: 14px;
+}
+.ec-dense .ec-concept-def {
+  font-size: calc(26px * var(--ec-scale, 1));
+  line-height: 1.5;
+}
+.ec-dense .ec-qa-item,
+.ec-dense .ec-step-card,
+.ec-dense .ec-story-card {
+  padding: 14px 18px;
+}
+
+/* ==================== v70.2 100-STANDARDS POLISH: RTL LETTER-SPACING, SEMANTIC SVG ICONS & CONCENTRIC RADII ==================== */
+.ec-root, .ec-root * { letter-spacing: 0; }
+.ec-concept-ex-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.ec-sem-ico {
+  flex-shrink: 0;
+  display: inline-block;
+  vertical-align: middle;
+}
+.ec-t-royal_marble, .ec-t-andalus_mint, .ec-t-damascus_blush, .ec-t-violet_scholar,
+.ec-t-warm_parchment, .ec-t-ocean_science, .ec-t-forest_calm, .ec-t-sunset_coral {
+  --ec-card-accent-ink: var(--ec-accent-ink);
+}

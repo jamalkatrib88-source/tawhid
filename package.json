@@ -1,9 +1,9 @@
 {
   "name": "tawhid-os-2027",
-  "version": "70.0.0",
+  "version": "78.2.0",
   "private": true,
   "type": "module",
-  "description": "مدرسة التوحيد — Tawhid OS 2027 v70.0 Master 7-Stage Edition (Clean v69 Core + Security & Lifecycle + 16 Themes + Focus & Safe Swipe + 4-Theme A4/OMR Exams + 20 Local Award Designs w/ Auto-Fit & Student Picker + 16-Theme/8-Format Card Studio w/ Scoped File Extraction, Sticky Source Bar, Flip Study & 4-Up Print + Verified Backup Vault & Health Monitor)",
+  "description": "مدرسة التوحيد — Tawhid OS 2027 v78.2 NEON TITAN v4.0 Deep-Audited Native Android Edition (20 Real activity-alias 3D Launcher Icons + 3 Native AppWidgetProviders + 4 NotificationChannels + VibratorManager Amplitude + AudioFocus + BootReceiver + 100 Unit & 15 E2E Tests)",
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",
@@ -11,7 +11,8 @@
     "preview": "vite preview --port 4173 --strictPort",
     "test:unit": "node --test tests/unit/core.test.mjs",
     "test:e2e": "playwright test",
-    "qa": "npm run typecheck && npm run build && npm run test:unit && npm run test:e2e"
+    "qa": "npm run typecheck && npm run build && npm run test:unit && npm run test:e2e",
+    "capacitor:sync:after": "node scripts/setup-neon-titan-android.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^6.1.0",

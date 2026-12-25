@@ -65,10 +65,30 @@ function buildThemeDecorSvg(theme: CardThemeId, W: number, H: number): string {
       '</svg>'
     );
   }
-  // slate_chalk
+  if (theme === 'slate_chalk') {
+    return (
+      '<svg class="ec-decor-svg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">' +
+      '<rect x="24" y="24" width="' + (W - 48) + '" height="' + (H - 48) + '" rx="28" fill="none" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="2" stroke-dasharray="10 8"/>' +
+      '</svg>'
+    );
+  }
+  const lightAccentMap: Record<string, string> = {
+    royal_marble: '#B48332',
+    andalus_mint: '#0F766E',
+    damascus_blush: '#BE185D',
+    violet_scholar: '#6D28D9',
+    warm_parchment: '#9A3412',
+    ocean_science: '#0284C7',
+    forest_calm: '#15803D',
+    sunset_coral: '#EA580C'
+  };
+  const acc = lightAccentMap[theme] || '#0F766E';
   return (
     '<svg class="ec-decor-svg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">' +
-    '<rect x="24" y="24" width="' + (W - 48) + '" height="' + (H - 48) + '" rx="28" fill="none" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="2" stroke-dasharray="10 8"/>' +
+    '<rect x="0" y="0" width="' + W + '" height="12" fill="' + acc + '"/>' +
+    '<rect x="24" y="24" width="' + (W - 48) + '" height="' + (H - 48) + '" rx="34" fill="none" stroke="' + acc + '" stroke-opacity="0.20" stroke-width="2"/>' +
+    '<circle cx="' + (W - 36) + '" cy="48" r="210" fill="' + acc + '" opacity="0.045"/>' +
+    '<circle cx="48" cy="' + (H - 48) + '" r="230" fill="' + acc + '" opacity="0.035"/>' +
     '</svg>'
   );
 }
@@ -90,9 +110,51 @@ function buildSignRightHtml(signMode: CardSignMode, sigText: string): string {
   );
 }
 
+function normCardText(s: string): string {
+  return String(s || '')
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/[^\u0600-\u06FFa-zA-Z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+function isNearDuplicateText(a: string, b: string): boolean {
+  const stop = new Set(['في', 'من', 'على', 'الي', 'عن', 'هو', 'هي', 'ان', 'او', 'مع', 'هذا', 'هذه', 'التي', 'الذي']);
+  const ta = new Set(normCardText(a).split(' ').filter((w) => w.length >= 2 && !stop.has(w)));
+  const tb = new Set(normCardText(b).split(' ').filter((w) => w.length >= 2 && !stop.has(w)));
+  if (!ta.size || !tb.size) return false;
+  let inter = 0;
+  ta.forEach((w) => { if (tb.has(w)) inter++; });
+  return inter / Math.min(ta.size, tb.size) >= 0.62;
+}
+
+
+function pickSemanticIconSvg(title: string): string {
+  const t = String(title || '');
+  const open = '<svg class="ec-sem-ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+  if (/دليل|آية|حديث|قرآن|قال/.test(t)) return open + '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>';
+  if (/قسم|أقسام|أنواع|نوع|فرع|تصنيف/.test(t)) return open + '<line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>';
+  if (/شرط|شروط|أركان|ركن|ضابط|قاعدة|حكم/.test(t)) return open + '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>';
+  if (/مثال|تطبيق|واقع|نموذج/.test(t)) return open + '<path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>';
+  if (/تنبيه|تحذير|خطر|ممنوع|احذر/.test(t)) return open + '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+  if (/فرق|مقارنة|بين/.test(t)) return open + '<line x1="12" y1="3" x2="12" y2="21"/><path d="M5 7h14"/><path d="M4 14l3-7 3 7a3 3 0 0 1-6 0z"/><path d="M14 14l3-7 3 7a3 3 0 0 1-6 0z"/></svg>';
+  return open + '<polyline points="20 6 9 17 4 12"/></svg>';
+}
+
+function fitCardHeadingFactor(heading: string): number {
+  const len = String(heading || '').trim().length;
+  if (len <= 24) return 1;
+  if (len <= 42) return 0.88;
+  return 0.78;
+}
+
 function buildBodyByFormat(deck: EduCardDeck, sl: EduCardSlide, editable: boolean): string {
   const ce = editable ? ' contenteditable="true" spellcheck="false"' : '';
-  const items = Array.isArray(sl.items) ? sl.items.slice(0, 8) : [];
+  const items = Array.isArray(sl.items) ? sl.items.slice(0, 12) : [];
 
   if (deck.format === 'quote') {
     const mainQuote = sl.heading || items[0]?.title || 'العلم نور يضيء دروب الحياة';
@@ -108,26 +170,41 @@ function buildBodyByFormat(deck: EduCardDeck, sl: EduCardSlide, editable: boolea
   }
 
   if (deck.format === 'concept') {
-    const defText = items[0]?.text || sl.subtitle || 'شرح المفهوم بأسلوب مبسّط وواضح.';
-    const exTitle = items[1]?.title || 'مثال تطبيقي من واقع الحياة';
-    const exText = items[1]?.text || items[0]?.tag || '';
-    const extraNotes = items.slice(2, 4);
+    const leadItem = items[0];
+    const leadTitle = leadItem?.title && !isNearDuplicateText(leadItem.title, sl.heading) ? leadItem.title : '';
+    const defText = leadItem?.text || leadItem?.title || sl.subtitle || 'شرح المفهوم بأسلوب مبسّط وواضح.';
+    const distinctRest = items
+      .map((it, origIdx) => ({ it, origIdx }))
+      .slice(1)
+      .filter(({ it }) => {
+        const body = it.text || it.title;
+        return Boolean(body) && !isNearDuplicateText(body, defText);
+      });
+
+    const firstRest = distinctRest[0];
+    const useCallout = Boolean(firstRest && (distinctRest.length === 1 || /مثال|دليل|آية|حديث|قاعدة|تنبيه|حكم/.test(firstRest.it.title || '')));
+    const calloutEntry = useCallout ? firstRest : null;
+    const gridEntries = useCallout ? distinctRest.slice(1) : distinctRest;
+    const use2ColConcept = gridEntries.length >= 2 && deck.ratio !== '9:16' && gridEntries.every((e) => (e.it.text || '').length < 110);
+    const oddConcept = use2ColConcept && gridEntries.length % 2 === 1;
+
     return (
       '<div class="ec-concept-box">' +
+      (leadTitle ? '<div class="ec-concept-lead-tag ab-editable" data-ec-item="0" data-ec-key="title"' + ce + '>' + formatRichArabic(leadTitle) + '</div>' : '') +
       '<p class="ec-concept-def ab-editable" data-ec-item="0" data-ec-key="text"' + ce + '>' + formatRichArabic(defText) + '</p>' +
-      (exText
+      (calloutEntry
         ? '<div class="ec-concept-ex">' +
-          '<div class="ec-concept-ex-lbl">✦ ' + esc(exTitle) + '</div>' +
-          '<p class="ec-concept-ex-txt ab-editable" data-ec-item="1" data-ec-key="text"' + ce + '>' + formatRichArabic(exText) + '</p>' +
+          (calloutEntry.it.title ? '<div class="ec-concept-ex-lbl ab-editable" data-ec-item="' + calloutEntry.origIdx + '" data-ec-key="title"' + ce + '>' + pickSemanticIconSvg(calloutEntry.it.title) + '<span>' + esc(calloutEntry.it.title) + '</span></div>' : '') +
+          '<p class="ec-concept-ex-txt ab-editable" data-ec-item="' + calloutEntry.origIdx + '" data-ec-key="text"' + ce + '>' + formatRichArabic(calloutEntry.it.text || calloutEntry.it.title) + '</p>' +
           '</div>'
         : '') +
-      (extraNotes.length
-        ? '<div class="ec-grid c2">' +
-          extraNotes.map((it, k) =>
-            '<div class="ec-card" style="padding:18px 20px;">' +
+      (gridEntries.length
+        ? '<div class="ec-grid ' + (use2ColConcept ? 'c2' : 'c1') + '">' +
+          gridEntries.map(({ it, origIdx }, k) =>
+            '<div class="ec-card' + (oddConcept && k === 0 ? ' ec-span2' : '') + '" style="padding:18px 20px;">' +
             '<div class="ec-card-txt">' +
-            '<h3 class="ec-ctitle ab-editable" data-ec-item="' + (k + 2) + '" data-ec-key="title"' + ce + '>' + formatRichArabic(it.title) + '</h3>' +
-            '<p class="ec-ctext ab-editable" data-ec-item="' + (k + 2) + '" data-ec-key="text"' + ce + '>' + formatRichArabic(it.text) + '</p>' +
+            (it.title ? '<h3 class="ec-ctitle ab-editable" data-ec-item="' + origIdx + '" data-ec-key="title"' + ce + '>' + formatRichArabic(it.title) + '</h3>' : '') +
+            (it.text ? '<p class="ec-ctext ab-editable" data-ec-item="' + origIdx + '" data-ec-key="text"' + ce + '>' + formatRichArabic(it.text) + '</p>' : '') +
             '</div></div>'
           ).join('') +
           '</div>'
@@ -166,7 +243,7 @@ function buildBodyByFormat(deck: EduCardDeck, sl: EduCardSlide, editable: boolea
   if (deck.format === 'steps') {
     return (
       '<div class="ec-steps-list">' +
-      items.slice(0, 5).map((it, idx, arr) =>
+      items.slice(0, 10).map((it, idx, arr) =>
         '<div class="ec-step-row">' +
         '<div class="ec-step-rail">' +
         '<div class="ec-step-circle">' + (idx + 1) + '</div>' +
@@ -184,7 +261,7 @@ function buildBodyByFormat(deck: EduCardDeck, sl: EduCardSlide, editable: boolea
   if (deck.format === 'qa') {
     return (
       '<div class="ec-qa-list">' +
-      items.slice(0, 4).map((it, idx) =>
+      items.slice(0, 8).map((it, idx) =>
         '<div class="ec-qa-item">' +
         '<div class="ec-qa-q"><span class="ec-num" style="width:42px;height:42px;font-size:20px;">س' + (idx + 1) + '</span>' +
         '<span class="ab-editable" data-ec-item="' + idx + '" data-ec-key="title"' + ce + '>' + formatRichArabic(it.title) + '</span></div>' +
@@ -197,7 +274,7 @@ function buildBodyByFormat(deck: EduCardDeck, sl: EduCardSlide, editable: boolea
 
   if (deck.format === 'formula') {
     const law = items[0] || { title: sl.heading, text: sl.subtitle };
-    const rest = items.slice(1, 5);
+    const rest = items.slice(1, 9);
     return (
       '<div>' +
       '<div class="ec-formula-hero ab-editable" data-ec-item="0" data-ec-key="title"' + ce + '>' + formatRichArabic(law.title + (law.text ? ' — ' + law.text : '')) + '</div>' +
@@ -215,12 +292,11 @@ function buildBodyByFormat(deck: EduCardDeck, sl: EduCardSlide, editable: boolea
   }
 
   if (deck.format === 'story') {
-    const stars = ['🌟', '🎈', '🧩', '🚀', '🎨', '🏆'];
     return (
       '<div class="ec-grid c1">' +
-      items.slice(0, 5).map((it, idx) =>
+      items.slice(0, 8).map((it, idx) =>
         '<div class="ec-story-card">' +
-        '<div class="ec-num" style="border-radius:50%;font-size:26px;">' + stars[idx % stars.length] + '</div>' +
+        '<div class="ec-num" style="border-radius:50%;">' + pickSemanticIconSvg(it.title) + '</div>' +
         '<div class="ec-card-txt">' +
         '<h3 class="ec-ctitle ab-editable" data-ec-item="' + idx + '" data-ec-key="title"' + ce + '>' + formatRichArabic(it.title) + '</h3>' +
         (it.text ? '<p class="ec-ctext ab-editable" data-ec-item="' + idx + '" data-ec-key="text"' + ce + '>' + formatRichArabic(it.text) + '</p>' : '') +
@@ -272,20 +348,26 @@ export function buildEduCardHtml(
 
   const schoolName = appState.settings.schoolName || 'مدرسة التوحيد';
   const sigName = appState.settings.signature || 'جمال خالد قطريب';
-  const slidePill = total > 1 ? ('بطاقة ' + (slideIdx + 1) + ' / ' + total) : (deck.subject || 'بطاقة تعليمية');
+  const slidePillHtml = total > 1 ? ('بطاقة <bdi dir="ltr">' + (slideIdx + 1) + ' / ' + total + '</bdi>') : esc(deck.subject || 'بطاقة تعليمية');
 
   const headerHtml = deck.format === 'quote'
     ? ''
     : '<div class="ec-header-block">' +
       (sl.badge ? '<span class="ec-kicker ab-editable" data-ec-field="badge"' + ce + '>' + esc(sl.badge) + '</span>' : '') +
-      '<h1 class="ec-h1 ab-editable" data-ec-field="heading"' + ce + '>' + formatRichArabic(sl.heading) + '</h1>' +
-      (sl.subtitle && itemCount <= 4 ? '<p class="ec-sub ab-editable" data-ec-field="subtitle"' + ce + '>' + formatRichArabic(sl.subtitle) + '</p>' : '') +
+      '<h1 class="ec-h1 ab-editable" data-ec-field="heading" style="font-size:calc(' + Math.round(52 * fitCardHeadingFactor(sl.heading)) + 'px * var(--ec-scale, 1));"' + ce + '>' + formatRichArabic(sl.heading) + '</h1>' +
+      (sl.subtitle && itemCount <= 6 && !isNearDuplicateText(sl.subtitle, sl.heading) ? '<p class="ec-sub ab-editable" data-ec-field="subtitle"' + ce + '>' + formatRichArabic(sl.subtitle) + '</p>' : '') +
       '</div>';
 
+  const showTakeaway = Boolean(
+    sl.takeaway &&
+    deck.format !== 'quote' &&
+    !isNearDuplicateText(sl.takeaway, sl.items?.[0]?.text || '') &&
+    !isNearDuplicateText(sl.takeaway, sl.heading || '')
+  );
   const signHtml = buildSignRightHtml(deck.signMode, sigName);
   const footHtml =
     '<div class="ec-foot">' +
-    (sl.takeaway && deck.format !== 'quote'
+    (showTakeaway
       ? '<div class="ec-takeaway"><span class="ec-take-tag">الخلاصة</span><span class="ab-editable" data-ec-field="takeaway"' + ce + ' style="flex:1;">' + formatRichArabic(sl.takeaway) + '</span></div>'
       : '') +
     (deck.signMode !== 'none'
@@ -305,7 +387,7 @@ export function buildEduCardHtml(
     '<div class="ec-inner">' +
     '<div class="ec-mast">' +
     '<div class="ec-school"><span class="ec-school-dot"></span><span>' + esc(schoolName) + '</span></div>' +
-    '<div class="ec-pill">' + esc(slidePill) + '</div>' +
+    '<div class="ec-pill">' + slidePillHtml + '</div>' +
     '</div>' +
     heroBannerHtml +
     headerHtml +
@@ -317,10 +399,13 @@ export function buildEduCardHtml(
 }
 
 export function autoFitEduCard(root: HTMLElement): boolean {
+  if (root.scrollHeight > root.clientHeight + 3) {
+    root.classList.add('ec-dense');
+  }
   let sc = Number(root.style.getPropertyValue('--ec-scale')) || 1;
   let guard = 0;
-  while (root.scrollHeight > root.clientHeight + 3 && sc > 0.72 && guard < 10) {
-    sc = Number(Math.max(0.72, sc - 0.04).toFixed(2));
+  while (root.scrollHeight > root.clientHeight + 3 && sc > 0.64 && guard < 14) {
+    sc = Number(Math.max(0.64, sc - 0.035).toFixed(3));
     root.style.setProperty('--ec-scale', String(sc));
     guard++;
   }
@@ -418,6 +503,7 @@ export async function captureEduCardToDataUrl(
   const node = sandbox.firstElementChild as HTMLElement | null;
   try {
     if (!node) throw new Error('Missing educational card root');
+    autoFitEduCard(node);
     return await captureDomNodeCrisp(node, W, H, pixelRatio, mime);
   } finally {
     sandbox.remove();

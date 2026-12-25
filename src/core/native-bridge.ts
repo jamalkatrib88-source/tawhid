@@ -30,6 +30,11 @@ export function syncStatusBar(hexColor: string, isLight: boolean): void {
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
 export type ToastTone = 'info' | 'ok' | 'warn' | 'err';
 
+let toastFeedbackHook: ((tone: ToastTone) => void) | null = null;
+export function registerToastFeedbackHook(fn: (tone: ToastTone) => void): void {
+  toastFeedbackHook = fn;
+}
+
 function detectToastTone(msg: string): ToastTone {
   const s = String(msg || '');
   if (/❌|خطأ|تعذّر|فشل|غير صالح/.test(s)) return 'err';
@@ -46,13 +51,27 @@ export function toast(msg: string, tone?: ToastTone): void {
   el.classList.remove('toast-info', 'toast-ok', 'toast-warn', 'toast-err');
   el.classList.add('toast-' + resolved);
   el.textContent = msg; el.classList.add('show');
+  if (toastFeedbackHook) { try { toastFeedbackHook(resolved); } catch (_) {} }
   if (toastTimer) clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove('show'), 3400);
 }
 
+let busyGuardTimer: ReturnType<typeof setTimeout> | null = null;
+
 export function setBusy(on: boolean, msg?: string): void {
   const m = $('busy-msg'); if (m) m.textContent = msg || 'جارٍ التنفيذ...';
   const b = $('busy'); if (b) b.classList.toggle('hidden', !on);
+  if (busyGuardTimer) { clearTimeout(busyGuardTimer); busyGuardTimer = null; }
+  if (on) {
+    busyGuardTimer = setTimeout(() => {
+      busyGuardTimer = null;
+      const box = $('busy');
+      if (box && !box.classList.contains('hidden')) {
+        box.classList.add('hidden');
+        toast('⚠️ استغرقت العملية وقتاً أطول من المعتاد — تم تحرير الواجهة بأمان.', 'warn');
+      }
+    }, 95000);
+  }
 }
 
 export function showAlert(id: string, kind: '' | 'ok' | 'warn' | 'bad', txt: string): void {

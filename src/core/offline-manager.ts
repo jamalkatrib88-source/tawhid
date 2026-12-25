@@ -1,129 +1,77 @@
+import { Capacitor } from '@capacitor/core';
 import { appState, $ } from './state';
-import { flushOfflineQueue } from './cloud-adapter';
-import { toast } from './native-bridge';
+import { idbGet, idbPut } from './idb';
 
-export interface OfflineStatusSnapshot {
-  online: boolean;
-  pendingCount: number;
-  lastSyncIso: string;
-  offlineCapabilities: string[];
-  onlineOnlyCapabilities: string[];
+const LAST_SYNC_KEY = 'tawhid_last_sync_iso_v1';
+let lastSyncIso = '';
+
+export function getLastSyncIso(): string {
+  return lastSyncIso;
 }
 
-const LAST_SYNC_LS_KEY = 'tawhid_last_sync_iso_v1';
-
-export function recordLastSuccessfulSync(): void {
-  try { localStorage.setItem(LAST_SYNC_LS_KEY, new Date().toISOString()); } catch (_) {}
-  updateOfflineStatusUI();
+export async function recordSuccessfulSyncTimestamp(): Promise<void> {
+  lastSyncIso = new Date().toISOString();
+  await idbPut('kv', { key: LAST_SYNC_KEY, iso: lastSyncIso, updatedAt: Date.now() }).catch(() => {});
+  updateOfflineStatusBarUI();
 }
 
-export function getLastSyncLabel(): string {
-  try {
-    const iso = localStorage.getItem(LAST_SYNC_LS_KEY);
-    if (!iso) return 'لم تتم مزامنة بعد';
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return '—';
-    return d.toLocaleString('ar-SY', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' });
-  } catch (_) {
-    return '—';
-  }
-}
-
-export function getOfflineStatusSnapshot(): OfflineStatusSnapshot {
-  return {
-    online: navigator.onLine !== false,
-    pendingCount: Array.isArray(appState.offlineQueue) ? appState.offlineQueue.length : 0,
-    lastSyncIso: getLastSyncLabel(),
-    offlineCapabilities: [
-      'استوديو البطاقات 100×100 وتنسيق النص والتصدير PNG/PDF/ZIP',
-      'إنشاء وتعديل الاختبارات يدوياً وبنك الأسئلة',
-      'كشف الطلاب التراكمي 8K والحضور والنجوم',
-      'شهادات هارفارد 2027 ومنصة الشرف',
-      'خزنة النسخ الاحتياطي ونقاط الأمان المحلية'
-    ],
-    onlineOnlyCapabilities: [
-      'توليد الأسئلة والبطاقات والصور عبر Gemini AI',
-      'البحث الحي في الإنترنت بمصادر Google الموثّقة',
-      'المزامنة السحابية مع Google Apps Script'
-    ]
-  };
-}
-
-export function updateOfflineStatusUI(): void {
-  const snap = getOfflineStatusSnapshot();
-  const dot = $('net-dot');
-  if (dot) dot.classList.toggle('off', !snap.online);
-  const hPill = $('home-net-pill');
-  if (hPill) {
-    hPill.textContent = snap.online ? 'متصل • Offline-First ✓' : '📡 وضع عدم الاتصال';
-    hPill.className = 'badge ' + (snap.online ? 'b-ok' : 'b-warn');
-  }
-  const hSync = $('home-last-sync');
-  if (hSync) hSync.textContent = snap.lastSyncIso;
-
+export function updateOfflineStatusBarUI(): void {
   const bar = $('offline-status-bar');
-  if (!bar) return;
-
-  const showBar = !snap.online || snap.pendingCount > 0;
-  bar.classList.toggle('hidden', !showBar);
-  if (!showBar) return;
-
   const txt = $('offline-status-txt');
-  const btn = $<HTMLButtonElement>('offline-sync-now-btn');
-  if (!snap.online) {
-    bar.classList.remove('is-pending');
-    bar.classList.add('is-offline');
-    if (txt) {
-      txt.textContent =
-        '📡 وضع العمل دون إنترنت — البطاقات، التحرير، الكشوف، الشهادات، وخزنة النسخ تعمل 100%' +
-        (snap.pendingCount > 0 ? ' • ' + snap.pendingCount + ' عملية بانتظار المزامنة' : '');
-    }
-    if (btn) btn.classList.add('hidden');
+  const syncBtn = $('offline-sync-now-btn');
+  const dot = $('net-dot');
+
+  const online = typeof navigator === 'undefined' ? true : navigator.onLine !== false;
+  const pending = (appState.offlineQueue || []).length;
+
+  if (dot) {
+    dot.style.background = online ? '#10B981' : '#F59E0B';
+    dot.title = online ? 'متصل بالإنترنت' : 'وضع العمل المحلي (أوفلاين)';
+  }
+
+  if (!bar || !txt) return;
+  if (!online) {
+    txt.textContent =
+      '✈️ الوضع المحلي (أوفلاين) — البطاقات والشهادات والتحرير والبحث والنسخ الاحتياطي تعمل 100% محلياً' +
+      (pending ? ' • ' + pending + ' عملية بانتظار المزامنة' : '');
+    syncBtn?.classList.add('hidden');
+    bar.classList.remove('hidden');
+  } else if (pending > 0) {
+    txt.textContent = '🔄 عاد الاتصال — لديك ' + pending + ' عملية محلية جاهزة للمزامنة السحابية الآمنة.';
+    syncBtn?.classList.remove('hidden');
+    bar.classList.remove('hidden');
   } else {
-    bar.classList.remove('is-offline');
-    bar.classList.add('is-pending');
-    if (txt) {
-      txt.textContent = '☁️ لديك ' + snap.pendingCount + ' عملية معلّقة في طابور المزامنة — جاهزة للرفع الآمن الآن.';
-    }
-    if (btn) btn.classList.remove('hidden');
+    bar.classList.add('hidden');
   }
 }
 
-export async function triggerPendingSyncNow(): Promise<void> {
-  if (navigator.onLine === false) {
-    toast('لا يوجد اتصال بالإنترنت حالياً — تبقى عملياتك محفوظة بأمان محلياً.', 'warn');
-    return;
-  }
-  const n = await flushOfflineQueue();
-  updateOfflineStatusUI();
-  if (n > 0) {
-    recordLastSuccessfulSync();
-    toast('✅ تمت مزامنة ' + n + ' عملية معلّقة بنجاح.', 'ok');
-  } else {
-    toast('جميع بياناتك متزامنة ولا توجد عمليات معلّقة.', 'info');
-  }
-}
-
-export function registerTeacherServiceWorker(): void {
+export async function initOfflineFirstManager(onReconnectSync?: () => void): Promise<void> {
   try {
-    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
-    const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
-    const isNativeApk = Boolean(cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform());
-    if (isNativeApk) {
-      // Capacitor APK already bundles all assets locally offline; purge any SW so APK updates NEVER show stale UI!
-      void navigator.serviceWorker.getRegistrations().then((regs) => {
-        regs.forEach((r) => { void r.unregister(); });
-      }).catch(() => {});
-      if (typeof caches !== 'undefined') {
-        void caches.keys().then((keys) => {
-          keys.filter((k) => k.startsWith('tawhid-teacher-os-')).forEach((k) => { void caches.delete(k); });
-        }).catch(() => {});
-      }
-      return;
-    }
-    if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
-      return;
-    }
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    const rec = await idbGet<{ key: string; iso?: string }>('kv', LAST_SYNC_KEY);
+    if (rec?.iso) lastSyncIso = rec.iso;
   } catch (_) {}
+
+  // On native Capacitor Android APK, unregister any stale web Service Workers so APK upgrades NEVER serve old JS!
+  if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+    try {
+      if (Capacitor.isNativePlatform()) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.unregister()));
+      } else {
+        await navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+    } catch (_) {}
+  }
+
+  window.addEventListener('online', () => {
+    updateOfflineStatusBarUI();
+    if ((appState.offlineQueue || []).length > 0) {
+      onReconnectSync?.();
+    }
+  });
+  window.addEventListener('offline', () => {
+    updateOfflineStatusBarUI();
+  });
+
+  updateOfflineStatusBarUI();
 }

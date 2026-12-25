@@ -1,40 +1,34 @@
-import { callGeminiSmart } from './gemini-engine';
+import { callGeminiSmart, type GroundingSourceLink } from './gemini-engine';
 
-export interface GroundedSourceLink {
-  title: string;
-  uri: string;
-}
-
-export interface WebResearchResult {
+export interface GroundedResearchResult {
   query: string;
+  summary: string;
+  sources: GroundingSourceLink[];
   model: string;
-  answerMarkdown: string;
-  sources: GroundedSourceLink[];
-  hasVerifiedSources: boolean;
-  timestampIso: string;
+  verifiedByLiveSearch: boolean;
 }
 
+/**
+ * Opt-In Live Internet Intelligence (Pillar 3):
+ * Uses Gemini Google Search Grounding when online, extracts verifiable source URLs,
+ * and gracefully reports offline/unavailable state without breaking core app workflows.
+ */
 export async function runGroundedWebResearch(
-  query: string,
+  rawQuery: string,
   onProgress?: (m: string) => void
-): Promise<WebResearchResult> {
-  const cleanQ = String(query || '').trim();
-  if (!cleanQ) throw new Error('اكتب موضوع البحث أو السؤال أولاً.');
+): Promise<GroundedResearchResult> {
+  const query = String(rawQuery || '').trim();
+  if (!query) throw new Error('أدخل سؤالاً أو موضوعاً للبحث الموثّق أولاً.');
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-    throw new Error('البحث في الإنترنت يتطلب اتصالاً نشطاً — يمكنك البحث في بياناتك المحلية أو استخدام البطاقات دون إنترنت.');
+    throw new Error('أنت في الوضع المحلي (أوفلاين) — البحث الموثّق عبر الإنترنت يتطلب اتصالاً؛ يمكنك البحث محلياً في اختباراتك وطلابك عبر Ctrl+K.');
   }
 
-  onProgress?.('🌐 جارٍ البحث الحي عبر Google Search وتوثيق المصادر...');
   const prompt =
-    'أنت باحث أكاديمي وتربوي موثوق. ابحث عبر الإنترنت وأجب بالعربية الفصيحة الواضحة على السؤال التالي:\n' +
-    '«' + cleanQ + '»\n\n' +
-    'التزم بالهيكل التالي بدقة:\n' +
-    '1. الخلاصة المباشرة (سطران واضحان).\n' +
-    '2. الحقائق الموثّقة (3 إلى 5 نقاط مركّزة من المصادر الحية).\n' +
-    '3. التمييز بين المعلومة الموثّقة وأي تقدير أو رأي.\n' +
-    'لا تخترع مصادر أو روابط غير موجودة.';
+    'أجب بدقة واختصار منظم بالعربية الفصيحة عن الاستفسار التالي مع الاعتماد على نتائج البحث الحية، ' +
+    'وميّز بوضوح بين الحقائق الموثّقة وأي تقدير أو استنتاج، في 4 إلى 6 نقاط واضحة:\n\n' +
+    query;
 
-  const out = await callGeminiSmart([{ text: prompt }], {
+  const res = await callGeminiSmart([{ text: prompt }], {
     isJson: false,
     useGoogleSearch: true,
     maxTokens: 2048,
@@ -43,13 +37,12 @@ export async function runGroundedWebResearch(
     onProgress
   });
 
-  const sources = Array.isArray(out.groundingSources) ? out.groundingSources : [];
+  const sources = Array.isArray(res.groundingSources) ? res.groundingSources : [];
   return {
-    query: cleanQ,
-    model: out.model,
-    answerMarkdown: out.text.trim(),
+    query,
+    summary: res.text.trim(),
     sources,
-    hasVerifiedSources: sources.length > 0,
-    timestampIso: new Date().toISOString()
+    model: res.model,
+    verifiedByLiveSearch: sources.length > 0
   };
 }

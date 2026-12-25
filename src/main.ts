@@ -11,7 +11,7 @@ import './styles/artboard.css';
 import './cards/cards.css';
 
 import {
-  appState, AWARD_ARCHS, DEFAULTS, LEVEL_META, LEVEL_NAMING_PRESETS, getActiveLevelMeta, getPreferredExportQuality, resolveExportPixelRatio, resolveGradeLabel, THEMES, $, esc, normAr, debounce,
+  appState, AWARD_ARCHS, DEFAULTS, LEVEL_NAMING_PRESETS, getActiveLevelMeta, getPreferredExportQuality, resolveExportPixelRatio, resolveGradeLabel, THEMES, $, esc, normAr, debounce,
   hydrateAllFromIDB, loadAllLocal, saveAttendanceOnly, saveExamsCache, saveLevelOverridesOnly, saveModelsOnly, saveQBankOnly, saveQueueOnly, saveResultsCache, saveRostersOnly, saveSettingsOnly, saveStudentProfilesOnly, saveWaDispatchedOnly
 } from './core/state';
 import { getStorageUsageSummary, loadCollectionWithMigration, persistCollectionAsync, purgeExpiredAiCache } from './core/storage-idb';
@@ -25,8 +25,8 @@ import {
   csvSafeCell, hashPin, verifyPinHash, sanitizeMediaUrl, buildQrMatrix, buildPdfUint8FromJpegPages, buildZipUint8, dataUrlToUint8, uint8ToBase64Chunked, utf8ToBase64
 } from './core/crypto-qr';
 import { idbDelete, idbGet, idbPut, isIDBReady } from './core/idb';
-import { cloudPost, fetchTimeout, flushOfflineQueue, isValidScriptUrl, parseJsonSafe, pingCloudLatency } from './core/cloud-adapter';
-import {
+import { clearDeadLetterMutations, cloudPost, fetchTimeout, flushOfflineQueue, parseJsonSafe, pingCloudLatency, retryDeadLetterMutations } from './core/cloud-adapter';
+import { registerToastFeedbackHook,
   acquireScreenWakeLock, bindAndroidBackButton, copyText, exitAndroidApp, installKeyboardViewportGuard, releaseScreenWakeLock, haptic, setBusy, shareBase64File,
   sharePlainText, showAlert, syncStatusBar, toast, triggerBlobDownload
 } from './core/native-bridge';
@@ -43,10 +43,31 @@ import { dimsForRatio } from './studio/layout-engine';
 import { exportAttendanceCsvFile, getOrCreateAttendance, getStudentAttendanceStatus, recordMeritPoint, setStudentAttendanceStatus, shareAttendanceReportWhatsApp, type AttendanceStatus } from './lms/attendance';
 import { buildShellMarkup } from './ui/shell-markup';
 import {
-  applyValidatedBackupRestore, downloadVerifiedBackupFile, listLocalBackupSnapshots,
-  saveLocalBackupSnapshot, validateBackupObject
+  applyValidatedBackupRestore, archiveDeletedExamToTrash, downloadVerifiedBackupFile,
+  getAutoBackupFreq, listDeletedExamsTrash, listLocalBackupSnapshots,
+  maybeRunDailyAutoSnapshot, restoreDeletedExamFromTrash, saveLocalBackupSnapshot,
+  setAutoBackupFreq, validateBackupObject, type AutoBackupFreq, type BackupExportMode
 } from './core/backup-vault';
-import { runDataIntegrityHealthAudit } from './core/integrity-health';
+import {
+  getLastSyncIso, initOfflineFirstManager, recordSuccessfulSyncTimestamp
+} from './core/offline-manager';
+import { runGroundedWebResearch } from './ai/web-research';
+import { computeScoreTierDistribution, generateLocalClassInsights } from './analytics/smart-insights';
+import { runDataIntegrityHealthAudit, safeDeduplicateLocalRecords } from './core/integrity-health';
+import {
+  applyCustomThemePreset, cancelQuickReminder, clearCustomAlertAudio, clearNotificationInbox,
+  computeHexContrast, deleteCustomThemePreset, dispatchSmartNotification, duplicateCustomThemePreset,
+  exportExperienceSettingsJson, flushExperienceSettingsNow, getExperienceSettings, getSystemNotificationStatus,
+  getVibrationCapabilities, importCustomAlertAudioFile, importCustomAppIconFile,
+  importExperienceSettingsJson, initExperienceEngine, LAUNCHER_ICON_GALLERY,
+  listActiveReminders, listCustomThemePresets, listNotificationInbox, moveWidgetOrder,
+  openNativeNotificationSettings, playAppSound, registerExperienceNavigator, renameCustomThemePreset, renderHomeLiveWidgets,
+  requestSystemNotificationPermission, resetExperienceDefaults, saveCustomThemePreset,
+  scheduleQuickReminder, selectAppLauncherIcon, suspendAudioEngineForBackground,
+  triggerHapticPattern, updateExperienceConfig,
+  type MotionSpeedId, type MotionStyleId, type SoundTonePackId, type VibrationPatternId,
+  type WidgetSlotId, type WidgetStyleId
+} from './core/experience-engine';
 import {
   addCardItem, duplicateCardSlide, exportCard4UpA4Print, extractCardFileOutline, flushCardDraftNow, getActiveCardDeck, hideStickySourceBar, loadReviewDeckFromQuestions, openCardStudyFlipModal, redoCardEdit, rewriteActiveCardAI, updateCardScopeField, addCardSlide, buildCardInstantOffline, clearCardHeroImage, deleteCardSlide,
   downloadCardDeckZip, downloadCardPng, exportCardVectorPdf, generateCardHeroAI, generateCardsFromAI,
@@ -141,7 +162,7 @@ function applyThemeAndHeader(): void {
   document.body.setAttribute('data-font', appState.settings.fontSize || 'md');
 
   const hs = $('hdr-school'); if (hs) hs.textContent = appState.settings.schoolName || DEFAULTS.schoolName;
-  const ht = $('hdr-teacher'); if (ht) ht.textContent = (appState.settings.signature || DEFAULTS.signature) + ' • v70.0';
+  const ht = $('hdr-teacher'); if (ht) ht.textContent = (appState.settings.signature || DEFAULTS.signature) + ' • v78.2';
   const hm = $('home-model-badge'); if (hm) hm.textContent = appState.settings.lastWorkingModel || appState.settings.geminiModel;
   const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.setAttribute('content', th.status);
   syncStatusBar(th.status, th.id === 'harvard-ivory' || th.id === 'daylight-pure' || th.id === 'sage-academic' || th.id === 'warm-sand' || th.id === 'royal-sand-3d' || th.id === 'andalus-emerald' || th.id === 'damascus-rose' || th.id === 'azure-clarity');
@@ -388,9 +409,9 @@ function populateSettingsForm(): void {
   const eq = appState.settings.exportQuality || '8k';
   setV('set-export-res', eq);
   setV('aw-export-res', eq);
-  setV('set-cert-l1', appState.settings.defaultCertL1 || 'sprout_garden');
-  setV('set-cert-l2', appState.settings.defaultCertL2 || 'crystal_slab');
-  setV('set-cert-l3', appState.settings.defaultCertL3 || 'royal_laurel');
+  setV('set-cert-l1', appState.settings.defaultCertL1 || 'growth_sprout');
+  setV('set-cert-l2', appState.settings.defaultCertL2 || 'royal_marble_gold');
+  setV('set-cert-l3', appState.settings.defaultCertL3 || 'andalus_emerald_gold');
   const gr = appState.settings.customGradeLabels;
   if (gr) {
     setV('set-gr-90', gr.g90 || 'ممتاز بامتياز');
@@ -423,6 +444,8 @@ function goTab(tabId: string): void {
   document.querySelectorAll('.dock-btn').forEach((b) => b.classList.toggle('active', b.getAttribute('data-tab') === tabId));
   if (tabId === 'results' && appState.resultsView === 'analytics') requestAnimationFrame(() => renderAnalyticsView());
   if (tabId === 'studio') renderCardStudioUI();
+  if (tabId === 'home') renderHomeLiveWidgets();
+  playAppSound('nav');
   updateContextCrumb(tabId);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -509,6 +532,83 @@ function buildResultCard(r: StudentResult, compact: boolean): HTMLElement {
   return card;
 }
 
+
+type ResultsDisplayMode = 'cards' | 'table' | 'timeline';
+const RES_VIEW_MODE_KEY = 'tawhid_res_view_mode_v1';
+let resultsDisplayMode: ResultsDisplayMode = (() => {
+  try {
+    const v = localStorage.getItem(RES_VIEW_MODE_KEY);
+    if (v === 'table' || v === 'timeline') return v;
+  } catch (_) {}
+  return 'cards';
+})();
+
+function setResultsDisplayMode(mode: ResultsDisplayMode): void {
+  resultsDisplayMode = mode;
+  try { localStorage.setItem(RES_VIEW_MODE_KEY, mode); } catch (_) {}
+  (['cards', 'table', 'timeline'] as const).forEach((m) => {
+    $('res-vm-' + m)?.classList.toggle('active', m === mode);
+  });
+  renderResults();
+}
+
+function renderHomeVisualIntelligence(): void {
+  const passMark = Number(appState.settings.defaultPassMark || 60);
+  const dist = computeScoreTierDistribution(appState.results || [], passMark);
+  const distBox = $('home-tier-dist');
+  if (distBox) {
+    if (dist.total > 0) {
+      distBox.innerHTML =
+        '<div class="tier-dist-bar" role="img" aria-label="توزيع مستويات الدرجات">' +
+          (dist.excellentPct > 0 ? '<div class="tier-seg-ok" style="width:' + dist.excellentPct + '%;"></div>' : '') +
+          (dist.proficientPct > 0 ? '<div class="tier-seg-mid" style="width:' + dist.proficientPct + '%;"></div>' : '') +
+          (dist.needsSupportPct > 0 ? '<div class="tier-seg-low" style="width:' + dist.needsSupportPct + '%;"></div>' : '') +
+        '</div>' +
+        '<div class="tier-dist-legend">' +
+          '<span><i class="tier-dot" style="background:var(--success);"></i>امتياز 85%+: ' + dist.excellent + '</span>' +
+          '<span><i class="tier-dot" style="background:var(--primary);"></i>متقن: ' + dist.proficient + '</span>' +
+          '<span><i class="tier-dot" style="background:var(--warn);"></i>متابعة: ' + dist.needsSupport + '</span>' +
+        '</div>';
+      distBox.classList.remove('hidden');
+    } else {
+      distBox.classList.add('hidden');
+    }
+  }
+
+  const insList = $('home-insights-list');
+  if (insList) {
+    const insights = generateLocalClassInsights(appState.exams || [], appState.results || [], passMark);
+    insList.innerHTML = '';
+    insights.forEach((ins) => {
+      const card = document.createElement('div');
+      card.className = 'insight-card tone-' + ins.tone;
+      const hd = document.createElement('div');
+      hd.className = 'insight-card-hd';
+      const ttl = document.createElement('span');
+      ttl.textContent = ins.title;
+      const act = makeBtn(ins.actionLabel, 'btn-outline btn-xs', () => {
+        if (ins.actionType === 'student' && ins.payload) openStudentProfile(ins.payload);
+        else if (ins.actionType === 'exam' && ins.payload) {
+          const sel = $<HTMLSelectElement>('res-exam-sel');
+          if (sel) sel.value = ins.payload;
+          goTab('results'); AppFacade.setResultsView('papers'); renderResults();
+        } else if (ins.actionType === 'filter_low') {
+          const gSel = $<HTMLSelectElement>('res-grade-sel');
+          if (gSel) gSel.value = 'low';
+          goTab('results'); AppFacade.setResultsView('papers'); renderResults();
+        } else if (ins.actionType === 'podium') openPodiumHonorRoll();
+        else goTab('exams');
+      });
+      hd.append(ttl, act);
+      const rsn = document.createElement('div');
+      rsn.className = 'insight-card-reason';
+      rsn.textContent = ins.reason;
+      card.append(hd, rsn);
+      insList.appendChild(card);
+    });
+  }
+}
+
 function renderResults(): void {
   const list = getFilteredResults();
   const cntLbl = $('res-count-lbl');
@@ -526,7 +626,62 @@ function renderResults(): void {
     wrap.innerHTML = '<div class="card empty">لا توجد نتائج مطابقة حالياً — اضغط زر المزامنة بالأعلى أو تحقق من الإعدادات.</div>';
     return;
   }
-  list.slice(0, resultsVisibleLimit).forEach((r) => wrap.appendChild(buildResultCard(r, false)));
+  (['cards', 'table', 'timeline'] as const).forEach((m) => {
+    $('res-vm-' + m)?.classList.toggle('active', m === resultsDisplayMode);
+  });
+  const visible = list.slice(0, resultsVisibleLimit);
+  const passMark = Number(appState.settings.defaultPassMark || 60);
+  if (resultsDisplayMode === 'table') {
+    const tWrap = document.createElement('div');
+    tWrap.className = 'res-exec-table-wrap';
+    const tbl = document.createElement('table');
+    tbl.className = 'res-exec-table';
+    tbl.innerHTML = '<thead><tr><th>الطالب</th><th>الاختبار</th><th>النسبة</th><th>النزاهة</th><th>إجراء</th></tr></thead><tbody></tbody>';
+    const tb = tbl.querySelector('tbody');
+    visible.forEach((r) => {
+      const tr = document.createElement('tr');
+      const pct = Number(r.percentage) || 0;
+      const badgeCls = pct >= 85 ? 'b-ok' : (pct >= passMark ? 'b-primary' : 'b-warn');
+      tr.innerHTML =
+        '<td><strong>' + esc(r.studentName) + '</strong></td>' +
+        '<td>' + esc(r.examTitle) + '</td>' +
+        '<td><span class="badge ' + badgeCls + '"><bdi dir="ltr">' + pct + '%</bdi></span></td>' +
+        '<td>' + ((Number(r.violations) || 0) === 0 ? 'نزيه' : (r.violations + ' خروج')) + '</td>' +
+        '<td></td>';
+      const tdAct = tr.lastElementChild;
+      if (tdAct) {
+        const bAw = makeBtn('شهادة', 'btn-gold btn-xs', () => openAwardModal(r));
+        tdAct.appendChild(bAw);
+      }
+      tr.onclick = (ev) => {
+        if ((ev.target as HTMLElement)?.tagName === 'BUTTON') return;
+        openStudentProfile(r.studentName);
+      };
+      tb?.appendChild(tr);
+    });
+    tWrap.appendChild(tbl);
+    wrap.appendChild(tWrap);
+  } else if (resultsDisplayMode === 'timeline') {
+    const tl = document.createElement('div');
+    tl.className = 'res-timeline';
+    visible.forEach((r) => {
+      const pct = Number(r.percentage) || 0;
+      const item = document.createElement('div');
+      item.className = 'res-tl-item';
+      item.innerHTML =
+        '<span class="res-tl-dot ' + (pct >= 85 ? 'dot-ok' : (pct < passMark ? 'dot-low' : '')) + '"></span>' +
+        '<div style="min-width:0;flex:1;">' +
+          '<div style="font-weight:900;font-size:0.84rem;">' + esc(r.studentName) + '</div>' +
+          '<div class="muted" style="font-size:0.73rem;">' + esc(r.examTitle) + (r.submittedAt ? (' • ' + esc(r.submittedAt)) : '') + '</div>' +
+        '</div>' +
+        '<span class="badge ' + (pct >= 85 ? 'b-ok' : (pct >= passMark ? 'b-primary' : 'b-warn')) + '"><bdi dir="ltr">' + pct + '%</bdi></span>';
+      item.onclick = () => openAwardModal(r);
+      tl.appendChild(item);
+    });
+    wrap.appendChild(tl);
+  } else {
+    visible.forEach((r) => wrap.appendChild(buildResultCard(r, false)));
+  }
   if (list.length > resultsVisibleLimit) {
     const more = makeBtn('عرض المزيد (' + (list.length - resultsVisibleLimit) + ' نتيجة إضافية)', 'btn-outline btn-block btn-sm', () => {
       resultsVisibleLimit += 60;
@@ -1189,10 +1344,14 @@ function deleteExam(ex: ExamRecord): void {
   askConfirm('حذف الاختبار', 'سيُحذف «' + ex.title + '» مع جلساته ونتائجه. متابعة؟', 'حذف نهائي', async () => {
     setBusy(true, 'جارٍ الحذف...');
     try {
+      const relRes = appState.results.filter((r) => r.examId === ex.examId);
+      await archiveDeletedExamToTrash(ex, relRes);
       await cloudPost({ action: 'deleteExam', examId: ex.examId, deleteResults: true });
       appState.exams = appState.exams.filter((x) => x.examId !== ex.examId);
       appState.results = appState.results.filter((r) => r.examId !== ex.examId);
-      saveExamsCache(); saveResultsCache(); renderAllData(); toast('تم الحذف.');
+      saveExamsCache(); saveResultsCache(); renderAllData();
+      logPersonalActivity('حذف اختبار (محفوظ في سلة الاستعادة): ' + ex.title);
+      toast('تم الحذف — يمكنك استعادته محلياً من سلة المحذوفات في خزنة الأمان.', 'ok');
     } catch (err) { toast((err as Error).message); } finally { setBusy(false); }
   });
 }
@@ -1510,6 +1669,9 @@ async function refreshStorageMeter(): Promise<void> {
 }
 
 function renderAllData(): void {
+  renderHomeLiveWidgets();
+  renderHomeSmartBrief();
+  renderHomeVisualIntelligence();
   const setT = (id: string, v: string) => { const el = $(id); if (el) el.textContent = v; };
   setT('kpi-exams', String(appState.exams.length));
   setT('bank-cnt', String(appState.exams.length));
@@ -1755,7 +1917,7 @@ function renderAwardArchStrip(): void {
 }
 
 
-// ==================== v70.0 STAGES 2-6 HELPERS: FOCUS, SCROLL-TOP, SAFE SWIPE, AWARD PICKER, EXAM<->CARDS, VAULT & HEALTH ====================
+// ==================== v78.2 STAGES 2-6 HELPERS: FOCUS, SCROLL-TOP, SAFE SWIPE, AWARD PICKER, EXAM<->CARDS, VAULT & HEALTH ====================
 function toggleFocusMode(): void {
   haptic();
   const on = document.body.classList.toggle('focus-mode');
@@ -1966,37 +2128,628 @@ async function openBackupHistoryModal(): Promise<void> {
       b.appendChild(card);
     });
   }
+  const trashed = await listDeletedExamsTrash();
+  const trHd = document.createElement('div');
+  trHd.style.cssText = 'font-weight:900;font-size:0.8rem;margin:12px 0 6px;';
+  trHd.textContent = '🗑️ سلة المحذوفات القابلة للاستعادة (' + trashed.length + '):';
+  b.appendChild(trHd);
+  if (!trashed.length) {
+    b.appendChild(Object.assign(document.createElement('div'), { className: 'muted', style: 'font-size:0.74rem;', textContent: 'لا توجد اختبارات محذوفة حالياً.' }));
+  } else {
+    trashed.forEach((tr) => {
+      const card = document.createElement('div'); card.className = 'snap-card';
+      card.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;';
+      card.innerHTML = '<div><strong>' + esc(tr.exam.title) + '</strong><div class="muted" style="font-size:0.71rem;">نتائج مرافقة: ' + tr.relatedResults.length + '</div></div>';
+      card.appendChild(makeBtn('↩ استعادة', 'btn-success btn-xs', async () => {
+        const rest = await restoreDeletedExamFromTrash(tr.id);
+        if (rest) {
+          renderAllData();
+          logPersonalActivity('استعادة اختبار من سلة المحذوفات: ' + rest.exam.title);
+          toast('✅ تمت استعادة «' + rest.exam.title + '» محلياً!', 'ok');
+          void openBackupHistoryModal();
+        }
+      }));
+      b.appendChild(card);
+    });
+  }
   $('modal-sheet')?.classList.remove('hidden');
 }
 
 async function openDataIntegrityModal(): Promise<void> {
   const t = $('ms-title'), b = $('ms-body');
   if (!t || !b) return;
-  t.textContent = '🩺 فحص سلامة البيانات والتخزين المحلي';
-  b.innerHTML = '<div class="muted">جارٍ فحص سلامة السجلات دون تعديل أي بيانات...</div>';
+  t.textContent = '🩺 فحص سلامة البيانات والتشخيص الذاتي';
+  b.innerHTML = '<div class="muted">جارٍ تشغيل الفحص الشامل والاختبار الذاتي المعزول للخزنة...</div>';
   $('modal-sheet')?.classList.remove('hidden');
   const rep = await runDataIntegrityHealthAudit();
-  const rows = [
-    ['الحالة العامة', rep.healthy ? 'سليمة 100% ✓' : 'توجد ملاحظات'],
+  const rows: Array<[string, string]> = [
+    ['الحالة العامة', rep.healthy ? 'سليمة ومتّسقة ✓' : 'توجد ملاحظات للمراجعة'],
+    ['اختبار خزنة النسخ الذاتي (معزول)', rep.backupSelfTestOk ? 'اجتاز ✓ (بصمة + عزل أسرار)' : 'يحتاج مراجعة'],
     ['الاختبارات المحفوظة', rep.examsCount + ' (مكررات: ' + rep.duplicateExamIds + ')'],
-    ['نتائج الطلاب', rep.resultsCount + ' (قديمة معزولة: ' + rep.suspiciousLegacyResults + ')'],
+    ['نتائج الطلاب', rep.resultsCount + ' (مكررات: ' + rep.duplicateSubmissionIds + ' • غير قياسية: ' + rep.invalidScoresCount + ')'],
+    ['العمليات المعلّقة / الحجر (DLQ)', rep.pendingSyncMutations + ' معلّقة • ' + rep.dlqCount + ' في الحجر الآمن'],
     ['نقاط الأمان المحلية', rep.localSnapshotsCount + ' نقطة محفوظة'],
-    ['أخطاء الجلسة (منقّحة)', String(rep.recentErrorsCount)],
+    ['أخطاء الجلسة (منقّحة بلا أسرار)', String(rep.recentErrorsCount)],
+    ['آخر مزامنة سحابية', getLastSyncIso() ? new Date(getLastSyncIso()).toLocaleString('ar-SY') : 'لم تتم مزامنة بعد'],
     ['التخزين المحلي', rep.storageSummary]
   ];
+  const actHtml = sessionActivityLog.length
+    ? '<div style="font-weight:900;font-size:0.78rem;margin:10px 0 6px;">📋 سجل نشاط الجلسة:</div>' +
+      sessionActivityLog.slice(0, 6).map((a) => '<div class="activity-row"><span>' + esc(a.msg) + '</span><span class="muted">' + esc(a.ts) + '</span></div>').join('')
+    : '';
   b.innerHTML =
     '<div class="alert ' + (rep.healthy ? 'alert-ok' : 'alert-warn') + '" style="margin-bottom:10px;">' + rep.notes.map((n) => '• ' + esc(n)).join('<br/>') + '</div>' +
-    rows.map(([k, v]) => '<div class="snap-card" style="display:flex;justify-content:space-between;gap:8px;"><span class="muted" style="font-size:0.76rem;font-weight:800;">' + esc(k) + '</span><strong style="font-size:0.78rem;">' + esc(v) + '</strong></div>').join('');
+    rows.map(([k, v]) => '<div class="snap-card" style="display:flex;justify-content:space-between;gap:8px;"><span class="muted" style="font-size:0.76rem;font-weight:800;">' + esc(k) + '</span><strong style="font-size:0.78rem;">' + esc(v) + '</strong></div>').join('') +
+    actHtml;
+
+  const actBar = document.createElement('div');
+  actBar.className = 'btn-row';
+  actBar.style.marginTop = '10px';
+  actBar.appendChild(makeBtn('📋 نسخ التقرير المنقّح', 'btn-outline btn-xs', () => {
+    void copyText(formatErrorReportText('78.2'), '✅ تم نسخ التقرير التشخيصي المنقّح (خالٍ من المفاتيح).');
+  }));
+  if (rep.duplicateExamIds > 0 || rep.duplicateSubmissionIds > 0) {
+    actBar.appendChild(makeBtn('🧹 إزالة التكرارات بأمان', 'btn-gold btn-xs', async () => {
+      const res = await safeDeduplicateLocalRecords();
+      renderAllData();
+      logPersonalActivity('تنظيف تكرارات آمن (' + res.removedExams + '/' + res.removedResults + ')');
+      toast('✅ تم تنظيف ' + (res.removedExams + res.removedResults) + ' سجل مكرر (مع نقطة أمان).', 'ok');
+      void openDataIntegrityModal();
+    }));
+  }
+  if (rep.dlqCount > 0) {
+    actBar.appendChild(makeBtn('🔄 إعادة محاولة الحجر (' + rep.dlqCount + ')', 'btn-primary btn-xs', async () => {
+      const ok = await retryDeadLetterMutations();
+      toast('تمت إعادة محاولة العمليات المتعثرة (نجح: ' + ok + ').', ok > 0 ? 'ok' : 'warn');
+      void openDataIntegrityModal();
+    }));
+    actBar.appendChild(makeBtn('مسح الحجر', 'btn-danger btn-xs', async () => {
+      const ok = await askConfirmAsync('مسح عمليات الحجر المتعثرة', 'هل تريد مسح العمليات المتعثرة في الحجر المحلي نهائياً؟', 'مسح');
+      if (ok) { await clearDeadLetterMutations(); void openDataIntegrityModal(); }
+    }));
+  }
+  b.appendChild(actBar);
+}
+
+
+// ==================== v78.2 NEON TITAN v4.0 EXPERIENCE CENTER UI CONTROLLERS ====================
+function renderExperienceCenterUI(): void {
+  const cfg = getExperienceSettings();
+  const setC = (id: string, v: boolean) => { const el = $<HTMLInputElement>(id); if (el) el.checked = v; };
+  const setV = (id: string, v: string) => { const el = $<HTMLInputElement | HTMLSelectElement>(id); if (el && document.activeElement !== el) el.value = v; };
+
+  setC('exp-aud-en', cfg.audioEnabled);
+  setV('exp-aud-pack', cfg.audioPack);
+  setV('exp-aud-vol', String(cfg.audioVolume));
+  const vl = $('exp-aud-vol-lbl'); if (vl) vl.textContent = Math.round(cfg.audioVolume * 100) + '%';
+  setC('exp-ac-nav', cfg.audioCats.nav);
+  setC('exp-ac-click', cfg.audioCats.click);
+  setC('exp-ac-success', cfg.audioCats.success);
+  setC('exp-ac-warn', cfg.audioCats.warn);
+  setC('exp-ac-error', cfg.audioCats.error);
+  setC('exp-ac-notif', cfg.audioCats.notif);
+  const caLbl = $('exp-custom-audio-lbl');
+  if (caLbl) caLbl.textContent = cfg.customAudioName ? ('🎵 المخصّصة: ' + cfg.customAudioName) : 'الافتراضي: المولّد الصوتي المحلي';
+
+  setC('exp-ntf-en', cfg.notifEnabled);
+  setC('exp-ntf-ban', cfg.notifBannerEnabled);
+  const ns = $('exp-ntf-status'); if (ns) ns.textContent = getSystemNotificationStatus().labelAr;
+  const ic = $('exp-inbox-cnt'); if (ic) ic.textContent = String(listNotificationInbox().length);
+
+  setC('exp-vib-en', cfg.vibEnabled);
+  setC('exp-vib-int', cfg.vibInteractions);
+  setC('exp-vib-ntf', cfg.vibNotifications);
+  setV('exp-vib-pat', cfg.vibPattern);
+  setV('exp-vib-custom', cfg.vibCustomPattern);
+  setV('exp-vib-amp', String(cfg.vibIntensity || 180));
+  const ampLbl = $('exp-vib-amp-lbl'); if (ampLbl) ampLbl.textContent = Math.round(((cfg.vibIntensity || 180) / 255) * 100) + '%';
+  const vibCaps = getVibrationCapabilities();
+  const vc = $('exp-vib-cap'); if (vc) vc.textContent = vibCaps.summaryAr;
+  const ampWrap = $('exp-vib-amp-wrap');
+  if (ampWrap) ampWrap.style.opacity = vibCaps.supportsAmplitude ? '1' : '0.65';
+
+  setC('exp-wid-en', cfg.widgetsEnabled);
+  setV('exp-wid-style', cfg.widgetStyle);
+  setV('exp-wid-rad', String(cfg.widgetRadiusPx));
+
+  setV('exp-depth-3d', String(cfg.depth3d));
+  setV('exp-rad-px', String(cfg.radiusPx));
+  setV('exp-mot-style', cfg.motionStyle);
+  setV('exp-mot-speed', cfg.motionSpeed);
+  setC('exp-red-mot', cfg.reducedMotion);
+  setC('exp-col-en', cfg.customColorsEnabled);
+  setV('exp-col-pri', cfg.colPrimary);
+  setV('exp-col-acc', cfg.colAccent);
+  setV('exp-col-bg', cfg.colBg);
+  setV('exp-col-surf', cfg.colSurface);
+
+  // Contrast check warning for custom colors
+  const cw = $('exp-contrast-warn');
+  if (cw) {
+    if (cfg.customColorsEnabled) {
+      const ratio = computeHexContrast(cfg.colPrimary, cfg.colSurface);
+      if (ratio < 4.5) {
+        cw.textContent = '⚠️ تنبيه تباين (' + ratio + ':1) — اللون الرئيسي قريب من لون البطاقات، يُنصح بتباين >= 4.5:1.';
+        cw.classList.remove('hidden');
+      } else {
+        cw.classList.add('hidden');
+      }
+    } else {
+      cw.classList.add('hidden');
+    }
+  }
+
+  // Render Widget Order & Visibility Controls
+  const wo = $('exp-wid-order');
+  if (wo) {
+    const names: Record<WidgetSlotId, string> = {
+      pulse_kpi: '📊 الإحصاء السريع',
+      quick_actions: '⚡ الوصول الفوري',
+      top_students: '🏆 متصدّر الصف',
+      reminders_card: '🔔 التذكيرات'
+    };
+    wo.innerHTML = '';
+    cfg.widgetOrder.forEach((slot) => {
+      const row = document.createElement('div');
+      row.className = 'snap-card';
+      row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 10px;margin-bottom:5px;';
+      const lbl = document.createElement('label');
+      lbl.style.cssText = 'display:flex;align-items:center;gap:6px;font-size:0.76rem;font-weight:800;';
+      const chk = document.createElement('input');
+      chk.type = 'checkbox'; chk.checked = Boolean(cfg.widgetVisible[slot]);
+      chk.onchange = () => void updateExperienceConfig({ widgetVisible: { ...cfg.widgetVisible, [slot]: chk.checked } }).then(() => renderExperienceCenterUI());
+      lbl.append(chk, document.createTextNode(names[slot]));
+      const grp = document.createElement('div');
+      grp.style.cssText = 'display:flex;gap:4px;';
+      grp.append(
+        makeBtn('↑', 'btn-outline btn-xs', () => void moveWidgetOrder(slot, -1).then(() => renderExperienceCenterUI())),
+        makeBtn('↓', 'btn-outline btn-xs', () => void moveWidgetOrder(slot, 1).then(() => renderExperienceCenterUI()))
+      );
+      row.append(lbl, grp);
+      wo.appendChild(row);
+    });
+  }
+
+  // Render 20 Launcher Icons Gallery (memoized once — zero <img> thrashing on slider drags!)
+  const ig = $('exp-icon-gallery');
+  if (ig) {
+    if (ig.dataset.built !== '1') {
+      ig.innerHTML = '';
+      const frag = document.createDocumentFragment();
+      LAUNCHER_ICON_GALLERY.forEach((ic) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.dataset.iconId = ic.id;
+        b.className = 'icon-gal-btn';
+        b.innerHTML = '<img src="' + ic.path + '" alt="' + esc(ic.name) + '" loading="lazy"/><span>' + esc(ic.name) + '</span>';
+        b.onclick = () => void selectAppIconUI(ic.id);
+        frag.appendChild(b);
+      });
+      ig.appendChild(frag);
+      ig.dataset.built = '1';
+    }
+    ig.querySelectorAll<HTMLButtonElement>('.icon-gal-btn').forEach((b) => {
+      b.classList.toggle('active', !cfg.customIconDataUrl && cfg.activeLauncherIconId === b.dataset.iconId);
+    });
+  }
+
+  // Render Active Reminders
+  const rl = $('exp-rem-list');
+  if (rl) {
+    const list = listActiveReminders();
+    rl.innerHTML = '';
+    list.forEach((rem) => {
+      const row = document.createElement('div');
+      row.className = 'snap-card';
+      row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 10px;margin-bottom:4px;font-size:0.74rem;';
+      row.innerHTML = '<span>⏰ ' + esc(rem.title) + '</span>';
+      row.appendChild(makeBtn('إلغاء', 'btn-danger btn-xs', () => void cancelQuickReminder(rem.id).then(() => { renderExperienceCenterUI(); renderHomeLiveWidgets(); })));
+      rl.appendChild(row);
+    });
+  }
+
+  // Render Saved Custom Theme Presets CRUD
+  const pl = $('exp-presets-list');
+  if (pl) {
+    const presets = listCustomThemePresets();
+    pl.innerHTML = '';
+    presets.forEach((pr) => {
+      const row = document.createElement('div');
+      row.className = 'snap-card';
+      row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:6px;padding:7px 10px;margin-bottom:5px;';
+      row.innerHTML = '<strong style="font-size:0.76rem;">🎨 ' + esc(pr.name) + '</strong>';
+      const br = document.createElement('div'); br.className = 'btn-row';
+      br.append(
+        makeBtn('تطبيق', 'btn-primary btn-xs', () => void applyCustomThemePreset(pr.id).then(() => { renderExperienceCenterUI(); toast('✅ تم تطبيق السمة: ' + pr.name, 'ok'); })),
+        makeBtn('⧉', 'btn-outline btn-xs', () => void duplicateCustomThemePreset(pr.id).then(() => renderExperienceCenterUI())),
+        makeBtn('✏️', 'btn-outline btn-xs', async () => {
+          const nn = await askPrompt({ title: 'إعادة تسمية السمة', message: 'أدخل الاسم الجديد:', defaultValue: pr.name, okText: 'حفظ' });
+          if (nn && nn.trim()) { await renameCustomThemePreset(pr.id, nn); renderExperienceCenterUI(); }
+        }),
+        makeBtn('🗑️', 'btn-danger btn-xs', async () => {
+          const ok = await askConfirmAsync('حذف السمة المخصّصة', 'هل تريد حذف «' + pr.name + '»؟', 'حذف');
+          if (ok) { await deleteCustomThemePreset(pr.id); renderExperienceCenterUI(); }
+        })
+      );
+      row.appendChild(br);
+      pl.appendChild(row);
+    });
+  }
+}
+
+function onExpControlChange(): void {
+  const gc = (id: string) => Boolean($<HTMLInputElement>(id)?.checked);
+  const gv = (id: string) => $<HTMLInputElement | HTMLSelectElement>(id)?.value || '';
+  const cur = getExperienceSettings();
+  void updateExperienceConfig({
+    audioEnabled: gc('exp-aud-en'),
+    audioPack: (gv('exp-aud-pack') || cur.audioPack) as SoundTonePackId,
+    audioVolume: Math.max(0.05, Math.min(1, Number(gv('exp-aud-vol')) || 0.45)),
+    audioCats: {
+      ...cur.audioCats,
+      nav: gc('exp-ac-nav'),
+      click: gc('exp-ac-click'),
+      success: gc('exp-ac-success'),
+      warn: gc('exp-ac-warn'),
+      error: gc('exp-ac-error'),
+      notif: gc('exp-ac-notif')
+    },
+    notifEnabled: gc('exp-ntf-en'),
+    notifBannerEnabled: gc('exp-ntf-ban'),
+    vibEnabled: gc('exp-vib-en'),
+    vibInteractions: gc('exp-vib-int'),
+    vibNotifications: gc('exp-vib-ntf'),
+    vibPattern: (gv('exp-vib-pat') || cur.vibPattern) as VibrationPatternId,
+    vibCustomPattern: gv('exp-vib-custom') || '35,55,35',
+    vibIntensity: Math.max(40, Math.min(255, Number(gv('exp-vib-amp')) || 180)),
+    widgetsEnabled: gc('exp-wid-en'),
+    widgetStyle: (gv('exp-wid-style') || cur.widgetStyle) as WidgetStyleId,
+    widgetRadiusPx: Math.max(8, Math.min(28, Number(gv('exp-wid-rad')) || 18)),
+    depth3d: Math.max(0, Math.min(3, Number(gv('exp-depth-3d')) || 0)) as 0 | 1 | 2 | 3,
+    radiusPx: Math.max(8, Math.min(26, Number(gv('exp-rad-px')) || 16)),
+    motionStyle: (gv('exp-mot-style') || 'slide') as MotionStyleId,
+    motionSpeed: (gv('exp-mot-speed') || 'normal') as MotionSpeedId,
+    reducedMotion: gc('exp-red-mot'),
+    customColorsEnabled: gc('exp-col-en'),
+    colPrimary: gv('exp-col-pri') || cur.colPrimary,
+    colAccent: gv('exp-col-acc') || cur.colAccent,
+    colBg: gv('exp-col-bg') || cur.colBg,
+    colSurface: gv('exp-col-surf') || cur.colSurface
+  }).then(() => renderExperienceCenterUI());
+}
+
+function testExperienceSound(): void {
+  const ok = playAppSound('success', true);
+  toast(ok ? '🔊 تم تشغيل نغمة الاختبار بنجاح!' : '⚠️ المتصفح يمنع الصوت قبل التفاعل أو الجهاز صامت.', ok ? 'ok' : 'warn');
+}
+
+function testExperienceVibration(): void {
+  const ok = triggerHapticPattern(undefined, 'interactions', true);
+  toast(ok ? '📳 تم تشغيل نمط الاهتزاز المحدد!' : 'ℹ️ محرك الاهتزاز غير متاح في هذا المتصفح (يعمل على هاتف Android).', ok ? 'ok' : 'info');
+}
+
+function previewExperienceNotification(): void {
+  dispatchSmartNotification({
+    category: 'system_alerts',
+    title: '✨ معاينة الإشعار الذكي — NEON TITAN v4.0',
+    body: 'اضغط على الإشعار للانتقال مباشرةً إلى صفحة النتائج.',
+    targetTab: 'results',
+    forcePreview: true
+  });
+  renderExperienceCenterUI();
+}
+
+function openOsNotifSettingsUI(): void {
+  const ok = openNativeNotificationSettings();
+  if (!ok) toast('ℹ️ إعدادات القنوات الأصلية متاحة داخل تطبيق Android APK على الهاتف.', 'info');
+}
+
+async function requestNotifPermissionUI(): Promise<void> {
+  const res = await requestSystemNotificationPermission();
+  renderExperienceCenterUI();
+  toast(res === 'granted' ? '✅ تم منح إذن الإشعارات بنجاح!' : 'ℹ️ حالة إذن النظام: ' + res, res === 'granted' ? 'ok' : 'info');
+}
+
+function openNotifInboxModal(): void {
+  const t = $('ms-title'), b = $('ms-body');
+  if (!t || !b) return;
+  const list = listNotificationInbox();
+  t.textContent = '📥 صندوق الإشعارات (' + list.length + ')';
+  b.innerHTML = '';
+  if (list.length) {
+    const clrRow = document.createElement('div'); clrRow.className = 'btn-row'; clrRow.style.marginBottom = '8px';
+    clrRow.appendChild(makeBtn('مسح الصندوق', 'btn-danger btn-xs', () => void clearNotificationInbox().then(() => { renderExperienceCenterUI(); openNotifInboxModal(); })));
+    b.appendChild(clrRow);
+  }
+  if (!list.length) {
+    b.appendChild(Object.assign(document.createElement('div'), { className: 'empty', textContent: 'صندوق الإشعارات فارغ حالياً.' }));
+  } else {
+    list.forEach((it) => {
+      const card = document.createElement('div'); card.className = 'snap-card'; card.style.cursor = 'pointer';
+      card.innerHTML =
+        '<div style="display:flex;justify-content:space-between;gap:6px;"><strong>' + esc(it.title) + '</strong><span class="muted" style="font-size:0.7rem;">' + new Date(it.ts).toLocaleTimeString('ar-SY', { hour: '2-digit', minute: '2-digit' }) + '</span></div>' +
+        '<div class="muted" style="font-size:0.74rem;margin-top:3px;">' + esc(it.body) + '</div>';
+      card.onclick = () => { closeModal('modal-sheet'); goTab(it.targetTab); };
+      b.appendChild(card);
+    });
+  }
+  $('modal-sheet')?.classList.remove('hidden');
+}
+
+async function scheduleAppReminder(): Promise<void> {
+  const title = ($<HTMLInputElement>('exp-rem-title')?.value || '').trim() || 'مراجعة اختبارات اليوم';
+  const mins = Number($<HTMLSelectElement>('exp-rem-mins')?.value || 15);
+  await scheduleQuickReminder(title, mins, 'exams');
+  const inp = $<HTMLInputElement>('exp-rem-title'); if (inp) inp.value = '';
+  renderExperienceCenterUI();
+  renderHomeLiveWidgets();
+  toast('✅ تم جدولة التذكير بعد ' + mins + ' دقيقة!', 'ok');
+}
+
+async function onUploadCustomAudio(input: HTMLInputElement): Promise<void> {
+  const f = input.files?.[0]; input.value = ''; if (!f) return;
+  try {
+    const nm = await importCustomAlertAudioFile(f);
+    renderExperienceCenterUI();
+    toast('✅ تم حفظ النغمة المخصّصة: ' + nm, 'ok');
+  } catch (err) {
+    toast('❌ ' + (err as Error).message, 'err');
+  }
+}
+
+async function clearCustomAudio(): Promise<void> {
+  await clearCustomAlertAudio();
+  renderExperienceCenterUI();
+  toast('تمت استعادة المولّد الصوتي الافتراضي.', 'info');
+}
+
+async function selectAppIconUI(iconId: string): Promise<void> {
+  const res = await selectAppLauncherIcon(iconId);
+  renderExperienceCenterUI();
+  toast(res.nativeSwitched
+    ? '✅ تم تبديل الأيقونة داخل التطبيق وفي Launcher إلى: ' + res.label
+    : '✅ تم اعتماد الأيقونة «' + res.label + '» داخل التطبيق (والأيقونة الذهبية 3D مدمجة في الـ APK الخارجي).', 'ok');
+}
+
+async function onUploadCustomAppIcon(input: HTMLInputElement): Promise<void> {
+  const f = input.files?.[0]; input.value = ''; if (!f) return;
+  try {
+    await importCustomAppIconFile(f);
+    renderExperienceCenterUI();
+    toast('✅ تم استيراد وتفعيل أيقونتك الخاصة بنجاح!', 'ok');
+  } catch (err) {
+    toast('❌ ' + (err as Error).message, 'err');
+  }
+}
+
+async function saveCustomThemeUI(): Promise<void> {
+  const nm = await askPrompt({ title: 'حفظ السمة المخصّصة', message: 'أدخل اسماً للسمة الجديدة:', defaultValue: 'سمتي الذهبية 3D', okText: 'حفظ السمة' });
+  if (!nm || !nm.trim()) return;
+  await saveCustomThemePreset(nm);
+  renderExperienceCenterUI();
+  toast('✅ تم حفظ السمة المخصّصة في IndexedDB!', 'ok');
+}
+
+function exportExperienceJsonUI(): void {
+  exportExperienceSettingsJson();
+}
+
+async function importExperienceJsonUI(input: HTMLInputElement): Promise<void> {
+  const f = input.files?.[0]; input.value = ''; if (!f) return;
+  try {
+    await importExperienceSettingsJson(await f.text());
+    renderExperienceCenterUI();
+    toast('✅ تم استيراد إعدادات التجربة والسمات بنجاح!', 'ok');
+  } catch (err) {
+    toast('❌ ' + (err as Error).message, 'err');
+  }
+}
+
+async function resetExperienceUI(): Promise<void> {
+  const ok = await askConfirmAsync('استعادة افتراضيات الصوت والتجربة 3D', 'هل تريد إعادة الصوت والإشعارات والاهتزاز والودجات والألوان 3D للإعدادات الافتراضية؟', 'استعادة');
+  if (!ok) return;
+  await resetExperienceDefaults();
+  renderExperienceCenterUI();
+  toast('✅ تمت استعادة إعدادات التجربة الافتراضية.', 'ok');
+}
+
+
+// ==================== v78.2 ULTIMATE PERSONAL OPTIMIZATIONS: CLEAN BATCH AWARDS, SMART DAILY BRIEF & QUICK CLEAR ====================
+async function runWithCleanAwardInputs<T>(fn: () => Promise<T>): Promise<T> {
+  const ids = ['aw-note', 'aw-custom-title', 'aw-custom-sub'];
+  const saved: Record<string, string> = {};
+  ids.forEach((id) => {
+    const el = $<HTMLInputElement>(id);
+    if (el) { saved[id] = el.value; el.value = ''; }
+  });
+  try {
+    return await fn();
+  } finally {
+    ids.forEach((id) => {
+      const el = $<HTMLInputElement>(id);
+      if (el && id in saved) el.value = saved[id];
+    });
+  }
+}
+
+const sessionActivityLog: Array<{ ts: string; msg: string }> = [];
+function logPersonalActivity(msg: string): void {
+  sessionActivityLog.unshift({ ts: new Date().toLocaleTimeString('ar-SY', { hour: '2-digit', minute: '2-digit' }), msg: String(msg || '').slice(0, 90) });
+  if (sessionActivityLog.length > 20) sessionActivityLog.length = 20;
+}
+
+function renderHomeSmartBrief(): void {
+  const box = $('home-smart-brief');
+  if (!box) return;
+  const pendingSync = (appState.offlineQueue || []).length;
+  const passMark = Number(appState.settings.defaultPassMark || 60);
+  const lowCount = (appState.results || []).filter((r) => (Number(r.percentage) || 0) < passMark).length;
+  const topCount = (appState.results || []).filter((r) => (Number(r.percentage) || 0) >= 85).length;
+
+  let msg = '';
+  let btnTxt = '';
+  let onAct: (() => void) | null = null;
+
+  if (pendingSync > 0) {
+    msg = 'لديك ' + pendingSync + ' عملية محلية بانتظار المزامنة السحابية.';
+    btnTxt = 'مزامنة الآن';
+    onAct = () => void AppFacade.syncAll(true);
+  } else if (lowCount > 0) {
+    msg = 'تنبيه متابعة: ' + lowCount + ' ورقة تحت ' + passMark + '% تحتاج مراجعة وتشجيعاً (' + topCount + ' متفوّق).';
+    btnTxt = 'عرض للمتابعة';
+    onAct = () => { const g = $<HTMLSelectElement>('res-grade-sel'); if (g) g.value = 'low'; goTab('results'); AppFacade.setResultsView('papers'); renderResults(); };
+  } else {
+    box.classList.add('hidden');
+    return;
+  }
+
+  box.innerHTML = '<span>' + esc(msg) + '</span>';
+  if (onAct) {
+    box.appendChild(makeBtn(btnTxt, 'btn-primary btn-xs', onAct));
+  }
+  box.classList.toggle('hidden', !dashPrefs.brief);
+}
+
+function clearSettingsSearch(): void {
+  const inp = $<HTMLInputElement>('set-search-in');
+  if (inp) inp.value = '';
+  AppFacade.filterSettingsCards('');
+  inp?.focus();
+}
+
+
+// ==================== v78.2 LEVEL 3 CONTROLLERS: GROUNDED WEB RESEARCH, CUSTOMIZABLE DASHBOARD & 3-MODE BACKUP ====================
+const DASH_PREFS_KEY = 'tawhid_dash_prefs_v1';
+type DashSectionKey = 'brief' | 'bento' | 'widgets' | 'pulse' | 'recent';
+let dashPrefs: Record<DashSectionKey, boolean> = { brief: true, bento: true, widgets: true, pulse: true, recent: true };
+
+async function initDashboardPrefs(): Promise<void> {
+  try {
+    const rec = await idbGet<{ key: string; prefs?: Partial<Record<DashSectionKey, boolean>> }>('kv', DASH_PREFS_KEY);
+    if (rec?.prefs) dashPrefs = { ...dashPrefs, ...rec.prefs };
+  } catch (_) {}
+  applyDashboardPrefsUI();
+  const f = await getAutoBackupFreq();
+  const sel = $<HTMLSelectElement>('set-auto-bk-freq');
+  if (sel) sel.value = f;
+}
+
+function applyDashboardPrefsUI(): void {
+  const map: Record<DashSectionKey, string> = {
+    brief: 'home-smart-brief',
+    bento: 'home-bento-card',
+    widgets: 'home-widgets-rack',
+    pulse: 'home-pulse-card',
+    recent: 'home-recent-card'
+  };
+  (Object.keys(map) as DashSectionKey[]).forEach((k) => {
+    const el = $(map[k]);
+    if (!el) return;
+    if (!dashPrefs[k]) el.classList.add('hidden');
+    else if (k !== 'brief' && k !== 'widgets') el.classList.remove('hidden');
+  });
+}
+
+async function toggleDashboardSection(key: DashSectionKey): Promise<void> {
+  dashPrefs[key] = !dashPrefs[key];
+  await idbPut('kv', { key: DASH_PREFS_KEY, prefs: dashPrefs, updatedAt: Date.now() }).catch(() => {});
+  applyDashboardPrefsUI();
+  if (key === 'brief' && dashPrefs.brief) renderHomeSmartBrief();
+  if (key === 'widgets' && dashPrefs.widgets) renderHomeLiveWidgets();
+}
+
+function openDashboardCustomizerModal(): void {
+  const t = $('ms-title'), b = $('ms-body');
+  if (!t || !b) return;
+  t.textContent = '🎛️ تخصيص أقسام الشاشة الرئيسية';
+  b.innerHTML = '<div class="muted" style="font-size:0.74rem;margin-bottom:10px;">أظهر أو أخفِ أقسام الشاشة الرئيسية حسب أسلوب عملك الشخصي (تُحفظ تلقائياً في IndexedDB):</div>';
+  const labels: Array<[DashSectionKey, string]> = [
+    ['brief',   '✨ شريط ملخص اليوم الذكي'],
+    ['bento',   '📚 أزرار الإطلاق السريع الأربعة'],
+    ['widgets', '🧩 شريط الودجات التفاعلية'],
+    ['pulse',   '📊 بطاقة نبض الصف وأوائل الطلاب'],
+    ['recent',  '🏆 قائمة أحدث النتائج الواصلة']
+  ];
+  labels.forEach(([k, lbl]) => {
+    const row = document.createElement('div');
+    row.className = 'toggle-row';
+    const sp = document.createElement('span'); sp.className = 't-lbl'; sp.textContent = lbl;
+    const sw = document.createElement('label'); sw.className = 'switch';
+    const inp = document.createElement('input'); inp.type = 'checkbox'; inp.id = 'dash-tog-' + k; inp.checked = Boolean(dashPrefs[k]);
+    inp.onchange = () => void toggleDashboardSection(k);
+    const sl = document.createElement('span'); sl.className = 'slider';
+    sw.append(inp, sl);
+    row.append(sp, sw);
+    b.appendChild(row);
+  });
+  $('modal-sheet')?.classList.remove('hidden');
+}
+
+function openWebResearchModal(initialQuery = ''): void {
+  const t = $('ms-title'), b = $('ms-body');
+  if (!t || !b) return;
+  t.textContent = '🌐 بحث معرفي موثّق بالمصادر (اختياري عبر Google Search)';
+  b.innerHTML =
+    '<div class="muted" style="font-size:0.74rem;margin-bottom:8px;line-height:1.5;">ميزة اختيارية لا تُرسل أي بيانات طلاب أو إعدادات؛ تُرسل سؤال البحث فقط إلى Gemini مع البحث الحي وتعرض روابط المصادر الموثّقة.</div>' +
+    '<div style="display:flex;gap:6px;margin-bottom:10px;">' +
+      '<input id="web-research-q" class="input" type="search" placeholder="مثال: أحكام المد الفرعي، الفرق بين النعت والحال..." />' +
+      '<button id="web-research-go" class="btn btn-primary btn-sm" type="button" style="flex-shrink:0;">🔍 بحث</button>' +
+    '</div>' +
+    '<div id="web-research-out" class="empty">اكتب سؤالك المعرفي واضغط «بحث» للحصول على خلاصة موثّقة بروابط المصادر.</div>';
+
+  const runSearch = async () => {
+    const q = ($<HTMLInputElement>('web-research-q')?.value || '').trim();
+    const outBox = $('web-research-out');
+    if (!outBox) return;
+    if (!q) { toast('اكتب موضوع البحث أولاً.', 'warn'); return; }
+    outBox.className = 'snap-card';
+    outBox.textContent = '🌐 جارٍ البحث الحي واستخراج المصادر...';
+    try {
+      const res = await runGroundedWebResearch(q, (m) => { outBox.textContent = m; });
+      const srcHtml = res.sources.length
+        ? '<div style="margin-top:10px;border-top:1px solid var(--border);padding-top:8px;"><strong style="font-size:0.76rem;">🔗 المصادر الموثّقة (' + res.sources.length + '):</strong>' +
+          res.sources.map((s) =>
+            '<div style="margin-top:4px;"><a href="' + esc(s.uri) + '" target="_blank" rel="noopener noreferrer" style="color:var(--primary);font-size:0.75rem;font-weight:800;text-decoration:underline;">' + esc(s.title || s.uri) + '</a></div>'
+          ).join('') + '</div>'
+        : '<div class="muted" style="font-size:0.72rem;margin-top:8px;">ℹ️ لم يُرفق النموذج روابط ويب مباشرة لهذه الإجابة — يُنصح بالتحقق من المراجع المعتمدة.</div>';
+      outBox.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><span class="badge ' + (res.verifiedByLiveSearch ? 'b-ok' : 'b-warn') + '">' + (res.verifiedByLiveSearch ? 'موثّق ببحث حي ✓' : 'خلاصة ذكاء (تحقق يدوياً)') + '</span><span class="muted" style="font-size:0.7rem;">' + esc(res.model) + '</span></div>' +
+        '<div style="white-space:pre-wrap;font-size:0.82rem;line-height:1.65;">' + esc(res.summary) + '</div>' +
+        srcHtml;
+      logPersonalActivity('بحث معرفي موثّق: ' + q.slice(0, 32));
+    } catch (err) {
+      outBox.className = 'alert alert-warn';
+      outBox.textContent = (err as Error).message;
+    }
+  };
+
+  $('web-research-go')?.addEventListener('click', () => void runSearch());
+  $('web-research-q')?.addEventListener('keydown', (ev) => {
+    if ((ev as KeyboardEvent).key === 'Enter') void runSearch();
+  });
+  $('modal-sheet')?.classList.remove('hidden');
+  const qEl = $<HTMLInputElement>('web-research-q');
+  if (qEl) { if (initialQuery) qEl.value = initialQuery; qEl.focus(); }
+}
+
+function exportBackupMode(mode: BackupExportMode): void {
+  void downloadVerifiedBackupFile(undefined, mode);
+}
+
+async function onChangeAutoBackupFreq(val: string): Promise<void> {
+  const f = (val === 'off' || val === 'weekly' ? val : 'daily') as AutoBackupFreq;
+  await setAutoBackupFreq(f);
+  toast('✅ تم تحديث تكرار النسخ التلقائي إلى: ' + (f === 'off' ? 'يدوي فقط' : (f === 'weekly' ? 'أسبوعي' : 'يومي')), 'ok');
 }
 
 function openAwardModal(r: StudentResult): void {
   appState.awardMode = 'single'; appState.awardTarget = r; appState.awardPage = 0;
   appState.awardArch =
     r.levelId === 'L1'
-      ? (appState.settings.defaultCertL1 || 'sprout_garden')
+      ? (appState.settings.defaultCertL1 || 'growth_sprout')
       : r.levelId === 'L2'
-        ? (appState.settings.defaultCertL2 || 'crystal_slab')
-        : (appState.settings.defaultCertL3 || 'royal_laurel');
+        ? (appState.settings.defaultCertL2 || 'royal_marble_gold')
+        : (appState.settings.defaultCertL3 || 'andalus_emerald_gold');
   const tit = $('aw-title'); if (tit) tit.textContent = 'بطاقة تكريم: ' + r.studentName;
   $('aw-student-nav')?.classList.remove('hidden'); $('aw-student-editor')?.classList.remove('hidden');
   $('aw-note-wrap')?.classList.remove('hidden'); $('aw-pager')?.classList.add('hidden');
@@ -2043,7 +2796,9 @@ function renderAwardNow(): void {
 }
 
 // ================= Cloud Sync (NEVER swallows errors invisibly!) =================
+let isSyncingCloud = false;
 async function syncAll(showMsg: boolean): Promise<void> {
+  if (isSyncingCloud) { if (showMsg) toast('المزامنة قيد التنفيذ بالفعل...', 'info'); return; }
   const errBanner = $('warn-sync-err');
   if (navigator.onLine === false) { if (showMsg) toast('الهاتف غير متصل بالإنترنت.'); return; }
   await flushOfflineQueue();
@@ -2051,16 +2806,25 @@ async function syncAll(showMsg: boolean): Promise<void> {
     if (showMsg) { toast('أدخل كلمة مرور المعلم السرية في الإعدادات أولاً.'); goTab('settings'); }
     return;
   }
+  isSyncingCloud = true;
   $('btn-sync')?.classList.add('spinning');
   setTopProgress(true);
   if (!appState.results.length) renderHomeSkeleton();
   try {
     const dash = await cloudPost({ action: 'syncDashboard' }, 24000);
-    appState.exams = Array.isArray(dash.exams) ? (dash.exams as ExamRecord[]) : [];
-    appState.results = Array.isArray(dash.results) ? (dash.results as StudentResult[]) : [];
+    const cloudExams = Array.isArray(dash.exams) ? (dash.exams as ExamRecord[]) : [];
+    const cloudResults = Array.isArray(dash.results) ? (dash.results as StudentResult[]) : [];
+    if (cloudExams.length > 0 || appState.exams.length === 0) {
+      appState.exams = cloudExams;
+    }
+    if (cloudResults.length > 0 || appState.results.length === 0) {
+      appState.results = cloudResults;
+    }
     saveExamsCache(); saveResultsCache(); renderAllData();
+    await recordSuccessfulSyncTimestamp();
     errBanner?.classList.add('hidden');
-    if (showMsg) toast('تمت المزامنة السحابية (' + appState.exams.length + ' اختبار، ' + appState.results.length + ' نتيجة)');
+    logPersonalActivity('مزامنة سحابية آمنة (' + appState.exams.length + ' اختبار)');
+    if (showMsg) toast('✅ تمت المزامنة السحابية الآمنة (' + appState.exams.length + ' اختبار، ' + appState.results.length + ' نتيجة)', 'ok');
   } catch (err) {
     const msg = (err as Error).message || 'تعذّر الاتصال بالسحابة';
     if (errBanner) {
@@ -2124,6 +2888,7 @@ function renderExamFileChips(): void {
 
 
 
+let isPublishingExam = false;
 const AppFacade = {
   goTab, closeModal, closeSheetModal, syncAll, renderBank, renderBankDebounced, renderQBank, renderResults, renderResultsDebounced, renderAutoClasses,
   onChangeExportQuality: (val: string) => {
@@ -2272,15 +3037,17 @@ const AppFacade = {
     setBusy(true, 'جارٍ توليد ' + passed.length + ' صورة PNG منفردة داخل ملف ZIP...');
     try {
       const files: Array<{ name: string; bytes: Uint8Array }> = [];
+      await runWithCleanAwardInputs(async () => {
       for (let i = 0; i < passed.length; i++) {
         const r = passed[i];
         setBusy(true, 'جارٍ تصيير بطاقة (' + (i + 1) + ' / ' + passed.length + '): ' + r.studentName + '...');
-        const arch = r.levelId === 'L1' ? (appState.settings.defaultCertL1 || 'sprout_garden') : r.levelId === 'L2' ? (appState.settings.defaultCertL2 || 'crystal_slab') : (appState.settings.defaultCertL3 || 'royal_laurel');
+        const arch = r.levelId === 'L1' ? (appState.settings.defaultCertL1 || 'growth_sprout') : r.levelId === 'L2' ? (appState.settings.defaultCertL2 || 'royal_marble_gold') : (appState.settings.defaultCertL3 || 'andalus_emerald_gold');
         const o = await captureOpticalCertificate('single', r, arch, '1:1', 0, 'image/png', 2);
         const safeNm = String(r.studentName || 'student').replace(/[^\u0600-\u06FFa-zA-Z0-9]+/g, '_').slice(0, 26);
         files.push({ name: String(i + 1).padStart(2, '0') + '_' + safeNm + '.png', bytes: dataUrlToUint8(o.dataUrl) });
         await new Promise((res) => requestAnimationFrame(() => setTimeout(res, 18)));
       }
+      });
       const zipBytes = buildZipUint8(files);
       const fname = 'Tawhid_Cards_PNG_' + passed.length + '_' + Date.now() + '.zip';
       setBusy(false);
@@ -2296,14 +3063,16 @@ const AppFacade = {
     setBusy(true, 'جارٍ تجهيز صفحات الطباعة (4 بطاقات في كل ورقة A4)...');
     try {
       const imgs: string[] = [];
+      await runWithCleanAwardInputs(async () => {
       for (let i = 0; i < passed.length; i++) {
         const r = passed[i];
         setBusy(true, 'تجهيز البطاقة (' + (i + 1) + ' / ' + passed.length + ')...');
-        const arch = r.levelId === 'L1' ? (appState.settings.defaultCertL1 || 'sprout_garden') : r.levelId === 'L2' ? (appState.settings.defaultCertL2 || 'crystal_slab') : (appState.settings.defaultCertL3 || 'royal_laurel');
+        const arch = r.levelId === 'L1' ? (appState.settings.defaultCertL1 || 'growth_sprout') : r.levelId === 'L2' ? (appState.settings.defaultCertL2 || 'royal_marble_gold') : (appState.settings.defaultCertL3 || 'andalus_emerald_gold');
         const o = await captureOpticalCertificate('single', r, arch, '1:1', 0, 'image/jpeg', 1.6);
         imgs.push(o.dataUrl);
         await new Promise((res) => requestAnimationFrame(() => setTimeout(res, 16)));
       }
+      });
       const pagesHtml: string[] = [];
       for (let p = 0; p < imgs.length; p += 4) {
         const chunk = imgs.slice(p, p + 4);
@@ -2610,7 +3379,12 @@ const AppFacade = {
     exportCumulative8K: () => void AppFacade.exportCumulativeImage('share'),
     toggleUiMode: () => AppFacade.toggleUiMode(),
     openStudentProfile: (nm: string) => openStudentProfile(nm),
-    openExamResults: (eid: string) => { const s = $<HTMLSelectElement>('res-exam-sel'); if (s) s.value = eid; goTab('results'); AppFacade.setResultsView('papers'); renderResults(); }
+    openExamResults: (eid: string) => { const s = $<HTMLSelectElement>('res-exam-sel'); if (s) s.value = eid; goTab('results'); AppFacade.setResultsView('papers'); renderResults(); },
+    openExperienceCenter: () => { goTab('settings'); AppFacade.setSettingsView('exp'); },
+    openBackupVault: () => { void openBackupHistoryModal(); },
+    toggleFocus: () => toggleFocusMode(),
+    openWebResearch: (q?: string) => openWebResearchModal(q || ''),
+    openDashCustomizer: () => openDashboardCustomizerModal()
   }),
   openOnboardingWizard: () => openOnboardingWizard(() => goTab('settings')),
   openClassroomProjector: (_src: 'award' = 'award') => void openClassroomProjector('award'),
@@ -2635,14 +3409,14 @@ const AppFacade = {
       box.innerHTML = errs.slice(0, 6).map((e) => '<div class="muted" style="font-size:0.72rem;direction:ltr;text-align:left;">[' + esc(e.ts) + '] ' + esc(e.source) + ': ' + esc(e.message) + '</div>').join('');
       b.appendChild(box);
     }
-    const copyDiag = makeBtn('📋 نسخ تقرير التشخيص كاملاً', 'btn-outline btn-block btn-xs', () => void copyText(formatErrorReportText('70.0'), 'تم نسخ تقرير التشخيص.'));
+    const copyDiag = makeBtn('📋 نسخ تقرير التشخيص كاملاً', 'btn-outline btn-block btn-xs', () => void copyText(formatErrorReportText('78.2'), 'تم نسخ تقرير التشخيص.'));
     copyDiag.style.marginTop = '10px';
     b.appendChild(copyDiag);
   },
   addCardItem, addCardSlide, buildCardInstantOffline, clearCardHeroImage, deleteCardSlide,
   downloadCardDeckZip, downloadCardPng, exportCardVectorPdf, generateCardHeroAI, generateCardsFromAI,
   loadCardDemoPreset, onCardDesignChange, onCardFieldEdit, openCardGalleryModal, saveCurrentCardDeck,
-  shareCardDeckPdf, shareCardPng, stepCardSlide, toggleCardPanel, undoCardEdit, redoCardEdit, duplicateCardSlide, openCardStudyFlipModal, exportCard4UpA4Print, extractCardFileOutline, hideStickySourceBar, rewriteActiveCardAI, updateCardScopeField, toggleFocusMode, scrollToTopSmooth, onAwardStudentPick, stepAwardStudent, onAwardDataInput, convertExamToReviewCards, convertCardsToExam, openBackupHistoryModal, openDataIntegrityModal,
+  shareCardDeckPdf, shareCardPng, stepCardSlide, toggleCardPanel, undoCardEdit, redoCardEdit, duplicateCardSlide, openCardStudyFlipModal, exportCard4UpA4Print, extractCardFileOutline, hideStickySourceBar, rewriteActiveCardAI, updateCardScopeField, toggleFocusMode, scrollToTopSmooth, onAwardStudentPick, stepAwardStudent, onAwardDataInput, convertExamToReviewCards, convertCardsToExam, openBackupHistoryModal, openDataIntegrityModal, onExpControlChange, testExperienceSound, testExperienceVibration, previewExperienceNotification, requestNotifPermissionUI, openOsNotifSettingsUI, openNotifInboxModal, scheduleAppReminder, onUploadCustomAudio, clearCustomAudio, selectAppIconUI, onUploadCustomAppIcon, saveCustomThemeUI, exportExperienceJsonUI, importExperienceJsonUI, resetExperienceUI, clearSettingsSearch, openWebResearchModal, openDashboardCustomizerModal, toggleDashboardSection, exportBackupMode, onChangeAutoBackupFreq, setResultsDisplayMode,
   quickLaunchExam: () => {
     const topic = ($<HTMLInputElement>('home-topic')?.value || '').trim();
     goTab('exams'); AppFacade.setExamsView('create'); AppFacade.setExamStep(1);
@@ -2895,6 +3669,7 @@ const AppFacade = {
   },
   filterSettingsCards: (rawQ: string) => {
     const q = normAr(rawQ);
+    $('set-search-clr')?.classList.toggle('hidden', !q);
     const panes = document.querySelectorAll<HTMLElement>('#page-settings .set-pane');
     const cards = document.querySelectorAll<HTMLElement>('#page-settings .set-card');
     if (!q) {
@@ -3135,6 +3910,7 @@ const AppFacade = {
     $('modal-sheet')?.classList.remove('hidden');
   },
   publishExam: async () => {
+    if (isPublishingExam) { toast('جارٍ نشر الاختبار بالفعل — انتظر لحظة...', 'info'); return; }
     const title = ($<HTMLInputElement>('ex-title')?.value || '').trim();
     if (!title) { toast('اكتب عنوان الاختبار.'); return; }
     const rawAl = ($<HTMLTextAreaElement>('ac-allowed')?.value || '').trim();
@@ -3226,7 +4002,7 @@ const AppFacade = {
       appState.editingExamId = null; $('ex-edit-banner')?.classList.add('hidden');
       await syncAll(false);
       openQrModal(title, buildExamLink(eid), { examId: eid, title, subject: payload.subject, grade: payload.grade, durationMin: payload.durationMin, status: 'active' as const, isMultiLevel: payload.isMultiLevel, questionCount: 0, submissionsCount: 0, antiCheat: ac });
-    } catch (err) { toast((err as Error).message); } finally { setBusy(false); }
+    } catch (err) { toast((err as Error).message); } finally { isPublishingExam = false; setBusy(false); }
   },
   copyQrLink: () => void copyText($<HTMLInputElement>('qr-link')?.value || '', 'تم نسخ الرابط القصير.'),
   shareQrInvite: () => { const ex = appState.qrExamObj; void sharePlainText(ex ? ex.title : 'اختبار', ex ? buildInviteMsg(ex) : ($<HTMLInputElement>('qr-link')?.value || '')); },
@@ -3309,14 +4085,16 @@ const AppFacade = {
     setBusy(true, 'جارٍ إصدار ' + tops.length + ' بطاقة تفوّق في ملف PDF واحد...');
     try {
       const pages: Array<{ bytes: Uint8Array; w: number; h: number }> = [];
+      await runWithCleanAwardInputs(async () => {
       for (let ti = 0; ti < tops.length; ti++) {
         const r = tops[ti];
         setBusy(true, 'جارٍ تصدير شهادة المتفوق (' + (ti + 1) + ' / ' + tops.length + ')...');
-        const arch = r.levelId === 'L1' ? (appState.settings.defaultCertL1 || 'sprout_garden') : r.levelId === 'L2' ? (appState.settings.defaultCertL2 || 'crystal_slab') : (appState.settings.defaultCertL3 || 'royal_laurel');
+        const arch = r.levelId === 'L1' ? (appState.settings.defaultCertL1 || 'growth_sprout') : r.levelId === 'L2' ? (appState.settings.defaultCertL2 || 'royal_marble_gold') : (appState.settings.defaultCertL3 || 'andalus_emerald_gold');
         const o = await captureOpticalCertificate('single', r, arch, '1:1', 0, 'image/jpeg', 2);
         pages.push({ bytes: dataUrlToUint8(o.dataUrl), w: o.W, h: o.H });
         await new Promise((res) => requestAnimationFrame(() => setTimeout(res, 16)));
       }
+      });
       const pdf = buildPdfUint8FromJpegPages(pages);
       setBusy(false);
       await shareBase64File('Tawhid_Top_Students.pdf', uint8ToBase64Chunked(pdf), 'application/pdf', 'بطاقات المتفوقين', 'بطاقات المتفوقين (' + tops.length + ')');
@@ -3329,14 +4107,16 @@ const AppFacade = {
     setBusy(true, 'جارٍ إصدار ' + passed.length + ' بطاقة لجميع الناجحين في ملف PDF واحد...');
     try {
       const pages: Array<{ bytes: Uint8Array; w: number; h: number }> = [];
+      await runWithCleanAwardInputs(async () => {
       for (let pi = 0; pi < passed.length; pi++) {
         const r = passed[pi];
         setBusy(true, 'جارٍ تصدير شهادة الناجح (' + (pi + 1) + ' / ' + passed.length + ')...');
-        const arch = r.levelId === 'L1' ? (appState.settings.defaultCertL1 || 'sprout_garden') : r.levelId === 'L2' ? (appState.settings.defaultCertL2 || 'crystal_slab') : (appState.settings.defaultCertL3 || 'royal_laurel');
+        const arch = r.levelId === 'L1' ? (appState.settings.defaultCertL1 || 'growth_sprout') : r.levelId === 'L2' ? (appState.settings.defaultCertL2 || 'royal_marble_gold') : (appState.settings.defaultCertL3 || 'andalus_emerald_gold');
         const o = await captureOpticalCertificate('single', r, arch, '1:1', 0, 'image/jpeg', 2);
         pages.push({ bytes: dataUrlToUint8(o.dataUrl), w: o.W, h: o.H });
         await new Promise((res) => requestAnimationFrame(() => setTimeout(res, 16)));
       }
+      });
       const pdf = buildPdfUint8FromJpegPages(pages);
       setBusy(false);
       await shareBase64File('Tawhid_Passing_Students.pdf', uint8ToBase64Chunked(pdf), 'application/pdf', 'بطاقات الناجحين', 'بطاقات جميع الناجحين (' + passed.length + ')');
@@ -3606,7 +4386,7 @@ const AppFacade = {
     }
   ),
   exportBackupJSON: () => {
-    downloadVerifiedBackupFile();
+    void downloadVerifiedBackupFile();
   }
 };
 
@@ -3614,10 +4394,14 @@ const AppFacade = {
 
 async function boot(): Promise<void> {
   installGlobalErrorLogger();
-  window.addEventListener('pagehide', () => { flushExamDraftNow(); flushCardDraftNow(); });
+  window.addEventListener('pagehide', () => { flushExamDraftNow(); flushCardDraftNow(); flushExperienceSettingsNow(); });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {
+      stopLiveRadar();
+      suspendAudioEngineForBackground();
       flushExamDraftNow();
+      flushCardDraftNow();
+      flushExperienceSettingsNow();
     } else if (document.visibilityState === 'visible') {
       const proj = $('modal-projector');
       if (proj && !proj.classList.contains('hidden')) void acquireScreenWakeLock();
@@ -3666,6 +4450,16 @@ async function boot(): Promise<void> {
   renderAllData();
   void initCardStudio();
   installSafeMobileNavigation();
+  registerExperienceNavigator((tabId) => goTab(tabId));
+  registerToastFeedbackHook((tone) => {
+    if (tone === 'ok') { playAppSound('success'); triggerHapticPattern('short', 'interactions'); }
+    else if (tone === 'warn') { playAppSound('warn'); triggerHapticPattern('double', 'alerts'); }
+    else if (tone === 'err') { playAppSound('error'); triggerHapticPattern('strong', 'alerts'); }
+  });
+  logPersonalActivity('تشغيل التطبيق بنجاح (v78.2)');
+  void initOfflineFirstManager(() => void syncAll(false));
+  void initDashboardPrefs();
+  void initExperienceEngine().then(() => { renderHomeLiveWidgets(); renderHomeSmartBrief(); renderExperienceCenterUI(); void maybeRunDailyAutoSnapshot(); });
 
   const ab = await idbGet<{ key: string; dataUrl: string }>('kv', 'award_bg');
   if (ab?.dataUrl) {
@@ -3728,9 +4522,17 @@ async function boot(): Promise<void> {
           const p = JSON.parse(String(r.result || '{}')) as Record<string, unknown>;
           const rep = validateBackupObject(p);
           if (!rep.valid) { toast('❌ ' + (rep.error || 'ملف غير صالح.'), 'err'); return; }
+          const ok = await askConfirmAsync(
+            'تأكيد استعادة النسخة الاحتياطية الموثّقة',
+            'سيتم استعادة (' + rep.counts.exams + ' اختبار • ' + rep.counts.results + ' نتيجة • ' + rep.counts.rosters + ' صف • ' + rep.counts.cards + ' بطاقة). سيُحفظ أولاً نسخة أمان تلقائية لبياناتك الحالية قبل الاستبدال.',
+            'نعم، استعادة آمنة'
+          );
+          if (!ok) { toast('تم إلغاء الاستعادة — بياناتك الحالية لم تُمس.', 'info'); return; }
           await saveLocalBackupSnapshot('أمان تلقائي قبل الاستعادة');
           await applyValidatedBackupRestore(p);
+          await initExperienceEngine(); await initCardStudio();
           applyThemeAndHeader(); populateSettingsForm(); renderAllData();
+          logPersonalActivity('استعادة نسخة احتياطية موثّقة');
           toast('✅ تمت الاستعادة الموثّقة بنجاح (مع حفظ نقطة أمان سابقة)!', 'ok');
         } catch (_) { toast('❌ ملف غير صالح.', 'err'); }
       })();
@@ -3752,6 +4554,17 @@ async function boot(): Promise<void> {
       if ($('page-studio')?.classList.contains('active')) undoCardEdit();
       else if ($('page-exams')?.classList.contains('active') && lastDeletedQuestion) AppFacade.undoDeletedQuestion();
     },
+    onRedo: () => {
+      if ($('page-studio')?.classList.contains('active')) redoCardEdit();
+    },
+    onQuickSave: () => {
+      const act = document.querySelector('.page.active')?.id || '';
+      if (act === 'page-studio') void saveCurrentCardDeck();
+      else if (act === 'page-settings') AppFacade.saveSettings();
+      else if (act === 'page-exams') { flushExamDraftNow(); toast('💾 تم حفظ مسودة الاختبار فوراً.', 'ok'); }
+      else { void saveLocalBackupSnapshot('حفظ سريع Ctrl+S').then(() => toast('💾 تم حفظ نقطة أمان سريعة في الخزنة.', 'ok')); }
+    },
+    onSwitchTab: (tabId: string) => goTab(tabId),
     onCloseTopModal: () => {
       const order = ['modal-prompt', 'modal-confirm', 'modal-projector', 'modal-sheet', 'modal-award'];
       for (const id of order) {

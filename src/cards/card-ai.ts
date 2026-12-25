@@ -1,26 +1,156 @@
 import type { UploadedFile } from '../core/types';
 import { callGeminiSmart, generateImageWithGemini, safeParseAIJson, type GeminiPart } from '../ai/gemini-engine';
 import { getCachedDocExtract, setCachedDocExtract } from '../ai/doc-cache';
-import { CARD_AI_STYLES, type CardFormat, type EduCardSlide } from './card-types';
+import { CARD_AI_STYLES, type CardFormat, type EduCardItem, type EduCardSlide } from './card-types';
 import { applyCardScopeSlice, extractLocalSegmentsFromText, type CardScopeConfig, type ExtractedSegment } from './card-scope';
+
+function normalizeArForSim(raw: string): string {
+  return String(raw || '')
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/[^\u0600-\u06FFa-zA-Z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+function tokenSetForSim(raw: string): Set<string> {
+  const stop = new Set(['في', 'من', 'على', 'الي', 'عن', 'هو', 'هي', 'ان', 'او', 'مع', 'هذا', 'هذه', 'التي', 'الذي', 'ما', 'لا', 'كل']);
+  return new Set(
+    normalizeArForSim(raw)
+      .split(' ')
+      .filter((w) => w.length >= 2 && !stop.has(w))
+  );
+}
+
+function textOverlapRatio(a: string, b: string): number {
+  const sa = tokenSetForSim(a);
+  const sb = tokenSetForSim(b);
+  if (!sa.size || !sb.size) return 0;
+  let inter = 0;
+  sa.forEach((w) => { if (sb.has(w)) inter++; });
+  const minSz = Math.min(sa.size, sb.size);
+  return minSz > 0 ? inter / minSz : 0;
+}
+
+function countWords(s: string): number {
+  const clean = String(s || '').trim();
+  return clean ? clean.split(/\s+/).length : 0;
+}
+
+function dedupeAndCleanSlide(slide: EduCardSlide): EduCardSlide {
+  const kept: EduCardItem[] = [];
+  const rawItems = Array.isArray(slide.items) ? slide.items : [];
+  for (const it of rawItems) {
+    const title = String(it.title || '').trim();
+    const text = String(it.text || '').trim();
+    if (!title && !text) continue;
+    const combined = (title + ' ' + text).trim();
+    const isDup = kept.some((prev) => {
+      const prevBody = prev.text || prev.title;
+      const curBody = text || title;
+      if (prevBody && curBody && textOverlapRatio(prevBody, curBody) >= 0.65) return true;
+      return textOverlapRatio((prev.title + ' ' + prev.text).trim(), combined) >= 0.72;
+    });
+    if (!isDup) {
+      kept.push({ title, text, ...(it.tag ? { tag: it.tag } : {}) });
+    }
+  }
+
+  let takeaway = String(slide.takeaway || '').trim();
+  if (takeaway) {
+    const leadRef = kept[0]?.text || kept[0]?.title || '';
+    if (
+      (leadRef && textOverlapRatio(takeaway, leadRef) >= 0.58) ||
+      (slide.heading && textOverlapRatio(takeaway, slide.heading) >= 0.75)
+    ) {
+      takeaway = '';
+    }
+  }
+
+  let subtitle = String(slide.subtitle || '').trim();
+  if (subtitle && slide.heading && textOverlapRatio(subtitle, slide.heading) >= 0.8) {
+    subtitle = '';
+  }
+
+  return {
+    ...slide,
+    subtitle,
+    items: kept,
+    takeaway
+  };
+}
+
+function autoBalanceSlides(slides: EduCardSlide[], format: CardFormat): EduCardSlide[] {
+  if (format === 'quote' || format === 'compare') return slides.slice(0, 10);
+  const maxItemsPerSlide = format === 'qa' ? 4 : 5;
+  const maxWordsPerSlide = 95;
+  const out: EduCardSlide[] = [];
+
+  for (const sl of slides) {
+    const items = sl.items || [];
+    const totalWords = items.reduce((acc, it) => acc + countWords(it.title) + countWords(it.text), 0);
+    if (items.length <= maxItemsPerSlide && totalWords <= maxWordsPerSlide) {
+      out.push(sl);
+      continue;
+    }
+    const chunks: EduCardItem[][] = [];
+    let cur: EduCardItem[] = [];
+    let curWords = 0;
+    for (const it of items) {
+      const iw = countWords(it.title) + countWords(it.text);
+      if (cur.length > 0 && (cur.length >= maxItemsPerSlide || curWords + iw > maxWordsPerSlide)) {
+        chunks.push(cur);
+        cur = [];
+        curWords = 0;
+      }
+      cur.push(it);
+      curWords += iw;
+    }
+    if (cur.length) chunks.push(cur);
+
+    chunks.forEach((chunk, ci) => {
+      out.push({
+        ...sl,
+        heading: chunks.length > 1 && ci > 0 ? sl.heading + ' (' + (ci + 1) + '/' + chunks.length + ')' : sl.heading,
+        subtitle: ci === 0 ? sl.subtitle : '',
+        items: chunk,
+        takeaway: ci === chunks.length - 1 ? sl.takeaway : ''
+      });
+    });
+  }
+  return out.slice(0, 10);
+}
 
 /**
  * Instant local smart parser (10ms, works 100% offline with zero API calls!)
  */
+export function parseTextToEduSlides(raw: string, title: string, subject: string, format: CardFormat = 'summary'): EduCardSlide[] {
+  const base = parseTextToEduSlide(raw, title, subject);
+  return autoBalanceSlides([base], format);
+}
+
 export function parseTextToEduSlide(raw: string, title: string, subject: string): EduCardSlide {
   const lines = String(raw || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   const items: Array<{ title: string; text: string }> = [];
+  let explicitTakeaway = '';
 
   lines.forEach((ln) => {
     const cleaned = ln.replace(/^(\d+|[١٢٣٤٥٦٧٨٩٠]+|[\-\*•▪])\s*[\.\-\):،]?\s*/, '').trim();
     if (!cleaned) return;
+    if (/^(الخلاصة|الزبدة|ملاحظة ختامية)\s*[:：—]/.test(cleaned)) {
+      explicitTakeaway = cleaned.replace(/^(الخلاصة|الزبدة|ملاحظة ختامية)\s*[:：—]\s*/, '').trim();
+      return;
+    }
     const parts = cleaned.split(/[:：—]/);
-    if (parts.length > 1 && parts[0].trim().length <= 44) {
+    if (parts.length > 1 && parts[0].trim().length <= 48) {
       items.push({ title: parts[0].trim(), text: parts.slice(1).join(' — ').trim() });
     } else {
       const words = cleaned.split(/\s+/);
-      if (words.length <= 6) items.push({ title: cleaned, text: '' });
-      else items.push({ title: words.slice(0, 4).join(' '), text: cleaned });
+      if (words.length <= 7) items.push({ title: cleaned, text: '' });
+      else items.push({ title: '', text: cleaned });
     }
   });
 
@@ -31,13 +161,13 @@ export function parseTextToEduSlide(raw: string, title: string, subject: string)
     );
   }
 
-  return {
+  return dedupeAndCleanSlide({
     badge: subject || 'ملخص تعليمي',
     heading: title || 'بطاقة تعليمية مركّزة',
-    subtitle: 'نقاط واضحة ومباشرة في صلب الدرس',
-    items: items.slice(0, 6),
-    takeaway: 'راجع هذه النقاط بهدوء وثبّتها بمثال عملي من حياتك اليومية.'
-  };
+    subtitle: '',
+    items: items.slice(0, 12),
+    takeaway: explicitTakeaway
+  });
 }
 
 export async function generateEduCardsWithAI(params: {
@@ -61,8 +191,12 @@ export async function generateEduCardsWithAI(params: {
       params.onProgress?.('⚡ تم استرجاع نص الدرس من الذاكرة المحلية فوراً...');
     } else {
       const ext = await callGeminiSmart(
-        [{ text: 'استخرج نص الدرس وحقائقه وتعريفاته بدقة حرفية بالعربية الفصيحة الواضحة دون اختصار مخل.' }, ...mediaParts],
-        { isJson: false, maxTokens: 4096, temperature: 0.1, timeoutMs: 65000, onProgress: params.onProgress }
+        [{
+          text:
+            'استخرج 100% من نص الصفحة/الملف المرفق بدقة حرفية تامة بالعربية الفصيحة دون إسقاط أي فقرة أو تفريع أو مخطط داخل إطار أو آية أو حديث أو مثال. ' +
+            'رتّب الاستخراج بعناوين واضحة لكل فقرة أو مخطط.'
+        }, ...mediaParts],
+        { isJson: false, maxTokens: 6144, temperature: 0.1, timeoutMs: 75000, onProgress: params.onProgress }
       );
       if (ext.text && ext.text.length > 60) {
         extracted = ext.text.trim();
@@ -72,33 +206,46 @@ export async function generateEduCardsWithAI(params: {
   }
 
   const fmtGuide: Record<CardFormat, string> = {
-    summary: 'كل شريحة تحتوي 4 إلى 6 نقاط موجزة وواضحة (title من 2–4 كلمات + text من سطر واحد مباشر)، يمكنك وضع أهم كلمة بين *نجمتين* لإبرازها.',
-    concept: 'البطاقة تركّز على مفهوم واحد: العنصر الأول في items هو التعريف الواضح المباشر، والعنصر الثاني هو مثال واقعي ملموس، ويمكن إضافة عنصرين للفوائد.',
-    compare: 'مقارنة واضحة بين مفهومين: املأ rightTitle (اسم الأول) وleftTitle (اسم الثاني)، وضع 4 إلى 6 عناصر في items (النصف الأول للأول والنصف الثاني للثاني).',
-    steps: 'خطوات متسلسلة واضحة من 3 إلى 5 خطوات في items (كل خطوة بعنوان مختصر وشرح سطر واحد).',
-    quote: 'بطاقة حكمة أو آية أو حديث: heading هو النص الدقيق المضبوط حرفياً، وsubtitle هو الفائدة التربوية في سطرين فقط.',
-    qa: 'بطاقة سؤال وجواب: من 2 إلى 4 أسئلة مركّزة في items (title هو السؤال المختصر، وtext هو الإجابة النموذجية الدقيقة).',
-    formula: 'بطاقة قانون ومثال: العنصر الأول في items هو القانون أو القاعدة الرئيسية، والبقية أمثلة محلولة مختصرة.',
-    story: 'بطاقة براعم مصوّرة للصغار: 3 إلى 4 نقاط قصيرة جداً ومحبّبة ومشكّلة بالتشكيل الصحيح.'
+    summary: 'وزّع جميع أفكار وفقرات الدرس الفعلية في items (كل عنصر بعنوان دقيق title وشرح وافٍ وواضح text)، يمكنك وضع أهم كلمة بين *نجمتين*. لا تسقط أي فقرة من المصدر.',
+    concept: 'استوعب كل ما ورد في المصدر حول المفهوم دون قالب جامد: ضع التعريف في العنصر الأول، ثم أضف كل ما ورد فعلياً في المصدر (الأقسام، المخططات، الأدلة، الشروط، الأمثلة) كعناصر مستقلة بعناوينها الحقيقية. ممنوع اختلاق «مثال واقعي» أو «فائدة أولى/ثانية» غير موجودة في النص، وممنوع تكرار التعريف.',
+    compare: 'مقارنة دقيقة بين المفهومين الواردين في المصدر: املأ rightTitle وleftTitle، وضع نقاط المقارنة الفعلية بالتساوي في items دون حشو.',
+    steps: 'خطوات أو أحداث متسلسلة من المصدر في items بترتيبها الصحيح (عنوان مختصر وشرح واضح لكل خطوة).',
+    quote: 'بطاقة حكمة أو آية أو حديث: heading هو النص الدقيق المضبوط حرفياً، وsubtitle هو الفائدة أو الشرح المباشر من المصدر.',
+    qa: 'بطاقة سؤال وجواب تغطي كامل نقاط الدرس: title هو السؤال الدقيق، وtext هو الإجابة النموذجية الكاملة من المصدر.',
+    formula: 'بطاقة قانون ومثال: العنصر الأول في items هو القانون أو القاعدة الرئيسية، والبقية أمثلة وتطبيقات من المصدر.',
+    story: 'بطاقة براعم مصوّرة للصغار: نقاط واضحة ومحبّبة ومشكّلة بالتشكيل العربي الصحيح تغطي فكرة الدرس كاملة.'
   };
 
-  const count = Math.max(1, Math.min(6, Number(params.slideCount) || 1));
+  const isAutoCount = Number(params.slideCount) === 0;
+  const requestedCount = isAutoCount ? 1 : Math.max(1, Math.min(8, Number(params.slideCount) || 1));
+  const combinedSourceWords = countWords(extracted) + countWords(params.sourceText);
+  const autoNeededSlides = combinedSourceWords > 65
+    ? Math.min(8, Math.max(requestedCount, Math.ceil(combinedSourceWords / 70)))
+    : requestedCount;
+
+  const slideCountDirective =
+    autoNeededSlides > requestedCount
+      ? 'المحتوى المرفق ثري ومتعدد الفقرات؛ وزّعه تلقائياً على ' + autoNeededSlides + ' بطاقات مترابطة (أو العدد الأنسب بين ' + requestedCount + ' و' + autoNeededSlides + ') لتغطية 100% من محتوى المصدر دون بتر أو اختصار مخل.'
+      : 'صمّم ' + requestedCount + ' بطاقة (وإذا لم تتسع بطاقة واحدة لكل تفاصيل المصدر دون حذف، قسّم المحتوى تلقائياً إلى شريحتين أو أكثر).';
+
   const prompt =
-    'أنت مصمم محتوى تعليمي عالمي ومعلم خبير. صمّم ' + count + ' بطاقة تعليمية مبهرة وواضحة جداً بالعربية الفصيحة السليمة (صفر أخطاء إملائية، صفر طلاسم، صفر فلسفة أو حشو).\n' +
-    'قواعد صارمة:\n' +
-    '1) الإيجاز البصري الفائق: كل عنوان بطاقة <= 6 كلمات، وكل نقطة داخل البطاقة سطر واحد واضح ومباشر.\n' +
-    '2) الالتزام التام بصلب المادة والكتاب دون تحريف أي آية أو مصطلح علمي.\n' +
-    '3) نمط البطاقة المطلوب (' + params.format + '): ' + fmtGuide[params.format] + '\n\n' +
+    'أنت مصمم محتوى تعليمي خبير. التزم 100% بمحتوى المصدر المرفق بالعربية الفصيحة السليمة (صفر أخطاء إملائية، صفر حشو، صفر تكرار).\n' +
+    'قواعد إلزامية صارمة:\n' +
+    '1) التغطية الكاملة 100%: لا تقتطع فقرات أو مخططات أو تفريعات من الصفحة المرفقة؛ استوعب كل المعلومات المهمة في المصدر.\n' +
+    '2) منع التكرار المطلق: يُمنع تماماً تكرار التعريف أو إعادة صياغة نفس الجملة في عنصر ثانٍ أو في حقل takeaway. إذا لم توجد خلاصة إضافية مختلفة في المصدر، اترك takeaway نصاً فارغاً "".\n' +
+    '3) منع الحشو والاختلاق: لا تخترع عناوين مثل «المثال الواقعي» أو «الفائدة الأولى» إذا لم تكن موجودة في المصدر؛ استخدم العناوين الحقيقية من الدرس.\n' +
+    '4) توزيع الشرائح: ' + slideCountDirective + '\n' +
+    '5) نمط العرض المختار (' + params.format + '): ' + fmtGuide[params.format] + '\n\n' +
     (params.title ? 'العنوان: ' + params.title + '\n' : '') +
     (params.subject ? 'المادة: ' + params.subject + '\n' : '') +
-    (extracted ? 'نص المرفق:\n' + extracted.slice(0, 6000) + '\n' : '') +
-    (params.sourceText ? 'نص الدرس:\n' + params.sourceText.slice(0, 4000) + '\n' : '') +
+    (extracted ? 'نص المرفق الكامل:\n' + extracted.slice(0, 12000) + '\n' : '') +
+    (params.sourceText ? 'نص الدرس:\n' + params.sourceText.slice(0, 8000) + '\n' : '') +
     '\nأرجع JSON صالحاً فقط بهذا الشكل:\n' +
     '{"title":"","subject":"","slides":[{"badge":"","heading":"","subtitle":"","rightTitle":"","leftTitle":"","items":[{"title":"","text":""}],"takeaway":""}]}';
 
   const res = await callGeminiSmart(
     [{ text: prompt }, ...(extracted ? [] : mediaParts)],
-    { isJson: true, maxTokens: 4096, temperature: 0.35, timeoutMs: 65000, onProgress: params.onProgress }
+    { isJson: true, maxTokens: 6144, temperature: 0.25, timeoutMs: 75000, onProgress: params.onProgress }
   );
 
   const parsed = safeParseAIJson<{ title?: string; subject?: string; slides?: Partial<EduCardSlide>[] }>(res.text);
@@ -107,20 +254,22 @@ export async function generateEduCardsWithAI(params: {
     throw new Error('لم يُرجع الذكاء بطاقات صالحة — حاول مجدداً أو اكتب ملخصاً أوضح.');
   }
 
-  const slides: EduCardSlide[] = rawSlides.slice(0, 6).map((s, idx) => ({
+  const mappedSlides: EduCardSlide[] = rawSlides.slice(0, 10).map((s, idx) => dedupeAndCleanSlide({
     badge: String(s.badge || params.subject || 'بطاقة ' + (idx + 1)).trim(),
     heading: String(s.heading || params.title || 'درس تعليمي').trim(),
     subtitle: String(s.subtitle || '').trim(),
     rightTitle: String(s.rightTitle || '').trim() || undefined,
     leftTitle: String(s.leftTitle || '').trim() || undefined,
     items: Array.isArray(s.items)
-      ? s.items.slice(0, 8).map((it) => ({
+      ? s.items.slice(0, 12).map((it) => ({
           title: String(it.title || '').trim(),
           text: String(it.text || '').trim()
         })).filter((it) => it.title || it.text)
       : [],
     takeaway: String(s.takeaway || '').trim()
   }));
+
+  const slides = autoBalanceSlides(mappedSlides, params.format);
 
   return {
     title: String(parsed?.title || params.title || slides[0].heading).trim(),
@@ -160,7 +309,7 @@ export async function extractOutlineFromAttachment(params: {
     inline_data: { mime_type: f.mimeType, data: f.data }
   }));
   const prompt =
-    'استخرج فهرس الدروس والفقرات الموجودة فعلياً في الملف المرفق بدقة حرفية (لا تخترع شيئاً من خارج الملف).\n' +
+    'استخرج فهرس الدروس والفقرات والمخططات الموجودة فعلياً في الملف المرفق بدقة حرفية (لا تخترع شيئاً من خارج الملف).\n' +
     'أعد JSON صالحاً فقط بهذا الشكل:\n' +
     '{"segments":[{"title":"عنوان الدرس أو الفقرة","kind":"lesson|paragraph|rule","pageHint":"ص 12","body":"النص المستخرج بدقة من هذه الفقرة"}]}\n' +
     'استخرج حتى 12 فقرة واضحة.';
@@ -229,9 +378,9 @@ export async function rewriteSingleCardWithAI(
   onProgress?: (m: string) => void
 ): Promise<EduCardSlide> {
   const modePrompt =
-    mode === 'simplify' ? 'بسّط الصياغة لتناسب طلاب المرحلة الابتدائية بجمل قصيرة جداً وواضحة.'
+    mode === 'simplify' ? 'بسّط الصياغة لتناسب طلاب المرحلة الابتدائية بجمل قصيرة جداً وواضحة دون حذف الأفكار الأساسية.'
     : mode === 'vocalize' ? 'أضف التشكيل العربي الكامل والدقيق على العنوان والنقاط والخلاصة دون تغيير المعنى.'
-    : mode === 'deepen' ? 'أضف مثالاً تطبيقياً قصيراً ومقنعاً لكل نقطة مع الحفاظ على الإيجاز.'
+    : mode === 'deepen' ? 'أضف مثالاً تطبيقياً قصيراً ومقنعاً لكل نقطة مع الحفاظ على الإيجاز ومنع التكرار.'
     : 'حوّل كل نقطة إلى سؤال قصير وإجابة نموذجية مباشرة (بصيغة سؤال وجواب).';
   const prompt =
     'أنت محرر بطاقات تعليمية عربية. نفّذ الطلب التالي على هذه الشريحة فقط:\n' + modePrompt +
@@ -246,7 +395,7 @@ export async function rewriteSingleCardWithAI(
   });
   const parsed = safeParseAIJson<Partial<EduCardSlide>>(res.text);
   if (!parsed || !parsed.heading) throw new Error('تعذّر تحسين البطاقة حالياً.');
-  return {
+  return dedupeAndCleanSlide({
     ...sl,
     badge: String(parsed.badge || sl.badge),
     heading: String(parsed.heading || sl.heading),
@@ -255,5 +404,5 @@ export async function rewriteSingleCardWithAI(
       ? parsed.items.map((it) => ({ title: String(it.title || '').trim(), text: String(it.text || '').trim() })).filter((it) => it.title || it.text)
       : sl.items,
     takeaway: String(parsed.takeaway ?? sl.takeaway)
-  };
+  });
 }

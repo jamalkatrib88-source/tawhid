@@ -155,3 +155,13 @@ body.kb-open .bottom-dock { display: none !important; }
   body { background: #FFFFFF !important; color: #000000 !important; padding: 0 !important; }
   .shell { max-width: 100% !important; padding: 0 !important; }
 }
+
+/* v73.0 Elite Level 2 Multi-Device Responsive Polish (Tablet & Desktop without horizontal overflow) */
+@media (min-width: 760px) {
+  .home-widgets-rack:not([data-wstyle="large"]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .icon-gal-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}

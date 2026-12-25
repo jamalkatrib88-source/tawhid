@@ -1,12 +1,13 @@
 {
-  "name": "مدرسة التوحيد 2027 — لوحة المعلم الذكية",
-  "short_name": "مدرسة التوحيد",
+  "name": "مدرسة التوحيد — Tawhid OS 2027",
+  "short_name": "التوحيد 2027",
+  "description": "المنظومة الشخصية الذكية للاختبارات، البطاقات التعليمية، وشهادات التكريم",
   "lang": "ar",
   "dir": "rtl",
-  "start_url": "./index.html",
+  "start_url": "./",
   "display": "standalone",
   "background_color": "#F6EFE2",
-  "theme_color": "#9A430B",
+  "theme_color": "#060B16",
   "icons": [
     {
       "src": "./icon-512.png",

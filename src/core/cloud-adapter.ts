@@ -1,6 +1,7 @@
 import { appState, saveQueueOnly } from './state';
 import { toast } from './native-bridge';
-import { recordAppError } from './error-log';
+import { recordAppError, sanitizeDiagnosticText } from './error-log';
+import { idbGet, idbPut } from './idb';
 
 export interface BackendResponse {
   ok: boolean;
@@ -9,6 +10,59 @@ export interface BackendResponse {
 }
 
 const MAX_QUEUE_LEN = 100;
+export interface DeadLetterMutation {
+  id: string;
+  action: string;
+  payload: Record<string, unknown>;
+  failedAt: number;
+  reason: string;
+}
+
+const DLQ_KEY = 'tawhid_dlq_v1';
+
+export async function listDeadLetterMutations(): Promise<DeadLetterMutation[]> {
+  try {
+    const rec = await idbGet<{ key: string; list?: DeadLetterMutation[] }>('kv', DLQ_KEY);
+    return Array.isArray(rec?.list) ? rec.list : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+async function quarantineDeadLetterMutation(
+  id: string,
+  payload: Record<string, unknown>,
+  reason: string
+): Promise<void> {
+  try {
+    const cur = await listDeadLetterMutations();
+    const entry: DeadLetterMutation = {
+      id,
+      action: String(payload.action || 'unknown'),
+      payload,
+      failedAt: Date.now(),
+      reason: sanitizeDiagnosticText(reason).slice(0, 180)
+    };
+    const next = [entry, ...cur.filter((x) => x.id !== id)].slice(0, 30);
+    await idbPut('kv', { key: DLQ_KEY, list: next, updatedAt: Date.now() });
+  } catch (_) {}
+}
+
+export async function retryDeadLetterMutations(): Promise<number> {
+  const cur = await listDeadLetterMutations();
+  if (!cur.length) return 0;
+  cur.forEach((d) => {
+    appState.offlineQueue.push({ id: d.id, payload: d.payload, createdAt: d.failedAt, attempts: 0 });
+  });
+  saveQueueOnly();
+  await idbPut('kv', { key: DLQ_KEY, list: [], updatedAt: Date.now() }).catch(() => {});
+  return flushOfflineQueue();
+}
+
+export async function clearDeadLetterMutations(): Promise<void> {
+  await idbPut('kv', { key: DLQ_KEY, list: [], updatedAt: Date.now() }).catch(() => {});
+}
+
 const MAX_RETRY_ATTEMPTS = 3;
 const READ_SAFE_ACTIONS = new Set(['syncDashboard', 'listExams', 'getResults', 'listActiveSessions', 'getAuditLog', 'healthCheck', 'liveMonitor']);
 let isFlushingQueue = false;
@@ -132,6 +186,7 @@ export async function flushOfflineQueue(): Promise<number> {
         recordAppError('offlineQueue.flush', err);
         if (tries >= MAX_RETRY_ATTEMPTS) {
           droppedPoison++;
+          await quarantineDeadLetterMutation(item.id, item.payload, (err as Error)?.message || 'Failed after 3 retries');
         } else {
           remaining.push({ ...item, attempts: tries });
         }
@@ -140,7 +195,7 @@ export async function flushOfflineQueue(): Promise<number> {
     appState.offlineQueue = remaining;
     saveQueueOnly();
     if (flushed) toast('تمت مزامنة ' + flushed + ' عملية معلّقة بنجاح ✓');
-    if (droppedPoison) toast('تم استبعاد ' + droppedPoison + ' عملية متعثرة بعد 3 محاولات فاشلة.');
+    if (droppedPoison) toast('⚠️ تم حفظ ' + droppedPoison + ' عملية متعثرة في الحجر المحلي (DLQ) لإعادة المحاولة لاحقاً دون فقدانها.', 'warn');
     return flushed;
   } finally {
     isFlushingQueue = false;

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Tawhid OS 2027 v70.0 Master 7-Stage Edition — Full E2E Verification', () => {
+test.describe('Tawhid OS 2027 v78.2 NEON TITAN v4.0 Final Audited Edition Experience Revolution — Full E2E Verification', () => {
   test('Home Bento Dashboard boots cleanly with 3-tab dock (zero Studio), Command Palette & Settings work', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -194,6 +194,194 @@ test.describe('Tawhid OS 2027 v70.0 Master 7-Stage Edition — Full E2E Verifica
     await page.click('#btn-data-health');
     await expect(page.locator('#modal-sheet')).toBeVisible();
     await page.keyboard.press('Escape');
+    expect(errors).toEqual([]);
+  });
+
+  test('v78.2 NEON TITAN v4.0 Final Audited Edition Home Live Widgets Rack & Customization Center (Audio, Notif Banner, Vibration, 20 3D Icons, 3D Depth) work with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+
+    await expect(page.locator('#home-widgets-rack')).toBeHidden();
+
+    await page.click('#btn-settings-top');
+    await page.click('#set-t-exp');
+    await page.check('#exp-wid-en');
+    await expect(page.locator('#set-v-exp')).toBeVisible();
+    await expect(page.locator('#exp-icon-gallery .icon-gal-btn')).toHaveCount(20);
+
+    await page.click('button:has-text("معاينة إشعار")');
+    await expect(page.locator('#smart-notif-banner')).toBeVisible();
+    await page.click('#snb-close-btn');
+    await expect(page.locator('#smart-notif-banner')).toBeHidden();
+
+    await page.selectOption('#exp-depth-3d', '3');
+    await expect(page.locator('body')).toHaveAttribute('data-depth3d', '3');
+    await page.selectOption('#exp-wid-style', 'transparent');
+    await page.click('.dock-btn[data-tab="home"]');
+    await expect(page.locator('#home-widgets-rack')).toBeVisible();
+    await expect(page.locator('#home-widgets-rack .nt-widget-card')).toHaveCount(4);
+    await expect(page.locator('#home-widgets-rack')).toHaveAttribute('data-wstyle', 'transparent');
+    expect(errors).toEqual([]);
+  });
+
+  test('v71.0 100-Standards Award Modal Preview-First Layout & Custom Reminder Persistence work with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+
+    await page.click('button:has-text("شهادات هارفارد 2027")');
+    await expect(page.locator('#modal-award')).toBeVisible();
+    await page.locator('#aw-arch-strip .chip-btn').nth(9).click();
+    await expect(page.locator('#aw-artboard-root')).toContainText('الرقم التسلسلي');
+    await page.keyboard.press('Escape');
+
+    await page.click('#btn-settings-top');
+    await page.click('#set-t-exp');
+    await page.fill('#exp-rem-title', 'تذكير تصحيح العقيدة');
+    await page.click('button:has-text("+ جدولة التذكير")');
+    await expect(page.locator('#exp-rem-list')).toContainText('تذكير تصحيح العقيدة');
+    expect(errors).toEqual([]);
+  });
+
+  test('v72.0 Personal Ultimate Optimizations: Smart Daily Brief, Settings Clear Search, Offline Multi-Slide Card Split & Alt+2 Shortcut work with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+
+    await expect(page.locator('#home-smart-brief')).toBeHidden();
+
+    await page.click('#btn-settings-top');
+    await page.fill('#set-search-in', 'صوت');
+    await expect(page.locator('#set-search-clr')).toBeVisible();
+    await page.click('#set-search-clr');
+    await expect(page.locator('#set-search-in')).toHaveValue('');
+
+    await page.keyboard.press('Alt+2');
+    await expect(page.locator('#page-studio')).toBeVisible();
+    await page.click('#cs-btn-ai');
+    await page.fill('#cs-ai-title', 'أركان الإيمان الستة');
+    await page.fill('#cs-ai-source', [
+      'الأول: الإيمان بالله وحده رباً وخالقاً ومعبوداً بحق.',
+      'الثاني: الإيمان بالملائكة وأنهم عباد مكرمون لا يعصون الله.',
+      'الثالث: الإيمان بالكتب السماوية المنزلة على الرسل للهداية.',
+      'الرابع: الإيمان بالرسل جميعاً وخاتمهم محمد صلى الله عليه وسلم.',
+      'الخامس: الإيمان باليوم الآخر والبعث والحساب والجنة والنار.',
+      'السادس: الإيمان بالقدر خيره وشره من الله تعالى وحده.'
+    ].join('\n'));
+    await page.click('button:has-text("تنسيق فوري محلي")');
+    await expect(page.locator('#cs-slide-counter')).toContainText('1 / 2');
+    expect(errors).toEqual([]);
+  });
+
+  test('v78.2 NEON TITAN v4.0 Final Audited Edition — Full E2E Verification: WYSIWYG Inline Award Edit syncs back to student input, WCAG Custom Colors adapt text contrast, & Session Activity Log renders with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+
+    await page.click('button:has-text("شهادات هارفارد 2027")');
+    await expect(page.locator('#modal-award')).toBeVisible();
+    await page.locator('#aw-arch-strip .chip-btn').nth(9).click();
+    const editableName = page.locator('#aw-artboard-root .ab-editable[data-aw-field="studentName"]').first();
+    await expect(editableName).toBeVisible();
+    await editableName.fill('عمر جمال قطريب');
+    await expect(page.locator('#aw-st-name')).toHaveValue('عمر جمال قطريب');
+    await page.keyboard.press('Escape');
+
+    await page.click('#btn-settings-top');
+    await page.click('#set-t-exp');
+    await page.check('#exp-col-en');
+    await page.fill('#exp-col-surf', '#0f172a');
+    const txtColor = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--text').trim());
+    expect(txtColor.toUpperCase()).toBe('#F8FAFC');
+
+    await page.click('#set-t-look');
+    await page.click('#btn-data-health');
+    await expect(page.locator('#ms-body')).toContainText('سجل نشاط الجلسة');
+    await page.keyboard.press('Escape');
+    expect(errors).toEqual([]);
+  });
+
+  test('v74.0 Level 3: Dashboard Customizer, Opt-In Web Research Modal, & 3-Mode Backup Controls work with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+
+    // 1. Open Web Research Modal via Ctrl+K Command Palette & verify clean UI
+    await page.keyboard.press('Control+k');
+    await expect(page.locator('#modal-sheet')).toBeVisible();
+    await page.fill('#g-q', 'بحث معرفي');
+    await page.locator('#ms-body .st-row').first().click();
+    await expect(page.locator('#web-research-q')).toBeVisible();
+    await expect(page.locator('#web-research-out')).toBeVisible();
+    await page.keyboard.press('Escape');
+
+    // 2. Toggle Home Dashboard section via Dashboard Customizer & verify instant hide/restore
+    await page.click('#home-tools-drawer summary');
+    await page.click('#btn-home-dash-cust');
+    await expect(page.locator('#dash-tog-pulse')).toBeChecked();
+    await page.uncheck('#dash-tog-pulse');
+    await expect(page.locator('#home-pulse-card')).toBeHidden();
+    await page.check('#dash-tog-pulse');
+    await expect(page.locator('#home-pulse-card')).toBeVisible();
+    await page.keyboard.press('Escape');
+
+    // 3. Verify 3-Mode Backup & Auto-Backup Frequency in Settings Tab 5
+    await page.click('#btn-settings-top');
+    await page.click('#set-t-look');
+    await expect(page.locator('#btn-bk-personal')).toBeVisible();
+    await expect(page.locator('#btn-bk-settings')).toBeVisible();
+    await page.selectOption('#set-auto-bk-freq', 'weekly');
+    await expect(page.locator('#set-auto-bk-freq')).toHaveValue('weekly');
+    expect(errors).toEqual([]);
+  });
+
+  test('v75.0 Level 4 Final Maturity: Isolated Backup Self-Test passes in Health Audit & Command Palette handles empty/special queries safely with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+
+    await page.click('#btn-settings-top');
+    await page.click('#set-t-look');
+    await page.click('#btn-data-health');
+    await expect(page.locator('#ms-body')).toContainText('اجتاز ✓');
+    await expect(page.locator('#ms-body')).toContainText('نسخ التقرير المنقّح');
+    await page.keyboard.press('Escape');
+
+    await page.keyboard.press('Control+k');
+    await expect(page.locator('#g-q')).toBeVisible();
+    await page.fill('#g-q', '###غير_موجود_999###');
+    await expect(page.locator('#ms-body .empty')).toBeVisible();
+    await page.keyboard.press('Escape');
+    expect(errors).toEqual([]);
+  });
+
+  test('v76.0 Next-Gen Transformation: Smart Insights Panel, Multi-View Results Switcher (Cards/Table/Timeline), & Natural-Language Arabic Query work with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+
+    // 1. Verify Smart Local Insights Panel renders transparently on Home
+    await page.click('#home-insights-drawer summary');
+    await expect(page.locator('#home-insights-panel')).toBeVisible();
+    await expect(page.locator('#home-insights-list .insight-card').first()).toBeVisible();
+
+    // 2. Verify Natural-Language Arabic Query in Command Palette
+    await page.keyboard.press('Control+k');
+    await expect(page.locator('#g-q')).toBeVisible();
+    await page.fill('#g-q', 'ملخص الأداء');
+    await expect(page.locator('#ms-body .cmd-ai-card')).toContainText('تحليل ذكي محلي');
+    await page.keyboard.press('Escape');
+
+    // 3. Verify Multi-View Results Presentation Switcher (Cards -> Executive Table -> Timeline)
+    await page.click('.dock-btn[data-tab="results"]');
+    await expect(page.locator('#res-mode-bar')).toBeVisible();
+    await page.click('#res-vm-table');
+    await expect(page.locator('#res-vm-table')).toHaveClass(/active/);
+    await page.click('#res-vm-timeline');
+    await expect(page.locator('#res-vm-timeline')).toHaveClass(/active/);
+    await page.click('#res-vm-cards');
+    await expect(page.locator('#res-vm-cards')).toHaveClass(/active/);
     expect(errors).toEqual([]);
   });
 });

@@ -133,6 +133,11 @@ async function transportGemini(
   }
 }
 
+export interface GroundingSourceLink {
+  title: string;
+  uri: string;
+}
+
 export async function callGeminiSmart(
   parts: GeminiPart[],
   opts: {
@@ -140,9 +145,10 @@ export async function callGeminiSmart(
     maxTokens?: number;
     temperature?: number;
     timeoutMs?: number;
+    useGoogleSearch?: boolean;
     onProgress?: (m: string) => void;
   } = {}
-): Promise<{ text: string; model: string }> {
+): Promise<{ text: string; model: string; groundingSources?: GroundingSourceLink[] }> {
   const apiKey = cleanApiKey(appState.settings.geminiKey);
   if (!apiKey && !appState.settings.useServerGeminiKey) {
     throw new Error(
@@ -173,7 +179,10 @@ export async function callGeminiSmart(
       maxOutputTokens
     };
     if (opts.isJson) generationConfig.responseMimeType = 'application/json';
-    const body = { contents: [{ role: 'user', parts }], generationConfig };
+    const body: Record<string, unknown> = { contents: [{ role: 'user', parts }], generationConfig };
+    if (opts.useGoogleSearch) {
+      body.tools = [{ google_search: {} }];
+    }
 
     try {
       const out = await transportGemini(
@@ -188,6 +197,9 @@ export async function callGeminiSmart(
           (out.data.candidates as Array<{
             finishReason?: string;
             content?: { parts?: Array<{ text?: string; thought?: boolean }> };
+            groundingMetadata?: {
+              groundingChunks?: Array<{ web?: { title?: string; uri?: string } }>;
+            };
           }>) || [];
         const ps = cands[0]?.content?.parts || [];
         const text =
@@ -208,7 +220,15 @@ export async function callGeminiSmart(
           const badge = $('home-model-badge');
           if (badge) badge.textContent = m;
         }
-        return { text, model: m };
+        const rawChunks = cands[0]?.groundingMetadata?.groundingChunks || [];
+        const groundingSources: GroundingSourceLink[] = rawChunks
+          .map((ch) => ({
+            title: String(ch?.web?.title || '').trim(),
+            uri: String(ch?.web?.uri || '').trim()
+          }))
+          .filter((x) => x.uri.startsWith('https://') || x.uri.startsWith('http://'))
+          .slice(0, 8);
+        return { text, model: m, ...(groundingSources.length ? { groundingSources } : {}) };
       }
 
       const errObj = out.data.error as { message?: string } | undefined;

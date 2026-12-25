@@ -2,7 +2,10 @@ export function sanitizeDiagnosticText(raw: string): string {
   return String(raw || '')
     .replace(/AIza[0-9A-Za-z_\-]{20,}/g, '[REDACTED_GEMINI_KEY]')
     .replace(/(adminKey["']?\s*[:=]\s*["']?)[^"',\s}&]+/gi, '$1[REDACTED]')
-    .replace(/(Bearer\s+)[A-Za-z0-9._\-]+/gi, '$1[REDACTED]');
+    .replace(/(pinHash["']?\s*[:=]\s*["']?)[^"',\s}&]+/gi, '$1[REDACTED_PIN]')
+    .replace(/(\/macros\/s\/)[A-Za-z0-9_\-]{18,}(\/exec)/gi, '$1[REDACTED_SCRIPT_ID]$2')
+    .replace(/(Bearer\s+)[A-Za-z0-9._\-]+/gi, '$1[REDACTED]')
+    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[REDACTED_EMAIL]');
 }
 
 export interface AppErrorEntry {

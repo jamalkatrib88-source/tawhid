@@ -1,758 +1,999 @@
-import { idbDelete, idbGet, idbPut } from './idb';
-import { appState, DEFAULT_EXPERIENCE_SETTINGS, esc, getExperienceSettings, saveSettingsOnly, $ } from './state';
-import { getOfflineStatusSnapshot } from './offline-manager';
-import { toast } from './native-bridge';
-import type {
-  CustomThemePreset,
-  Depth3dLevel,
-  ExperienceSettings,
-  MotionSpeedId,
-  MotionStyleId,
-  NotificationCategory,
-  SoundEventKind,
-  SoundTonePack,
-  SurfaceStyleId,
-  VibrationPatternId,
-  WidgetCardId,
-  WidgetStyleMode
-} from './types';
+import { appState, $, esc } from './state';
+import { idbGet, idbPut } from './idb';
+import { triggerBlobDownload, toast } from './native-bridge';
+import { Haptics, ImpactStyle } from '@capacitor/haptics';
 
-// ==================== 1. ADVANCED WEB AUDIO ENGINE (100% OFFLINE + CUSTOM DEVICE AUDIO) ====================
-const CUSTOM_AUDIO_IDB_KEY = 'tawhid_custom_alert_audio_v1';
-const NOTIF_INBOX_IDB_KEY = 'tawhid_notif_inbox_v1';
 
-let sharedAudioCtx: AudioContext | null = null;
-let lastSoundPlayedMs = 0;
-let cachedCustomAudioDataUrl: string | null = null;
-let activeCustomAudioEl: HTMLAudioElement | null = null;
+export interface TawhidNativeApi {
+  getDeviceCapabilitiesJson?: () => string;
+  playNativeSound?: (category: string, volumePct: number) => string;
+  vibrateNative?: (patternCsv: string, amplitude: number) => boolean;
+  showNativeNotification?: (category: string, title: string, body: string, targetTab: string) => boolean;
+  requestNotificationPermission?: () => void;
+  openNotificationSettings?: () => void;
+  scheduleNativeReminder?: (reqCode: number, title: string, body: string, triggerAtMs: number, targetTab: string) => boolean;
+  cancelNativeReminder?: (reqCode: number) => boolean;
+  setLauncherIcon?: (aliasName: string) => boolean;
+  syncWidgetData?: (schoolName: string, examsCount: number, resultsCount: number, avgPct: number, topStudent: string) => boolean;
+}
 
-export const SOUND_TONE_PACKS: Array<{ id: SoundTonePack; name: string; wave: OscillatorType; freqs: Record<SoundEventKind, number[]> }> = [
-  { id: 'crystal',    name: 'كريستال نقي',      wave: 'sine',     freqs: { click: [720],      success: [523, 659, 784], alert: [660, 880], error: [280, 210], nav: [540, 620] } },
-  { id: 'marimba',    name: 'ماريمبا دافئ',     wave: 'triangle', freqs: { click: [560],      success: [440, 554, 659], alert: [587, 740], error: [240, 180], nav: [480, 560] } },
-  { id: 'classic',    name: 'كلاسيكي هادئ',     wave: 'sine',     freqs: { click: [640],      success: [587, 880],      alert: [700, 700], error: [260, 195], nav: [500] } },
-  { id: 'soft_chime', name: 'رنين ناعم',        wave: 'sine',     freqs: { click: [820],      success: [659, 784, 988], alert: [784, 659], error: [300, 220], nav: [620, 700] } },
-  { id: 'digital',    name: 'رقمي حديث',        wave: 'square',   freqs: { click: [900],      success: [600, 900],      alert: [820, 1040],error: [220, 160], nav: [680] } },
-  { id: 'oud_warm',   name: 'وتر شرقي دافئ',    wave: 'triangle', freqs: { click: [420],      success: [392, 494, 587], alert: [494, 587], error: [220, 174], nav: [392, 440] } }
+export interface NativeDeviceCapabilities {
+  isNativeAndroid: boolean;
+  sdkInt: number;
+  hasVibrator: boolean;
+  hasAmplitudeControl: boolean;
+  ringerMode: 'normal' | 'vibrate' | 'silent';
+  dndActive: boolean;
+  notifPermGranted: boolean;
+  activeAlias: string;
+}
+
+function getNativeBridge(): TawhidNativeApi | null {
+  if (typeof window === 'undefined') return null;
+  const w = window as unknown as { TawhidNative?: TawhidNativeApi };
+  return w.TawhidNative || null;
+}
+
+export function getNativeDeviceCapabilities(): NativeDeviceCapabilities {
+  const nb = getNativeBridge();
+  if (nb && typeof nb.getDeviceCapabilitiesJson === 'function') {
+    try {
+      const parsed = JSON.parse(nb.getDeviceCapabilitiesJson()) as Partial<NativeDeviceCapabilities>;
+      return {
+        isNativeAndroid: Boolean(parsed.isNativeAndroid),
+        sdkInt: Number(parsed.sdkInt) || 0,
+        hasVibrator: Boolean(parsed.hasVibrator),
+        hasAmplitudeControl: Boolean(parsed.hasAmplitudeControl),
+        ringerMode: parsed.ringerMode === 'silent' || parsed.ringerMode === 'vibrate' ? parsed.ringerMode : 'normal',
+        dndActive: Boolean(parsed.dndActive),
+        notifPermGranted: Boolean(parsed.notifPermGranted),
+        activeAlias: String(parsed.activeAlias || 'AliasIcon01')
+      };
+    } catch (_) {}
+  }
+  return {
+    isNativeAndroid: false,
+    sdkInt: 0,
+    hasVibrator: typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function',
+    hasAmplitudeControl: false,
+    ringerMode: 'normal',
+    dndActive: false,
+    notifPermGranted: typeof Notification !== 'undefined' && Notification.permission === 'granted',
+    activeAlias: 'AliasIcon01'
+  };
+}
+
+export function openNativeNotificationSettings(): boolean {
+  const nb = getNativeBridge();
+  if (nb && typeof nb.openNotificationSettings === 'function') {
+    try { nb.openNotificationSettings(); return true; } catch (_) {}
+  }
+  return false;
+}
+
+export function syncNativeAndroidWidgets(): boolean {
+  const nb = getNativeBridge();
+  if (!nb || typeof nb.syncWidgetData !== 'function') return false;
+  try {
+    const examsCnt = (appState.exams || []).length;
+    const resList = appState.results || [];
+    const avg = resList.length
+      ? Math.round(resList.reduce((s, r) => s + (Number(r.percentage) || 0), 0) / resList.length)
+      : 0;
+    const topStu = resList.slice().sort((a, b) => (Number(b.percentage) || 0) - (Number(a.percentage) || 0))[0]?.studentName || '';
+    return Boolean(nb.syncWidgetData(appState.settings.schoolName || 'مدرسة التوحيد', examsCnt, resList.length, avg, topStu));
+  } catch (_) {
+    return false;
+  }
+}
+
+export type SoundTonePackId = 'classic_warm' | 'modern_digital' | 'calm_edu' | 'festive_gold' | 'academic_crisp' | 'nature_soft';
+export type SoundEventCategory = 'nav' | 'click' | 'success' | 'warn' | 'error' | 'notif' | 'reminder';
+export type VibrationPatternId = 'short' | 'double' | 'triple' | 'long' | 'gentle' | 'strong' | 'custom';
+export type NotifCategoryId = 'exam_results' | 'sync_status' | 'reminders' | 'system_alerts';
+export type WidgetStyleId = 'compact' | 'medium' | 'large' | 'minimal' | 'detailed' | 'transparent';
+export type WidgetSlotId = 'pulse_kpi' | 'quick_actions' | 'top_students' | 'reminders_card';
+export type MotionStyleId = 'slide' | 'vertical' | 'fade' | 'none';
+export type MotionSpeedId = 'fast' | 'normal' | 'smooth';
+export type SurfaceStyleId = 'classic' | 'crisp' | 'elevated' | 'soft';
+
+export interface NotificationInboxItem {
+  id: string;
+  category: NotifCategoryId;
+  title: string;
+  body: string;
+  targetTab: 'home' | 'studio' | 'exams' | 'results' | 'settings';
+  ts: number;
+  read: boolean;
+}
+
+export interface QuickReminderItem {
+  id: string;
+  title: string;
+  dueAt: number;
+  targetTab: 'home' | 'studio' | 'exams' | 'results' | 'settings';
+}
+
+export interface CustomThemePreset {
+  id: string;
+  name: string;
+  primary: string;
+  accent: string;
+  bg: string;
+  surface: string;
+  radiusPx: number;
+  depth3d: 0 | 1 | 2 | 3;
+  surfaceStyle: SurfaceStyleId;
+  createdAt: number;
+}
+
+export interface ExperienceSettings {
+  audioEnabled: boolean;
+  audioVolume: number;
+  audioPack: SoundTonePackId;
+  audioCats: Record<SoundEventCategory, boolean>;
+  customAudioDataUrl: string;
+  customAudioName: string;
+
+  notifEnabled: boolean;
+  notifBannerEnabled: boolean;
+  notifSystemEnabled: boolean;
+  notifCats: Record<NotifCategoryId, { enabled: boolean; sound: boolean; vibrate: boolean }>;
+
+  vibEnabled: boolean;
+  vibInteractions: boolean;
+  vibNotifications: boolean;
+  vibAlerts: boolean;
+  vibPattern: VibrationPatternId;
+  vibCustomPattern: string;
+  vibIntensity: number;
+
+  widgetsEnabled: boolean;
+  widgetStyle: WidgetStyleId;
+  widgetRadiusPx: number;
+  widgetOpacity: number;
+  widgetOrder: WidgetSlotId[];
+  widgetVisible: Record<WidgetSlotId, boolean>;
+
+  activeLauncherIconId: string;
+  customIconDataUrl: string;
+
+  customColorsEnabled: boolean;
+  colPrimary: string;
+  colAccent: string;
+  colBg: string;
+  colSurface: string;
+  radiusPx: number;
+  depth3d: 0 | 1 | 2 | 3;
+  surfaceStyle: SurfaceStyleId;
+
+  motionStyle: MotionStyleId;
+  motionSpeed: MotionSpeedId;
+  reducedMotion: boolean;
+}
+
+export interface LauncherIconEntry {
+  id: string;
+  alias: string;
+  name: string;
+  styleTag: string;
+  path: string;
+}
+
+export const SOUND_TONE_PACKS: Array<{ id: SoundTonePackId; name: string; wave: OscillatorType; baseHz: number }> = [
+  { id: 'classic_warm',   name: 'الكلاسيكي الدافئ',   wave: 'sine',     baseHz: 523.25 },
+  { id: 'modern_digital', name: 'الرقمي العصري',      wave: 'triangle', baseHz: 587.33 },
+  { id: 'calm_edu',       name: 'الهادئ التربوي',     wave: 'sine',     baseHz: 440.0  },
+  { id: 'festive_gold',   name: 'الاحتفالي الذهبي',   wave: 'triangle', baseHz: 659.25 },
+  { id: 'academic_crisp', name: 'الأكاديمي الرصين',   wave: 'sine',     baseHz: 493.88 },
+  { id: 'nature_soft',    name: 'الطبيعي اللطيف',     wave: 'sine',     baseHz: 392.0  }
 ];
 
-function getAudioCtx(): AudioContext | null {
+export const VIBRATION_PATTERNS: Array<{ id: VibrationPatternId; name: string; ms: number[] }> = [
+  { id: 'short',  name: 'نبضة قصيرة (Short)',       ms: [24] },
+  { id: 'double', name: 'نبضتان (Double)',          ms: [28, 45, 28] },
+  { id: 'triple', name: 'ثلاث نبضات (Triple)',      ms: [24, 38, 24, 38, 32] },
+  { id: 'long',   name: 'نبضة طويلة (Long)',        ms: [90] },
+  { id: 'gentle', name: 'استجابة ناعمة (Gentle)',   ms: [14] },
+  { id: 'strong', name: 'تنبيه قوي (Strong)',       ms: [70, 50, 95] },
+  { id: 'custom', name: 'نمط مخصّص (Custom)',       ms: [35, 50, 35] }
+];
+
+export const LAUNCHER_ICON_GALLERY: LauncherIconEntry[] = [
+  { id: 'ic_01', alias: 'AliasIcon01', name: 'هلال ومصحف ذهبي',    styleTag: 'ملكي 3D',  path: './launcher-icons/01_hilal_mushaf_gold.png' },
+  { id: 'ic_02', alias: 'AliasIcon02', name: 'هلال ومصحف زمردي',   styleTag: 'زمردي 3D', path: './launcher-icons/02_hilal_mushaf_emerald.png' },
+  { id: 'ic_03', alias: 'AliasIcon03', name: 'هلال أوبسيديان',     styleTag: 'داكن فاخر',path: './launcher-icons/03_hilal_mushaf_obsidian.png' },
+  { id: 'ic_04', alias: 'AliasIcon04', name: 'هلال كوبالت نيون',   styleTag: 'عصري',     path: './launcher-icons/04_hilal_mushaf_cobalt.png' },
+  { id: 'ic_05', alias: 'AliasIcon05', name: 'قبة ومئذنة ذهبية',   styleTag: 'إسلامي',   path: './launcher-icons/05_dome_minaret_gold.png' },
+  { id: 'ic_06', alias: 'AliasIcon06', name: 'قبة ومئذنة زمردية',  styleTag: 'أندلسي',   path: './launcher-icons/06_dome_minaret_emerald.png' },
+  { id: 'ic_07', alias: 'AliasIcon07', name: 'قبة ومئذنة فيروزية', styleTag: 'هادئ',     path: './launcher-icons/07_dome_minaret_teal.png' },
+  { id: 'ic_08', alias: 'AliasIcon08', name: 'قبة ومئذنة قرمزية',  styleTag: 'دافئ',     path: './launcher-icons/08_dome_minaret_crimson.png' },
+  { id: 'ic_09', alias: 'AliasIcon09', name: 'قلم وكتاب ذهبي',     styleTag: 'تعليمي',   path: './launcher-icons/09_qalam_book_gold.png' },
+  { id: 'ic_10', alias: 'AliasIcon10', name: 'قلم وكتاب كحلي',     styleTag: 'أكاديمي',  path: './launcher-icons/10_qalam_book_navy.png' },
+  { id: 'ic_11', alias: 'AliasIcon11', name: 'قلم وكتاب زيتوني',   styleTag: 'طبيعي',    path: './launcher-icons/11_qalam_book_olive.png' },
+  { id: 'ic_12', alias: 'AliasIcon12', name: 'قلم وكتاب بنفسجي',   styleTag: 'ملوّن',    path: './launcher-icons/12_qalam_book_plum.png' },
+  { id: 'ic_13', alias: 'AliasIcon13', name: 'قوس وفانوس ذهبي',    styleTag: 'تراثي',    path: './launcher-icons/13_arch_lantern_gold.png' },
+  { id: 'ic_14', alias: 'AliasIcon14', name: 'قوس وفانوس زمردي',   styleTag: 'رمضاني',   path: './launcher-icons/14_arch_lantern_emerald.png' },
+  { id: 'ic_15', alias: 'AliasIcon15', name: 'قوس وفانوس سماوي',   styleTag: 'فاتح',     path: './launcher-icons/15_arch_lantern_sky.png' },
+  { id: 'ic_16', alias: 'AliasIcon16', name: 'قوس وفانوس ياقوتي',  styleTag: 'فاخر',     path: './launcher-icons/16_arch_lantern_ruby.png' },
+  { id: 'ic_17', alias: 'AliasIcon17', name: 'مخطوطة وهلال ذهبي',  styleTag: 'كلاسيكي',  path: './launcher-icons/17_scroll_hilal_gold.png' },
+  { id: 'ic_18', alias: 'AliasIcon18', name: 'مخطوطة وهلال زمردي', styleTag: 'أنيق',     path: './launcher-icons/18_scroll_hilal_emerald.png' },
+  { id: 'ic_19', alias: 'AliasIcon19', name: 'ميزان الحكمة ذهبي',  styleTag: 'متدرّج',   path: './launcher-icons/19_mizan_wisdom_gold.png' },
+  { id: 'ic_20', alias: 'AliasIcon20', name: 'ميزان الحكمة فيروزي',styleTag: 'مينيمال',  path: './launcher-icons/20_mizan_wisdom_teal.png' }
+];
+
+const EXP_SETTINGS_KEY = 'neon_titan_exp_v4';
+const EXP_INBOX_KEY = 'neon_titan_inbox_v4';
+const EXP_PRESETS_KEY = 'neon_titan_presets_v4';
+const EXP_REMINDERS_KEY = 'neon_titan_reminders_v4';
+
+export function defaultExperienceSettings(): ExperienceSettings {
+  return {
+    audioEnabled: true,
+    audioVolume: 0.45,
+    audioPack: 'classic_warm',
+    audioCats: { nav: true, click: false, success: true, warn: true, error: true, notif: true, reminder: true },
+    customAudioDataUrl: '',
+    customAudioName: '',
+
+    notifEnabled: true,
+    notifBannerEnabled: true,
+    notifSystemEnabled: false,
+    notifCats: {
+      exam_results:  { enabled: true, sound: true, vibrate: true },
+      sync_status:   { enabled: true, sound: false, vibrate: false },
+      reminders:     { enabled: true, sound: true, vibrate: true },
+      system_alerts: { enabled: true, sound: true, vibrate: true }
+    },
+
+    vibEnabled: true,
+    vibInteractions: true,
+    vibNotifications: true,
+    vibAlerts: true,
+    vibPattern: 'short',
+    vibCustomPattern: '35,55,35',
+    vibIntensity: 180,
+
+    widgetsEnabled: false,
+    widgetStyle: 'medium',
+    widgetRadiusPx: 18,
+    widgetOpacity: 1,
+    widgetOrder: ['pulse_kpi', 'quick_actions', 'top_students', 'reminders_card'],
+    widgetVisible: { pulse_kpi: true, quick_actions: true, top_students: true, reminders_card: true },
+
+    activeLauncherIconId: 'ic_01',
+    customIconDataUrl: '',
+
+    customColorsEnabled: false,
+    colPrimary: '#B45309',
+    colAccent: '#D97706',
+    colBg: '#F6EFE2',
+    colSurface: '#FFFDF8',
+    radiusPx: 16,
+    depth3d: 2,
+    surfaceStyle: 'elevated',
+
+    motionStyle: 'slide',
+    motionSpeed: 'normal',
+    reducedMotion: false
+  };
+}
+
+let expCfg: ExperienceSettings = defaultExperienceSettings();
+let notifInbox: NotificationInboxItem[] = [];
+let customPresets: CustomThemePreset[] = [];
+let activeReminders: QuickReminderItem[] = [];
+let reminderTimers: Record<string, ReturnType<typeof setTimeout>> = {};
+let audioCtx: AudioContext | null = null;
+let lastPlayedAt: Record<string, number> = {};
+let bannerHideTimer: ReturnType<typeof setTimeout> | null = null;
+let navCallback: ((tabId: string) => void) | null = null;
+
+export function registerExperienceNavigator(fn: (tabId: string) => void): void {
+  navCallback = fn;
+}
+
+export function getExperienceSettings(): ExperienceSettings {
+  return expCfg;
+}
+
+export function listNotificationInbox(): NotificationInboxItem[] {
+  return notifInbox.slice();
+}
+
+export function listCustomThemePresets(): CustomThemePreset[] {
+  return customPresets.slice();
+}
+
+export function listActiveReminders(): QuickReminderItem[] {
+  return activeReminders.slice();
+}
+
+export function computeHexContrast(fgHex: string, bgHex: string): number {
+  const parse = (h: string): [number, number, number] => {
+    const clean = String(h || '#000000').replace('#', '');
+    const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean.padEnd(6, '0').slice(0, 6);
+    const n = parseInt(full, 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  };
+  const lum = (hex: string) => {
+    const [r, g, b] = parse(hex).map((v) => {
+      const s = v / 255;
+      return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const l1 = lum(fgHex);
+  const l2 = lum(bgHex);
+  return Number(((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)).toFixed(2));
+}
+
+let expSaveTimer: ReturnType<typeof setTimeout> | null = null;
+
+async function persistExperienceSettings(immediate = false): Promise<void> {
+  if (immediate) {
+    if (expSaveTimer) { clearTimeout(expSaveTimer); expSaveTimer = null; }
+    await idbPut('kv', { key: EXP_SETTINGS_KEY, cfg: expCfg, updatedAt: Date.now() }).catch(() => {});
+    return;
+  }
+  if (expSaveTimer) clearTimeout(expSaveTimer);
+  expSaveTimer = setTimeout(() => {
+    expSaveTimer = null;
+    void idbPut('kv', { key: EXP_SETTINGS_KEY, cfg: expCfg, updatedAt: Date.now() }).catch(() => {});
+  }, 280);
+}
+
+export function flushExperienceSettingsNow(): void {
+  if (expSaveTimer) {
+    clearTimeout(expSaveTimer);
+    expSaveTimer = null;
+    void idbPut('kv', { key: EXP_SETTINGS_KEY, cfg: expCfg, updatedAt: Date.now() }).catch(() => {});
+  }
+}
+
+async function persistInbox(): Promise<void> {
+  await idbPut('kv', { key: EXP_INBOX_KEY, list: notifInbox.slice(0, 30), updatedAt: Date.now() }).catch(() => {});
+}
+
+async function persistPresets(): Promise<void> {
+  await idbPut('kv', { key: EXP_PRESETS_KEY, list: customPresets.slice(0, 15), updatedAt: Date.now() }).catch(() => {});
+}
+
+async function persistReminders(): Promise<void> {
+  await idbPut('kv', { key: EXP_REMINDERS_KEY, list: activeReminders.slice(0, 15), updatedAt: Date.now() }).catch(() => {});
+}
+
+export async function initExperienceEngine(): Promise<void> {
   try {
-    const Ctor =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    const saved = await idbGet<{ key: string; cfg?: Partial<ExperienceSettings> }>('kv', EXP_SETTINGS_KEY);
+    if (saved?.cfg) {
+      const def = defaultExperienceSettings();
+      expCfg = {
+        ...def,
+        ...saved.cfg,
+        audioCats: { ...def.audioCats, ...(saved.cfg.audioCats || {}) },
+        notifCats: { ...def.notifCats, ...(saved.cfg.notifCats || {}) },
+        widgetVisible: { ...def.widgetVisible, ...(saved.cfg.widgetVisible || {}) },
+        widgetOrder: Array.isArray(saved.cfg.widgetOrder) && saved.cfg.widgetOrder.length ? saved.cfg.widgetOrder : def.widgetOrder
+      };
+    }
+    const ib = await idbGet<{ key: string; list?: NotificationInboxItem[] }>('kv', EXP_INBOX_KEY);
+    if (Array.isArray(ib?.list)) notifInbox = ib.list;
+    const pr = await idbGet<{ key: string; list?: CustomThemePreset[] }>('kv', EXP_PRESETS_KEY);
+    if (Array.isArray(pr?.list)) customPresets = pr.list;
+    const rm = await idbGet<{ key: string; list?: QuickReminderItem[] }>('kv', EXP_REMINDERS_KEY);
+    if (Array.isArray(rm?.list)) {
+      const now = Date.now();
+      activeReminders = rm.list.filter((x) => x.dueAt > now);
+      activeReminders.forEach((item) => armReminderTimer(item));
+    }
+  } catch (_) {}
+
+  const nativeCap = getNativeDeviceCapabilities();
+  if (nativeCap.isNativeAndroid && nativeCap.activeAlias) {
+    const matched = LAUNCHER_ICON_GALLERY.find((x) => x.alias === nativeCap.activeAlias);
+    if (matched) expCfg.activeLauncherIconId = matched.id;
+  }
+  applyExperienceDesignAndMotion();
+  applyActiveAppIconVisual();
+}
+
+// ==================== 1. AUDIO ENGINE (WEB AUDIO SYNTH + CUSTOM AUDIO + BACKGROUND LIFECYCLE) ====================
+function getAudioContextSafe(): AudioContext | null {
+  try {
+    const Ctor = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctor) return null;
-    if (!sharedAudioCtx) sharedAudioCtx = new Ctor();
-    if (sharedAudioCtx.state === 'suspended') void sharedAudioCtx.resume().catch(() => {});
-    return sharedAudioCtx;
+    if (!audioCtx) audioCtx = new Ctor();
+    if (audioCtx.state === 'suspended') void audioCtx.resume().catch(() => {});
+    return audioCtx;
   } catch (_) {
     return null;
   }
 }
 
 export function suspendAudioEngineForBackground(): void {
-  try {
-    if (activeCustomAudioEl) {
-      activeCustomAudioEl.pause();
-      activeCustomAudioEl.currentTime = 0;
-    }
-    if (sharedAudioCtx && sharedAudioCtx.state === 'running') {
-      void sharedAudioCtx.suspend().catch(() => {});
-    }
-  } catch (_) {}
-}
-
-export async function hydrateCustomAlertAudio(): Promise<void> {
-  try {
-    const rec = await idbGet<{ key: string; dataUrl?: string }>('kv', CUSTOM_AUDIO_IDB_KEY);
-    cachedCustomAudioDataUrl = typeof rec?.dataUrl === 'string' ? rec.dataUrl : null;
-  } catch (_) {
-    cachedCustomAudioDataUrl = null;
+  if (audioCtx && audioCtx.state === 'running') {
+    void audioCtx.suspend().catch(() => {});
   }
 }
 
-export async function importCustomAlertAudioFile(file: File): Promise<{ ok: boolean; name: string; error?: string }> {
-  if (!file) return { ok: false, name: '', error: 'لم يُختر ملف صوتي.' };
-  const okMime = /^audio\/(mpeg|mp3|wav|ogg|webm|mp4|x-m4a|aac)$/i.test(file.type || '');
-  if (!okMime) return { ok: false, name: '', error: 'الصيغة غير مدعومة — اختر ملف MP3 أو WAV أو OGG أو M4A.' };
-  if (file.size > 1500 * 1024) return { ok: false, name: '', error: 'حجم الملف الصوتي يتجاوز 1.5 ميغابايت — اختر نغمة قصيرة.' };
-
-  const dataUrl = await new Promise<string>((resolve, reject) => {
-    const fr = new FileReader();
-    fr.onload = () => resolve(String(fr.result || ''));
-    fr.onerror = () => reject(new Error('تعذّرت قراءة الملف الصوتي.'));
-    fr.readAsDataURL(file);
-  });
-  await idbPut('kv', { key: CUSTOM_AUDIO_IDB_KEY, dataUrl, name: file.name, updatedAt: Date.now() });
-  cachedCustomAudioDataUrl = dataUrl;
-  const exp = getExperienceSettings();
-  exp.audio.hasCustomAudio = true;
-  exp.audio.customAudioName = file.name.slice(0, 40);
-  appState.settings.experience = exp;
-  saveSettingsOnly();
-  return { ok: true, name: exp.audio.customAudioName };
-}
-
-export async function clearCustomAlertAudio(): Promise<void> {
-  cachedCustomAudioDataUrl = null;
-  await idbDelete('kv', CUSTOM_AUDIO_IDB_KEY).catch(() => {});
-  const exp = getExperienceSettings();
-  exp.audio.hasCustomAudio = false;
-  exp.audio.customAudioName = '';
-  appState.settings.experience = exp;
-  saveSettingsOnly();
-}
-
-export function playAppSound(kind: SoundEventKind, forcePreview = false): boolean {
-  const exp = getExperienceSettings();
-  if (!forcePreview) {
-    if (!exp.audio.enabled) return false;
-    if (kind === 'click' && !exp.audio.clicks) return false;
-    if (kind === 'success' && !exp.audio.success) return false;
-    if (kind === 'alert' && !exp.audio.alerts) return false;
-    if (kind === 'error' && !exp.audio.errors) return false;
-    if (kind === 'nav' && !exp.audio.navigation) return false;
-  }
-
-  // Anti-overlap debounce guard (prevents sound flood on rapid taps)
+export function playAppSound(cat: SoundEventCategory, forceTest = false): boolean {
+  if (!forceTest && (!expCfg.audioEnabled || !expCfg.audioCats[cat])) return false;
   const now = Date.now();
-  if (!forcePreview && now - lastSoundPlayedMs < 75) return false;
-  lastSoundPlayedMs = now;
+  if (!forceTest && now - (lastPlayedAt[cat] || 0) < 90) return false;
+  lastPlayedAt[cat] = now;
 
-  const vol = Math.max(0.05, Math.min(1, Number(exp.audio.volume) || 0.55));
-
-  // Use custom user audio file for alert/success if loaded
-  if ((kind === 'alert' || kind === 'success') && exp.audio.hasCustomAudio && cachedCustomAudioDataUrl) {
+  const nb = getNativeBridge();
+  if (nb && typeof nb.playNativeSound === 'function' && !expCfg.customAudioDataUrl) {
     try {
-      if (activeCustomAudioEl) {
-        activeCustomAudioEl.pause();
-        activeCustomAudioEl.currentTime = 0;
-      }
-      const el = new Audio(cachedCustomAudioDataUrl);
-      el.volume = vol;
-      activeCustomAudioEl = el;
+      const nativeRes = nb.playNativeSound(cat, Math.round(expCfg.audioVolume * 100));
+      if (nativeRes === 'muted_by_system') return false;
+      if (nativeRes === 'played_ringtone' || nativeRes === 'played_tone') return true;
+    } catch (_) {}
+  }
+
+  if ((cat === 'notif' || cat === 'reminder') && expCfg.customAudioDataUrl) {
+    try {
+      const el = new Audio(expCfg.customAudioDataUrl);
+      el.volume = Math.max(0.05, Math.min(1, expCfg.audioVolume));
       void el.play().catch(() => {});
       return true;
     } catch (_) {}
   }
 
-  const ctx = getAudioCtx();
+  const ctx = getAudioContextSafe();
   if (!ctx) return false;
+  const pack = SOUND_TONE_PACKS.find((p) => p.id === expCfg.audioPack) || SOUND_TONE_PACKS[0];
+  const vol = Math.max(0.04, Math.min(0.85, expCfg.audioVolume * 0.45));
+
+  const seqMap: Record<SoundEventCategory, Array<{ mult: number; dur: number; delay: number }>> = {
+    click:    [{ mult: 1.0, dur: 0.045, delay: 0 }],
+    nav:      [{ mult: 0.9, dur: 0.055, delay: 0 }, { mult: 1.15, dur: 0.06, delay: 0.05 }],
+    success:  [{ mult: 1.0, dur: 0.08, delay: 0 }, { mult: 1.25, dur: 0.09, delay: 0.08 }, { mult: 1.5, dur: 0.14, delay: 0.17 }],
+    warn:     [{ mult: 0.85, dur: 0.11, delay: 0 }, { mult: 0.72, dur: 0.13, delay: 0.12 }],
+    error:    [{ mult: 0.68, dur: 0.12, delay: 0 }, { mult: 0.56, dur: 0.16, delay: 0.13 }],
+    notif:    [{ mult: 1.12, dur: 0.09, delay: 0 }, { mult: 1.42, dur: 0.15, delay: 0.10 }],
+    reminder: [{ mult: 1.0, dur: 0.11, delay: 0 }, { mult: 1.25, dur: 0.11, delay: 0.13 }, { mult: 1.5, dur: 0.18, delay: 0.26 }]
+  };
 
   try {
-    const pack = SOUND_TONE_PACKS.find((p) => p.id === exp.audio.tonePack) || SOUND_TONE_PACKS[0];
-    const notes = pack.freqs[kind] || [600];
     const t0 = ctx.currentTime;
-    const stepDur = kind === 'click' ? 0.045 : (kind === 'nav' ? 0.06 : 0.11);
-    const peakGain = (pack.wave === 'square' ? 0.14 : 0.28) * vol;
-
-    notes.forEach((freq, idx) => {
+    for (const note of seqMap[cat]) {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = pack.wave;
-      osc.frequency.setValueAtTime(freq, t0 + idx * stepDur);
-      gain.gain.setValueAtTime(0.0001, t0 + idx * stepDur);
-      gain.gain.exponentialRampToValueAtTime(Math.max(0.001, peakGain), t0 + idx * stepDur + 0.012);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + (idx + 1) * stepDur + 0.04);
+      osc.frequency.setValueAtTime(pack.baseHz * note.mult, t0 + note.delay);
+      gain.gain.setValueAtTime(0.0001, t0 + note.delay);
+      gain.gain.exponentialRampToValueAtTime(vol, t0 + note.delay + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + note.delay + note.dur);
       osc.connect(gain);
       gain.connect(ctx.destination);
-      osc.start(t0 + idx * stepDur);
-      osc.stop(t0 + (idx + 1) * stepDur + 0.05);
-    });
+      osc.start(t0 + note.delay);
+      osc.stop(t0 + note.delay + note.dur + 0.02);
+    }
     return true;
   } catch (_) {
     return false;
   }
 }
 
-// ==================== 2. VIBRATION & HAPTIC ENGINE (CAPACITOR HAPTICS + WEB VIBRATE + 7 PATTERNS) ====================
-export const VIBRATION_PATTERNS: Array<{ id: VibrationPatternId; name: string; ms: number[]; capStyle: 'LIGHT' | 'MEDIUM' | 'HEAVY' }> = [
-  { id: 'short',  name: 'نبضة قصيرة',    ms: [22],                 capStyle: 'LIGHT' },
-  { id: 'double', name: 'نبضة مزدوجة',   ms: [28, 55, 28],         capStyle: 'MEDIUM' },
-  { id: 'triple', name: 'نبضة ثلاثية',   ms: [24, 48, 24, 48, 24], capStyle: 'MEDIUM' },
-  { id: 'long',   name: 'نبضة طويلة',    ms: [130],                capStyle: 'HEAVY' },
-  { id: 'gentle', name: 'لمسة ناعمة',    ms: [14],                 capStyle: 'LIGHT' },
-  { id: 'strong', name: 'تنبيه قوي',     ms: [70, 50, 110],        capStyle: 'HEAVY' },
-  { id: 'custom', name: 'نمط مخصّص',     ms: [30, 60, 30],         capStyle: 'MEDIUM' }
-];
-
-export function parseCustomVibrationPattern(raw: string): number[] {
-  const parts = String(raw || '')
-    .split(/[,،\s]+/)
-    .map((x) => Math.round(Number(x)))
-    .filter((n) => Number.isFinite(n) && n >= 10 && n <= 600)
-    .slice(0, 8);
-  return parts.length ? parts : [30, 60, 30];
+export async function importCustomAlertAudioFile(file: File): Promise<string> {
+  if (!/^audio\/(mpeg|mp3|wav|x-wav|ogg|mp4|aac|webm)$/i.test(file.type || '')) {
+    throw new Error('صيغة الصوت غير مدعومة — اختر MP3 أو WAV أو OGG أو M4A.');
+  }
+  if (file.size > 2 * 1024 * 1024) {
+    throw new Error('حجم ملف الصوت يتجاوز الحد الآمن (2 ميغابايت).');
+  }
+  const dataUrl = await new Promise<string>((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = () => resolve(String(fr.result || ''));
+    fr.onerror = () => reject(new Error('تعذّرت قراءة ملف الصوت.'));
+    fr.readAsDataURL(file);
+  });
+  expCfg.customAudioDataUrl = dataUrl;
+  expCfg.customAudioName = file.name.slice(0, 36);
+  await persistExperienceSettings();
+  return expCfg.customAudioName;
 }
 
-export function getVibrationCapabilities(): { hasCapacitorHaptics: boolean; hasNavigatorVibrate: boolean; summaryAr: string } {
-  const cap = (window as unknown as { Capacitor?: { Plugins?: { Haptics?: { impact?: unknown; vibrate?: unknown } } } }).Capacitor?.Plugins?.Haptics;
-  const hasCap = Boolean(cap && (typeof cap.impact === 'function' || typeof cap.vibrate === 'function'));
+export async function clearCustomAlertAudio(): Promise<void> {
+  expCfg.customAudioDataUrl = '';
+  expCfg.customAudioName = '';
+  await persistExperienceSettings();
+}
+
+// ==================== 2. VIBRATION & HAPTICS ENGINE ====================
+export function parseCustomVibrationPattern(raw: string): number[] {
+  const nums = String(raw || '')
+    .split(/[^0-9]+/)
+    .map((x) => parseInt(x, 10))
+    .filter((n) => Number.isFinite(n) && n >= 10 && n <= 400)
+    .slice(0, 7);
+  return nums.length ? nums : [35, 50, 35];
+}
+
+export function getVibrationCapabilities(): { hasNavigatorVibrate: boolean; supportsAmplitude: boolean; summaryAr: string } {
+  const cap = getNativeDeviceCapabilities();
+  if (cap.isNativeAndroid) {
+    return {
+      hasNavigatorVibrate: cap.hasVibrator,
+      supportsAmplitude: cap.hasAmplitudeControl,
+      summaryAr: !cap.hasVibrator
+        ? 'هذا الجهاز لا يحتوي على محرك اهتزاز فعلي.'
+        : (cap.hasAmplitudeControl
+            ? 'محرك Android الأصلي نشط (API ' + cap.sdkInt + ') — يدعم الأنماط المتعددة والتحكم الحقيقي في الشدة ✓'
+            : 'محرك Android الأصلي نشط (API ' + cap.sdkInt + ') — يدعم الأنماط المتعددة (الجهاز لا يدعم تعديل شدة السعة).')
+    };
+  }
   const hasNav = typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
-  const summaryAr = hasCap
-    ? 'محرك اهتزاز أندرويد الأصلي متاح (@capacitor/haptics ✓)'
-    : hasNav
-      ? 'اهتزاز المتصفح/WebView متاح (navigator.vibrate ✓)'
-      : 'هذا الجهاز أو المتصفح لا يكشف واجهة اهتزاز برمجية';
-  return { hasCapacitorHaptics: hasCap, hasNavigatorVibrate: hasNav, summaryAr };
+  return {
+    hasNavigatorVibrate: hasNav,
+    supportsAmplitude: false,
+    summaryAr: hasNav
+      ? 'الاهتزاز مدعوم عبر المتصفح (يعمل محرك VibratorManager + الشدة الكامل داخل تطبيق Android APK).'
+      : 'المتصفح الحالي لا يكشف محرك اهتزاز — سيعمل المحرك الأصلي تلقائياً عند التثبيت على هاتف Android.'
+  };
 }
 
 export function triggerHapticPattern(
-  scope: 'interaction' | 'notification' | 'alert',
-  overridePattern?: VibrationPatternId,
+  patternId?: VibrationPatternId,
+  channel: 'interactions' | 'notifications' | 'alerts' = 'interactions',
   forceTest = false
 ): boolean {
-  const exp = getExperienceSettings();
   if (!forceTest) {
-    if (!exp.vibration.enabled) return false;
-    if (scope === 'interaction' && !exp.vibration.interactions) return false;
-    if (scope === 'notification' && !exp.vibration.notifications) return false;
-    if (scope === 'alert' && !exp.vibration.alerts) return false;
+    if (!expCfg.vibEnabled) return false;
+    if (channel === 'interactions' && !expCfg.vibInteractions) return false;
+    if (channel === 'notifications' && !expCfg.vibNotifications) return false;
+    if (channel === 'alerts' && !expCfg.vibAlerts) return false;
   }
-
-  const patId = overridePattern || exp.vibration.pattern || 'short';
-  const def = VIBRATION_PATTERNS.find((p) => p.id === patId) || VIBRATION_PATTERNS[0];
-  const msArr = patId === 'custom' ? parseCustomVibrationPattern(exp.vibration.customPatternStr) : def.ms;
+  const pid = patternId || expCfg.vibPattern;
+  const ms = pid === 'custom'
+    ? parseCustomVibrationPattern(expCfg.vibCustomPattern)
+    : (VIBRATION_PATTERNS.find((p) => p.id === pid)?.ms || [24]);
 
   let fired = false;
-  try {
-    const capH = (window as unknown as {
-      Capacitor?: { Plugins?: { Haptics?: { impact?: (o: { style: string }) => void; vibrate?: (o: { duration: number }) => void } } };
-    }).Capacitor?.Plugins?.Haptics;
-    if (capH) {
-      if (patId === 'long' && typeof capH.vibrate === 'function') {
-        capH.vibrate({ duration: msArr[0] || 130 });
-      } else if (typeof capH.impact === 'function') {
-        capH.impact({ style: def.capStyle });
-      }
-      fired = true;
-    }
-  } catch (_) {}
-
+  const nb = getNativeBridge();
+  if (nb && typeof nb.vibrateNative === 'function') {
+    try {
+      if (nb.vibrateNative(ms.join(','), expCfg.vibIntensity || 180)) return true;
+    } catch (_) {}
+  }
   try {
     if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-      navigator.vibrate(msArr);
-      fired = true;
+      fired = Boolean(navigator.vibrate(ms));
     }
   } catch (_) {}
-
+  try {
+    const style = pid === 'strong' || pid === 'long' ? ImpactStyle.Heavy : (pid === 'gentle' ? ImpactStyle.Light : ImpactStyle.Medium);
+    void Haptics.impact({ style }).catch(() => {});
+    fired = true;
+  } catch (_) {}
   return fired;
 }
 
-// ==================== 3. SMART NOTIFICATION CENTER (IN-APP BANNER + SYSTEM WEB NOTIFICATION + INBOX) ====================
-export interface AppNotificationItem {
-  id: string;
-  category: NotificationCategory;
-  title: string;
-  body: string;
-  targetTab: 'home' | 'studio' | 'exams' | 'results' | 'settings';
-  createdAtIso: string;
-  read: boolean;
-  deliveredVia: 'banner' | 'toast' | 'system';
+// ==================== 3. SMART NOTIFICATION CENTER & REMINDERS ====================
+export function getSystemNotificationStatus(): { supported: boolean; permission: string; labelAr: string } {
+  const cap = getNativeDeviceCapabilities();
+  if (cap.isNativeAndroid) {
+    const ringerNote = cap.dndActive
+      ? ' • وضع عدم الإزعاج (DND) نشط في النظام'
+      : (cap.ringerMode !== 'normal' ? (' • وضع الهاتف: ' + (cap.ringerMode === 'silent' ? 'صامت' : 'اهتزاز')) : '');
+    return {
+      supported: true,
+      permission: cap.notifPermGranted ? 'granted' : 'denied',
+      labelAr: cap.notifPermGranted
+        ? ('إشعارات Android الأصلية (4 قنوات) مفعّلة ✓ (API ' + cap.sdkInt + ')' + ringerNote)
+        : ('إذن الإشعارات (POST_NOTIFICATIONS) غير ممنوح — اضغط «طلب إذن النظام» أو «إعدادات القنوات»' + ringerNote)
+    };
+  }
+  if (typeof window === 'undefined' || !('Notification' in window)) {
+    return { supported: false, permission: 'unsupported', labelAr: 'إشعارات الويب غير مدعومة هنا — يعمل شريط الإشعارات الداخلي بالكامل.' };
+  }
+  const perm = Notification.permission;
+  const map: Record<string, string> = {
+    granted: 'الإذن ممنوح ✓ (تحترم الإشعارات وضع الصامت وعدم الإزعاج في النظام)',
+    denied: 'الإذن مرفوض من إعدادات النظام — يمكنك تفعيله من إعدادات التطبيق في Android',
+    default: 'لم يُطلب الإذن بعد — اضغط «طلب إذن الإشعارات»'
+  };
+  return { supported: true, permission: perm, labelAr: map[perm] || perm };
 }
 
-export const NOTIFICATION_CATEGORY_META: Array<{ id: NotificationCategory; name: string; desc: string }> = [
-  { id: 'exam_results',  name: 'نتائج الاختبارات',     desc: 'وصول نتائج طلاب جدد أو اكتمال التصحيح' },
-  { id: 'sync_status',   name: 'حالة المزامنة السحابية',desc: 'اكتمال مزامنة السحابة أو تعذّر الاتصال' },
-  { id: 'backup_alerts', name: 'تنبيهات خزنة الأمان',  desc: 'حفظ النسخ التلقائية أو تحذيرات السلامة' },
-  { id: 'reminders',     name: 'التذكيرات التعليمية',   desc: 'تذكيرات المراجعة السريعة وتجهيز الاختبارات' }
-];
-
-export function getSystemNotificationPermissionStatus(): 'granted' | 'denied' | 'default' | 'unsupported' {
-  if (typeof window === 'undefined' || !('Notification' in window)) return 'unsupported';
-  return Notification.permission;
-}
-
-export async function requestSystemNotificationPermission(): Promise<'granted' | 'denied' | 'default' | 'unsupported'> {
+export async function requestSystemNotificationPermission(): Promise<string> {
+  const nb = getNativeBridge();
+  if (nb && typeof nb.requestNotificationPermission === 'function') {
+    try { nb.requestNotificationPermission(); return 'requested_native'; } catch (_) {}
+  }
   if (typeof window === 'undefined' || !('Notification' in window)) return 'unsupported';
   try {
-    return await Notification.requestPermission();
+    const res = await Notification.requestPermission();
+    expCfg.notifSystemEnabled = res === 'granted';
+    await persistExperienceSettings();
+    return res;
   } catch (_) {
-    return Notification.permission;
+    return 'denied';
   }
 }
 
-export async function listNotificationInbox(): Promise<AppNotificationItem[]> {
-  try {
-    const rec = await idbGet<{ key: string; list?: AppNotificationItem[] }>('kv', NOTIF_INBOX_IDB_KEY);
-    return Array.isArray(rec?.list) ? rec.list : [];
-  } catch (_) {
-    return [];
-  }
+export function showSmartNotificationBanner(item: NotificationInboxItem): void {
+  const el = $('smart-notif-banner');
+  if (!el) return;
+  el.innerHTML =
+    '<div class="snb-main" style="cursor:pointer;flex:1;min-width:0;">' +
+      '<div class="snb-ttl">' + esc(item.title) + '</div>' +
+      '<div class="snb-body">' + esc(item.body) + '</div>' +
+    '</div>' +
+    '<button id="snb-close-btn" class="btn btn-outline btn-xs" type="button" aria-label="إغلاق الإشعار">✕</button>';
+  el.querySelector('.snb-main')?.addEventListener('click', () => {
+    el.classList.add('hidden');
+    navCallback?.(item.targetTab);
+  });
+  el.querySelector('#snb-close-btn')?.addEventListener('click', () => {
+    el.classList.add('hidden');
+  });
+  el.classList.remove('hidden');
+  if (bannerHideTimer) clearTimeout(bannerHideTimer);
+  bannerHideTimer = setTimeout(() => el.classList.add('hidden'), 5200);
 }
 
-export async function clearNotificationInbox(): Promise<void> {
-  await idbPut('kv', { key: NOTIF_INBOX_IDB_KEY, list: [], updatedAt: Date.now() }).catch(() => {});
-}
-
-let notifBannerTimer: ReturnType<typeof setTimeout> | null = null;
-
-export async function dispatchSmartNotification(opts: {
-  category: NotificationCategory;
+export function dispatchSmartNotification(opts: {
+  category: NotifCategoryId;
   title: string;
   body: string;
-  targetTab?: AppNotificationItem['targetTab'];
+  targetTab?: 'home' | 'studio' | 'exams' | 'results' | 'settings';
   forcePreview?: boolean;
-  onNavigate?: (tab: AppNotificationItem['targetTab']) => void;
-}): Promise<{ delivered: boolean; mode: 'banner' | 'toast' | 'system' | 'blocked'; reason?: string }> {
-  const exp = getExperienceSettings();
-  const catCfg = exp.notifications.categories[opts.category];
-  if (!opts.forcePreview && (!exp.notifications.enabled || !catCfg?.enabled)) {
-    return { delivered: false, mode: 'blocked', reason: 'فئة الإشعارات معطّلة من الإعدادات.' };
-  }
+}): void {
+  const catCfg = expCfg.notifCats[opts.category];
+  if (!opts.forcePreview && (!expCfg.notifEnabled || !catCfg?.enabled)) return;
 
-  if (catCfg?.sound || opts.forcePreview) playAppSound(opts.category === 'backup_alerts' ? 'alert' : 'success', Boolean(opts.forcePreview));
-  if (catCfg?.vibrate || opts.forcePreview) triggerHapticPattern('notification', undefined, Boolean(opts.forcePreview));
-
-  const targetTab = opts.targetTab || 'home';
-  let deliveredVia: AppNotificationItem['deliveredVia'] = exp.notifications.displayMode === 'toast' ? 'toast' : 'banner';
-
-  // Try real OS/Browser Notification API if user chose 'system' and permission is granted!
-  if (exp.notifications.displayMode === 'system' && getSystemNotificationPermissionStatus() === 'granted') {
-    try {
-      const n = new Notification(opts.title, {
-        body: opts.body,
-        icon: './icon-512.png',
-        dir: 'rtl',
-        lang: 'ar',
-        tag: 'tawhid-' + opts.category
-      });
-      n.onclick = () => {
-        window.focus();
-        opts.onNavigate?.(targetTab);
-      };
-      deliveredVia = 'system';
-    } catch (_) {
-      deliveredVia = 'banner';
-    }
-  }
-
-  // Always save to Notification Inbox
-  const entry: AppNotificationItem = {
+  const entry: NotificationInboxItem = {
     id: 'NTF_' + Date.now().toString(36),
     category: opts.category,
     title: opts.title,
     body: opts.body,
-    targetTab,
-    createdAtIso: new Date().toISOString(),
-    read: false,
-    deliveredVia
+    targetTab: opts.targetTab || 'home',
+    ts: Date.now(),
+    read: false
   };
-  const cur = await listNotificationInbox();
-  await idbPut('kv', { key: NOTIF_INBOX_IDB_KEY, list: [entry, ...cur].slice(0, 40), updatedAt: Date.now() }).catch(() => {});
+  notifInbox = [entry, ...notifInbox].slice(0, 30);
+  void persistInbox();
 
-  if (deliveredVia === 'toast') {
-    toast(opts.title + ' — ' + opts.body, 'info');
-  } else {
-    const banner = $('smart-notif-banner');
-    if (banner) {
-      banner.innerHTML =
-        '<div class="snb-body"><strong>🔔 ' + esc(opts.title) + '</strong><span>' + esc(opts.body) + '</span></div>' +
-        '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">' +
-          '<span class="badge b-primary">فتح</span>' +
-          '<button id="snb-close-btn" type="button" class="btn btn-outline btn-xs" style="min-height:28px;padding:2px 8px;" aria-label="إغلاق الإشعار">×</button>' +
-        '</div>';
-      banner.classList.remove('hidden');
-      const clsBtn = $('snb-close-btn');
-      if (clsBtn) {
-        clsBtn.onclick = (ev) => {
-          ev.stopPropagation();
-          banner.classList.add('hidden');
-        };
-      }
-      banner.onclick = () => {
-        banner.classList.add('hidden');
-        opts.onNavigate?.(targetTab);
-      };
-      if (notifBannerTimer) clearTimeout(notifBannerTimer);
-      notifBannerTimer = setTimeout(() => banner.classList.add('hidden'), 5200);
-    } else {
-      toast(opts.title + ' — ' + opts.body, 'info');
-    }
+  if (expCfg.notifBannerEnabled || opts.forcePreview) {
+    showSmartNotificationBanner(entry);
   }
-
-  return { delivered: true, mode: deliveredVia };
+  if (catCfg?.sound || opts.forcePreview) {
+    playAppSound(opts.category === 'reminders' ? 'reminder' : 'notif', Boolean(opts.forcePreview));
+  }
+  if (catCfg?.vibrate || opts.forcePreview) {
+    triggerHapticPattern(undefined, 'notifications', Boolean(opts.forcePreview));
+  }
+  const nb = getNativeBridge();
+  if (nb && typeof nb.showNativeNotification === 'function') {
+    try {
+      nb.showNativeNotification(opts.category, entry.title, entry.body, entry.targetTab);
+    } catch (_) {}
+  } else if (expCfg.notifSystemEnabled && typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
+    try {
+      const n = new Notification(entry.title, { body: entry.body, icon: './icon-512.png' });
+      n.onclick = () => { window.focus(); navCallback?.(entry.targetTab); };
+    } catch (_) {}
+  }
 }
 
-// ==================== 4. LIVE INTERACTIVE DASHBOARD WIDGETS ENGINE ====================
-export function renderHomeLiveWidgets(actions: {
-  openExams: () => void;
-  openResults: () => void;
-  openHonorStudio: () => void;
-  openCards: () => void;
-  syncNow: () => void;
-  openBackup: () => void;
-}): void {
-  const host = $('home-widgets-rack');
-  if (!host) return;
-  const wCfg = getExperienceSettings().widgets;
-  host.classList.toggle('hidden', !wCfg.enabled);
-  if (!wCfg.enabled) return;
+export async function clearNotificationInbox(): Promise<void> {
+  notifInbox = [];
+  await persistInbox();
+}
 
-  host.setAttribute('data-wstyle', wCfg.style || 'medium');
-  host.style.setProperty('--w-rad', Math.max(8, Math.min(28, Number(wCfg.radiusPx) || 18)) + 'px');
+function armReminderTimer(item: QuickReminderItem): void {
+  const delay = Math.max(1000, item.dueAt - Date.now());
+  if (reminderTimers[item.id]) clearTimeout(reminderTimers[item.id]);
+  reminderTimers[item.id] = setTimeout(() => {
+    delete reminderTimers[item.id];
+    activeReminders = activeReminders.filter((x) => x.id !== item.id);
+    void persistReminders();
+    dispatchSmartNotification({
+      category: 'reminders',
+      title: '⏰ تذكير مجدول',
+      body: item.title,
+      targetTab: item.targetTab
+    });
+  }, Math.min(delay, 2147483000));
+}
 
-  const examsCnt = appState.exams.length;
-  const resCnt = appState.results.length;
-  const avgPct = resCnt ? Math.round(appState.results.reduce((s, r) => s + (Number(r.percentage) || 0), 0) / resCnt) : 0;
-  const offSnap = getOfflineStatusSnapshot();
-
-  interface WCard {
-    id: WidgetCardId;
-    show: boolean;
-    icon: string;
-    title: string;
-    metric: string;
-    sub: string;
-    tone: string;
-    run: () => void;
+export async function scheduleQuickReminder(title: string, delayMinutes: number, targetTab: QuickReminderItem['targetTab'] = 'exams'): Promise<QuickReminderItem> {
+  const mins = Math.max(0.25, Math.min(1440, Number(delayMinutes) || 15));
+  const item: QuickReminderItem = {
+    id: 'REM_' + Date.now().toString(36),
+    title: String(title || 'مراجعة الاختبارات والنتائج').trim().slice(0, 80),
+    dueAt: Date.now() + Math.round(mins * 60000),
+    targetTab
+  };
+  activeReminders = [item, ...activeReminders].slice(0, 10);
+  armReminderTimer(item);
+  const nb = getNativeBridge();
+  if (nb && typeof nb.scheduleNativeReminder === 'function') {
+    const reqCode = Math.abs(item.dueAt % 1000000);
+    try { nb.scheduleNativeReminder(reqCode, '⏰ تذكير مدرسة التوحيد', item.title, item.dueAt, item.targetTab); } catch (_) {}
   }
+  await persistReminders();
+  return item;
+}
 
-  const cards: WCard[] = [
-    {
-      id: 'exams',
-      show: wCfg.showExamQuick,
-      icon: '📝',
-      title: 'ودجت الاختبارات',
-      metric: String(examsCnt),
-      sub: 'اختبار منشور • اضغط للإنشاء',
-      tone: 'w-pri',
-      run: actions.openExams
-    },
-    {
-      id: 'results',
-      show: wCfg.showResultsPulse,
-      icon: '📊',
-      title: 'ودجت النتائج والمتوسط',
-      metric: resCnt ? avgPct + '%' : '—',
-      sub: resCnt + ' نتيجة مسجّلة',
-      tone: 'w-ok',
-      run: actions.openResults
-    },
-    {
-      id: 'honor',
-      show: wCfg.showHonorQuick,
-      icon: '🏆',
-      title: 'ودجت بطاقات التكريم',
-      metric: '100×100',
-      sub: '100 قالب نتائج • فتح فوري',
-      tone: 'w-gold',
-      run: actions.openHonorStudio
-    },
-    {
-      id: 'cards',
-      show: wCfg.showCardsQuick,
-      icon: '🎨',
-      title: 'ودجت البطاقات التعليمية',
-      metric: '8K',
-      sub: 'استوديو الشرائح 100×100',
-      tone: 'w-acc',
-      run: actions.openCards
-    },
-    {
-      id: 'sync',
-      show: wCfg.showSyncStatus,
-      icon: offSnap.online ? '☁️' : '📴',
-      title: 'ودجت المزامنة والاتصال',
-      metric: offSnap.online ? 'متصل' : 'أوفلاين',
-      sub: offSnap.pendingCount ? offSnap.pendingCount + ' عملية معلّقة' : 'آخر مزامنة: ' + offSnap.lastSyncIso,
-      tone: offSnap.online ? 'w-ok' : 'w-warn',
-      run: actions.syncNow
-    },
-    {
-      id: 'backup',
-      show: wCfg.showBackupStatus,
-      icon: '🛡️',
-      title: 'ودجت خزنة الأمان',
-      metric: 'Checksum',
-      sub: 'نسخ محلية موثّقة • استعادة آمنة',
-      tone: 'w-pri',
-      run: actions.openBackup
+export async function cancelQuickReminder(id: string): Promise<void> {
+  if (reminderTimers[id]) {
+    clearTimeout(reminderTimers[id]);
+    delete reminderTimers[id];
+  }
+  const targetRem = activeReminders.find((x) => x.id === id);
+  if (targetRem) {
+    const nb = getNativeBridge();
+    if (nb && typeof nb.cancelNativeReminder === 'function') {
+      try { nb.cancelNativeReminder(Math.abs(targetRem.dueAt % 1000000)); } catch (_) {}
     }
-  ];
+  }
+  activeReminders = activeReminders.filter((x) => x.id !== id);
+  await persistReminders();
+}
 
-  const orderList = Array.isArray(wCfg.order) && wCfg.order.length ? wCfg.order : (['exams', 'results', 'honor', 'cards', 'sync', 'backup'] as WidgetCardId[]);
-  const ordered = cards.slice().sort((a, b) => {
-    const ia = orderList.indexOf(a.id);
-    const ib = orderList.indexOf(b.id);
-    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
-  });
-  const active = ordered.filter((c) => c.show);
-  syncNativeWidgetIfAvailable(examsCnt, resCnt, avgPct);
-  host.innerHTML = '';
-  if (!active.length) {
-    host.classList.add('hidden');
+// ==================== 4. LIVE INTERACTIVE WIDGETS (#home-widgets-rack) ====================
+export function renderHomeLiveWidgets(): void {
+  syncNativeAndroidWidgets();
+  const rack = $('home-widgets-rack');
+  if (!rack) return;
+  if (!expCfg.widgetsEnabled) {
+    rack.classList.add('hidden');
+    rack.innerHTML = '';
     return;
   }
+  rack.classList.remove('hidden');
+  rack.dataset.wstyle = expCfg.widgetStyle;
+  rack.style.setProperty('--wid-rad', expCfg.widgetRadiusPx + 'px');
+  rack.style.setProperty('--wid-op', String(expCfg.widgetOpacity));
 
-  active.forEach((c) => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'hw-card ' + c.tone;
-    btn.innerHTML =
-      '<div class="hw-top"><span class="hw-ico">' + c.icon + '</span><strong class="hw-val">' + esc(c.metric) + '</strong></div>' +
-      '<div class="hw-ttl">' + esc(c.title) + '</div>' +
-      (wCfg.style !== 'compact' && wCfg.style !== 'minimal' ? '<div class="hw-sub">' + esc(c.sub) + '</div>' : '');
-    btn.onclick = () => {
-      triggerHapticPattern('interaction');
-      playAppSound('click');
-      c.run();
-    };
-    host.appendChild(btn);
-  });
+  const examsCnt = (appState.exams || []).length;
+  const resCnt = (appState.results || []).length;
+  const avg = resCnt
+    ? Math.round((appState.results || []).reduce((s, r) => s + (Number(r.percentage) || 0), 0) / resCnt)
+    : 0;
+  const topStudent = (appState.results || []).slice().sort((a, b) => (b.percentage || 0) - (a.percentage || 0))[0];
+
+  const blocks: Record<WidgetSlotId, string> = {
+    pulse_kpi:
+      '<div class="nt-widget-card" data-slot="pulse_kpi">' +
+        '<div class="nt-w-hd"><strong>📊 ودجت الإحصاء السريع</strong><span class="badge b-primary">' + avg + '% متوسط</span></div>' +
+        '<div class="nt-w-kpis">' +
+          '<div><b>' + examsCnt + '</b><span>اختبار</span></div>' +
+          '<div><b>' + resCnt + '</b><span>نتيجة</span></div>' +
+          '<div><b>' + activeReminders.length + '</b><span>تذكير</span></div>' +
+        '</div>' +
+      '</div>',
+    quick_actions:
+      '<div class="nt-widget-card" data-slot="quick_actions">' +
+        '<div class="nt-w-hd"><strong>⚡ ودجت الوصول الفوري</strong></div>' +
+        '<div class="nt-w-acts">' +
+          '<button class="btn btn-primary btn-xs" type="button" onclick="App.goTab(\'exams\')">+ اختبار</button>' +
+          '<button class="btn btn-gold btn-xs" type="button" onclick="App.goTab(\'studio\')">🎨 بطاقة</button>' +
+          '<button class="btn btn-success btn-xs" type="button" onclick="App.openDemoAwardStudio()">🏆 تكريم</button>' +
+          '<button class="btn btn-outline btn-xs" type="button" onclick="App.goTab(\'results\')">📊 نتائج</button>' +
+        '</div>' +
+      '</div>',
+    top_students:
+      '<div class="nt-widget-card" data-slot="top_students">' +
+        '<div class="nt-w-hd"><strong>🏆 ودجت متصدّر الصف</strong><button class="btn btn-outline btn-xs" type="button" onclick="App.goTab(\'results\')">الكل</button></div>' +
+        '<div class="nt-w-body">' +
+          (topStudent
+            ? '<strong>' + esc(topStudent.studentName) + '</strong> — <bdi dir="ltr">' + topStudent.percentage + '%</bdi> (' + esc(topStudent.examTitle) + ')'
+            : '<span class="muted">سيظهر هنا اسم الطالب الأعلى علامة فور وصول النتائج.</span>') +
+        '</div>' +
+      '</div>',
+    reminders_card:
+      '<div class="nt-widget-card" data-slot="reminders_card">' +
+        '<div class="nt-w-hd"><strong>🔔 ودجت التذكيرات والإشعارات</strong><button class="btn btn-outline btn-xs" type="button" onclick="App.goTab(\'settings\');App.setSettingsView(\'exp\')">إدارة</button></div>' +
+        '<div class="nt-w-body">' +
+          (activeReminders.length
+            ? '⏰ ' + esc(activeReminders[0].title) + ' (' + new Date(activeReminders[0].dueAt).toLocaleTimeString('ar-SY', { hour: '2-digit', minute: '2-digit' }) + ')'
+            : '<span class="muted">لا توجد تذكيرات نشطة — أضف تذكيراً سريعاً من مركز التخصيص.</span>') +
+        '</div>' +
+      '</div>'
+  };
+
+  const html = expCfg.widgetOrder
+    .filter((slot) => expCfg.widgetVisible[slot])
+    .map((slot) => blocks[slot] || '')
+    .join('');
+  rack.innerHTML = html || '<div class="muted" style="font-size:0.74rem;text-align:center;">جميع الودجات مخفية — فعّلها من «6. الصوت والتجربة 3D».</div>';
 }
 
-// ==================== 5. GLOBAL CUSTOM DESIGN, 3D DEPTH & MOTION ENGINE ====================
-function darkenHex(hex: string, factor = 0.78): string {
-  const clean = String(hex || '').replace('#', '');
-  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return '#6B310B';
-  const r = Math.max(0, Math.min(255, Math.round(parseInt(clean.slice(0, 2), 16) * factor)));
-  const g = Math.max(0, Math.min(255, Math.round(parseInt(clean.slice(2, 4), 16) * factor)));
-  const b = Math.max(0, Math.min(255, Math.round(parseInt(clean.slice(4, 6), 16) * factor)));
-  return '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('');
+export async function moveWidgetOrder(slot: WidgetSlotId, delta: -1 | 1): Promise<void> {
+  const ord = expCfg.widgetOrder.slice();
+  const idx = ord.indexOf(slot);
+  const nx = idx + delta;
+  if (idx < 0 || nx < 0 || nx >= ord.length) return;
+  [ord[idx], ord[nx]] = [ord[nx], ord[idx]];
+  expCfg.widgetOrder = ord;
+  await persistExperienceSettings();
+  renderHomeLiveWidgets();
 }
 
-export function applyExperienceDesignAndMotion(): void {
-  const exp = getExperienceSettings();
-  const root = document.documentElement;
-  const body = document.body;
+// ==================== 5. DYNAMIC APP ICON ENGINE (20 3D ICONS + CUSTOM UPLOAD + NATIVE HOOK) ====================
+export function trySwitchNativeLauncherIcon(aliasName: string): boolean {
+  try {
+    const win = window as unknown as { TawhidNative?: { setLauncherIcon?: (a: string) => boolean } };
+    if (win.TawhidNative && typeof win.TawhidNative.setLauncherIcon === 'function') {
+      return Boolean(win.TawhidNative.setLauncherIcon(aliasName));
+    }
+  } catch (_) {}
+  return false;
+}
 
-  // 1. Custom Color Overrides (cleanly cleared when disabled so 20 built-in themes work untouched!)
-  if (exp.design.customColorsEnabled && /^#[0-9a-fA-F]{6}$/.test(exp.design.primaryHex)) {
-    const p1 = exp.design.primaryHex;
-    const p2 = darkenHex(p1, 0.72);
-    const ac = /^#[0-9a-fA-F]{6}$/.test(exp.design.accentHex) ? exp.design.accentHex : p1;
-    root.style.setProperty('--primary', p1);
-    root.style.setProperty('--primary-2', p2);
-    root.style.setProperty('--accent', ac);
-    root.style.setProperty('--btn-3d-grad', 'linear-gradient(180deg, ' + ac + ' 0%, ' + p1 + ' 55%, ' + p2 + ' 100%)');
-  } else {
-    root.style.removeProperty('--primary');
-    root.style.removeProperty('--primary-2');
-    root.style.removeProperty('--accent');
-    root.style.removeProperty('--btn-3d-grad');
+export function applyActiveAppIconVisual(): void {
+  const chosen = LAUNCHER_ICON_GALLERY.find((x) => x.id === expCfg.activeLauncherIconId) || LAUNCHER_ICON_GALLERY[0];
+  const src = expCfg.customIconDataUrl || chosen.path;
+  const emblem = document.querySelector<HTMLElement>('.brand-emblem');
+  if (emblem) {
+    emblem.innerHTML = '<img src="' + src + '" alt="شعار مدرسة التوحيد" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block;" />';
   }
-
-  // 2. Shape Radius, Surface Style & 3D Depth Tokens
-  const rad = Math.max(8, Math.min(28, Number(exp.design.radiusPx) || 18));
-  root.style.setProperty('--radius', rad + 'px');
-  root.style.setProperty('--radius-sm', Math.max(6, Math.round(rad * 0.72)) + 'px');
-  body.setAttribute('data-surface', exp.design.surfaceStyle || 'elevated3d');
-  body.setAttribute('data-depth', exp.design.depth3d || 'rich');
-  body.classList.toggle('ui-3d', exp.design.depth3d !== 'off' && appState.settings.ui3dCards !== false);
-
-  // 3. Motion Style, Speed & Reduced Motion Accessibility Guard
-  const osReduced =
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const reduced = exp.motion.reducedMotion || !exp.motion.enabled || osReduced;
-  body.setAttribute('data-motion', reduced ? 'none' : (exp.motion.style || 'slide_rtl'));
-  body.setAttribute('data-motion-speed', exp.motion.speed || 'normal');
-  body.classList.toggle('reduced-motion', reduced);
-
-  // 4. Custom Launcher/App Icon live favicon sync
-  if (appState.settings.customLauncherIconDataUrl) {
-    const fav = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-    if (fav) fav.href = appState.settings.customLauncherIconDataUrl;
-  }
+  const fav = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+  if (fav) fav.href = src;
 }
 
-export async function importCustomAppIconFile(file: File): Promise<{ ok: boolean; dataUrl?: string; error?: string }> {
-  if (!file) return { ok: false, error: 'لم يُختر ملف صورة.' };
+export async function selectAppLauncherIcon(iconId: string): Promise<{ nativeSwitched: boolean; label: string }> {
+  const entry = LAUNCHER_ICON_GALLERY.find((x) => x.id === iconId) || LAUNCHER_ICON_GALLERY[0];
+  expCfg.activeLauncherIconId = entry.id;
+  expCfg.customIconDataUrl = '';
+  await persistExperienceSettings(true);
+  applyActiveAppIconVisual();
+  const nativeSwitched = trySwitchNativeLauncherIcon(entry.alias);
+  return { nativeSwitched, label: entry.name };
+}
+
+export async function importCustomAppIconFile(file: File): Promise<void> {
   if (!/^image\/(png|jpeg|webp)$/i.test(file.type || '')) {
-    return { ok: false, error: 'اختر صورة PNG أو JPG أو WebP فقط (ممنوع SVG أو ملفات تنفيذية).' };
+    throw new Error('صيغة الأيقونة غير مدعومة — استخدم PNG أو JPG أو WebP فقط.');
   }
-  if (file.size > 2048 * 1024) return { ok: false, error: 'حجم الصورة يتجاوز 2 ميغابايت.' };
-
-  const rawUrl = await new Promise<string>((resolve, reject) => {
+  if (file.size > 2 * 1024 * 1024) {
+    throw new Error('حجم الصورة يتجاوز 2 ميغابايت.');
+  }
+  const dataUrl = await new Promise<string>((resolve, reject) => {
     const fr = new FileReader();
     fr.onload = () => resolve(String(fr.result || ''));
     fr.onerror = () => reject(new Error('تعذّرت قراءة ملف الصورة.'));
     fr.readAsDataURL(file);
   });
-
-  // Validate real image decoding & resize cleanly to 256x256 square PNG (strips EXIF!)
-  const cleanUrl = await new Promise<string>((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => {
-      if (img.naturalWidth < 64 || img.naturalHeight < 64) {
-        reject(new Error('أبعاد الصورة صغيرة جداً (الحد الأدنى 64×64 بكسل).'));
-        return;
-      }
-      const cv = document.createElement('canvas');
-      cv.width = 256;
-      cv.height = 256;
-      const ctx = cv.getContext('2d');
-      if (!ctx) { reject(new Error('Canvas غير متاح.')); return; }
-      const side = Math.min(img.naturalWidth, img.naturalHeight);
-      const sx = (img.naturalWidth - side) / 2;
-      const sy = (img.naturalHeight - side) / 2;
-      ctx.drawImage(img, sx, sy, side, side, 0, 0, 256, 256);
-      const out = cv.toDataURL('image/png');
-      cv.width = 0;
-      cv.height = 0;
-      resolve(out);
+  await new Promise<void>((resolve, reject) => {
+    const im = new Image();
+    im.onload = () => {
+      if (im.width < 64 || im.height < 64) reject(new Error('أبعاد الأيقونة صغيرة جداً (الحد الأدنى 64×64 بكسل).'));
+      else resolve();
     };
-    img.onerror = () => reject(new Error('ملف الصورة تالف أو غير صالح.'));
-    img.src = rawUrl;
+    im.onerror = () => reject(new Error('ملف الصورة تالف أو غير صالح.'));
+    im.src = dataUrl;
   });
-
-  appState.settings.customLauncherIconDataUrl = cleanUrl;
-  appState.settings.schoolLogoDataUrl = cleanUrl;
-  saveSettingsOnly();
-  applyExperienceDesignAndMotion();
-  return { ok: true, dataUrl: cleanUrl };
+  expCfg.customIconDataUrl = dataUrl;
+  await persistExperienceSettings();
+  applyActiveAppIconVisual();
 }
 
-export function saveCustomThemePreset(name: string): CustomThemePreset {
-  const exp = getExperienceSettings();
-  const preset: CustomThemePreset = {
-    id: 'THP_' + Date.now().toString(36),
-    name: String(name || 'سمتي المخصّصة').trim().slice(0, 28) || 'سمتي المخصّصة',
-    primary: exp.design.primaryHex,
-    accent: exp.design.accentHex,
-    radiusPx: exp.design.radiusPx,
-    surfaceStyle: exp.design.surfaceStyle,
-    depth3d: exp.design.depth3d
-  };
-  exp.design.customPresets = [preset, ...exp.design.customPresets.filter((p) => p.name !== preset.name)].slice(0, 10);
-  appState.settings.experience = exp;
-  saveSettingsOnly();
-  return preset;
-}
+// ==================== 6. VISUAL CUSTOMIZATION, 3D DEPTH, MOTION & PRESETS CRUD ====================
+export function applyExperienceDesignAndMotion(): void {
+  const root = document.documentElement;
+  const body = document.body;
 
-export function deleteCustomThemePreset(id: string): void {
-  const exp = getExperienceSettings();
-  exp.design.customPresets = exp.design.customPresets.filter((p) => p.id !== id);
-  appState.settings.experience = exp;
-  saveSettingsOnly();
-}
+  root.style.setProperty('--nt-radius', expCfg.radiusPx + 'px');
+  body.dataset.depth3d = String(expCfg.depth3d);
+  body.dataset.surfaceStyle = expCfg.surfaceStyle;
+  body.dataset.motionStyle = expCfg.motionStyle;
+  body.dataset.motionSpeed = expCfg.motionSpeed;
+  body.classList.toggle('reduced-motion', Boolean(expCfg.reducedMotion));
 
-export function resetExperienceDefaults(): void {
-  appState.settings.experience = JSON.parse(JSON.stringify(DEFAULT_EXPERIENCE_SETTINGS)) as ExperienceSettings;
-  appState.settings.customLauncherIconDataUrl = '';
-  saveSettingsOnly();
-  applyExperienceDesignAndMotion();
-}
-
-
-// ==================== 6. QUICK EXAM/STUDY REMINDER SCHEDULER ====================
-let activeReminderTimer: ReturnType<typeof setTimeout> | null = null;
-let activeReminderMeta: { title: string; fireAtMs: number } | null = null;
-
-export function getActiveReminderLabel(): string {
-  if (!activeReminderMeta) return 'لا يوجد تذكير مجدول حالياً';
-  const remMin = Math.max(1, Math.ceil((activeReminderMeta.fireAtMs - Date.now()) / 60000));
-  return '⏳ «' + activeReminderMeta.title + '» بعد ~' + remMin + ' دقيقة';
-}
-
-export function cancelQuickReminder(): void {
-  if (activeReminderTimer !== null) {
-    clearTimeout(activeReminderTimer);
-    activeReminderTimer = null;
-  }
-  activeReminderMeta = null;
-}
-
-export function scheduleQuickReminder(
-  minutes: number,
-  title: string,
-  onNavigate?: (tab: AppNotificationItem['targetTab']) => void,
-  onFired?: () => void
-): string {
-  cancelQuickReminder();
-  const mins = Math.max(1, Math.min(240, Math.round(Number(minutes) || 15)));
-  const cleanTitle = String(title || 'تذكير مراجعة وتجهيز الاختبار').trim().slice(0, 60) || 'تذكير مراجعة وتجهيز الاختبار';
-  const fireAtMs = Date.now() + mins * 60000;
-  activeReminderMeta = { title: cleanTitle, fireAtMs };
-  activeReminderTimer = setTimeout(() => {
-    activeReminderTimer = null;
-    activeReminderMeta = null;
-    void dispatchSmartNotification({
-      category: 'reminders',
-      title: '⏰ تذكير مدرسة التوحيد',
-      body: cleanTitle,
-      targetTab: 'exams',
-      onNavigate
+  if (expCfg.customColorsEnabled) {
+    const isDarkSurf = computeHexContrast('#FFFFFF', expCfg.colSurface) > computeHexContrast('#111827', expCfg.colSurface);
+    const isDarkPri = computeHexContrast('#FFFFFF', expCfg.colPrimary) >= computeHexContrast('#111827', expCfg.colPrimary);
+    root.style.setProperty('--primary', expCfg.colPrimary);
+    root.style.setProperty('--primary-txt', isDarkPri ? '#FFFFFF' : '#0F172A');
+    root.style.setProperty('--accent', expCfg.colAccent);
+    root.style.setProperty('--bg', expCfg.colBg);
+    root.style.setProperty('--surface', expCfg.colSurface);
+    root.style.setProperty('--surface-2', isDarkSurf ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.04)');
+    root.style.setProperty('--text', isDarkSurf ? '#F8FAFC' : '#0F172A');
+    root.style.setProperty('--muted', isDarkSurf ? '#CBD5E1' : '#475569');
+  } else {
+    ['--primary', '--primary-txt', '--accent', '--bg', '--surface', '--surface-2', '--text', '--muted'].forEach((prop) => {
+      root.style.removeProperty(prop);
     });
-    onFired?.();
-  }, mins * 60000);
-  return getActiveReminderLabel();
+  }
 }
 
-// ==================== 7. WIDGET REORDERING & PRESET DUPLICATE/RENAME ====================
-export function moveWidgetOrder(id: WidgetCardId, delta: -1 | 1): WidgetCardId[] {
-  const exp = getExperienceSettings();
-  const baseOrder: WidgetCardId[] = ['exams', 'results', 'honor', 'cards', 'sync', 'backup'];
-  const cur: WidgetCardId[] = Array.isArray(exp.widgets.order) && exp.widgets.order.length
-    ? exp.widgets.order.slice()
-    : baseOrder.slice();
-  baseOrder.forEach((k) => { if (!cur.includes(k)) cur.push(k); });
-  const idx = cur.indexOf(id);
-  const nextIdx = idx + delta;
-  if (idx < 0 || nextIdx < 0 || nextIdx >= cur.length) return cur;
-  [cur[idx], cur[nextIdx]] = [cur[nextIdx], cur[idx]];
-  exp.widgets.order = cur;
-  appState.settings.experience = exp;
-  saveSettingsOnly();
-  return cur;
-}
-
-export function duplicateCustomThemePreset(id: string): CustomThemePreset | null {
-  const exp = getExperienceSettings();
-  const src = exp.design.customPresets.find((p) => p.id === id);
-  if (!src) return null;
-  const copy: CustomThemePreset = {
-    ...src,
-    id: 'THP_' + Date.now().toString(36),
-    name: (src.name + ' (نسخة)').slice(0, 28)
+export async function updateExperienceConfig(patch: Partial<ExperienceSettings>): Promise<void> {
+  expCfg = {
+    ...expCfg,
+    ...patch,
+    audioCats: patch.audioCats ? { ...expCfg.audioCats, ...patch.audioCats } : expCfg.audioCats,
+    notifCats: patch.notifCats ? { ...expCfg.notifCats, ...patch.notifCats } : expCfg.notifCats,
+    widgetVisible: patch.widgetVisible ? { ...expCfg.widgetVisible, ...patch.widgetVisible } : expCfg.widgetVisible
   };
-  exp.design.customPresets = [copy, ...exp.design.customPresets].slice(0, 10);
-  appState.settings.experience = exp;
-  saveSettingsOnly();
-  return copy;
+  applyExperienceDesignAndMotion();
+  applyActiveAppIconVisual();
+  renderHomeLiveWidgets();
+  await persistExperienceSettings();
 }
 
-export function renameCustomThemePreset(id: string, newName: string): boolean {
-  const clean = String(newName || '').trim().slice(0, 28);
-  if (!clean) return false;
-  const exp = getExperienceSettings();
-  const target = exp.design.customPresets.find((p) => p.id === id);
-  if (!target) return false;
-  target.name = clean;
-  appState.settings.experience = exp;
-  saveSettingsOnly();
+export async function saveCustomThemePreset(name: string): Promise<CustomThemePreset> {
+  const p: CustomThemePreset = {
+    id: 'THP_' + Date.now().toString(36),
+    name: String(name || 'سمتي المخصّصة').trim().slice(0, 32),
+    primary: expCfg.colPrimary,
+    accent: expCfg.colAccent,
+    bg: expCfg.colBg,
+    surface: expCfg.colSurface,
+    radiusPx: expCfg.radiusPx,
+    depth3d: expCfg.depth3d,
+    surfaceStyle: expCfg.surfaceStyle,
+    createdAt: Date.now()
+  };
+  customPresets = [p, ...customPresets].slice(0, 15);
+  await persistPresets();
+  return p;
+}
+
+export async function applyCustomThemePreset(id: string): Promise<boolean> {
+  const p = customPresets.find((x) => x.id === id);
+  if (!p) return false;
+  await updateExperienceConfig({
+    customColorsEnabled: true,
+    colPrimary: p.primary,
+    colAccent: p.accent,
+    colBg: p.bg,
+    colSurface: p.surface,
+    radiusPx: p.radiusPx,
+    depth3d: p.depth3d,
+    surfaceStyle: p.surfaceStyle
+  });
   return true;
 }
 
-// ==================== 8. HONEST OPTIONAL NATIVE ANDROID PLUGIN BRIDGE ====================
-interface TawhidNativeBridge {
-  setLauncherIcon?: (opts: { alias: string }) => Promise<{ ok?: boolean }>;
-  updateNativeWidget?: (opts: { exams: number; results: number; avgPct: number }) => Promise<void>;
+export async function duplicateCustomThemePreset(id: string): Promise<void> {
+  const p = customPresets.find((x) => x.id === id);
+  if (!p) return;
+  const dup: CustomThemePreset = { ...p, id: 'THP_' + Date.now().toString(36), name: (p.name + ' (نسخة)').slice(0, 32), createdAt: Date.now() };
+  customPresets = [dup, ...customPresets].slice(0, 15);
+  await persistPresets();
 }
 
-function getTawhidNativeBridge(): TawhidNativeBridge | undefined {
-  return (window as unknown as { Capacitor?: { Plugins?: { TawhidNative?: TawhidNativeBridge } } }).Capacitor?.Plugins?.TawhidNative;
+export async function renameCustomThemePreset(id: string, newName: string): Promise<void> {
+  const p = customPresets.find((x) => x.id === id);
+  if (!p || !newName.trim()) return;
+  p.name = newName.trim().slice(0, 32);
+  await persistPresets();
 }
 
-export function syncNativeWidgetIfAvailable(exams: number, results: number, avgPct: number): void {
-  try {
-    const br = getTawhidNativeBridge();
-    if (br && typeof br.updateNativeWidget === 'function') {
-      void br.updateNativeWidget({ exams, results, avgPct }).catch(() => {});
-    }
-  } catch (_) {}
+export async function deleteCustomThemePreset(id: string): Promise<void> {
+  customPresets = customPresets.filter((x) => x.id !== id);
+  await persistPresets();
 }
 
-export async function trySwitchNativeLauncherIcon(aliasName: string): Promise<{ supported: boolean; ok: boolean }> {
-  try {
-    const br = getTawhidNativeBridge();
-    if (br && typeof br.setLauncherIcon === 'function') {
-      const r = await br.setLauncherIcon({ alias: aliasName });
-      return { supported: true, ok: r?.ok !== false };
-    }
-  } catch (_) {}
-  return { supported: false, ok: false };
+export async function resetExperienceDefaults(): Promise<void> {
+  expCfg = defaultExperienceSettings();
+  await persistExperienceSettings(true);
+  applyExperienceDesignAndMotion();
+  applyActiveAppIconVisual();
+  renderHomeLiveWidgets();
 }
 
-export { DEFAULT_EXPERIENCE_SETTINGS };
+export function exportExperienceSettingsJson(): void {
+  const safe = JSON.stringify({ schema: 'neon-titan-v4-exp', settings: expCfg, presets: customPresets }, null, 2);
+  triggerBlobDownload(new Blob([safe], { type: 'application/json;charset=utf-8' }), 'Tawhid_Experience_v71_' + Date.now() + '.json');
+  toast('✅ تم تصدير إعدادات الصوت والمظهر والودجات بنجاح!', 'ok');
+}
+
+export async function importExperienceSettingsJson(rawJson: string): Promise<void> {
+  const parsed = JSON.parse(rawJson) as { schema?: string; settings?: Partial<ExperienceSettings>; presets?: CustomThemePreset[] };
+  if (!parsed || parsed.schema !== 'neon-titan-v4-exp' || !parsed.settings) {
+    throw new Error('ملف الإعدادات غير متوافق مع NEON TITAN v4.0.');
+  }
+  await updateExperienceConfig(parsed.settings);
+  if (Array.isArray(parsed.presets)) {
+    customPresets = parsed.presets.slice(0, 15);
+    await persistPresets();
+  }
+}
