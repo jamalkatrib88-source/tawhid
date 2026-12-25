@@ -544,7 +544,7 @@ test('67. v74.0 Level 3 Pillar 3 Opt-In Internet Intelligence: Gemini Google Sea
 test('68. v74.0 Level 3 Pillar 5 3-Mode Backup Vault (Full / Personal Data / Settings Only) strips pinHash & API keys', () => {
   const bv = fs.readFileSync('src/core/backup-vault.ts', 'utf8');
   const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
-  assert.ok(bv.includes("'personal_data'") && bv.includes("'settings_only'") && bv.includes("pinHash: ''"));
+  assert.ok(bv.includes("'personal_data'") && bv.includes("'settings_only'") && bv.includes("appPinHash: ''"));
   assert.ok(sh.includes('id="btn-bk-personal"') && sh.includes('id="btn-bk-settings"'));
 });
 
