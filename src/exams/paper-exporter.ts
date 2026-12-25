@@ -109,6 +109,14 @@ export function exportPrintablePaperExam(
           renderForm('نموذج (ب) — أسئلة مخلوطة', formB, false) +
           renderForm('نموذج الإجابة الرسمي للمعلم', formA, true);
 
+  const omrExtra = paperStyle === 'bubble_omr' ? renderOmrSheet(title, formA) : '';
+  const styleExtraCss =
+    '.ps-modern_exec ol{column-count:2;column-gap:22px;}' +
+    '.ps-kids_friendly{font-size:17px!important;}.ps-kids_friendly li{border:2px solid #F59E0B;border-radius:14px;padding:12px;}' +
+    '.omr-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;}' +
+    '.omr-row{display:flex;align-items:center;gap:6px;padding:6px 8px;border:1px solid #CBD5E1;border-radius:8px;}' +
+    '.omr-num{font-weight:900;min-width:22px;}' +
+    '.omr-bub{width:22px;height:22px;border-radius:50%;border:1.5px solid #0F172A;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;}';
   const html =
     '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>' + esc(title) + '</title>' +
     '<style>@page{size:A4;margin:14mm;}body{font-family:Cairo,Tahoma,sans-serif;color:#111;margin:0;padding:12px;}' +
