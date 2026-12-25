@@ -293,6 +293,7 @@ export interface GenerateImageOptions {
   referenceImageDataUrl?: string;
   negativePrompt?: string;
   freeEngineModel?: 'flux' | 'flux-realism' | 'turbo';
+  strictGeminiOnly?: boolean;
 }
 
 function mapRatioForGemini(ratio: string): string {
