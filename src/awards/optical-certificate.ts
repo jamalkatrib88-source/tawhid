@@ -314,7 +314,7 @@ export function buildOpticalCertificateHtml(
           '<div class="ab-editable"' + ce + ' style="max-width:780px;font-size:23px;font-weight:800;line-height:1.52;">' + esc(finalPraise) + '</div>' +
         '</div>' +
         '<div style="display:flex;align-items:center;justify-content:space-between;padding-top:10px;border-top:2px solid ' + lp.border + ';font-size:19px;font-weight:800;">' +
-          '<span>' + esc(dateStr) + '</span>' +
+          '<span>' + esc(formatDualDate()) + '</span>' +
           '<span style="font-family:Aref Ruqaa,Amiri,serif;font-size:29px;color:' + lp.titleInk + ';">' + esc(appState.settings.signature) + '</span>' +
         '</div>' +
       '</div></div>';
