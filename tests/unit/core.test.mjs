@@ -29,7 +29,7 @@ test('4. AI Exam Generator enforces grounded 8192 extraction, age specs, and doc
 
 test('5. New World-Class Educational Card Studio (src/cards/) is clean, 0 backdrop-filter, 0 transition:all, & old studio stays neutralized', () => {
   const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
-  assert.ok(sh.includes('id="page-studio"') && sh.includes('id="ap-stage"') && sh.includes('class="cs-tool-dock"'));
+  assert.ok(sh.includes('id="page-studio"') && sh.includes('id="ap-stage"') && sh.includes('id="ap-styles-grid"'));
   for (const f of ['src/cards/card-types.ts', 'src/cards/card-renderer.ts', 'src/cards/card-ai.ts', 'src/cards/card-studio.ts', 'src/cards/cards.css']) {
     assert.ok(fs.existsSync(f), 'Missing ' + f);
   }
@@ -796,7 +796,7 @@ test('106. v92.0 AI Full-Art Educational Poster Studio replaces old HTML cards w
   assert.equal((ct.match(/id:\s*'art_[a-z0-9_]+'/g) || []).length, 10, 'Must ship 10 Full-Art educational poster styles');
   assert.ok(ca.includes('generateFullArtEduPosterAI') && ca.includes('extractPosterPointsFromSourceAI'));
   assert.ok(ge.includes('gemini-3-pro-image-preview') && ge.includes('strictGeminiOnly'));
-  assert.ok(sh.includes('id="ap-stage"') && sh.includes('id="ap-styles-grid"') && !sh.includes('id="ap-stage"'));
+  assert.ok(sh.includes('id="ap-stage"') && sh.includes('id="ap-styles-grid"') && !sh.includes('id="cs-stage-host"'));
 });
 
 test('107. v92.0 AI Full-Art Exam-Result Award Studio replaces old HTML award boxes with 10 illustrated art styles locked to real exam scores', () => {
