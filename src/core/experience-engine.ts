@@ -454,7 +454,7 @@ export function renderHomeLiveWidgets(actions: {
       icon: offSnap.online ? '☁️' : '📴',
       title: 'ودجت المزامنة والاتصال',
       metric: offSnap.online ? 'متصل' : 'أوفلاين',
-      sub: offSnap.pendingQueueCount ? offSnap.pendingQueueCount + ' عملية معلّقة' : 'آخر مزامنة: ' + offSnap.lastSyncLabel,
+      sub: offSnap.pendingCount ? offSnap.pendingCount + ' عملية معلّقة' : 'آخر مزامنة: ' + offSnap.lastSyncIso,
       tone: offSnap.online ? 'w-ok' : 'w-warn',
       run: actions.syncNow
     },
