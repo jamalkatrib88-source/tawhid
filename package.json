@@ -1,9 +1,9 @@
 {
   "name": "tawhid-os-2027",
-  "version": "84.0.0",
+  "version": "89.0.0",
   "private": true,
   "type": "module",
-  "description": "مدرسة التوحيد — Tawhid OS 2027 v84.0 (Ground-Up Honor Card Studio: Twin of Card Studio + honor.css + 100 Exam Templates x 100 WCAG Palettes x 16 Mascots + Full AI Co-Designer + Undo/Favorites/Toggles + 20 Islamic 3D Icons)",
+  "description": "مدرسة التوحيد — Tawhid OS 2027 v89.0 V6.1 Hybrid Creative Studio (3-Engine Ecosystem: 100x100 Templates w/ Mini-Thumbs + AI Creative Director w/ 10 Scoped Actions & 3 Variations + Pro Layers/Guides/Brands/Versions Inspector)",
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",

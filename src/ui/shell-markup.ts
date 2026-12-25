@@ -21,9 +21,9 @@ export function buildShellMarkup(): string {
         <div class="brand-info">
           <div class="brand-title-row">
             <h1 class="brand-title" id="hdr-school">مدرسة التوحيد</h1>
-            <span class="ver-pill">v84.0</span>
+            <span class="ver-pill">v89.0</span>
           </div>
-          <p class="brand-sub"><span id="net-dot" class="status-dot"></span><span id="hdr-teacher">جمال خالد قطريب • v84.0</span></p>
+          <p class="brand-sub"><span id="net-dot" class="status-dot"></span><span id="hdr-teacher">جمال خالد قطريب • v89.0</span></p>
         </div>
       </div>
       <div class="top-actions">
@@ -127,6 +127,8 @@ export function buildShellMarkup(): string {
         </div>
       </div>
 
+      <div id="home-widgets-rack" class="hw-rack" data-wstyle="medium"></div>
+
       <div id="home-sec-bento" class="bento-launch">
         <button class="bento-tile t-exam" type="button" onclick="App.goTab('exams');App.setExamsView('bank')">
           <span class="bento-svg">${ICONS.book}</span>
@@ -218,7 +220,7 @@ export function buildShellMarkup(): string {
       </div>
 
       <details class="drawer">
-        <summary><span>أدوات سريعة (التشخيص، المستويات، واتساب، الإنقاذ)</span><span class="badge b-accent">v84.0</span></summary>
+        <summary><span>أدوات سريعة (التشخيص، المستويات، واتساب، الإنقاذ)</span><span class="badge b-accent">v89.0</span></summary>
         <div class="drawer-body">
           <div class="btn-row" style="margin-bottom:8px;">
             <button class="btn btn-gold btn-xs" type="button" onclick="App.openLevelPromotionRadar()">📊 رادار المستويات</button>
@@ -238,19 +240,36 @@ export function buildShellMarkup(): string {
       </details>
     </section>
 
-    <!-- ==================== 2. استوديو البطاقات التعليمية العالمي (v84.0 — 100 لون × 100 نمط) ==================== -->
+    <!-- ==================== 2. استوديو البطاقات التعليمية العالمي (v89.0 — 100 لون × 100 نمط) ==================== -->
     <section id="page-studio" class="page">
       <div class="split-pane">
         <div>
           <div class="cs-topbar">
-            <div style="display:flex;align-items:center;gap:6px;">
+            <div style="display:flex;align-items:center;gap:5px;">
               <span class="badge b-accent" id="cs-slide-counter">بطاقة 1 / 1</span>
-              <button class="btn btn-outline btn-xs" type="button" onclick="App.undoCardEdit()" aria-label="تراجع">↩ تراجع</button>
+              <button class="btn btn-outline btn-xs" type="button" onclick="App.undoCardEdit()" aria-label="تراجع">↩</button>
+              <button class="btn btn-outline btn-xs" type="button" onclick="App.redoCardEdit()" aria-label="إعادة">↪</button>
+              <button class="btn btn-outline btn-xs" type="button" onclick="App.toggleCardStageZoom()" aria-label="تكبير المعاينة">🔍</button>
             </div>
-            <div style="display:flex;align-items:center;gap:6px;">
+            <div style="display:flex;align-items:center;gap:5px;">
+              <button class="btn btn-outline btn-xs" type="button" onclick="App.runCardDeckQualityAudit()" title="فحص جودة المحتوى">🩺 جودة</button>
               <button class="btn btn-outline btn-xs" type="button" onclick="App.openCardGalleryModal()">🗂️ المعرض</button>
               <button class="btn btn-primary btn-xs" type="button" onclick="App.saveCurrentCardDeck()">💾 حفظ</button>
             </div>
+          </div>
+
+          <div id="cs-wizard-bar" class="cs-wiz-bar">
+            <button id="cs-wiz-1" class="cs-wiz-step" type="button" onclick="App.toggleCardPanel('ai')">1. المحتوى والذكاء</button>
+            <button id="cs-wiz-2" class="cs-wiz-step" type="button" onclick="App.toggleCardPanel('design')">2. القالب واللون</button>
+            <button id="cs-wiz-3" class="cs-wiz-step" type="button" onclick="App.toggleCardPanel('edit')">3. التحرير</button>
+            <button id="cs-wiz-4" class="cs-wiz-step" type="button" onclick="App.toggleCardPanel('export')">4. الجودة والتصدير</button>
+          </div>
+
+          <div id="cs-mode-bar" class="cs-mode-bar" role="group" aria-label="أوضاع الإنشاء الهجينة">
+            <button id="cs-mode-ready_made" class="cs-mode-btn" type="button" onclick="App.setHybridCreationMode('ready_made')"><span>📐</span><span>قالب جاهز</span></button>
+            <button id="cs-mode-ai_design" class="cs-mode-btn" type="button" onclick="App.setHybridCreationMode('ai_design')"><span>✨</span><span>تصميم AI</span></button>
+            <button id="cs-mode-template_ai" class="cs-mode-btn active" type="button" onclick="App.setHybridCreationMode('template_ai')"><span>🧩</span><span>قالب + AI</span></button>
+            <button id="cs-mode-manual_ai" class="cs-mode-btn" type="button" onclick="App.setHybridCreationMode('manual_ai')"><span>✏️</span><span>يدوي + AI</span></button>
           </div>
 
           <div class="cs-stage-frame">
@@ -276,6 +295,27 @@ export function buildShellMarkup(): string {
             <div class="card-hd">
               <h3 class="card-ttl">✨ إنشاء بطاقات بالذكاء وتحديد الدرس/الفقرة</h3>
               <button class="btn btn-outline btn-xs" type="button" onclick="App.toggleCardPanel('')">إغلاق</button>
+            </div>
+
+            <div class="grid-2" style="margin-bottom:6px;">
+              <div class="field" style="margin-bottom:0;">
+                <label for="cs-content-kind">نوع المخرج التعليمي (حوكمة القوالب)</label>
+                <select id="cs-content-kind" class="select" onchange="App.onCardContentKindChange(this.value)">
+                  <option value="summary" selected>🧩 ملخص دراسي منظم (Summary)</option>
+                  <option value="flashcards">❓ بطاقات استرجاع نشط (Flashcards)</option>
+                  <option value="infographic">📊 إنفوجرافيك بصري (Infographic)</option>
+                  <option value="poster">✨ ملصق تعليمي / حكمة (Poster)</option>
+                </select>
+              </div>
+              <div class="field" style="margin-bottom:0;">
+                <label for="cs-difficulty">المستوى المعرفي (Bloom)</label>
+                <select id="cs-difficulty" class="select" onchange="App.onCardDifficultyChange(this.value)">
+                  <option value="beginner">مبتدئ (تذكّر وفهم)</option>
+                  <option value="intermediate" selected>متوسط (فهم وتطبيق)</option>
+                  <option value="advanced">متقدم (تحليل وتعليل)</option>
+                  <option value="expert">خبير (تقويم وتفكير نقدي)</option>
+                </select>
+              </div>
             </div>
 
             <div class="grid-2">
@@ -361,6 +401,25 @@ export function buildShellMarkup(): string {
             </div>
 
             <div style="border-top:1px solid var(--border);padding-top:10px;margin-bottom:10px;">
+              <div class="card-hd" style="margin-bottom:6px;">
+                <strong style="font-size:0.8rem;">🎬 المدير الفني AI وعمليات التصميم الذكية (10 عمليات):</strong>
+                <button id="cs-btn-brief" class="btn btn-outline btn-xs" type="button" onclick="App.openCreativeDirectorBriefModal()">📊 تحليل</button>
+              </div>
+              <div id="cs-ai-actions-grid" class="cs-ai-act-grid">
+                <button class="btn btn-gold btn-xs" type="button" onclick="App.runCardAiDesignAction('design_for_me')">✨ صمّمها لي بالذكاء</button>
+                <button id="cs-btn-variations" class="btn btn-primary btn-xs" type="button" onclick="App.openDesignVariationsModal()">🔀 مقارنة 3 بدائل مختلفة</button>
+                <button class="btn btn-outline btn-xs" type="button" onclick="App.runCardAiDesignAction('make_professional')">💼 أكثر احترافية</button>
+                <button class="btn btn-outline btn-xs" type="button" onclick="App.runCardAiDesignAction('improve_hierarchy')">📊 تحسين التسلسل البصري</button>
+                <button class="btn btn-outline btn-xs" type="button" onclick="App.runCardAiDesignAction('simplify_layout')">🧘 تبسيط التوزيع</button>
+                <button class="btn btn-outline btn-xs" type="button" onclick="App.runCardAiDesignAction('make_elegant')">👑 أكثر فخامة</button>
+                <button class="btn btn-outline btn-xs" type="button" onclick="App.runCardAiDesignAction('make_colorful')">🌈 أكثر حيوية</button>
+                <button class="btn btn-outline btn-xs" type="button" onclick="App.runCardAiDesignAction('improve_typography')">🔤 تحسين الخطوط فقط</button>
+                <button id="cs-btn-fix-ovf" class="btn btn-outline btn-xs" type="button" onclick="App.runCardAiDesignAction('fix_overflow')">📐 إصلاح ازدحام النص</button>
+                <button class="btn btn-outline btn-xs" type="button" onclick="App.runCardAiDesignAction('suggest_colors')">🎨 اقتراح ألوان متناسقة</button>
+              </div>
+            </div>
+
+            <div style="border-top:1px solid var(--border);padding-top:10px;margin-bottom:10px;">
               <div style="font-weight:900;font-size:0.8rem;margin-bottom:6px;">🪄 تطوير البطاقة الحالية بالذكاء بلمسة واحدة:</div>
               <div class="btn-row">
                 <button class="btn btn-outline btn-xs" type="button" onclick="App.rewriteActiveCardAI('simplify')">تبسيط</button>
@@ -424,6 +483,59 @@ export function buildShellMarkup(): string {
             </div>
             <div class="field"><label for="cs-fscale">حجم الخط (<span id="cs-fscale-lbl">100%</span>)</label><input id="cs-fscale" type="range" min="0.80" max="1.30" step="0.05" value="1" style="width:100%;accent-color:var(--accent);" oninput="App.onCardDesignChange('fontScale', this.value)" /></div>
             <div class="field"><label for="cs-sign-mode">نمط التوقيع السفلي</label><select id="cs-sign-mode" class="select" onchange="App.onCardDesignChange('signMode', this.value)"><option value="school" selected>توقيع المدرسة والمعلم</option><option value="fb_gold">توقيع ذهبي + شعار فيسبوك (الزاوية اليسرى)</option><option value="cam_gold">توقيع ذهبي + شعار كاميرا</option><option value="none">بدون توقيع</option></select></div>
+
+            <details id="cs-pro-drawer" class="more-actions-drawer" style="margin-top:8px;">
+              <summary><span>🎛️ الوضع الاحترافي V6.1 (الطبقات، الهوية الشخصية، والإصدارات)</span><span>▾</span></summary>
+              <div style="margin-top:8px;">
+                <div class="btn-row" style="margin-bottom:8px;">
+                  <button class="btn btn-outline btn-xs" type="button" onclick="App.copyCardDesignStyle()">📋 نسخ النمط</button>
+                  <button class="btn btn-outline btn-xs" type="button" onclick="App.pasteCardDesignStyle()">📌 لصق النمط</button>
+                  <button class="btn btn-outline btn-xs" type="button" onclick="App.saveDeckVersionSnapshot()">🕒 حفظ إصدار</button>
+                  <button class="btn btn-outline btn-xs" type="button" onclick="App.openDeckVersionsModal()">📜 الإصدارات</button>
+                  <button class="btn btn-outline btn-xs" type="button" onclick="App.resetCardOverrides()">↩ ضبط افتراضي</button>
+                </div>
+
+                <div class="grid-2" style="margin-bottom:6px;">
+                  <div class="field" style="margin-bottom:0;">
+                    <label for="cs-pro-align">محاذاة النص</label>
+                    <select id="cs-pro-align" class="select" onchange="App.updateCardOverride('textAlign', this.value)">
+                      <option value="right" selected>يمين (RTL قياسي)</option>
+                      <option value="center">توسيط كامل</option>
+                      <option value="left">يسار</option>
+                    </select>
+                  </div>
+                  <div class="field" style="margin-bottom:0;">
+                    <label for="cs-pro-shadow">عمق الظلال والطبقات</label>
+                    <select id="cs-pro-shadow" class="select" onchange="App.updateCardOverride('shadowDepth', this.value)">
+                      <option value="rich" selected>غني متوازن</option>
+                      <option value="3d">عميق 3D</option>
+                      <option value="soft">ناعم خفيف</option>
+                      <option value="none">بدون ظلال</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="grid-3" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:6px;">
+                  <div class="field" style="margin-bottom:0;"><label for="cs-pro-lh">ارتفاع السطر</label><input id="cs-pro-lh" class="input ltr" type="number" step="0.05" min="1.35" max="1.9" value="1.58" onchange="App.updateCardOverride('lineHeight', this.value)" /></div>
+                  <div class="field" style="margin-bottom:0;"><label for="cs-pro-pad">هامش الأمان</label><input id="cs-pro-pad" class="input ltr" type="number" step="4" min="28" max="72" value="48" onchange="App.updateCardOverride('safeMarginPx', this.value)" /></div>
+                  <div class="field" style="margin-bottom:0;"><label for="cs-pro-rad">الزوايا px</label><input id="cs-pro-rad" class="input ltr" type="number" step="2" min="6" max="36" value="20" onchange="App.updateCardOverride('radiusPx', this.value)" /></div>
+                </div>
+
+                <div class="toggle-row" style="margin-bottom:8px;">
+                  <div><span class="t-lbl">إظهار خطوط الشبكة وهوامش الأمان (تُخفى تلقائياً عند التصدير)</span></div>
+                  <label class="switch"><input id="cs-pro-guides" type="checkbox" onchange="App.updateCardOverride('showGuides', this.checked)" /><span class="slider"></span></label>
+                </div>
+
+                <div style="font-weight:900;font-size:0.76rem;margin-bottom:5px;">📑 لوحة الطبقات (إخفاء / قفل / إعادة ترتيب):</div>
+                <div id="cs-layers-list" style="margin-bottom:10px;"></div>
+
+                <div class="card-hd" style="margin-bottom:5px;">
+                  <strong style="font-size:0.76rem;">🏛️ هوياتي البصرية الشخصية (Brand Styles):</strong>
+                  <button class="btn btn-gold btn-xs" type="button" onclick="App.saveCurrentAsBrandIdentity()">+ حفظ الهوية الحالية</button>
+                </div>
+                <div id="cs-brands-bar" class="cs-fav-bar"></div>
+              </div>
+            </details>
           </div>
 
           <div id="cs-panel-edit" class="card hidden">
@@ -466,9 +578,15 @@ export function buildShellMarkup(): string {
               <button class="btn btn-gold btn-sm" type="button" onclick="App.exportCardVectorPdf(false)">🖨️ PDF متجه ∞</button>
               <button class="btn btn-outline btn-sm" type="button" onclick="App.shareCardDeckPdf()">📄 كتيّب PDF لكل الشرائح</button>
             </div>
+            <div class="grid-2" style="margin-bottom:8px;">
+              <button id="cs-btn-qa" class="btn btn-outline btn-sm" type="button" onclick="App.runCardDeckQualityAudit()">🩺 فحص جودة البطاقات</button>
+              <button id="cs-btn-to-quiz" class="btn btn-gold btn-sm" type="button" onclick="App.convertCardsToExam()">📝 تحويل لاختبار ذكي</button>
+            </div>
             <div class="btn-row">
+              <button class="btn btn-outline btn-xs" type="button" onclick="App.downloadCardJpeg()">🖼️ حفظ JPEG</button>
+              <button class="btn btn-outline btn-xs" type="button" onclick="App.exportCardPrintPdf('A4')">🖨️ بطاقات A4</button>
+              <button class="btn btn-outline btn-xs" type="button" onclick="App.exportCardPrintPdf('A5')">🖨️ بطاقات A5</button>
               <button class="btn btn-outline btn-xs" type="button" onclick="App.downloadCardDeckZip()">📦 كل الشرائح ZIP</button>
-              <button class="btn btn-outline btn-xs" type="button" onclick="App.exportCardVectorPdf(true)">🖨️ طباعة الكل متجه</button>
               <button class="btn btn-primary btn-xs" type="button" onclick="App.saveCurrentCardDeck()">💾 حفظ في المعرض</button>
             </div>
           </div>
@@ -1180,7 +1298,7 @@ export function buildShellMarkup(): string {
           </div>
                     <div id="set-live-preview" class="set-live-prev">
             <div style="font-weight:900;margin-bottom:2px;">👁️ معاينة حيّة للخط والتباين (WCAG AA + BiDi)</div>
-            <div style="font-size:0.86rem;">قواعد التجويد و <bdi dir="ltr">Tawhid OS v84.0</bdi> • العلامة: <bdi dir="ltr">19 / 20 (95%)</bdi> — <span class="badge b-ok">ممتاز ✓</span></div>
+            <div style="font-size:0.86rem;">قواعد التجويد و <bdi dir="ltr">Tawhid OS v89.0</bdi> • العلامة: <bdi dir="ltr">19 / 20 (95%)</bdi> — <span class="badge b-ok">ممتاز ✓</span></div>
           </div>
           <div id="theme-grid" class="theme-grid" style="margin-top:10px;"></div>
           <div style="border-top:1px solid var(--border);margin-top:12px;padding-top:10px;">
@@ -1190,7 +1308,138 @@ export function buildShellMarkup(): string {
             </div>
             <div class="muted" style="font-size:0.73rem;margin-bottom:8px;">الأيقونة الأولى (هلال ومصحف رملي ذهبي) مُثبّتة كأيقونة أندرويد الخارجية (<code>assets/icon-512.png</code>) وكل الأيقونات الـ 20 متوفرة في <code>public/launcher-icons/</code>. اضغط أي أيقونة لاعتمادها فوراً شعاراً للتطبيق والشهادات:</div>
             <div id="launcher-icon-grid" class="icon-picker-grid"></div>
+            <input id="set-custom-icon-file" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" onchange="App.onCustomIconUpload(this)" />
+            <div class="btn-row" style="margin-top:8px;">
+              <button class="btn btn-outline btn-xs" type="button" onclick="document.getElementById('set-custom-icon-file').click()">🖼️ استيراد أيقونة خاصة من الجهاز</button>
+              <button class="btn btn-outline btn-xs" type="button" onclick="App.restoreDefaultLauncherIcon()">↩ استعادة الأيقونة الأصلية</button>
+            </div>
+            <div class="muted" style="font-size:0.7rem;margin-top:6px;line-height:1.5;">ℹ️ ملاحظة أندرويد الصادقة: تبديل الأيقونة هنا يُحدّث فوراً شعار التطبيق الداخلي والشهادات وPWA؛ أما تبديل الأيقونة الخارجية في Launcher أندرويد فيتطلب تعريف <code>activity-alias</code> في ملف <code>AndroidManifest.xml</code> الأصلي أو استبدال <code>assets/icon-512.png</code> قبل بناء الـ APK.</div>
           </div>
+        </div>
+
+        <!-- ==================== NEON TITAN v4.0: AUDIO, NOTIFICATIONS, VIBRATION, WIDGETS & CUSTOMIZATION CENTER ==================== -->
+        <div id="exp-audio-card" class="card set-card">
+          <div class="card-hd">
+            <h3 class="card-ttl">🔊 مركز النظام الصوتي (Web Audio + نغمة مخصّصة)</h3>
+            <button class="btn btn-gold btn-xs" type="button" onclick="App.testExperienceSound()">▶ اختبار الصوت</button>
+          </div>
+          <div class="toggle-row"><div><span class="t-lbl">تفعيل أصوات التطبيق الداخلية</span></div><label class="switch"><input id="exp-aud-on" type="checkbox" checked onchange="App.updateExperienceFromUI()" /><span class="slider"></span></label></div>
+          <div class="grid-2" style="margin-top:6px;">
+            <div class="field"><label for="exp-aud-pack">مكتبة النغمات (6 أنماط)</label><select id="exp-aud-pack" class="select" onchange="App.updateExperienceFromUI();App.testExperienceSound()"><option value="crystal">كريستال نقي</option><option value="marimba">ماريمبا دافئ</option><option value="classic">كلاسيكي هادئ</option><option value="soft_chime">رنين ناعم</option><option value="digital">رقمي حديث</option><option value="oud_warm">وتر شرقي دافئ</option></select></div>
+            <div class="field"><label for="exp-aud-vol">مستوى الصوت (<span id="exp-aud-vol-lbl">55%</span>)</label><input id="exp-aud-vol" type="range" min="0.1" max="1" step="0.05" value="0.55" style="width:100%;accent-color:var(--primary);" oninput="App.updateExperienceFromUI()" /></div>
+          </div>
+          <div class="hs-toggle-grid">
+            <label class="hs-tog-chip"><span>تفاعل الأزرار</span><input id="exp-aud-click" type="checkbox" onchange="App.updateExperienceFromUI()" /></label>
+            <label class="hs-tog-chip"><span>أصوات النجاح والتأكيد</span><input id="exp-aud-ok" type="checkbox" checked onchange="App.updateExperienceFromUI()" /></label>
+            <label class="hs-tog-chip"><span>أصوات التنبيه</span><input id="exp-aud-alert" type="checkbox" checked onchange="App.updateExperienceFromUI()" /></label>
+            <label class="hs-tog-chip"><span>أصوات الأخطاء</span><input id="exp-aud-err" type="checkbox" checked onchange="App.updateExperienceFromUI()" /></label>
+            <label class="hs-tog-chip"><span>أصوات التنقل</span><input id="exp-aud-nav" type="checkbox" onchange="App.updateExperienceFromUI()" /></label>
+          </div>
+          <input id="exp-aud-file" type="file" accept="audio/*" class="hidden" onchange="App.onCustomAudioUpload(this)" />
+          <div class="btn-row" style="margin-top:8px;">
+            <button class="btn btn-outline btn-xs" type="button" onclick="document.getElementById('exp-aud-file').click()">🎵 اختيار ملف صوتي من الجهاز</button>
+            <button id="exp-aud-clr" class="btn btn-danger btn-xs hidden" type="button" onclick="App.clearCustomAudioFile()">إزالة النغمة المخصّصة</button>
+          </div>
+          <div id="exp-aud-note" class="muted" style="font-size:0.7rem;margin-top:6px;line-height:1.5;">ℹ️ تعمل الأصوات الداخلية فوراً عبر Web Audio بدون إنترنت وتتوقف تلقائياً عند مغادرة التطبيق لحماية البطارية (التشغيل الصوتي بالخلفية عند قفل الشاشة يتطلب Foreground Service أصلياً في أندرويد).</div>
+        </div>
+
+        <div id="exp-notif-card" class="card set-card">
+          <div class="card-hd">
+            <h3 class="card-ttl">🔔 مركز الإشعارات والتنبيهات</h3>
+            <div style="display:flex;gap:5px;">
+              <button id="exp-ntf-test-btn" class="btn btn-gold btn-xs" type="button" onclick="App.testExperienceNotification()">🔔 معاينة</button>
+              <button id="exp-ntf-inbox-btn" class="btn btn-outline btn-xs" type="button" onclick="App.openNotificationInboxModal()">📥 السجل</button>
+            </div>
+          </div>
+          <div class="toggle-row"><div><span class="t-lbl">تفعيل نظام الإشعارات</span></div><label class="switch"><input id="exp-ntf-on" type="checkbox" checked onchange="App.updateExperienceFromUI()" /><span class="slider"></span></label></div>
+          <div class="grid-2" style="margin-top:6px;">
+            <div class="field"><label for="exp-ntf-mode">طريقة عرض الإشعار</label><select id="exp-ntf-mode" class="select" onchange="App.updateExperienceFromUI()"><option value="banner">شريط إشعار تفاعلي علوي</option><option value="toast">إشعار خفيف أسفل الشاشة</option><option value="system">إشعار النظام (عند منح الإذن)</option></select></div>
+            <div class="field"><label>إذن إشعارات النظام</label><button id="exp-ntf-perm-btn" class="btn btn-outline btn-sm btn-block" type="button" onclick="App.requestAppNotificationPermission()">فحص / طلب الإذن</button></div>
+          </div>
+          <div class="hs-toggle-grid">
+            <label class="hs-tog-chip"><span>نتائج الاختبارات</span><input id="exp-ntf-exam" type="checkbox" checked onchange="App.updateExperienceFromUI()" /></label>
+            <label class="hs-tog-chip"><span>حالة المزامنة</span><input id="exp-ntf-sync" type="checkbox" checked onchange="App.updateExperienceFromUI()" /></label>
+            <label class="hs-tog-chip"><span>تنبيهات خزنة الأمان</span><input id="exp-ntf-bk" type="checkbox" checked onchange="App.updateExperienceFromUI()" /></label>
+            <label class="hs-tog-chip"><span>التذكيرات التعليمية</span><input id="exp-ntf-rem" type="checkbox" checked onchange="App.updateExperienceFromUI()" /></label>
+          </div>
+          <div class="exp-sub-box" style="margin-top:8px;margin-bottom:0;">
+            <div style="font-weight:900;font-size:0.76rem;margin-bottom:6px;">⏰ جدولة تذكير تعليمي سريع</div>
+            <div class="grid-2" style="margin-bottom:6px;">
+              <input id="exp-rem-txt" class="input" type="text" placeholder="مثال: تصحيح اختبار التوحيد..." />
+              <select id="exp-rem-min" class="select"><option value="5">بعد 5 دقائق</option><option value="15" selected>بعد 15 دقيقة</option><option value="30">بعد 30 دقيقة</option><option value="60">بعد ساعة</option></select>
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-primary btn-xs" type="button" onclick="App.scheduleAppReminder()">⏰ تفعيل التذكير</button>
+              <button class="btn btn-outline btn-xs" type="button" onclick="App.cancelAppReminder()">إلغاء</button>
+            </div>
+            <div id="exp-rem-status" class="muted" style="font-size:0.71rem;margin-top:5px;">لا يوجد تذكير مجدول حالياً</div>
+          </div>
+        </div>
+
+        <div id="exp-vib-card" class="card set-card">
+          <div class="card-hd">
+            <h3 class="card-ttl">📳 محرك الاهتزاز والاستجابة اللمسية (7 أنماط)</h3>
+            <button class="btn btn-gold btn-xs" type="button" onclick="App.testExperienceVibration()">📳 اختبار الآن</button>
+          </div>
+          <div id="exp-vib-cap" class="muted" style="font-size:0.72rem;margin-bottom:6px;">جارٍ فحص قدرات محرك الاهتزاز...</div>
+          <div class="toggle-row"><div><span class="t-lbl">تفعيل الاهتزاز والاستجابة اللمسية</span></div><label class="switch"><input id="exp-vib-on" type="checkbox" checked onchange="App.updateExperienceFromUI()" /><span class="slider"></span></label></div>
+          <div class="grid-2" style="margin-top:6px;">
+            <div class="field"><label for="exp-vib-pat">نمط الاهتزاز</label><select id="exp-vib-pat" class="select" onchange="App.updateExperienceFromUI();App.testExperienceVibration()"><option value="short">نبضة قصيرة</option><option value="double">نبضة مزدوجة</option><option value="triple">نبضة ثلاثية</option><option value="long">نبضة طويلة</option><option value="gentle">لمسة ناعمة</option><option value="strong">تنبيه قوي</option><option value="custom">نمط مخصّص (مللي ثانية)</option></select></div>
+            <div class="field"><label for="exp-vib-custom">النمط المخصّص (مثال: 30,60,30)</label><input id="exp-vib-custom" class="input ltr" type="text" value="30,60,30" oninput="App.updateExperienceFromUI()" /></div>
+          </div>
+          <div class="hs-toggle-grid">
+            <label class="hs-tog-chip"><span>اهتزاز التفاعلات</span><input id="exp-vib-int" type="checkbox" checked onchange="App.updateExperienceFromUI()" /></label>
+            <label class="hs-tog-chip"><span>اهتزاز الإشعارات</span><input id="exp-vib-ntf" type="checkbox" checked onchange="App.updateExperienceFromUI()" /></label>
+            <label class="hs-tog-chip"><span>اهتزاز التنبيهات</span><input id="exp-vib-alt" type="checkbox" checked onchange="App.updateExperienceFromUI()" /></label>
+          </div>
+        </div>
+
+        <div id="exp-widget-card" class="card set-card">
+          <div class="card-hd">
+            <h3 class="card-ttl">🧩 مركز الودجات التفاعلية الحية (6 أنماط)</h3>
+            <span class="badge b-primary">تحديث حي ✓</span>
+          </div>
+          <div class="toggle-row"><div><span class="t-lbl">إظهار شبكة الودجات الحية في الرئيسية</span></div><label class="switch"><input id="exp-wid-on" type="checkbox" checked onchange="App.updateExperienceFromUI()" /><span class="slider"></span></label></div>
+          <div class="grid-2" style="margin-top:6px;">
+            <div class="field"><label for="exp-wid-style">نمط تصميم الودجت</label><select id="exp-wid-style" class="select" onchange="App.updateExperienceFromUI()"><option value="medium" selected>متوسط متوازن (Medium)</option><option value="compact">مضغوط 3 أعمدة (Compact)</option><option value="detailed">مفصّل عريض (Detailed)</option><option value="minimal">هادئ مبسّط (Minimal)</option><option value="transparent">شفّاف أنيق (Transparent)</option><option value="dark">داكن فاخر (Dark)</option><option value="light">فاتح نقي (Light)</option></select></div>
+            <div class="field"><label for="exp-wid-rad">انحناء زوايا الودجت (<span id="exp-wid-rad-lbl">18px</span>)</label><input id="exp-wid-rad" type="range" min="8" max="28" step="2" value="18" style="width:100%;accent-color:var(--primary);" oninput="App.updateExperienceFromUI()" /></div>
+          </div>
+          <div class="hs-toggle-grid">
+            <label class="hs-tog-chip"><span>ودجت الاختبارات</span><input id="exp-wid-exam" type="checkbox" checked onchange="App.updateExperienceFromUI()" /></label>
+            <label class="hs-tog-chip"><span>ودجت النتائج والمتوسط</span><input id="exp-wid-res" type="checkbox" checked onchange="App.updateExperienceFromUI()" /></label>
+            <label class="hs-tog-chip"><span>ودجت بطاقات التكريم</span><input id="exp-wid-hon" type="checkbox" checked onchange="App.updateExperienceFromUI()" /></label>
+            <label class="hs-tog-chip"><span>ودجت البطاقات التعليمية</span><input id="exp-wid-crd" type="checkbox" checked onchange="App.updateExperienceFromUI()" /></label>
+            <label class="hs-tog-chip"><span>ودجت المزامنة</span><input id="exp-wid-sync" type="checkbox" checked onchange="App.updateExperienceFromUI()" /></label>
+            <label class="hs-tog-chip"><span>ودجت خزنة الأمان</span><input id="exp-wid-bk" type="checkbox" onchange="App.updateExperienceFromUI()" /></label>
+          </div>
+          <div style="font-weight:900;font-size:0.75rem;margin-top:8px;margin-bottom:4px;">↕️ ترتيب الودجات في الرئيسية:</div><div id="exp-wid-order" class="cs-fav-bar" style="margin-bottom:4px;"></div>
+          <div class="muted" style="font-size:0.7rem;margin-top:6px;line-height:1.5;">ℹ️ الودجات أعلاه تعمل تفاعلياً وببيانات حية داخل الشاشة الرئيسية للتطبيق؛ أما إضافة Android Home-Screen AppWidget خارج التطبيق فتتطلب فئة Kotlin <code>AppWidgetProvider</code> داخل مشروع <code>android/</code> الأصلي.</div>
+        </div>
+
+        <div id="exp-design-card" class="card set-card">
+          <div class="card-hd">
+            <h3 class="card-ttl">🎨 محرك التخصيص الشامل: الألوان، الأشكال، 3D والحركة</h3>
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.resetExperienceAll()">↩ الافتراضي</button>
+          </div>
+          <div class="toggle-row"><div><span class="t-lbl">تفعيل ألواني المخصّصة (Primary & Accent)</span></div><label class="switch"><input id="exp-col-on" type="checkbox" onchange="App.updateExperienceFromUI()" /><span class="slider"></span></label></div>
+          <div class="exp-color-row">
+            <label class="exp-color-pick"><span>اللون الرئيسي</span><input id="exp-col-pri" type="color" value="#9A430B" oninput="App.updateExperienceFromUI()" /></label>
+            <label class="exp-color-pick"><span>لون الإبراز (Accent)</span><input id="exp-col-acc" type="color" value="#D97706" oninput="App.updateExperienceFromUI()" /></label>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label for="exp-surf-style">نمط الأسطح</label><select id="exp-surf-style" class="select" onchange="App.updateExperienceFromUI()"><option value="elevated3d" selected>3D نافر فاخر</option><option value="classic">كلاسيكي متزن</option><option value="minimal">مسطّح هادئ (Minimal)</option><option value="neumorphic">ناعم مجسّم (Neumorphic)</option></select></div>
+            <div class="field"><label for="exp-depth-3d">عمق التأثير ثلاثي الأبعاد</label><select id="exp-depth-3d" class="select" onchange="App.updateExperienceFromUI()"><option value="rich" selected>غني متوازن</option><option value="ultra">عميق 3D Ultra</option><option value="soft">خفيف ناعم</option><option value="off">إيقاف الظلال 3D</option></select></div>
+          </div>
+          <div class="field"><label for="exp-rad-px">استدارة الزوايا العامة (<span id="exp-rad-lbl">18px</span>)</label><input id="exp-rad-px" type="range" min="8" max="28" step="2" value="18" style="width:100%;accent-color:var(--primary);" oninput="App.updateExperienceFromUI()" /></div>
+          <div class="grid-2">
+            <div class="field"><label for="exp-mot-style">نمط انتقال الصفحات</label><select id="exp-mot-style" class="select" onchange="App.updateExperienceFromUI()"><option value="slide_rtl" selected>انزلاق أفقي RTL ذكي</option><option value="vertical">انزلاق عمودي ناعم</option><option value="scale">تكبير متدرّج (Scale)</option><option value="fade">تلاشي هادئ (Fade)</option><option value="none">بدون حركة</option></select></div>
+            <div class="field"><label for="exp-mot-speed">سرعة الحركة</label><select id="exp-mot-speed" class="select" onchange="App.updateExperienceFromUI()"><option value="fast">سريعة (140ms)</option><option value="normal" selected>متوازنة (230ms)</option><option value="relaxed">هادئة (340ms)</option></select></div>
+          </div>
+          <div class="toggle-row" style="margin-bottom:8px;"><div><span class="t-lbl">تقليل الحركة (Reduced Motion للراحة البصرية)</span></div><label class="switch"><input id="exp-mot-red" type="checkbox" onchange="App.updateExperienceFromUI()" /><span class="slider"></span></label></div>
+          <div class="btn-row">
+            <button class="btn btn-primary btn-xs" type="button" onclick="App.saveCustomThemePresetPrompt()">💾 حفظ كسمة مخصّصة</button>
+          </div>
+          <div id="exp-presets-bar" class="cs-fav-bar hidden" style="margin-top:8px;"></div>
         </div>
 
         <div class="card set-card">
@@ -1488,7 +1737,11 @@ export function buildShellMarkup(): string {
         </div>
 
         <div class="grid-2" style="margin-bottom:8px;">
-          <button class="btn btn-gold btn-sm" type="button" onclick="App.saveCurrentAwardRecord()">💾 حفظ بسجل إنجازات الطالب</button>
+          <button id="aw-btn-qa" class="btn btn-outline btn-sm" type="button" onclick="App.runActiveAwardQualityAudit()">🩺 فحص جودة البطاقة</button>
+          <button id="aw-btn-batch" class="btn btn-gold btn-sm" type="button" onclick="App.openBatchAwardsStudioModal()">📦 تكريم جماعي مدقّق</button>
+        </div>
+        <div class="grid-2" style="margin-bottom:8px;">
+          <button class="btn btn-primary btn-sm" type="button" onclick="App.saveCurrentAwardRecord()">💾 حفظ بسجل إنجازات الطالب</button>
           <button class="btn btn-outline btn-sm" type="button" onclick="App.openAwardAchievementHistory()">📜 سجل إنجازات الطلاب</button>
         </div>
 
@@ -1587,5 +1840,6 @@ export function buildShellMarkup(): string {
 
   <div id="busy" class="busy-bg hidden"><div class="busy-card"><div class="spinner"></div><p id="busy-msg" style="margin:0;font-weight:800;font-size:0.88rem;">جارٍ التنفيذ...</p></div></div>
   <div id="toast" class="toast"></div>
+  <div id="smart-notif-banner" class="smart-notif-banner hidden" role="status" aria-live="polite"></div>
 `;
 }

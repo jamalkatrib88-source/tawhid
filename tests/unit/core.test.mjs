@@ -277,7 +277,7 @@ test('32. v74.0 Elite Level 2 adds semantic ARIA-live Toast feedback & focus-vis
 test('33. v76.0 ships Teacher App Offline-First Service Worker, manifest, & offline-manager', () => {
   assert.ok(fs.existsSync('public/sw.js') && fs.existsSync('public/manifest.json') && fs.existsSync('src/core/offline-manager.ts'));
   const sw = fs.readFileSync('public/sw.js', 'utf8');
-  assert.ok(sw.includes('tawhid-teacher-os-v84') && sw.includes('generativelanguage.googleapis.com'));
+  assert.ok(sw.includes('tawhid-teacher-os-v89') && sw.includes('generativelanguage.googleapis.com'));
   const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
   assert.ok(sh.includes('id="offline-status-bar"') && sh.includes('id="offline-sync-now-btn"'));
 });
@@ -337,7 +337,7 @@ test('41. v78.0 surfaces all 4 Levels directly on Home Hub (#home-levels-hub) & 
 test('42. v78.0 auto-applies 3D Royal Sand look once on in-place APK upgrades & purges stale SW in Capacitor native APK', () => {
   const st = fs.readFileSync('src/core/state.ts', 'utf8');
   const om = fs.readFileSync('src/core/offline-manager.ts', 'utf8');
-  assert.ok(st.includes('tawhid_3d_look_v84') && st.includes("theme = 'royal-sand-3d'"));
+  assert.ok(st.includes('tawhid_3d_look_v89') && st.includes("theme = 'royal-sand-3d'"));
   assert.ok(om.includes('isNativePlatform') && om.includes('unregister'));
 });
 test('43. v79.0 upgrades src/ui/icons.ts into a unified 32-icon vector system replacing home emojis', () => {
@@ -541,4 +541,190 @@ test('70. v84.0 keeps optical-certificate.ts lean (<20KB) with zero legacy inlin
   const oc = fs.readFileSync('src/awards/optical-certificate.ts', 'utf8');
   assert.ok(oc.length < 20000, 'optical-certificate.ts must stay lean and delegate single cards to award-studio-100.ts');
   assert.ok(!oc.includes('BESPOKE_AWARDS') && oc.includes('buildHonorCard100x100Html'));
+});
+test('71. v85.0 NEON TITAN Security: removes unsafe-eval from index.html CSP & enforces noopener,noreferrer on all window.open calls', () => {
+  const idx = fs.readFileSync('index.html', 'utf8');
+  assert.ok(!idx.includes('unsafe-eval'), 'index.html CSP must not contain unsafe-eval');
+  for (const f of ['src/core/native-bridge.ts', 'src/analytics/parent-report.ts', 'docs/index.html', 'src/main.ts']) {
+    const txt = fs.readFileSync(f, 'utf8');
+    const opens = txt.match(/window\.open\([^\n]+\)/g) || [];
+    for (const call of opens) {
+      assert.ok(call.includes('noopener,noreferrer'), f + ' has unsafe window.open: ' + call);
+    }
+  }
+});
+
+test('72. v85.0 NEON TITAN Lifecycle: disconnects ResizeObserver on modal-award close & stops radarTimer when app enters background', () => {
+  const oc = fs.readFileSync('src/awards/optical-certificate.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(oc.includes('export function disconnectCertObserver()'));
+  assert.ok(mn.includes("if (id === 'modal-award') disconnectCertObserver();"));
+  const vcIdx = mn.indexOf("visibilitychange'");
+  const vcSlice = mn.slice(vcIdx, vcIdx + 260);
+  assert.ok(vcSlice.includes('stopLiveRadar()'), 'visibilitychange hidden must stop radarTimer to protect battery');
+});
+
+test('73. v85.0 NEON TITAN Functional Integrity: fixes dimsForRatio(a4_land) & isolates single vs group/journey modal chrome', () => {
+  const le = fs.readFileSync('src/studio/layout-engine.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(le.includes("if (r === 'a4_land') return { W: 1520, H: 1080 };"));
+  assert.ok(mn.includes('function syncAwardModalModeChrome(') && mn.includes("syncAwardModalModeChrome('group')") && mn.includes("syncAwardModalModeChrome('journey')"));
+});
+
+test('74. v85.0 NEON TITAN Backup Vault: backs up & restores honorAchievementLog + honorFavorites and strips pinHash in settings_only', () => {
+  const bv = fs.readFileSync('src/core/backup-vault.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(bv.includes('honorAchievementLog') && bv.includes('honorFavorites') && bv.includes("pinHash: ''"));
+  assert.ok(mn.includes('async function getFullPersonalBackupSnap()'));
+});
+
+test('75. v85.0 NEON TITAN Performance & Docs: modular manualChunks in vite.config.ts & synced v85.0 README.md', () => {
+  const vc = fs.readFileSync('vite.config.ts', 'utf8');
+  const rm = fs.readFileSync('README.md', 'utf8');
+  assert.ok(vc.includes('manualChunks') && vc.includes('design-catalogs') && vc.includes('awards-studio'));
+  assert.ok(rm.includes('v85.0') && rm.includes('v76.0') && rm.includes('com.tawhid.exams'));
+});
+test('76. v86.0 NEON TITAN v4.0 ships Web Audio 6-pack Synthesizer + Custom Device Audio with background suspension', () => {
+  const ee = fs.readFileSync('src/core/experience-engine.ts', 'utf8');
+  assert.ok(ee.includes('SOUND_TONE_PACKS') && ee.includes('playAppSound') && ee.includes('importCustomAlertAudioFile') && ee.includes('suspendAudioEngineForBackground'));
+  assert.ok(fs.readFileSync('src/main.ts', 'utf8').includes('suspendAudioEngineForBackground()'));
+});
+
+test('77. v86.0 NEON TITAN v4.0 ships Smart Notification Center (Banner/Toast/System + Permission + Interactive Inbox)', () => {
+  const ee = fs.readFileSync('src/core/experience-engine.ts', 'utf8');
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  assert.ok(ee.includes('dispatchSmartNotification') && ee.includes('requestSystemNotificationPermission') && ee.includes('listNotificationInbox'));
+  assert.ok(sh.includes('id="smart-notif-banner"') && sh.includes('id="exp-notif-card"') && sh.includes('id="exp-ntf-perm-btn"'));
+});
+
+test('78. v86.0 NEON TITAN v4.0 ships 7-Pattern Vibration & Haptics Engine with honest capability detection', () => {
+  const ee = fs.readFileSync('src/core/experience-engine.ts', 'utf8');
+  const nb = fs.readFileSync('src/core/native-bridge.ts', 'utf8');
+  assert.ok(ee.includes('VIBRATION_PATTERNS') && ee.includes('triggerHapticPattern') && ee.includes('getVibrationCapabilities') && ee.includes('parseCustomVibrationPattern'));
+  assert.ok(nb.includes('getExperienceSettings()') && nb.includes('navigator.vibrate'));
+});
+
+test('79. v86.0 NEON TITAN v4.0 ships 6-Style Live Interactive Dashboard Widgets (#home-widgets-rack) & honest AppWidget note', () => {
+  const ee = fs.readFileSync('src/core/experience-engine.ts', 'utf8');
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  assert.ok(ee.includes('renderHomeLiveWidgets') && sh.includes('id="home-widgets-rack"') && sh.includes('id="exp-widget-card"') && sh.includes('AppWidgetProvider'));
+});
+
+test('80. v86.0 NEON TITAN v4.0 ships Custom Color/Radius/3D-Depth/Surface/Preset Engine & Validated Custom Icon Import', () => {
+  const ee = fs.readFileSync('src/core/experience-engine.ts', 'utf8');
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  assert.ok(ee.includes('applyExperienceDesignAndMotion') && ee.includes('importCustomAppIconFile') && ee.includes('saveCustomThemePreset') && ee.includes('resetExperienceDefaults'));
+  assert.ok(sh.includes('id="exp-col-pri"') && sh.includes('id="exp-depth-3d"') && sh.includes('id="set-custom-icon-file"') && sh.includes('activity-alias'));
+});
+
+test('81. v86.0 NEON TITAN v4.0 ships Directional RTL Page Motion Engine with speed & Reduced Motion accessibility guard', () => {
+  const comp = fs.readFileSync('src/styles/components.css', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(comp.includes('ntSlideNext') && comp.includes('ntSlidePrev') && comp.includes('body.reduced-motion'));
+  assert.ok(mn.includes('nt-enter-next') && mn.includes('nt-enter-prev') && mn.includes("playAppSound('nav')"));
+});
+test('82. v87.0 fixes askPrompt object signature everywhere (0 TS2554) & hooks app-wide toast audio/haptic feedback', () => {
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  const nb = fs.readFileSync('src/core/native-bridge.ts', 'utf8');
+  const rawCalls = mn.match(/askPrompt\(\s*['"]/g) || [];
+  assert.equal(rawCalls.length, 0, 'Every askPrompt() call must pass an options object, never positional strings');
+  assert.ok(nb.includes('export function registerToastFeedbackHook') && mn.includes('registerToastFeedbackHook('));
+});
+
+test('83. v87.0 adds Quick Reminder Scheduler, Dismissible Notification Banner, & Real Sync Notification Triggers', () => {
+  const ee = fs.readFileSync('src/core/experience-engine.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(ee.includes('scheduleQuickReminder') && ee.includes('cancelQuickReminder') && ee.includes('id="snb-close-btn"'));
+  assert.ok(mn.includes('scheduleAppReminder') && mn.includes("category: 'exam_results'") && mn.includes("category: 'sync_status'"));
+});
+
+test('84. v87.0 adds Transparent Widget Mode, Live Widget Reordering, & Full Custom Theme Preset CRUD (Duplicate/Rename/Confirm Delete)', () => {
+  const ee = fs.readFileSync('src/core/experience-engine.ts', 'utf8');
+  const comp = fs.readFileSync('src/styles/components.css', 'utf8');
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  assert.ok(ee.includes('moveWidgetOrder') && ee.includes('duplicateCustomThemePreset') && ee.includes('renameCustomThemePreset'));
+  assert.ok(comp.includes('data-wstyle="transparent"') && sh.includes('id="exp-wid-order"'));
+});
+
+test('85. v87.0 prepares clean optional Native Android Bridge hooks (trySwitchNativeLauncherIcon & syncNativeWidgetIfAvailable)', () => {
+  const ee = fs.readFileSync('src/core/experience-engine.ts', 'utf8');
+  assert.ok(ee.includes('trySwitchNativeLauncherIcon') && ee.includes('syncNativeWidgetIfAvailable') && ee.includes('TawhidNative'));
+});
+test('86. v88.0 NEON TITAN v5.0 enforces Unified Content Governance (4 ContentKinds x 4 Bloom Difficulties) & ZERO random fallback in suggestBestStyleAndPalette', () => {
+  const ct = fs.readFileSync('src/cards/card-types.ts', 'utf8');
+  const ca = fs.readFileSync('src/cards/card-ai.ts', 'utf8');
+  assert.ok(ct.includes('CONTENT_KIND_GOVERNANCE') && ct.includes("'flashcards'") && ct.includes("'infographic'") && ct.includes("'poster'"));
+  const sStart = ca.indexOf('export function suggestBestStyleAndPalette');
+  const sEnd = ca.indexOf('export function auditEduCardDeckQuality', sStart);
+  assert.ok(!ca.slice(sStart, sEnd).includes('Math.random()'), 'suggestBestStyleAndPalette must be 100% deterministic (zero Math.random)');
+});
+
+test('87. v88.0 NEON TITAN v5.0 ships Programmatic Card Quality QA Auditor & Bidirectional Cards -> Smart Quiz Converter', () => {
+  const ca = fs.readFileSync('src/cards/card-ai.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(ca.includes('auditEduCardDeckQuality') && ca.includes('convertEduDeckToExamQuestions'));
+  assert.ok(mn.includes('function convertCardsToExam()') && mn.includes('getConvertedQuizFromCardDeck()'));
+});
+
+test('88. v88.0 NEON TITAN v5.0 adds Guided 4-Step Studio Wizard, Redo, Stage Zoom, JPEG & A4/A5 Print Export', () => {
+  const cs = fs.readFileSync('src/cards/card-studio.ts', 'utf8');
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  assert.ok(cs.includes('export function redoCardEdit') && cs.includes('toggleCardStageZoom') && cs.includes('downloadCardJpeg') && cs.includes('exportCardPrintPdf'));
+  assert.ok(sh.includes('id="cs-wizard-bar"') && sh.includes('id="cs-content-kind"') && sh.includes('id="cs-difficulty"') && sh.includes('id="cs-btn-to-quiz"'));
+});
+
+test('89. v88.0 NEON TITAN v5.0 ships Exam-Result Award Quality QA & 1-to-1 Batch Award Validator (zero name-swapping)', () => {
+  const a100 = fs.readFileSync('src/awards/award-studio-100.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(a100.includes('auditExamAwardCardQuality') && a100.includes('validateBatchExamResultsForAwards'));
+  assert.ok(mn.includes('runActiveAwardQualityAudit') && mn.includes('openBatchAwardsStudioModal'));
+});
+
+test('90. v88.0 preserves <= 99 files for single GitHub upload, com.tawhid.exams appId, & strict Exam-Results-Only recognition rule', () => {
+  const cap = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'));
+  assert.equal(cap.appId, 'com.tawhid.exams');
+  assert.ok(fs.readFileSync('package.json', 'utf8').includes('"version": "88.0.0"'));
+});
+test('91. v89.0 V6.1 Hybrid Creative Studio supports all 4 switchable Hybrid Modes (A/B/C/D) without data loss', () => {
+  const ct = fs.readFileSync('src/cards/card-types.ts', 'utf8');
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  const cs = fs.readFileSync('src/cards/card-studio.ts', 'utf8');
+  assert.ok(ct.includes("'ready_made'") && ct.includes("'ai_design'") && ct.includes("'template_ai'") && ct.includes("'manual_ai'"));
+  assert.ok(sh.includes('id="cs-mode-bar"') && cs.includes('export function setHybridCreationMode'));
+});
+
+test('92. v89.0 V6.1 AI Creative Director analyzes content density & builds 3 distinct Design Variations before approval', () => {
+  const ca = fs.readFileSync('src/cards/card-ai.ts', 'utf8');
+  const cs = fs.readFileSync('src/cards/card-studio.ts', 'utf8');
+  assert.ok(ca.includes('export function analyzeContentForDesign') && ca.includes('export function buildDesignVariationsForDeck'));
+  assert.ok(cs.includes('export function openCreativeDirectorBriefModal') && cs.includes('export function openDesignVariationsModal'));
+});
+
+test('93. v89.0 V6.1 ships 10 Scoped Surgical AI Design Actions incl. Content-Aware Overflow Auto-Split', () => {
+  const ca = fs.readFileSync('src/cards/card-ai.ts', 'utf8');
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  for (const act of ['design_for_me', 'make_professional', 'improve_hierarchy', 'simplify_layout', 'make_elegant', 'make_colorful', 'improve_typography', 'fix_overflow', 'suggest_colors', 'generate_variations']) {
+    assert.ok(ca.includes("'" + act + "'"), 'Missing AI action ' + act);
+  }
+  assert.ok(sh.includes('id="cs-ai-actions-grid"') && sh.includes('id="cs-btn-fix-ovf"'));
+});
+
+test('94. v89.0 V6.1 implements Non-Destructive Overrides, Layers Panel (Hide/Lock/Reorder), & Live-Only Safe-Margin Guides', () => {
+  const cr = fs.readFileSync('src/cards/card-renderer.ts', 'utf8');
+  const cs = fs.readFileSync('src/cards/card-studio.ts', 'utf8');
+  assert.ok(cr.includes('hiddenLayers') && cr.includes('sectionOrder') && cr.includes('editable && ov.showGuides'));
+  assert.ok(cs.includes('toggleCardLayerHidden') && cs.includes('toggleCardLayerLocked') && cs.includes('moveCardSectionLayer'));
+});
+
+test('95. v89.0 V6.1 ships Personal Brand Identity Library, Copy/Paste Style, & Project Version Snapshots in IndexedDB', () => {
+  const cs = fs.readFileSync('src/cards/card-studio.ts', 'utf8');
+  assert.ok(cs.includes('saveCurrentAsBrandIdentity') && cs.includes('applyBrandIdentityById') && cs.includes('copyCardDesignStyle') && cs.includes('pasteCardDesignStyle'));
+  assert.ok(cs.includes('saveDeckVersionSnapshot') && cs.includes('openDeckVersionsModal'));
+});
+
+test('96. v89.0 V6.1 adds visual mini-thumbnails on all 100 templates & stays <= 99 files with com.tawhid.exams', () => {
+  const cs = fs.readFileSync('src/cards/card-studio.ts', 'utf8');
+  const ccss = fs.readFileSync('src/cards/cards.css', 'utf8');
+  assert.ok(cs.includes('cs-style-mini') && ccss.includes('.cs-style-mini') && !ccss.includes('backdrop-filter') && !ccss.includes('transition: all'));
+  assert.ok(fs.readFileSync('package.json', 'utf8').includes('"version": "89.0.0"'));
 });

@@ -5,6 +5,9 @@ import { getCardPaletteById, type CardPalette100 } from './card-palettes-100';
 import { getCardStyleById, type CardOrnament, type CardStyle100 } from './card-styles-100';
 import {
   cardDimsForRatio,
+  type CardDesignOverrides,
+  type CardLayerId,
+  type CardSectionLayerId,
   type CardSignMode,
   type EduCardDeck,
   type EduCardSlide
@@ -25,7 +28,7 @@ function formatRichArabic(raw: string): string {
     .replace(/\*([^*\n]{1,42})\*/g, '<span class="ec-hl">$1</span>');
 }
 
-function buildPaletteCssVars(p: CardPalette100, st: CardStyle100, font: string, scale: number): string {
+function buildPaletteCssVars(p: CardPalette100, st: CardStyle100, font: string, scale: number, ov?: CardDesignOverrides): string {
   return [
     '--ec-bg:' + p.bg,
     '--ec-bg2:' + p.bg2,
@@ -51,9 +54,21 @@ function buildPaletteCssVars(p: CardPalette100, st: CardStyle100, font: string, 
     '--ec-take-bg:' + p.takeBg,
     '--ec-take-ink:' + p.takeInk,
     '--ec-take-border:' + p.takeBorder,
-    '--ec-rad:' + st.radius + 'px',
+    '--ec-rad:' + (typeof ov?.radiusPx === 'number' ? ov.radiusPx : st.radius) + 'px',
     "--ec-font:'" + (font || 'Cairo') + "'",
-    '--ec-scale:' + scale.toFixed(2)
+    '--ec-scale:' + scale.toFixed(2),
+    '--ec-align:' + (ov?.textAlign || 'right'),
+    '--ec-lh:' + (typeof ov?.lineHeight === 'number' ? ov.lineHeight.toFixed(2) : '1.58'),
+    '--ec-pad:' + (typeof ov?.safeMarginPx === 'number' ? ov.safeMarginPx : 48) + 'px',
+    '--ec-gap:' + Math.round(18 * (typeof ov?.spacingScale === 'number' ? ov.spacingScale : 1)) + 'px',
+    '--ec-bw:' + (typeof ov?.borderWidth === 'number' ? ov.borderWidth : 1.5) + 'px',
+    '--ec-bg-op:' + (typeof ov?.bgOpacity === 'number' ? ov.bgOpacity.toFixed(2) : '0.88'),
+    '--ec-card-shadow:' + (
+      ov?.shadowDepth === 'none' ? 'none'
+      : ov?.shadowDepth === 'soft' ? '0 6px 16px rgba(0,0,0,0.08)'
+      : ov?.shadowDepth === '3d' ? '0 18px 38px rgba(0,0,0,0.22), 0 4px 0 rgba(0,0,0,0.08)'
+      : '0 10px 24px rgba(0,0,0,0.12)'
+    )
   ].join(';') + ';';
 }
 
@@ -345,11 +360,13 @@ export function buildEduCardHtml(
     ? '<div class="ec-hero-banner"><img crossorigin="anonymous" src="' + sl.heroImage + '" alt="" /></div>'
     : '';
 
-  const schoolName = appState.settings.schoolName || 'مدرسة التوحيد';
-  const sigName = appState.settings.signature || 'جمال خالد قطريب';
+  const ov = deck.overrides || {};
+  const hiddenSet = new Set<CardLayerId>(Array.isArray(ov.hiddenLayers) ? ov.hiddenLayers : []);
+  const schoolName = (ov.brandHeader || appState.settings.schoolName || 'مدرسة التوحيد').trim();
+  const sigName = (ov.brandFooter || appState.settings.signature || 'جمال خالد قطريب').trim();
   const slidePill = total > 1 ? ('بطاقة ' + (slideIdx + 1) + ' / ' + total) : (deck.subject || 'بطاقة تعليمية');
 
-  const headerHtml = deck.format === 'quote'
+  const headerHtml = (deck.format === 'quote' || hiddenSet.has('header'))
     ? ''
     : '<div class="ec-header-block">' +
       (sl.badge ? '<span class="ec-kicker ab-editable" data-ec-field="badge"' + ce + '>' + esc(sl.badge) + '</span>' : '') +
@@ -357,33 +374,52 @@ export function buildEduCardHtml(
       (sl.subtitle && itemCount <= 4 ? '<p class="ec-sub ab-editable" data-ec-field="subtitle"' + ce + '>' + formatRichArabic(sl.subtitle) + '</p>' : '') +
       '</div>';
 
+  const heroBlock = hiddenSet.has('hero') ? '' : heroBannerHtml;
+  const itemsBlock = hiddenSet.has('items') ? '' : '<div class="ec-body">' + buildBodyByFormat(deck, sl, st, editable) + '</div>';
+  const takeawayBlock = (sl.takeaway && deck.format !== 'quote' && !hiddenSet.has('takeaway'))
+    ? '<div class="ec-takeaway"><span class="ec-take-tag">الخلاصة</span><span class="ab-editable" data-ec-field="takeaway"' + ce + ' style="flex:1;">' + formatRichArabic(sl.takeaway) + '</span></div>'
+    : '';
+
+  const defaultOrder: CardSectionLayerId[] = ['hero', 'header', 'items', 'takeaway'];
+  const secOrder: CardSectionLayerId[] = Array.isArray(ov.sectionOrder) && ov.sectionOrder.length
+    ? ov.sectionOrder
+    : defaultOrder;
+  const sectionMap: Record<CardSectionLayerId, string> = {
+    hero: heroBlock,
+    header: headerHtml,
+    items: itemsBlock,
+    takeaway: takeawayBlock
+  };
+  const orderedSectionsHtml = secOrder.map((k) => sectionMap[k] || '').join('');
+
   const signHtml = buildSignRightHtml(deck.signMode, sigName);
-  const footHtml =
-    '<div class="ec-foot">' +
-    (sl.takeaway && deck.format !== 'quote'
-      ? '<div class="ec-takeaway"><span class="ec-take-tag">الخلاصة</span><span class="ab-editable" data-ec-field="takeaway"' + ce + ' style="flex:1;">' + formatRichArabic(sl.takeaway) + '</span></div>'
-      : '') +
-    (deck.signMode !== 'none'
-      ? '<div class="ec-sign-bar"><span class="ec-foot-meta">' + esc(sl.sourceRef || deck.subject || schoolName) + '</span>' + signHtml + '</div>'
-      : '') +
-    '</div>';
+  const footHtml = (!hiddenSet.has('footer') && deck.signMode !== 'none')
+    ? '<div class="ec-foot"><div class="ec-sign-bar"><span class="ec-foot-meta">' + esc(sl.sourceRef || deck.subject || schoolName) + '</span>' + signHtml + '</div></div>'
+    : '';
+
+  const guidesHtml = editable && ov.showGuides
+    ? '<div class="ec-safe-guides" aria-hidden="true"><div class="ec-guide-v"></div><div class="ec-guide-h"></div></div>'
+    : '';
+
+  const ovCls =
+    (ov.textAlign ? ' ec-al-' + ov.textAlign : '') +
+    (ov.shadowDepth ? ' ec-sh-' + ov.shadowDepth : '');
 
   const rootStyle =
     'width:' + W + 'px;height:' + H + 'px;' +
-    buildPaletteCssVars(pal, st, deck.font || 'Cairo', autoScale);
+    buildPaletteCssVars(pal, st, deck.font || 'Cairo', autoScale, ov);
 
   const html =
-    '<div id="ec-card-root" dir="rtl" class="ec-root ec-t-' + pal.id + denseCls + ratioCls + styleCls + '" style="' + rootStyle + '">' +
+    '<div id="ec-card-root" dir="rtl" class="ec-root ec-t-' + pal.id + denseCls + ratioCls + styleCls + ovCls + '" style="' + rootStyle + '">' +
     bgHtml +
     buildOrnamentSvg(st.ornament, pal, W, H) +
+    guidesHtml +
     '<div class="ec-inner">' +
     '<div class="ec-mast">' +
     '<div class="ec-school"><span class="ec-school-dot"></span><span>' + esc(schoolName) + '</span></div>' +
     '<div class="ec-pill">' + esc(slidePill) + '</div>' +
     '</div>' +
-    heroBannerHtml +
-    headerHtml +
-    '<div class="ec-body">' + buildBodyByFormat(deck, sl, st, editable) + '</div>' +
+    orderedSectionsHtml +
     footHtml +
     '</div></div>';
 

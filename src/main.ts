@@ -12,7 +12,7 @@ import './cards/cards.css';
 import './awards/honor.css';
 
 import {
-  appState, AWARD_ARCHS, type AwardArchCat, DEFAULTS, LEVEL_META, LEVEL_NAMING_PRESETS, getActiveLevelMeta, getPreferredExportQuality, resolveExportPixelRatio, resolveGradeLabel, THEMES, $, esc, normAr, debounce,
+  appState, AWARD_ARCHS, type AwardArchCat, DEFAULTS, getExperienceSettings, LEVEL_META, LEVEL_NAMING_PRESETS, getActiveLevelMeta, getPreferredExportQuality, resolveExportPixelRatio, resolveGradeLabel, THEMES, $, esc, normAr, debounce,
   hydrateAllFromIDB, loadAllLocal, saveAttendanceOnly, saveExamsCache, saveLevelOverridesOnly, saveModelsOnly, saveQBankOnly, saveQueueOnly, saveResultsCache, saveRostersOnly, saveSettingsOnly, saveStudentProfilesOnly, saveWaDispatchedOnly
 } from './core/state';
 import { getStorageUsageSummary, loadCollectionWithMigration, persistCollectionAsync, purgeExpiredAiCache } from './core/storage-idb';
@@ -30,19 +30,19 @@ import { cloudPost, fetchTimeout, flushOfflineQueue, isValidScriptUrl, parseJson
 import {
   acquireScreenWakeLock, bindAndroidBackButton, copyText, exitAndroidApp, installKeyboardViewportGuard, releaseScreenWakeLock, haptic, setBusy, shareBase64File,
   sharePlainText, showAlert, syncStatusBar, toast, triggerBlobDownload
-} from './core/native-bridge';
+, registerToastFeedbackHook } from './core/native-bridge';
 import { callGeminiSmart, cleanApiKey, hydrateDeadModels } from './ai/gemini-engine';
 import { adaptLevelQuestions, auditQuestionsQuality, batchDiacritizeQuestions, estimateIdealExamMinutes, extractLessonConceptMap, balanceAndShuffleMcqList, generateGroundedExam, normalizeQuestion, transformSingleQuestion } from './ai/exam-generator';
 import { roundRect } from './studio/renderer';
 import { clearSavedSignature, clearSignaturePad, initSignaturePad, saveSignatureFromPad } from './awards/signature-pad';
-import { captureOpticalCertificate, mountLiveCertificate } from './awards/optical-certificate';
+import { captureOpticalCertificate, disconnectCertObserver, mountLiveCertificate } from './awards/optical-certificate';
 import {
-  aiAutoDesignHonorCardWithAI,
+  aiAutoDesignHonorCardWithAI, auditExamAwardCardQuality,
   AWARD_DESIGNS_100, AWARD_DESIGN_FAMILIES, AWARD_MASCOTS_16,
   buildExamCardContext, generateAwardMascotWithAI, generateAwardPraiseWithAI,
   getActiveAwardThresholds, listHonorFavorites, listStudentAchievementLog,
   saveAwardToAchievementLog, saveHonorFavorites,
-  smartMatchAwardCombo, smartSelectExamCard,
+  smartMatchAwardCombo, smartSelectExamCard, validateBatchExamResultsForAwards,
   type AwardDesignFamily, type AwardMascotId,
   type HonorAiArtStyle, type HonorAiTone, type HonorFavoriteCombo,
   type HonorSignMode, type HonorVisibilityFlags
@@ -64,7 +64,7 @@ import {
   openCardGalleryModal, randomizeCardStyleAndColor, refreshScopePreviewUI, renderCardStudioUI, restoreCardStudioBackupData,
   rewriteActiveCardAI, saveCurrentCardDeck, searchCardPalettes, searchCardStyles, setCardFiles, setCardHeroImageDataUrl,
   shareCardDeckPdf, shareCardPng, stepCardSlide, toggleCardPanel, toggleCurrentCardFavorite, undoCardEdit, updateCardScopeField
-} from './cards/card-studio';
+, downloadCardJpeg, exportCardPrintPdf, getConvertedQuizFromCardDeck, onCardContentKindChange, onCardDifficultyChange, redoCardEdit, runCardDeckQualityAudit, toggleCardStageZoom , copyCardDesignStyle, openCreativeDirectorBriefModal, openDeckVersionsModal, openDesignVariationsModal, pasteCardDesignStyle, resetCardOverrides, runCardAiDesignAction, saveCurrentAsBrandIdentity, saveDeckVersionSnapshot, setHybridCreationMode, updateCardOverride } from './cards/card-studio';
 import {
   getLastSyncLabel, getOfflineStatusSnapshot, recordLastSuccessfulSync,
   registerTeacherServiceWorker, triggerPendingSyncNow, updateOfflineStatusUI
@@ -75,6 +75,35 @@ import {
   validateBackupObject, type AutoBackupFreq, type BackupScopeMode
 } from './core/backup-vault';
 import { runDataIntegrityHealthAudit } from './core/integrity-health';
+import {
+  applyExperienceDesignAndMotion,
+  cancelQuickReminder,
+  clearCustomAlertAudio,
+  clearNotificationInbox,
+  deleteCustomThemePreset,
+  dispatchSmartNotification,
+  duplicateCustomThemePreset,
+  getActiveReminderLabel,
+  getSystemNotificationPermissionStatus,
+  getVibrationCapabilities,
+  hydrateCustomAlertAudio,
+  importCustomAlertAudioFile,
+  importCustomAppIconFile,
+  listNotificationInbox,
+  moveWidgetOrder,
+  playAppSound,
+  renameCustomThemePreset,
+  renderHomeLiveWidgets,
+  requestSystemNotificationPermission,
+  resetExperienceDefaults,
+  saveCustomThemePreset,
+  scheduleQuickReminder,
+  suspendAudioEngineForBackground,
+  triggerHapticPattern,
+  trySwitchNativeLauncherIcon
+} from './core/experience-engine';
+import type { Depth3dLevel, MotionSpeedId, MotionStyleId, SoundTonePack, SurfaceStyleId, VibrationPatternId, WidgetCardId, WidgetStyleMode } from './core/types';
+
 import { openHybridResearchCenterModal } from './search/research-ui';
 
 
@@ -155,6 +184,396 @@ function formatMathPreviewHtml(raw: string): string {
     .replace(/\^([0-9+\-]+)/g, '<sup>$1</sup>');
 }
 
+
+function refreshHomeWidgets(): void {
+  renderHomeLiveWidgets({
+    openExams: () => { goTab('exams'); AppFacade.setExamsView('create'); },
+    openResults: () => goTab('results'),
+    openHonorStudio: () => AppFacade.openDemoAwardStudio(),
+    openCards: () => goTab('studio'),
+    syncNow: () => void syncAll(true),
+    openBackup: () => void openBackupHistoryModal()
+  });
+}
+
+function renderCustomThemePresetsBar(): void {
+  const bar = $('exp-presets-bar');
+  if (!bar) return;
+  const presets = getExperienceSettings().design.customPresets;
+  if (!presets.length) { bar.classList.add('hidden'); bar.innerHTML = ''; return; }
+  bar.classList.remove('hidden');
+  bar.innerHTML = '';
+  presets.forEach((p) => {
+    const wrap = document.createElement('span');
+    wrap.style.cssText = 'display:inline-flex;align-items:center;gap:4px;';
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'cs-fav-chip';
+    b.textContent = '🎨 ' + p.name;
+    b.onclick = () => {
+      const exp = getExperienceSettings();
+      exp.design.customColorsEnabled = true;
+      exp.design.primaryHex = p.primary;
+      exp.design.accentHex = p.accent;
+      exp.design.radiusPx = p.radiusPx;
+      exp.design.surfaceStyle = p.surfaceStyle;
+      exp.design.depth3d = p.depth3d;
+      appState.settings.experience = exp;
+      saveSettingsOnly();
+      applyExperienceDesignAndMotion();
+      populateExperienceCenterUI();
+      toast('🎨 تم تطبيق السمة المخصّصة: ' + p.name, 'ok');
+    };
+    const dup = document.createElement('button');
+    dup.type = 'button';
+    dup.className = 'btn btn-outline btn-xs';
+    dup.style.cssText = 'min-height:26px;padding:2px 6px;';
+    dup.textContent = '⧉';
+    dup.setAttribute('aria-label', 'تكرار السمة');
+    dup.onclick = () => {
+      duplicateCustomThemePreset(p.id);
+      renderCustomThemePresetsBar();
+      toast('⧉ تم تكرار السمة بنجاح.', 'ok');
+    };
+    const ren = document.createElement('button');
+    ren.type = 'button';
+    ren.className = 'btn btn-outline btn-xs';
+    ren.style.cssText = 'min-height:26px;padding:2px 6px;';
+    ren.textContent = '✏️';
+    ren.setAttribute('aria-label', 'إعادة تسمية السمة');
+    ren.onclick = async () => {
+      const nv = await askPrompt({ title: 'إعادة تسمية السمة', message: 'أدخل الاسم الجديد للسمة:', defaultValue: p.name, okText: 'تحديث' });
+      if (nv && renameCustomThemePreset(p.id, nv)) {
+        renderCustomThemePresetsBar();
+        toast('✅ تم تحديث اسم السمة.', 'ok');
+      }
+    };
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'btn btn-outline btn-xs';
+    del.style.cssText = 'min-height:26px;padding:2px 6px;';
+    del.textContent = '×';
+    del.setAttribute('aria-label', 'حذف السمة');
+    del.onclick = async () => {
+      const ok = await askConfirmAsync('حذف السمة المخصّصة', 'هل تريد حذف السمة «' + p.name + '» نهائياً؟', 'حذف');
+      if (!ok) return;
+      deleteCustomThemePreset(p.id);
+      renderCustomThemePresetsBar();
+      toast('تم حذف السمة المخصّصة.');
+    };
+    wrap.append(b, dup, ren, del);
+    bar.appendChild(wrap);
+  });
+}
+
+
+function renderWidgetOrderBar(): void {
+  const host = $('exp-wid-order');
+  if (!host) return;
+  const labels: Record<WidgetCardId, string> = {
+    exams: '📝 الاختبارات',
+    results: '📊 النتائج',
+    honor: '🏆 التكريم',
+    cards: '🎨 البطاقات',
+    sync: '☁️ المزامنة',
+    backup: '🛡️ الأمان'
+  };
+  const order = (getExperienceSettings().widgets.order || ['exams', 'results', 'honor', 'cards', 'sync', 'backup']) as WidgetCardId[];
+  host.innerHTML = '';
+  order.forEach((wid, idx) => {
+    const ch = document.createElement('span');
+    ch.className = 'cs-fav-chip';
+    ch.style.cssText = 'display:inline-flex;align-items:center;gap:4px;';
+    const lbl = document.createElement('span');
+    lbl.textContent = (idx + 1) + '. ' + (labels[wid] || wid);
+    const up = document.createElement('button');
+    up.type = 'button';
+    up.className = 'btn btn-outline btn-xs';
+    up.style.cssText = 'min-height:24px;padding:1px 6px;';
+    up.textContent = '▶';
+    up.setAttribute('aria-label', 'تقديم الودجت');
+    up.onclick = () => { moveWidgetOrder(wid, -1); renderWidgetOrderBar(); refreshHomeWidgets(); };
+    const dn = document.createElement('button');
+    dn.type = 'button';
+    dn.className = 'btn btn-outline btn-xs';
+    dn.style.cssText = 'min-height:24px;padding:1px 6px;';
+    dn.textContent = '◀';
+    dn.setAttribute('aria-label', 'تأخير الودجت');
+    dn.onclick = () => { moveWidgetOrder(wid, 1); renderWidgetOrderBar(); refreshHomeWidgets(); };
+    ch.append(lbl, up, dn);
+    host.appendChild(ch);
+  });
+}
+
+function populateExperienceCenterUI(): void {
+  const exp = getExperienceSettings();
+  const setChk = (id: string, v: boolean) => { const el = $<HTMLInputElement>(id); if (el) el.checked = v; };
+  const setVal = (id: string, v: string) => { const el = $<HTMLInputElement | HTMLSelectElement>(id); if (el) el.value = v; };
+
+  setChk('exp-aud-on', exp.audio.enabled);
+  setVal('exp-aud-pack', exp.audio.tonePack);
+  setVal('exp-aud-vol', String(exp.audio.volume));
+  const vLbl = $('exp-aud-vol-lbl'); if (vLbl) vLbl.textContent = Math.round(exp.audio.volume * 100) + '%';
+  setChk('exp-aud-click', exp.audio.clicks);
+  setChk('exp-aud-ok', exp.audio.success);
+  setChk('exp-aud-alert', exp.audio.alerts);
+  setChk('exp-aud-err', exp.audio.errors);
+  setChk('exp-aud-nav', exp.audio.navigation);
+  $('exp-aud-clr')?.classList.toggle('hidden', !exp.audio.hasCustomAudio);
+
+  setChk('exp-ntf-on', exp.notifications.enabled);
+  setVal('exp-ntf-mode', exp.notifications.displayMode);
+  setChk('exp-ntf-exam', exp.notifications.categories.exam_results.enabled);
+  setChk('exp-ntf-sync', exp.notifications.categories.sync_status.enabled);
+  setChk('exp-ntf-bk', exp.notifications.categories.backup_alerts.enabled);
+  setChk('exp-ntf-rem', exp.notifications.categories.reminders.enabled);
+  const perm = getSystemNotificationPermissionStatus();
+  const pBtn = $('exp-ntf-perm-btn');
+  if (pBtn) {
+    pBtn.textContent =
+      perm === 'granted' ? 'الإذن ممنوح ✓'
+      : perm === 'denied' ? 'مرفوض (فعّله من إعدادات الجهاز)'
+      : perm === 'unsupported' ? 'غير مدعوم في هذا المتصفح'
+      : 'طلب إذن إشعارات النظام';
+  }
+
+  const vCap = $('exp-vib-cap');
+  if (vCap) vCap.textContent = 'ℹ️ ' + getVibrationCapabilities().summaryAr;
+  setChk('exp-vib-on', exp.vibration.enabled);
+  setVal('exp-vib-pat', exp.vibration.pattern);
+  setVal('exp-vib-custom', exp.vibration.customPatternStr);
+  setChk('exp-vib-int', exp.vibration.interactions);
+  setChk('exp-vib-ntf', exp.vibration.notifications);
+  setChk('exp-vib-alt', exp.vibration.alerts);
+
+  setChk('exp-wid-on', exp.widgets.enabled);
+  setVal('exp-wid-style', exp.widgets.style);
+  setVal('exp-wid-rad', String(exp.widgets.radiusPx));
+  const wrLbl = $('exp-wid-rad-lbl'); if (wrLbl) wrLbl.textContent = exp.widgets.radiusPx + 'px';
+  setChk('exp-wid-exam', exp.widgets.showExamQuick);
+  setChk('exp-wid-res', exp.widgets.showResultsPulse);
+  setChk('exp-wid-hon', exp.widgets.showHonorQuick);
+  setChk('exp-wid-crd', exp.widgets.showCardsQuick);
+  setChk('exp-wid-sync', exp.widgets.showSyncStatus);
+  setChk('exp-wid-bk', exp.widgets.showBackupStatus);
+
+  setChk('exp-col-on', exp.design.customColorsEnabled);
+  setVal('exp-col-pri', exp.design.primaryHex);
+  setVal('exp-col-acc', exp.design.accentHex);
+  setVal('exp-surf-style', exp.design.surfaceStyle);
+  setVal('exp-depth-3d', exp.design.depth3d);
+  setVal('exp-rad-px', String(exp.design.radiusPx));
+  const rLbl = $('exp-rad-lbl'); if (rLbl) rLbl.textContent = exp.design.radiusPx + 'px';
+  setVal('exp-mot-style', exp.motion.style);
+  setVal('exp-mot-speed', exp.motion.speed);
+  setChk('exp-mot-red', exp.motion.reducedMotion);
+
+  renderCustomThemePresetsBar();
+  renderWidgetOrderBar();
+  const remEl = $('exp-rem-status'); if (remEl) remEl.textContent = getActiveReminderLabel();
+}
+
+function updateExperienceFromUI(): void {
+  const cur = getExperienceSettings();
+  const getChk = (id: string, fb: boolean) => $<HTMLInputElement>(id)?.checked ?? fb;
+  const getVal = (id: string, fb: string) => $<HTMLInputElement | HTMLSelectElement>(id)?.value ?? fb;
+
+  cur.audio.enabled = getChk('exp-aud-on', cur.audio.enabled);
+  cur.audio.tonePack = getVal('exp-aud-pack', cur.audio.tonePack) as SoundTonePack;
+  cur.audio.volume = Math.max(0.1, Math.min(1, Number(getVal('exp-aud-vol', String(cur.audio.volume))) || 0.55));
+  cur.audio.clicks = getChk('exp-aud-click', cur.audio.clicks);
+  cur.audio.success = getChk('exp-aud-ok', cur.audio.success);
+  cur.audio.alerts = getChk('exp-aud-alert', cur.audio.alerts);
+  cur.audio.errors = getChk('exp-aud-err', cur.audio.errors);
+  cur.audio.navigation = getChk('exp-aud-nav', cur.audio.navigation);
+  const vLbl = $('exp-aud-vol-lbl'); if (vLbl) vLbl.textContent = Math.round(cur.audio.volume * 100) + '%';
+
+  cur.notifications.enabled = getChk('exp-ntf-on', cur.notifications.enabled);
+  const dm = getVal('exp-ntf-mode', cur.notifications.displayMode);
+  cur.notifications.displayMode = (dm === 'toast' || dm === 'system' ? dm : 'banner');
+  cur.notifications.categories.exam_results.enabled = getChk('exp-ntf-exam', true);
+  cur.notifications.categories.sync_status.enabled = getChk('exp-ntf-sync', true);
+  cur.notifications.categories.backup_alerts.enabled = getChk('exp-ntf-bk', true);
+  cur.notifications.categories.reminders.enabled = getChk('exp-ntf-rem', true);
+
+  cur.vibration.enabled = getChk('exp-vib-on', cur.vibration.enabled);
+  cur.vibration.pattern = getVal('exp-vib-pat', cur.vibration.pattern) as VibrationPatternId;
+  cur.vibration.customPatternStr = getVal('exp-vib-custom', cur.vibration.customPatternStr);
+  cur.vibration.interactions = getChk('exp-vib-int', true);
+  cur.vibration.notifications = getChk('exp-vib-ntf', true);
+  cur.vibration.alerts = getChk('exp-vib-alt', true);
+
+  cur.widgets.enabled = getChk('exp-wid-on', true);
+  cur.widgets.style = getVal('exp-wid-style', cur.widgets.style) as WidgetStyleMode;
+  cur.widgets.radiusPx = Math.max(8, Math.min(28, Number(getVal('exp-wid-rad', String(cur.widgets.radiusPx))) || 18));
+  const wrLbl = $('exp-wid-rad-lbl'); if (wrLbl) wrLbl.textContent = cur.widgets.radiusPx + 'px';
+  cur.widgets.showExamQuick = getChk('exp-wid-exam', true);
+  cur.widgets.showResultsPulse = getChk('exp-wid-res', true);
+  cur.widgets.showHonorQuick = getChk('exp-wid-hon', true);
+  cur.widgets.showCardsQuick = getChk('exp-wid-crd', true);
+  cur.widgets.showSyncStatus = getChk('exp-wid-sync', true);
+  cur.widgets.showBackupStatus = getChk('exp-wid-bk', false);
+
+  cur.design.customColorsEnabled = getChk('exp-col-on', false);
+  cur.design.primaryHex = getVal('exp-col-pri', cur.design.primaryHex);
+  cur.design.accentHex = getVal('exp-col-acc', cur.design.accentHex);
+  cur.design.surfaceStyle = getVal('exp-surf-style', cur.design.surfaceStyle) as SurfaceStyleId;
+  cur.design.depth3d = getVal('exp-depth-3d', cur.design.depth3d) as Depth3dLevel;
+  cur.design.radiusPx = Math.max(8, Math.min(28, Number(getVal('exp-rad-px', String(cur.design.radiusPx))) || 18));
+  const rLbl = $('exp-rad-lbl'); if (rLbl) rLbl.textContent = cur.design.radiusPx + 'px';
+
+  cur.motion.style = getVal('exp-mot-style', cur.motion.style) as MotionStyleId;
+  cur.motion.speed = getVal('exp-mot-speed', cur.motion.speed) as MotionSpeedId;
+  cur.motion.reducedMotion = getChk('exp-mot-red', false);
+
+  appState.settings.experience = cur;
+  saveSettingsOnly();
+  applyExperienceDesignAndMotion();
+  refreshHomeWidgets();
+}
+
+function testExperienceSound(): void {
+  const ok = playAppSound('success', true);
+  toast(ok ? '🔊 تم تشغيل نغمة الاختبار بنجاح!' : '⚠️ المتصفح حظر الصوت التلقائي أو لم يدعم Web Audio.', ok ? 'ok' : 'warn');
+}
+
+function testExperienceVibration(): void {
+  const ok = triggerHapticPattern('alert', undefined, true);
+  toast(ok ? '📳 تم إرسال نبضة الاهتزاز بنجاح!' : 'ℹ️ هذا المتصفح أو الجهاز لا يكشف محرك اهتزاز برمجي.', ok ? 'ok' : 'info');
+}
+
+async function testExperienceNotification(): Promise<void> {
+  const res = await dispatchSmartNotification({
+    category: 'exam_results',
+    title: 'معاينة إشعار مدرسة التوحيد',
+    body: 'اضغط هنا للانتقال مباشرة إلى صفحة نتائج الطلاب.',
+    targetTab: 'results',
+    forcePreview: true,
+    onNavigate: (tab) => goTab(tab)
+  });
+  if (res.mode === 'system') toast('✅ تم إرسال إشعار النظام بنجاح!', 'ok');
+}
+
+async function requestAppNotificationPermission(): Promise<void> {
+  const res = await requestSystemNotificationPermission();
+  populateExperienceCenterUI();
+  if (res === 'granted') toast('✅ تم منح إذن إشعارات النظام بنجاح!', 'ok');
+  else if (res === 'denied') toast('⚠️ تم رفض إذن الإشعارات — يمكنك تفعيله من إعدادات التطبيق في أندرويد.', 'warn');
+  else toast('ℹ️ المتصفح الحالي لا يدعم إشعارات النظام المباشرة — ستعمل الإشعارات التفاعلية داخل التطبيق.', 'info');
+}
+
+async function openNotificationInboxModal(): Promise<void> {
+  const t = $('ms-title'), b = $('ms-body');
+  if (!t || !b) return;
+  t.textContent = '📥 سجل الإشعارات التفاعلي';
+  const items = await listNotificationInbox();
+  b.innerHTML = '';
+  if (!items.length) {
+    b.innerHTML = '<div class="empty">لا توجد إشعارات مسجّلة بعد — اضغط «معاينة» لاختبار النظام.</div>';
+  } else {
+    const clr = makeBtn('🗑️ مسح سجل الإشعارات', 'btn-outline btn-xs', async () => {
+      await clearNotificationInbox();
+      b.innerHTML = '<div class="empty">تم مسح سجل الإشعارات.</div>';
+    });
+    clr.style.marginBottom = '8px';
+    b.appendChild(clr);
+    items.forEach((it) => {
+      const row = document.createElement('div');
+      row.className = 'snap-card';
+      row.style.cursor = 'pointer';
+      row.innerHTML =
+        '<div style="display:flex;justify-content:space-between;gap:6px;margin-bottom:3px;"><strong>🔔 ' + esc(it.title) + '</strong><span class="badge b-primary">' + esc(it.deliveredVia) + '</span></div>' +
+        '<div class="muted" style="font-size:0.73rem;">' + esc(it.body) + '</div>';
+      row.onclick = () => { closeModal('modal-sheet'); goTab(it.targetTab); };
+      b.appendChild(row);
+    });
+  }
+  $('modal-sheet')?.classList.remove('hidden');
+}
+
+async function onCustomAudioUpload(input: HTMLInputElement): Promise<void> {
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file) return;
+  const res = await importCustomAlertAudioFile(file);
+  if (!res.ok) { toast(res.error || 'تعذّر استيراد الصوت.', 'err'); return; }
+  populateExperienceCenterUI();
+  playAppSound('alert', true);
+  toast('✅ تم اعتماد النغمة المخصّصة: ' + res.name, 'ok');
+}
+
+async function clearCustomAudioFile(): Promise<void> {
+  await clearCustomAlertAudio();
+  populateExperienceCenterUI();
+  toast('تمت إزالة النغمة المخصّصة والعودة لمكتبة النغمات.');
+}
+
+async function onCustomIconUpload(input: HTMLInputElement): Promise<void> {
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file) return;
+  try {
+    const res = await importCustomAppIconFile(file);
+    if (!res.ok) { toast(res.error || 'تعذّر استيراد الأيقونة.', 'err'); return; }
+    applyThemeAndHeader();
+    toast('✅ تم اعتماد الأيقونة المخصّصة للتطبيق والشهادات بنجاح!', 'ok');
+  } catch (err) {
+    toast((err as Error).message, 'err');
+  }
+}
+
+function restoreDefaultLauncherIcon(): void {
+  appState.settings.customLauncherIconDataUrl = '';
+  appState.settings.schoolLogoDataUrl = '';
+  saveSettingsOnly();
+  const fav = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+  if (fav) fav.href = './icon-512.png';
+  applyThemeAndHeader();
+  toast('↩ تمت استعادة الأيقونة الأصلية (هلال ومصحف رملي ذهبي).', 'ok');
+}
+
+async function saveCustomThemePresetPrompt(): Promise<void> {
+  const name = await askPrompt({
+    title: 'حفظ سمة مخصّصة',
+    message: 'أدخل اسماً لسمتك المخصّصة:',
+    defaultValue: 'سمتي الذهبية',
+    placeholder: 'مثال: سمتي الرملية الذهبية',
+    okText: 'حفظ السمة'
+  });
+  if (!name || !name.trim()) return;
+  const p = saveCustomThemePreset(name.trim());
+  renderCustomThemePresetsBar();
+  toast('💾 تم حفظ السمة المخصّصة: ' + p.name, 'ok');
+}
+
+function scheduleAppReminder(): void {
+  const txt = ($<HTMLInputElement>('exp-rem-txt')?.value || '').trim() || 'مراجعة الاختبارات ونتائج الطلاب';
+  const mins = Number($<HTMLSelectElement>('exp-rem-min')?.value || 15);
+  const lbl = scheduleQuickReminder(mins, txt, (tab) => goTab(tab), () => {
+    const stEl = $('exp-rem-status');
+    if (stEl) stEl.textContent = getActiveReminderLabel();
+  });
+  const stEl = $('exp-rem-status');
+  if (stEl) stEl.textContent = lbl;
+  toast('✅ تم تفعيل التذكير (' + mins + ' دقيقة).', 'ok');
+}
+
+function cancelAppReminder(): void {
+  cancelQuickReminder();
+  const stEl = $('exp-rem-status');
+  if (stEl) stEl.textContent = getActiveReminderLabel();
+  toast('تم إلغاء التذكير المجدول.');
+}
+
+async function resetExperienceAll(): Promise<void> {
+  const ok = await askConfirmAsync('استعادة الافتراضي', 'هل تريد إعادة جميع إعدادات الصوت والاهتزاز والإشعارات والودجات والألوان المخصّصة إلى الوضع الافتراضي؟');
+  if (!ok) return;
+  resetExperienceDefaults();
+  populateExperienceCenterUI();
+  refreshHomeWidgets();
+  toast('↩ تمت استعادة إعدادات التجربة الافتراضية.', 'ok');
+}
+
 function applyThemeAndHeader(): void {
   const th = THEMES.find((t) => t.id === appState.settings.theme) || THEMES[0];
   document.documentElement.setAttribute('data-theme', th.id);
@@ -166,7 +585,7 @@ function applyThemeAndHeader(): void {
   document.body.setAttribute('data-trans', appState.settings.uiTransition || 'slide3d');
 
   const hs = $('hdr-school'); if (hs) hs.textContent = appState.settings.schoolName || DEFAULTS.schoolName;
-  const ht = $('hdr-teacher'); if (ht) ht.textContent = (appState.settings.signature || DEFAULTS.signature) + ' • v84.0';
+  const ht = $('hdr-teacher'); if (ht) ht.textContent = (appState.settings.signature || DEFAULTS.signature) + ' • v89.0';
   const emb = document.querySelector('.brand-emblem');
   if (emb) {
     const srcLogo = appState.settings.schoolLogoDataUrl || './icon-512.png';
@@ -185,6 +604,7 @@ function applyThemeAndHeader(): void {
   if (mb) mb.textContent = isExp ? 'الوضع الاحترافي ✓' : 'الوضع البسيط';
   const sm = $<HTMLSelectElement>('set-ui-mode');
   if (sm) sm.value = isExp ? 'expert' : 'simple';
+  applyExperienceDesignAndMotion();
   renderThemeGrid();
 }
 
@@ -273,7 +693,7 @@ function renderLauncherIconGallery(): void {
     b.innerHTML =
       '<img src="' + ic.path + '" alt="' + esc(ic.name) + '" style="width:40px;height:40px;border-radius:11px;flex-shrink:0;box-shadow:0 3px 8px rgba(0,0,0,0.18);" />' +
       '<span class="theme-opt-name" style="font-size:0.74rem;">' + esc(ic.name) + '</span>';
-    b.onclick = async () => {
+    b.onclick = async () => { void trySwitchNativeLauncherIcon('AliasIcon' + ic.id);
       haptic();
       try {
         const resp = await fetch(ic.path);
@@ -403,6 +823,16 @@ function openWebResearchModal(initialQuery = ''): void {
     }
   });
 }
+
+async function getFullPersonalBackupSnap() {
+  const [cards, honorAchievementLog, honorFavorites] = await Promise.all([
+    exportCardStudioBackupData(),
+    listStudentAchievementLog(),
+    listHonorFavorites()
+  ]);
+  return { ...cards, honorAchievementLog, honorFavorites };
+}
+
 async function openBackupHistoryModal(): Promise<void> {
   const t = $('ms-title'), b = $('ms-body');
   if (!t || !b) return;
@@ -421,7 +851,7 @@ async function openBackupHistoryModal(): Promise<void> {
   bNew.className = 'btn btn-primary btn-xs';
   bNew.textContent = '+ حفظ نقطة أمان الآن';
   bNew.onclick = async () => {
-    const cardsSnap = await exportCardStudioBackupData();
+    const cardsSnap = await getFullPersonalBackupSnap();
     await saveLocalBackupSnapshot('نقطة أمان يدوية', cardsSnap);
     toast('✅ تم حفظ نقطة أمان جديدة محلياً.', 'ok');
     void openBackupHistoryModal();
@@ -455,7 +885,7 @@ async function openBackupHistoryModal(): Promise<void> {
     bRest.onclick = async () => {
       const ok = await askConfirmAsync('استعادة نقطة الأمان؟', 'سيتم حفظ نقطة أمان لبياناتك الحالية أولاً قبل استعادة «' + sn.reason + '».', 'استعادة آمنة');
       if (!ok) return;
-      const curCards = await exportCardStudioBackupData();
+      const curCards = await getFullPersonalBackupSnap();
       await saveLocalBackupSnapshot('أمان تلقائي قبل الاستعادة', curCards);
       await applyValidatedBackupRestore(sn.payload as unknown as Record<string, unknown>, restoreCardStudioBackupData);
       applyThemeAndHeader(); applyDashboardPrefsUI(); populateSettingsForm(); renderAllData();
@@ -487,7 +917,7 @@ async function inspectAndConfirmBackupRestore(parsed: unknown): Promise<void> {
     'ملاحظة أمان: سيحفظ التطبيق تلقائياً نقطة أمان لبياناتك الحالية قبل تنفيذ الاستعادة.';
   const ok = await askConfirmAsync('تأكيد الاستعادة الآمنة', sum, 'تنفيذ الاستعادة');
   if (!ok) return;
-  const curCards = await exportCardStudioBackupData();
+  const curCards = await getFullPersonalBackupSnap();
   await saveLocalBackupSnapshot('أمان تلقائي قبل استعادة ملف خارجي', curCards);
   await applyValidatedBackupRestore(parsed as Record<string, unknown>, restoreCardStudioBackupData);
   applyThemeAndHeader(); applyDashboardPrefsUI(); populateSettingsForm(); renderAllData();
@@ -701,7 +1131,7 @@ function renderExamOverviewSheet(title: string, sections: Array<{ heading: strin
     if (livePreviewUrl) {
       bar.appendChild(
         makeBtn('تجربة حية كطالب (بدون حفظ)', 'btn-primary btn-xs', () => {
-          window.open(livePreviewUrl, '_blank', 'noopener');
+          window.open(livePreviewUrl, '_blank', 'noopener,noreferrer');
         })
       );
     }
@@ -838,18 +1268,34 @@ function populateSettingsForm(): void {
   syncLevelTabsUI();
 }
 
+const TAB_ORDER = ['home', 'studio', 'exams', 'results', 'settings'];
+let lastActiveTabId = 'home';
+
 function goTab(tabId: string): void {
   haptic();
-  document.querySelectorAll('.page').forEach((p) => p.classList.remove('active'));
-  $('page-' + tabId)?.classList.add('active');
+  const prevIdx = TAB_ORDER.indexOf(lastActiveTabId);
+  const nextIdx = TAB_ORDER.indexOf(tabId);
+  const enterCls = nextIdx >= prevIdx ? 'nt-enter-next' : 'nt-enter-prev';
+  lastActiveTabId = tabId;
+
+  document.querySelectorAll('.page').forEach((p) => {
+    p.classList.remove('active', 'nt-enter-next', 'nt-enter-prev');
+  });
+  const targetPage = $('page-' + tabId);
+  if (targetPage) {
+    targetPage.classList.add('active', enterCls);
+  }
   document.querySelectorAll('.dock-btn').forEach((b) => b.classList.toggle('active', b.getAttribute('data-tab') === tabId));
+  playAppSound('nav');
+  if (tabId === 'home') refreshHomeWidgets();
   if (tabId === 'results' && appState.resultsView === 'analytics') requestAnimationFrame(() => renderAnalyticsView());
   if (tabId === 'studio') renderCardStudioUI();
+  if (tabId === 'settings') populateExperienceCenterUI();
   updateContextCrumb(tabId);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-function closeModal(id: string): void { $(id)?.classList.add('hidden'); if (id === 'modal-projector') releaseScreenWakeLock(); }
+function closeModal(id: string): void { $(id)?.classList.add('hidden'); if (id === 'modal-projector') releaseScreenWakeLock(); if (id === 'modal-award') disconnectCertObserver(); }
 
 function stopLiveRadar(): void {
   if (appState.radarTimer !== null) { clearInterval(appState.radarTimer); appState.radarTimer = null; }
@@ -1566,7 +2012,7 @@ function renderBank(): void {
     const row = document.createElement('div'); row.className = 'btn-row';
     row.append(
       makeBtn('دعوة واتساب', 'btn-success btn-xs', () => void sharePlainText(ex.title, buildInviteMsg(ex))),
-      makeBtn('تجربة كطالب', 'btn-primary btn-xs', () => window.open(url + '&preview=teacher', '_blank', 'noopener')),
+      makeBtn('تجربة كطالب', 'btn-primary btn-xs', () => window.open(url + '&preview=teacher', '_blank', 'noopener,noreferrer')),
       makeBtn('النتائج', 'btn-gold btn-xs', () => { const s = $<HTMLSelectElement>('res-exam-sel'); if (s) s.value = ex.examId; goTab('results'); renderResults(); }),
       makeBtn('تعديل', 'btn-outline btn-xs', () => loadExamForEdit(ex, false))
     );
@@ -2623,6 +3069,106 @@ async function openAwardAchievementHistory(): Promise<void> {
   });
 }
 
+
+function convertCardsToExam(): void {
+  const conv = getConvertedQuizFromCardDeck();
+  if (!conv.questions.length) {
+    toast('لا توجد نقاط كافية في البطاقات لتحويلها لأسئلة — أضف نقاطاً أو ولّد بطاقات أولاً.', 'warn');
+    return;
+  }
+  appState.isMultiLevel = false;
+  appState.draftQuestions = conv.questions;
+  const tEl = $<HTMLInputElement>('ex-title'); if (tEl) tEl.value = conv.title;
+  const sEl = $<HTMLInputElement>('ex-subject'); if (sEl) sEl.value = conv.subject;
+  goTab('exams');
+  AppFacade.setExamsView('create');
+  AppFacade.setExamStep(2);
+  renderQuestionsEditor();
+  toast('✅ تم تحويل البطاقات إلى ' + conv.questions.length + ' سؤال جاهز للمراجعة والنشر!', 'ok');
+}
+
+function runActiveAwardQualityAudit(): void {
+  if (appState.awardMode !== 'single' || !appState.awardTarget) {
+    toast('فحص الجودة متاح لبطاقات نتائج الاختبارات الفردية.', 'info');
+    return;
+  }
+  const r = appState.awardTarget as StudentResult;
+  const ctx = buildExamCardContext(r, appState.results, appState.exams, {
+    subject: $<HTMLInputElement>('aw-subject')?.value || '',
+    grade: $<HTMLInputElement>('aw-grade')?.value || '',
+    examDate: $<HTMLInputElement>('aw-date')?.value || ''
+  });
+  const rep = auditExamAwardCardQuality(
+    ctx,
+    $<HTMLInputElement>('aw-custom-title')?.value || '',
+    $<HTMLInputElement>('aw-note')?.value || '',
+    appState.awardPaletteId || 'emerald_andalus'
+  );
+  const t = $('ms-title'), b = $('ms-body');
+  if (!t || !b) return;
+  t.textContent = '🩺 فحص جودة بطاقة نتيجة الاختبار (' + rep.score + '%)';
+  b.innerHTML =
+    '<div class="alert ' + (rep.passed ? 'alert-ok' : 'alert-warn') + '" style="margin-bottom:10px;">' +
+      '<strong>' + (rep.passed ? '✅ البطاقة جاهزة للاعتماد والتصدير' : '⚠️ يرجى معالجة الملاحظات قبل الإرسال') + '</strong>' +
+      ' • التباين: ' + rep.contrastTitle + ':1 / ' + rep.contrastBody + ':1' +
+    '</div>' +
+    rep.checks.map((c) =>
+      '<div class="snap-card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
+        '<div><strong>' + (c.passed ? '✅ ' : '⚠️ ') + esc(c.label) + '</strong><div class="muted" style="font-size:0.72rem;">' + esc(c.detail) + '</div></div>' +
+        '<span class="badge ' + (c.passed ? 'b-ok' : 'b-warn') + '">' + (c.passed ? 'سليم' : 'مراجعة') + '</span>' +
+      '</div>'
+    ).join('');
+  $('modal-sheet')?.classList.remove('hidden');
+}
+
+function openBatchAwardsStudioModal(): void {
+  const list = getFilteredResults();
+  const val = validateBatchExamResultsForAwards(list);
+  const t = $('ms-title'), b = $('ms-body');
+  if (!t || !b) return;
+  t.textContent = '📦 استوديو التكريم الجماعي المدقّق (' + val.validResults.length + ' طالب)';
+  b.innerHTML = '';
+
+  const top = document.createElement('div');
+  top.className = 'alert ' + (val.validResults.length ? 'alert-ok' : 'alert-warn');
+  top.style.marginBottom = '10px';
+  const catsHtml = Object.entries(val.categoryCounts).map(([k, v]) => esc(k) + ': ' + v).join(' • ');
+  top.innerHTML =
+    '<strong>نتائج صالحة للتكريم: ' + val.validResults.length + ' من ' + val.total + '</strong>' +
+    (catsHtml ? '<div style="font-size:0.74rem;margin-top:4px;">' + catsHtml + '</div>' : '');
+  b.appendChild(top);
+
+  if (val.issues.length) {
+    const warn = document.createElement('div');
+    warn.className = 'alert alert-warn';
+    warn.style.marginBottom = '10px';
+    warn.innerHTML = '<strong>⚠️ سجلات مُستبعدة/مُعلّمة لحماية دقة الأسماء:</strong><br/>' + val.issues.slice(0, 8).map((x) => '• ' + esc(x)).join('<br/>');
+    b.appendChild(warn);
+  }
+
+  const acts = document.createElement('div');
+  acts.className = 'grid-2';
+  acts.style.marginBottom = '10px';
+  acts.append(
+    makeBtn('📦 تصدير كل البطاقات PNG ZIP', 'btn-primary btn-sm', () => { closeModal('modal-sheet'); void AppFacade.exportPassingCardsIndividualPngZip(); }),
+    makeBtn('🖨️ طباعة جماعية 4 بطاقات/A4', 'btn-gold btn-sm', () => { closeModal('modal-sheet'); void AppFacade.export4UpA4CardsPrint(); })
+  );
+  b.appendChild(acts);
+
+  val.validResults.slice(0, 20).forEach((r) => {
+    const row = document.createElement('div');
+    row.className = 'snap-card';
+    row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;';
+    row.innerHTML =
+      '<div><strong>' + esc(r.studentName) + '</strong><div class="muted" style="font-size:0.72rem;">' + esc(r.examTitle) + ' • ' + r.score + '/' + r.totalPoints + '</div></div>' +
+      '<span class="badge b-primary">' + r.percentage + '%</span>';
+    row.onclick = () => { closeModal('modal-sheet'); openAwardModal(r); };
+    b.appendChild(row);
+  });
+
+  $('modal-sheet')?.classList.remove('hidden');
+}
+
 function applySmartAwardAI(): void {
   haptic();
   if (appState.awardMode !== 'single' || !appState.awardTarget) return;
@@ -2821,6 +3367,20 @@ function renderAwardArchStrip(): void {
   });
 }
 
+
+function syncAwardModalModeChrome(mode: 'single' | 'group' | 'journey'): void {
+  const isSingle = mode === 'single';
+  $('aw-student-nav')?.classList.toggle('hidden', !isSingle);
+  $('aw-exam-ctx-bar')?.classList.toggle('hidden', !isSingle);
+  $('aw-tbtn-ai')?.classList.toggle('hidden', !isSingle);
+  $('aw-tbtn-designs')?.classList.toggle('hidden', !isSingle);
+  $('aw-tbtn-data')?.classList.toggle('hidden', !isSingle);
+  if (!isSingle) {
+    activeAwardToolTab = '';
+    setAwardToolTab('export');
+  }
+}
+
 function openAwardModal(r: StudentResult): void {
   const copy: StudentResult = { ...r };
   resetAwardTransientOverrides();
@@ -2842,6 +3402,7 @@ function openAwardModal(r: StudentResult): void {
   activeAwardDesignFam = 'all';
   activeAwardArchCat = 'all';
   (['all', 'encourage', 'honor', 'badges'] as const).forEach((c) => $('aw-cat-' + c)?.classList.toggle('active', c === 'all'));
+  syncAwardModalModeChrome('single');
   populateAwardStudentPicker(copy);
   syncHonorDesignControlsUI();
   void listHonorFavorites().then((list) => { honorFavsCache = list; renderHonorFavoritesBar(); });
@@ -2861,6 +3422,7 @@ function openPodiumHonorRoll(): void {
   const tit = $('aw-title'); if (tit) tit.textContent = 'منصة الشرف ثلاثية الأبعاد (' + ranked.length + ' طالب)';
   $('aw-student-editor')?.classList.add('hidden'); $('aw-cat-strip')?.classList.add('hidden'); $('aw-note-wrap')?.classList.add('hidden');
   const rat = $<HTMLSelectElement>('aw-ratio'); if (rat) rat.value = '4:5';
+  syncAwardModalModeChrome('group');
   renderAwardArchStrip(); renderAwardNow();
   $('modal-award')?.classList.remove('hidden');
 }
@@ -2872,6 +3434,7 @@ function openVisualJourneyCard(studentName: string): void {
   appState.awardMode = 'journey'; appState.awardTarget = { studentName, history: hist };
   const tit = $('aw-title'); if (tit) tit.textContent = 'مسار تطور الطالب: ' + studentName;
   $('aw-note-wrap')?.classList.add('hidden'); $('aw-pager')?.classList.add('hidden');
+  syncAwardModalModeChrome('journey');
   renderAwardArchStrip(); renderAwardNow();
   $('modal-award')?.classList.remove('hidden');
 }
@@ -2900,6 +3463,7 @@ async function syncAll(showMsg: boolean): Promise<void> {
   if (!appState.results.length) renderHomeSkeleton();
   try {
     const dash = await cloudPost({ action: 'syncDashboard' }, 24000);
+    const prevResCnt = appState.results.length;
     const cloudExams = Array.isArray(dash.exams) ? (dash.exams as ExamRecord[]) : [];
     const cloudResults = Array.isArray(dash.results) ? (dash.results as StudentResult[]) : [];
     if (cloudExams.length > 0 || appState.exams.length === 0) appState.exams = cloudExams;
@@ -2907,7 +3471,24 @@ async function syncAll(showMsg: boolean): Promise<void> {
     recordLastSuccessfulSync();
     saveExamsCache(); saveResultsCache(); renderAllData();
     errBanner?.classList.add('hidden');
-    if (showMsg) toast('تمت المزامنة السحابية (' + appState.exams.length + ' اختبار، ' + appState.results.length + ' نتيجة)');
+    const addedRes = appState.results.length - prevResCnt;
+    if (addedRes > 0) {
+      void dispatchSmartNotification({
+        category: 'exam_results',
+        title: 'وصول نتائج اختبارات جديدة (' + addedRes + ')',
+        body: 'الإجمالي الآن ' + appState.results.length + ' نتيجة — اضغط لفتح النتائج وبطاقات التكريم.',
+        targetTab: 'results',
+        onNavigate: (tab) => goTab(tab)
+      });
+    } else if (showMsg) {
+      void dispatchSmartNotification({
+        category: 'sync_status',
+        title: 'اكتملت المزامنة السحابية ✓',
+        body: appState.exams.length + ' اختبار • ' + appState.results.length + ' نتيجة.',
+        targetTab: 'home',
+        onNavigate: (tab) => goTab(tab)
+      });
+    }
   } catch (err) {
     const msg = (err as Error).message || 'تعذّر الاتصال بالسحابة';
     if (errBanner) {
@@ -3200,6 +3781,7 @@ const AppFacade = {
           const tit = $('aw-title'); if (tit) tit.textContent = 'منصة شرف ' + label + ' (' + sub.length + ' طالب)';
           $('aw-note-wrap')?.classList.add('hidden');
           const rat = $<HTMLSelectElement>('aw-ratio'); if (rat) rat.value = '4:5';
+          syncAwardModalModeChrome('group');
           renderAwardArchStrip(); renderAwardNow();
           $('modal-award')?.classList.remove('hidden');
         }));
@@ -3485,7 +4067,7 @@ const AppFacade = {
       box.innerHTML = errs.slice(0, 6).map((e) => '<div class="muted" style="font-size:0.72rem;direction:ltr;text-align:left;">[' + esc(e.ts) + '] ' + esc(e.source) + ': ' + esc(e.message) + '</div>').join('');
       b.appendChild(box);
     }
-    const copyDiag = makeBtn('📋 نسخ تقرير التشخيص كاملاً', 'btn-outline btn-block btn-xs', () => void copyText(formatErrorReportText('84.0'), 'تم نسخ تقرير التشخيص.'));
+    const copyDiag = makeBtn('📋 نسخ تقرير التشخيص كاملاً', 'btn-outline btn-block btn-xs', () => void copyText(formatErrorReportText('89.0'), 'تم نسخ تقرير التشخيص.'));
     copyDiag.style.marginTop = '10px';
     b.appendChild(copyDiag);
   },
@@ -3499,6 +4081,7 @@ const AppFacade = {
   filterAwardArchCat, onAwardStudentPick, onAwardDataInput, toggleFocusMode, clearSettingsSearch,
   setAwardToolTab, searchAwardDesigns100, searchAwardColors100, stepAwardStudent, randomizeAward100x100, applySmartAwardAI, generateAwardPraiseAI, generateAwardMascotAI, toggleAwardPreviewZoom, saveCurrentAwardRecord, openAwardAchievementHistory,
   undoHonorEdit, onHonorDesignChange, nudgeHonorFontScale, onHonorVisToggle, toggleHonorFavorite, aiAutoDesignHonorCard,
+  updateExperienceFromUI, testExperienceSound, testExperienceVibration, testExperienceNotification, requestAppNotificationPermission, openNotificationInboxModal, onCustomAudioUpload, clearCustomAudioFile, onCustomIconUpload, restoreDefaultLauncherIcon, saveCustomThemePresetPrompt, resetExperienceAll, scheduleAppReminder, cancelAppReminder, convertCardsToExam, runActiveAwardQualityAudit, openBatchAwardsStudioModal, downloadCardJpeg, exportCardPrintPdf, onCardContentKindChange, onCardDifficultyChange, redoCardEdit, runCardDeckQualityAudit, toggleCardStageZoom, copyCardDesignStyle, openCreativeDirectorBriefModal, openDeckVersionsModal, openDesignVariationsModal, pasteCardDesignStyle, resetCardOverrides, runCardAiDesignAction, saveCurrentAsBrandIdentity, saveDeckVersionSnapshot, setHybridCreationMode, updateCardOverride,
   quickLaunchExam: () => {
     const topic = ($<HTMLInputElement>('home-topic')?.value || '').trim();
     goTab('exams'); AppFacade.setExamsView('create'); AppFacade.setExamStep(1);
@@ -4516,7 +5099,7 @@ const AppFacade = {
     }
   ),
   exportBackupJSON: async (scope: BackupScopeMode = 'full') => {
-    const cardsSnap = await exportCardStudioBackupData();
+    const cardsSnap = await getFullPersonalBackupSnap();
     const payload = buildVerifiedBackupPayload(scope, cardsSnap);
     downloadVerifiedBackupFile(payload);
   }
@@ -4529,6 +5112,8 @@ async function boot(): Promise<void> {
   window.addEventListener('pagehide', () => flushExamDraftNow());
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {
+      stopLiveRadar();
+      suspendAudioEngineForBackground();
       flushExamDraftNow();
       flushCardDraftNow();
     } else if (document.visibilityState === 'visible') {
@@ -4578,12 +5163,20 @@ async function boot(): Promise<void> {
 
   initSignaturePad();
   renderAllData();
+  registerToastFeedbackHook((resolvedTone) => {
+    if (resolvedTone === 'ok') playAppSound('success');
+    else if (resolvedTone === 'err') { playAppSound('error'); triggerHapticPattern('alert'); }
+    else if (resolvedTone === 'warn') { playAppSound('alert'); triggerHapticPattern('alert'); }
+  });
+  void hydrateCustomAlertAudio();
+  populateExperienceCenterUI();
+  refreshHomeWidgets();
   void initCardStudio();
   installInteractiveShellGestures();
   applyDashboardPrefsUI();
   updateOfflineStatusUI();
   registerTeacherServiceWorker();
-  void maybeRunAutoBackupSnapshot(exportCardStudioBackupData);
+  void maybeRunAutoBackupSnapshot(getFullPersonalBackupSnap);
 
   const ab = await idbGet<{ key: string; dataUrl: string }>('kv', 'award_bg');
   if (ab?.dataUrl) {

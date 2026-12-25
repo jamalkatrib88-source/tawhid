@@ -36,6 +36,8 @@ export interface BackupPayloadV76 {
   cardGallery?: EduCardDeck[];
   cardDraft?: EduCardDeck;
   cardFavorites?: Array<{ id: string; styleId: string; paletteId: string; label: string }>;
+  honorAchievementLog?: unknown[];
+  honorFavorites?: unknown[];
 }
 
 export interface LocalBackupSnapshot {
@@ -84,15 +86,17 @@ export function buildVerifiedBackupPayload(
     gallery: EduCardDeck[];
     draft: EduCardDeck;
     favorites: Array<{ id: string; styleId: string; paletteId: string; label: string }>;
+    honorAchievementLog?: unknown[];
+    honorFavorites?: unknown[];
   }
 ): BackupPayloadV76 {
-  const safeSettings = { ...appState.settings, geminiKey: '', adminKey: '' } as unknown as Record<string, unknown>;
+  const safeSettings = { ...appState.settings, geminiKey: '', adminKey: '', ...(scope === 'settings_only' ? { pinHash: '' } : {}) } as unknown as Record<string, unknown>;
   const includeSettings = scope === 'full' || scope === 'settings_only';
   const includeData = scope === 'full' || scope === 'personal_data';
 
   const base: BackupPayloadV76 = {
     schema: 'tawhid-os-backup-v2',
-    version: '76.0',
+    version: '85.0',
     scope,
     exportedAt: new Date().toISOString(),
     integrityHash: '',
@@ -109,6 +113,7 @@ export function buildVerifiedBackupPayload(
   if (includeSettings) {
     base.settings = safeSettings;
     base.cardFavorites = cardsSnap.favorites;
+    if (Array.isArray(cardsSnap.honorFavorites)) base.honorFavorites = cardsSnap.honorFavorites;
   }
   if (includeData) {
     base.exams = appState.exams;
@@ -121,6 +126,7 @@ export function buildVerifiedBackupPayload(
     base.waDispatched = appState.waDispatched as unknown as Record<string, unknown>;
     base.cardGallery = cardsSnap.gallery;
     base.cardDraft = cardsSnap.draft;
+    if (Array.isArray(cardsSnap.honorAchievementLog)) base.honorAchievementLog = cardsSnap.honorAchievementLog;
   }
 
   base.integrityHash = computeIntegrityHash(base as unknown as Record<string, unknown>);
@@ -210,6 +216,8 @@ export async function saveLocalBackupSnapshot(
     gallery: EduCardDeck[];
     draft: EduCardDeck;
     favorites: Array<{ id: string; styleId: string; paletteId: string; label: string }>;
+    honorAchievementLog?: unknown[];
+    honorFavorites?: unknown[];
   }
 ): Promise<LocalBackupSnapshot> {
   const payload = buildVerifiedBackupPayload('full', cardsSnap);
@@ -232,6 +240,8 @@ export async function maybeRunAutoBackupSnapshot(
     gallery: EduCardDeck[];
     draft: EduCardDeck;
     favorites: Array<{ id: string; styleId: string; paletteId: string; label: string }>;
+    honorAchievementLog?: unknown[];
+    honorFavorites?: unknown[];
   }>
 ): Promise<void> {
   const freq: AutoBackupFreq = appState.settings.autoBackupFreq || 'daily';
@@ -251,7 +261,7 @@ export function downloadVerifiedBackupFile(payload: BackupPayloadV76): void {
   const json = JSON.stringify(payload, null, 2);
   triggerBlobDownload(
     new Blob([json], { type: 'application/json;charset=utf-8;' }),
-    'Tawhid_' + scopeTag + '_Backup_v76_' + Date.now() + '.json'
+    'Tawhid_' + scopeTag + '_Backup_v85_' + Date.now() + '.json'
   );
   toast('✅ تم حفظ النسخة الاحتياطية الموثّقة ببصمة السلامة (' + scopeTag + ')!', 'ok');
 }

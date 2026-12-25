@@ -71,7 +71,7 @@ export function shareParentReport(r: StudentResult): void {
   saveWaDispatchedOnly();
 
   if (phone) {
-    window.open('https://wa.me/' + phone + '?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+    window.open('https://wa.me/' + phone + '?text=' + encodeURIComponent(msg), '_blank', 'noopener,noreferrer');
     toast('✅ تم فتح محادثة ولي الأمر مباشرةً وتوثيق الإرسال.');
     return;
   }

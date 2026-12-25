@@ -1,4 +1,4 @@
-import { $ } from './state';
+import { $, getExperienceSettings } from './state';
 
 interface CapPlugins {
   Haptics?: { impact: (opts: { style: string }) => void };
@@ -14,7 +14,15 @@ function getCap(): CapPlugins | undefined {
 }
 
 export function haptic(): void {
-  try { getCap()?.Haptics?.impact({ style: 'LIGHT' }); } catch (_) {}
+  const exp = getExperienceSettings();
+  if (!exp.vibration.enabled || !exp.vibration.interactions) return;
+  try { getCap()?.Haptics?.impact({ style: exp.vibration.pattern === 'strong' || exp.vibration.pattern === 'long' ? 'HEAVY' : (exp.vibration.pattern === 'double' || exp.vibration.pattern === 'triple' ? 'MEDIUM' : 'LIGHT') }); } catch (_) {}
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      const ms = exp.vibration.pattern === 'gentle' ? [14] : exp.vibration.pattern === 'double' ? [26, 50, 26] : exp.vibration.pattern === 'long' ? [110] : [20];
+      navigator.vibrate(ms);
+    }
+  } catch (_) {}
 }
 
 export function syncStatusBar(hexColor: string, isLight: boolean): void {
@@ -37,9 +45,15 @@ function detectToastTone(msg: string): ToastTone {
   return 'info';
 }
 
+let toastFeedbackHook: ((resolvedTone: ToastTone) => void) | null = null;
+export function registerToastFeedbackHook(fn: (resolvedTone: ToastTone) => void): void {
+  toastFeedbackHook = fn;
+}
+
 export function toast(msg: string, tone?: ToastTone): void {
   const el = $('toast'); if (!el) return;
   const resolved = tone || detectToastTone(msg);
+  try { toastFeedbackHook?.(resolved); } catch (_) {}
   el.setAttribute('role', resolved === 'err' ? 'alert' : 'status');
   el.setAttribute('aria-live', resolved === 'err' ? 'assertive' : 'polite');
   el.classList.remove('toast-ok', 'toast-err', 'toast-warn', 'toast-info');
@@ -92,7 +106,7 @@ export async function sharePlainText(title: string, text: string): Promise<void>
   } catch (err) {
     if (String(err).toLowerCase().includes('cancel')) return;
   }
-  window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+  window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener,noreferrer');
 }
 
 export async function shareBase64File(filename: string, b64Data: string, mime: string, title: string, caption: string): Promise<boolean> {

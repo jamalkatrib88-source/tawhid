@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Tawhid OS 2027 v84.0 Ground-Up Honor Card Studio (Twin of Card Studio + 100x100 + AI Co-Designer) & 100x100 Card Studio — Full E2E Verification', () => {
+test.describe('Tawhid OS 2027 v89.0 V6.1 Hybrid Creative Studio (4 Modes + AI Director + 3 Variations + Pro Layers) (Audio + Notif + Haptics + Live Widgets + 3D/Motion) & 100x100 Card Studio — Full E2E Verification', () => {
   test('Home Bento Dashboard boots cleanly with 3-tab dock (zero Studio), Command Palette & Settings work', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -233,6 +233,76 @@ test.describe('Tawhid OS 2027 v84.0 Ground-Up Honor Card Studio (Twin of Card St
     await page.click('button:has-text("طباعة A4")');
     await expect(page.locator('#pe-style-sel')).toBeVisible();
     await page.keyboard.press('Escape');
+    expect(errors).toEqual([]);
+  });
+
+  test('v86.0 NEON TITAN v4.0 Experience Center (Audio, Notifications, Vibration, Live Widgets, 3D/Motion) works with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+    await expect(page.locator('#home-widgets-rack')).toBeVisible();
+    await expect(page.locator('#home-widgets-rack .hw-card')).toHaveCount(5);
+
+    await page.click('#btn-settings-top');
+    await page.click('#set-t-look');
+    await expect(page.locator('#exp-audio-card')).toBeVisible();
+    await expect(page.locator('#exp-notif-card')).toBeVisible();
+    await expect(page.locator('#exp-vib-card')).toBeVisible();
+    await expect(page.locator('#exp-widget-card')).toBeVisible();
+    await expect(page.locator('#exp-design-card')).toBeVisible();
+
+    await page.click('#exp-ntf-test-btn');
+    await expect(page.locator('#smart-notif-banner')).toBeVisible();
+    await page.click('#snb-close-btn');
+    await expect(page.locator('#smart-notif-banner')).toBeHidden();
+    await page.click('#exp-ntf-inbox-btn');
+    await expect(page.locator('#modal-sheet')).toBeVisible();
+    await page.keyboard.press('Escape');
+    expect(errors).toEqual([]);
+  });
+
+  test('v88.0 NEON TITAN v5.0 Studio Wizard, Content Governance, Card Quality QA, Cards->Quiz & Award QA work with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+
+    await page.click('.dock-btn[data-tab="studio"]');
+    await expect(page.locator('#cs-wizard-bar')).toBeVisible();
+    await page.click('#cs-wiz-1');
+    await expect(page.locator('#cs-content-kind')).toBeVisible();
+    await page.selectOption('#cs-content-kind', 'flashcards');
+    await page.selectOption('#cs-difficulty', 'advanced');
+
+    await page.click('#cs-wiz-4');
+    await page.click('#cs-btn-qa');
+    await expect(page.locator('#modal-sheet')).toBeVisible();
+    await page.keyboard.press('Escape');
+
+    await page.click('#cs-btn-to-quiz');
+    await expect(page.locator('#page-exams')).toBeVisible();
+    await expect(page.locator('#ex-step-2')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('v89.0 V6.1 Hybrid Creative Studio (4 Modes, 3 Variations, Overflow Fix, & Pro Layers/Guides) works with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+
+    await page.click('.dock-btn[data-tab="studio"]');
+    await expect(page.locator('#cs-mode-bar')).toBeVisible();
+    await page.click('#cs-mode-ai_design');
+    await expect(page.locator('#cs-ai-actions-grid')).toBeVisible();
+
+    await page.click('#cs-btn-variations');
+    await expect(page.locator('#modal-sheet')).toBeVisible();
+    await expect(page.locator('#ms-body .cs-var-card')).toHaveCount(3);
+    await page.keyboard.press('Escape');
+
+    await page.click('#cs-mode-ready_made');
+    await expect(page.locator('#cs-pro-drawer')).toBeVisible();
+    await page.click('#cs-pro-drawer summary');
+    await expect(page.locator('#cs-layers-list .cs-layer-row')).toHaveCount(5);
     expect(errors).toEqual([]);
   });
 });

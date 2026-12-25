@@ -2778,7 +2778,7 @@
         const code = buildOfflineRescueCode();
         if (!code) return;
         const msg = '📦 كود إنقاذ اختبار مدرسة التوحيد (الطالب: ' + ((state.session && state.session.studentName) || '') + ')\n' + code;
-        window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+        window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank', 'noopener,noreferrer');
       };
       $('btn-read-audio').onclick = speakCurrentQuestion;
       $('btn-stop-audio').onclick = stopAudioRead;

@@ -952,4 +952,177 @@ body.focus-mode .shell { padding-top: 16px; padding-bottom: 72px; }
   border-color: transparent;
 }
 
+/* ==================== v86.0 NEON TITAN v4.0: MOTION, 3D DEPTH, SURFACES, LIVE WIDGETS & NOTIF BANNER ==================== */
+.smart-notif-banner {
+  position: fixed;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(94vw, 520px);
+  z-index: 290;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--text);
+  border: 2px solid var(--primary);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.28);
+  cursor: pointer;
+}
+.snb-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 0.78rem; }
+.snb-body strong { font-size: 0.82rem; font-weight: 900; color: var(--text); }
+.snb-body span { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Live Interactive Dashboard Widgets Rack */
+.hw-rack {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin-bottom: 12px;
+}
+.hw-rack[data-wstyle="compact"] { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.hw-rack[data-wstyle="detailed"] { grid-template-columns: 1fr; }
+.hw-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: right;
+  gap: 4px;
+  padding: 11px 12px;
+  border-radius: var(--w-rad, 18px);
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-family: inherit;
+  cursor: pointer;
+  box-shadow: var(--card-3d-shadow, 0 4px 12px rgba(0, 0, 0, 0.08));
+  transition: transform 0.14s ease, border-color 0.16s ease;
+}
+.hw-card:active { transform: translateY(2px) scale(0.97); }
+.hw-card.w-pri { border-top: 3px solid var(--primary); }
+.hw-card.w-ok { border-top: 3px solid var(--success); }
+.hw-card.w-gold { border-top: 3px solid var(--accent); }
+.hw-card.w-acc { border-top: 3px solid var(--accent-2); }
+.hw-card.w-warn { border-top: 3px solid var(--warn); }
+.hw-rack[data-wstyle="dark"] .hw-card { background: #141926; color: #F8FAFC; border-color: rgba(255, 255, 255, 0.16); }
+.hw-rack[data-wstyle="dark"] .hw-sub { color: #CBD5E1; }
+.hw-rack[data-wstyle="light"] .hw-card { background: #FFFFFF; color: #111827; border-color: #E2E8F0; }
+.hw-rack[data-wstyle="transparent"] .hw-card { background: rgba(255, 255, 255, 0.56); border: 1.5px dashed var(--primary); box-shadow: none; }
+.hw-rack[data-wstyle="minimal"] .hw-card { box-shadow: none; background: var(--surface-2); border-top-width: 1.5px; }
+.hw-top { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.hw-ico { font-size: 1.15rem; line-height: 1; }
+.hw-val { font-size: 0.96rem; font-weight: 900; color: var(--primary); direction: ltr; }
+.hw-rack[data-wstyle="dark"] .hw-val { color: #FDE68A; }
+.hw-ttl { font-size: 0.78rem; font-weight: 900; line-height: 1.3; }
+.hw-sub { font-size: 0.69rem; font-weight: 700; color: var(--muted); line-height: 1.35; }
+
+/* Surface Styles & 3D Depth Levels */
+body[data-surface="minimal"] .card,
+body[data-surface="minimal"] .bento-tile,
+body[data-surface="minimal"] .hero-panel { box-shadow: none !important; }
+body[data-surface="neumorphic"] .card,
+body[data-surface="neumorphic"] .bento-tile {
+  box-shadow: 6px 6px 14px rgba(0, 0, 0, 0.12), -4px -4px 12px rgba(255, 255, 255, 0.45);
+}
+body[data-depth="off"] .card,
+body[data-depth="off"] .bento-tile,
+body[data-depth="off"] .hw-card { box-shadow: none; }
+body[data-depth="soft"] .card,
+body[data-depth="soft"] .hw-card { box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08); }
+body[data-depth="ultra"] .card,
+body[data-depth="ultra"] .bento-tile,
+body[data-depth="ultra"] .hw-card {
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.18), 0 4px 0 rgba(0, 0, 0, 0.07), inset 0 1.5px 0 rgba(255, 255, 255, 0.55);
+}
+
+/* Directional RTL Motion & Speed Engine */
+body[data-motion-speed="fast"] { --nt-dur: 140ms; }
+body[data-motion-speed="normal"] { --nt-dur: 230ms; }
+body[data-motion-speed="relaxed"] { --nt-dur: 340ms; }
+
+@keyframes ntSlideNext { from { opacity: 0.01; transform: translateX(-22px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes ntSlidePrev { from { opacity: 0.01; transform: translateX(22px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes ntFadeOnly { from { opacity: 0.01; } to { opacity: 1; } }
+@keyframes ntScalePop { from { opacity: 0.01; transform: scale(0.97); } to { opacity: 1; transform: scale(1); } }
+@keyframes ntVertUp { from { opacity: 0.01; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+
+body[data-motion="slide_rtl"] .page.active.nt-enter-next { animation: ntSlideNext var(--nt-dur, 230ms) cubic-bezier(0.22, 1, 0.36, 1); }
+body[data-motion="slide_rtl"] .page.active.nt-enter-prev { animation: ntSlidePrev var(--nt-dur, 230ms) cubic-bezier(0.22, 1, 0.36, 1); }
+body[data-motion="fade"] .page.active { animation: ntFadeOnly var(--nt-dur, 230ms) ease-out; }
+body[data-motion="scale"] .page.active { animation: ntScalePop var(--nt-dur, 230ms) cubic-bezier(0.22, 1, 0.36, 1); }
+body[data-motion="vertical"] .page.active { animation: ntVertUp var(--nt-dur, 230ms) cubic-bezier(0.22, 1, 0.36, 1); }
+body.reduced-motion *, body[data-motion="none"] .page.active { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+
+.exp-sub-box {
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  padding: 11px 12px;
+  background: var(--surface-2);
+  margin-bottom: 10px;
+}
+.exp-color-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 8px 0;
+}
+.exp-color-pick {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+.exp-color-pick input[type="color"] {
+  width: 34px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* ==================== v88.0 NEON TITAN v5.0: GUIDED STUDIO WIZARD & ZOOM ==================== */
+.cs-wiz-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  margin-bottom: 8px;
+}
+.cs-wiz-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 34px;
+  padding: 4px 5px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 0.69rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cs-wiz-step.active {
+  background: var(--accent-soft);
+  color: var(--primary);
+  border-color: var(--primary);
+}
+.cs-stage-frame.cs-zoomed {
+  transform: scale(1.03);
+  border-color: var(--primary);
+}
+
 .hidden { display: none !important; }

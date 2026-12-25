@@ -229,6 +229,13 @@ export function buildOpticalCertificateHtml(
 
 let activeCertResizeObserver: ResizeObserver | null = null;
 
+export function disconnectCertObserver(): void {
+  if (activeCertResizeObserver) {
+    try { activeCertResizeObserver.disconnect(); } catch (_) {}
+    activeCertResizeObserver = null;
+  }
+}
+
 export function mountLiveCertificate(
   mode: 'single' | 'group' | 'journey',
   target: unknown,

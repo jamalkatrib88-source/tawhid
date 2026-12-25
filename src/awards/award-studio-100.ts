@@ -2420,4 +2420,82 @@ export async function generateAwardMascotWithAI(params: {
   return { dataUrl: out.dataUrl, provider: out.provider };
 }
 
+
+export interface AwardQualityReport {
+  score: number;
+  passed: boolean;
+  checks: Array<{ label: string; passed: boolean; detail: string }>;
+  contrastTitle: number;
+  contrastBody: number;
+}
+
+export function auditExamAwardCardQuality(
+  ctx: ExamCardContext,
+  customTitle: string,
+  customNote: string,
+  paletteId: string
+): AwardQualityReport {
+  const pal = getCardPaletteById(paletteId);
+  const cTitle = wcagContrastRatio(ensureWcagInk(pal.cardTitle, pal.cardBg, 7.0), pal.cardBg);
+  const cBody = wcagContrastRatio(ensureWcagInk(pal.cardText, pal.cardBg, 4.5), pal.cardBg);
+  const nameOk = Boolean(ctx.studentName.trim() && ctx.studentName.trim().length >= 2);
+  const scoreOk = Number.isFinite(ctx.totalPoints) && ctx.totalPoints > 0 && ctx.score >= 0 && ctx.score <= ctx.totalPoints * 1.05;
+  const noteTxt = (customNote || pickExamMotivationalPhrase(ctx)).trim();
+  const conciseOk = noteTxt.split(/\s+/).filter(Boolean).length <= 26;
+  const titleLenOk = (customTitle || ctx.examTitle).trim().length <= 58;
+  const contrastOk = cTitle >= 7.0 && cBody >= 4.5;
+
+  const checks = [
+    { label: 'سلامة اسم الطالب ووضوحه', passed: nameOk, detail: nameOk ? 'الاسم محفوظ ومطابق للسجل: «' + ctx.studentName + '».' : 'اسم الطالب ناقص أو قصير جداً.' },
+    { label: 'اتساق الدرجة والكلية والنسبة', passed: scoreOk, detail: scoreOk ? ctx.score + ' / ' + ctx.totalPoints + ' (' + ctx.percentage + '%) — منضبطة.' : 'الدرجة غير متوافقة مع الدرجة الكلية.' },
+    { label: 'تباين الألوان WCAG 2.2 AA', passed: contrastOk, detail: 'تباين العنوان ' + cTitle + ':1 • تباين النص ' + cBody + ':1.' },
+    { label: 'إيجاز العبارة التحفيزية', passed: conciseOk, detail: conciseOk ? 'عبارة موجزة مقروءة بوضوح (' + noteTxt.split(/\s+/).filter(Boolean).length + ' كلمة).' : 'العبارة طويلة — يُفضّل اختصارها لسطرين.' },
+    { label: 'توازن عنوان الاختبار والبطاقة', passed: titleLenOk, detail: titleLenOk ? 'طول العنوان متوازن بدون قص.' : 'العنوان طويل جداً وقد يزاحم الإطار.' }
+  ];
+
+  const passCnt = checks.filter((c) => c.passed).length;
+  const score = Math.round((passCnt / checks.length) * 100);
+  return { score, passed: nameOk && scoreOk && contrastOk, checks, contrastTitle: cTitle, contrastBody: cBody };
+}
+
+export interface BatchAwardValidationSummary {
+  total: number;
+  validResults: StudentResult[];
+  issues: string[];
+  categoryCounts: Record<string, number>;
+}
+
+export function validateBatchExamResultsForAwards(results: StudentResult[]): BatchAwardValidationSummary {
+  const validResults: StudentResult[] = [];
+  const issues: string[] = [];
+  const seenKeys = new Set<string>();
+  const categoryCounts: Record<string, number> = {};
+
+  (results || []).forEach((r, idx) => {
+    const nm = String(r?.studentName || '').trim();
+    if (!nm || nm.length < 2) {
+      issues.push('السجل #' + (idx + 1) + ': اسم الطالب مفقود — استُبعد لحماية دقة الشهادات.');
+      return;
+    }
+    const maxPts = Number(r.totalPoints);
+    const sc = Number(r.score);
+    if (!Number.isFinite(maxPts) || maxPts <= 0 || !Number.isFinite(sc) || sc < 0) {
+      issues.push('الطالب «' + nm + '»: درجة غير صالحة (' + r.score + '/' + r.totalPoints + ') — يرجى مراجعتها.');
+      return;
+    }
+    const uniqKey = (r.submissionId || '') + '|' + normAr(nm) + '|' + (r.examId || '');
+    if (seenKeys.has(uniqKey)) {
+      issues.push('الطالب «' + nm + '»: سجل مكرر في نفس الاختبار — تم منع تكرار البطاقة.');
+      return;
+    }
+    seenKeys.add(uniqKey);
+    const pct = computeNormalizedPct(sc, maxPts, r.percentage);
+    const tier = classifyExamResult(pct);
+    categoryCounts[tier.labelAr] = (categoryCounts[tier.labelAr] || 0) + 1;
+    validResults.push({ ...r, studentName: nm, score: sc, totalPoints: maxPts, percentage: pct });
+  });
+
+  return { total: (results || []).length, validResults, issues, categoryCounts };
+}
+
 export { CARD_PALETTES_100 };

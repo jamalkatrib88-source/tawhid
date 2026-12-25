@@ -1,10 +1,24 @@
 import { $, esc, getPreferredExportQuality, resolveExportPixelRatio } from '../core/state';
 import { idbGet, idbPut } from '../core/idb';
+import { askConfirmAsync, askPrompt } from '../ui/dialogs';
 import { buildPdfUint8FromJpegPages, buildZipUint8, dataUrlToUint8, uint8ToBase64Chunked } from '../core/crypto-qr';
 import { haptic, setBusy, shareBase64File, toast, triggerBlobDownload } from '../core/native-bridge';
 import type { UploadedFile } from '../core/types';
 import {
   CARD_AI_STYLES,
+  CONTENT_KIND_GOVERNANCE,
+  type CardQualityReport,
+  type EduContentKind,
+  type AiDesignActionId,
+  type BrandIdentityProfile,
+  type CardDesignOverrides,
+  type CardLayerId,
+  type CardSectionLayerId,
+  type CardShadowDepth,
+  type DeckVersionSnapshot,
+  type DesignVariationOption,
+  type EduDifficulty,
+  type HybridCreationMode,
   cardDimsForRatio,
   type CardHeroStyle,
   type CardRatio,
@@ -33,6 +47,11 @@ import {
 } from './card-scope';
 import { buildEduCardHtml, captureEduCardToDataUrl, mountLiveEduCard } from './card-renderer';
 import {
+  analyzeContentForDesign,
+  applyAiDesignActionToDeck,
+  auditEduCardDeckQuality,
+  buildDesignVariationsForDeck,
+  convertEduDeckToExamQuestions,
   extractOutlineFromAttachment,
   generateCardHeroIllustration,
   generateScopedEduCardsWithAI,
@@ -45,11 +64,14 @@ import cardsCssRaw from './cards.css?raw';
 const GALLERY_IDB_KEY = 'edu_card_gallery_v1';
 const DRAFT_IDB_KEY = 'edu_card_draft_v1';
 const FAVS_IDB_KEY = 'edu_card_favs_v1';
+const BRANDS_IDB_KEY = 'edu_card_brands_v1';
+const VERSIONS_IDB_KEY = 'edu_card_versions_v1';
 
 let activeDeck: EduCardDeck = createDefaultShowcaseDeck('summary');
 let activeSlideIdx = 0;
 let activePanel: '' | 'ai' | 'design' | 'edit' | 'export' = '';
 let undoStack: string[] = [];
+let redoStack: string[] = [];
 let cardFiles: UploadedFile[] = [];
 
 let activePaletteCat: CardPaletteCat = 'all';
@@ -59,6 +81,9 @@ let styleSearchQuery = '';
 let lastStyleRenderKey = '';
 let lastPaletteRenderKey = '';
 let favCombos: Array<{ id: string; styleId: string; paletteId: string; label: string }> = [];
+let brandProfiles: BrandIdentityProfile[] = [];
+let deckVersions: DeckVersionSnapshot[] = [];
+let copiedCardStyleSnap: { format: EduCardDeck['format']; styleId?: string; theme: string; font: string; fontScale: number; signMode: CardSignMode; overrides?: CardDesignOverrides } | null = null;
 
 let activeScope: CardScopeConfig = defaultCardScope();
 let extractedSegments: ExtractedSegment[] = [];
@@ -149,6 +174,7 @@ function pushUndo(): void {
   try {
     undoStack.push(JSON.stringify(activeDeck));
     if (undoStack.length > 20) undoStack.shift();
+    redoStack = [];
   } catch (_) {}
 }
 
@@ -200,6 +226,8 @@ export function renderCardStudioUI(): void {
   });
   renderCardDesignSwatches();
   syncCardTextInputsIfIdle();
+  syncHybridModeBarUI();
+  renderCardProInspectorUI();
   syncCardPanelVisibility();
 }
 
@@ -214,6 +242,11 @@ export function toggleCardPanel(panel: '' | 'ai' | 'design' | 'edit' | 'export')
   haptic();
   activePanel = activePanel === panel ? '' : panel;
   syncCardPanelVisibility();
+  const stepMap: Record<string, string> = { ai: '1', design: '2', edit: '3', export: '4' };
+  const activeStep = stepMap[activePanel] || '';
+  ['1', '2', '3', '4'].forEach((n) => {
+    $('cs-wiz-' + n)?.classList.toggle('active', n === activeStep);
+  });
   if (activePanel === 'edit') syncCardTextInputsIfIdle(true);
   if (activePanel === 'design') renderCardDesignSwatches();
   if (activePanel === 'ai') refreshScopePreviewUI();
@@ -361,7 +394,7 @@ function renderCardDesignSwatches(): void {
       b.type = 'button';
       b.dataset.stId = st.id;
       b.className = 'cs-fmt-btn' + (curStyleId === st.id ? ' active' : '');
-      b.innerHTML = '<span style="font-size:1.05rem;flex-shrink:0;">' + st.icon + '</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(st.name) + '</span>';
+      b.innerHTML = '<span class="cs-style-mini" style="border-radius:' + Math.min(9, Math.round(st.radius / 3)) + 'px;" aria-hidden="true"><i></i><em></em></span><span style="font-size:0.95rem;flex-shrink:0;">' + st.icon + '</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(st.name) + '</span>';
       b.onclick = () => {
         haptic();
         pushUndo();
@@ -561,11 +594,144 @@ export function undoCardEdit(): void {
   const prev = undoStack.pop();
   if (!prev) { toast('لا يوجد تعديل سابق للتراجع عنه.'); return; }
   try {
+    redoStack.push(JSON.stringify(activeDeck));
+    if (redoStack.length > 20) redoStack.shift();
     activeDeck = JSON.parse(prev) as EduCardDeck;
     scheduleSaveDraft();
     renderCardStudioUI();
     toast('↩ تم التراجع.');
   } catch (_) {}
+}
+
+export function redoCardEdit(): void {
+  const next = redoStack.pop();
+  if (!next) { toast('لا يوجد تعديل لإعادته.'); return; }
+  try {
+    undoStack.push(JSON.stringify(activeDeck));
+    activeDeck = JSON.parse(next) as EduCardDeck;
+    scheduleSaveDraft();
+    renderCardStudioUI();
+    toast('↪ تمت إعادة التعديل.');
+  } catch (_) {}
+}
+
+export function toggleCardStageZoom(): void {
+  haptic();
+  const fr = document.querySelector('#page-studio .cs-stage-frame');
+  if (fr) {
+    const zoomed = fr.classList.toggle('cs-zoomed');
+    toast(zoomed ? '🔍 تم تكبير المعاينة.' : '🔎 عادت المعاينة للحجم الطبيعي.');
+    requestAnimationFrame(() => mountLiveEduCard(activeDeck, activeSlideIdx));
+  }
+}
+
+export function onCardContentKindChange(kindVal: string): void {
+  const k = (kindVal === 'flashcards' || kindVal === 'infographic' || kindVal === 'poster' ? kindVal : 'summary') as EduContentKind;
+  pushUndo();
+  const gov = CONTENT_KIND_GOVERNANCE[k];
+  activeDeck.contentKind = k;
+  const pick = suggestBestStyleAndPalette(
+    $<HTMLInputElement>('cs-ai-title')?.value || activeDeck.title,
+    $<HTMLInputElement>('cs-ai-subject')?.value || activeDeck.subject,
+    k
+  );
+  activeDeck.format = pick.format;
+  activeDeck.styleId = pick.styleId;
+  activeDeck.theme = pick.paletteId;
+  activeDeck.ratio = pick.ratio;
+  activeStyleFamily = pick.format;
+  scheduleSaveDraft();
+  renderCardStudioUI();
+  toast('🎯 تم ضبط الاستوديو على: ' + gov.name, 'ok');
+}
+
+export function onCardDifficultyChange(diffVal: string): void {
+  const d = (diffVal === 'beginner' || diffVal === 'advanced' || diffVal === 'expert' ? diffVal : 'intermediate') as EduDifficulty;
+  activeDeck.difficulty = d;
+  scheduleSaveDraft();
+}
+
+export function runCardDeckQualityAudit(): CardQualityReport {
+  const src = extractedFullDocText || ($<HTMLTextAreaElement>('cs-ai-source')?.value || '').trim();
+  const rep = auditEduCardDeckQuality(activeDeck, src);
+  const t = $('ms-title'), b = $('ms-body');
+  if (t && b) {
+    t.textContent = '🩺 تقرير جودة المحتوى التعليمي (' + rep.score + '%)';
+    b.innerHTML =
+      '<div class="alert ' + (rep.score >= 85 ? 'alert-ok' : 'alert-warn') + '" style="margin-bottom:10px;">' +
+        '<strong>التقييم العام: ' + rep.score + '% — ' + esc(rep.gradeAr) + '</strong>' +
+        ' • عدد الشرائح: ' + activeDeck.slides.length +
+        (rep.duplicateCount ? ' • مكررات: ' + rep.duplicateCount : '') +
+      '</div>' +
+      rep.checks.map((c) =>
+        '<div class="snap-card" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
+          '<div><strong>' + (c.passed ? '✅ ' : '⚠️ ') + esc(c.label) + '</strong><div class="muted" style="font-size:0.72rem;">' + esc(c.detail) + '</div></div>' +
+          '<span class="badge ' + (c.passed ? 'b-ok' : 'b-warn') + '">' + (c.passed ? 'ناجح' : 'تحسين') + '</span>' +
+        '</div>'
+      ).join('') +
+      (rep.warnings.length
+        ? '<div class="alert alert-warn" style="margin-top:8px;font-size:0.74rem;">' + rep.warnings.map((w) => '• ' + esc(w)).join('<br/>') + '</div>'
+        : '');
+    $('modal-sheet')?.classList.remove('hidden');
+  }
+  return rep;
+}
+
+export function getConvertedQuizFromCardDeck() {
+  return {
+    title: activeDeck.title || 'اختبار من البطاقات التعليمية',
+    subject: activeDeck.subject || 'عام',
+    questions: convertEduDeckToExamQuestions(activeDeck)
+  };
+}
+
+export async function downloadCardJpeg(): Promise<void> {
+  const { pr, label } = resolveCardExportPR();
+  setBusy(true, 'جارٍ حفظ البطاقة بصيغة JPEG (' + label + ')...');
+  try {
+    const out = await captureEduCardToDataUrl(activeDeck, activeSlideIdx, 'image/jpeg', Math.min(pr, 3));
+    const fname = 'Tawhid_Card_' + label + '_' + out.W + 'x' + out.H + '.jpg';
+    triggerBlobDownload(new Blob([dataUrlToUint8(out.dataUrl) as BlobPart], { type: 'image/jpeg' }), fname);
+    toast('✅ تم حفظ صورة JPEG بنجاح!', 'ok');
+  } catch (err) {
+    toast('تعذّر الحفظ: ' + (err as Error).message, 'err');
+  } finally {
+    setBusy(false);
+  }
+}
+
+export function exportCardPrintPdf(paperSize: 'A4' | 'A5' = 'A4'): void {
+  const idxs = activeDeck.slides.map((_, i) => i);
+  let W = 1080, H = 1350;
+  const pages = idxs.map((i) => {
+    const o = buildEduCardHtml(activeDeck, i, false);
+    W = o.W; H = o.H;
+    return o.html;
+  });
+  const isLand = W > H;
+  const mmW = paperSize === 'A5' ? (isLand ? 198 : 136) : (isLand ? 285 : 198);
+  const mmH = paperSize === 'A5' ? (isLand ? 136 : 198) : (isLand ? 198 : 285);
+  const scale = Math.min((mmW * 3.7795) / W, (mmH * 3.7795) / H);
+  const sheets = pages.map((inner) =>
+    '<section class="vs"><div class="vf" style="width:' + Math.round(W * scale) + 'px;height:' + Math.round(H * scale) + 'px;"><div style="width:' + W + 'px;height:' + H + 'px;transform:scale(' + scale.toFixed(5) + ');transform-origin:top right;position:relative;">' +
+    inner + '</div></div></section>'
+  ).join('');
+  const cssTxt = Array.from(document.styleSheets)
+    .map((ss) => { try { return Array.from(ss.cssRules).map((r) => r.cssText).join('\n'); } catch (_) { return ''; } })
+    .join('\n');
+  const html =
+    '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>' + esc(activeDeck.title) + ' — ' + paperSize + '</title>' +
+    '<style>@page{size:' + paperSize + (isLand ? ' landscape' : ' portrait') + ';margin:6mm;}' + cssTxt +
+    'body{margin:0;padding:12px;background:#F1F5F9;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}' +
+    '.pbar{position:sticky;top:0;z-index:20;background:#1E293B;color:#fff;padding:10px 14px;border-radius:12px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;}' +
+    '.pbar button{padding:8px 18px;border:none;border-radius:10px;background:#D97706;color:#fff;font-family:inherit;font-weight:900;cursor:pointer;}' +
+    '.vs{page-break-after:always;display:flex;align-items:center;justify-content:center;padding:6px 0;}' +
+    '.vf{overflow:hidden;border-radius:14px;box-shadow:0 8px 26px rgba(0,0,0,0.14);}' +
+    '@media print{.pbar{display:none!important;}body{background:#fff;padding:0;}.vf{box-shadow:none;}}</style></head><body>' +
+    '<div class="pbar"><span>🖨️ طباعة ' + paperSize + ' متجهة للبطاقات (' + pages.length + ' صفحة)</span><button type="button" onclick="window.print()">طباعة / حفظ PDF</button></div>' +
+    sheets + '</body></html>';
+  triggerBlobDownload(new Blob([html], { type: 'text/html;charset=utf-8' }), 'Tawhid_Cards_' + paperSize + '_' + Date.now() + '.html');
+  toast('✅ تم تجهيز ملف الطباعة المتجه (' + paperSize + ')!', 'ok');
 }
 
 export function loadCardDemoPreset(preset: 'summary' | 'compare' | 'quote'): void {
@@ -1045,6 +1211,8 @@ export async function generateScopedCardsFromStudio(): Promise<void> {
       files,
       format: activeDeck.format,
       slideCount: slideCnt,
+      contentKind: ($<HTMLSelectElement>('cs-content-kind')?.value || activeDeck.contentKind || 'summary') as EduContentKind,
+      difficulty: ($<HTMLSelectElement>('cs-difficulty')?.value || activeDeck.difficulty || 'intermediate') as EduDifficulty,
       scope: activeScope,
       segments: extractedSegments,
       onProgress: (m) => setBusy(true, m)
@@ -1174,4 +1342,447 @@ export function loadReviewDeckFromQuestions(
   scheduleSaveDraft();
   renderCardStudioUI();
   toast('✅ تم تحويل ' + clean.length + ' سؤالاً إلى ' + slides.length + ' بطاقة مراجعة جاهزة للنشر!', 'ok');
+}
+
+// ==================== V6.1 HYBRID CREATIVE STUDIO: MODES A/B/C/D, 10 AI ACTIONS, VARIATIONS, PRO LAYERS, BRANDS & VERSIONS ====================
+function syncHybridModeBarUI(): void {
+  const mode: HybridCreationMode = activeDeck.hybridMode || 'template_ai';
+  (['ready_made', 'ai_design', 'template_ai', 'manual_ai'] as const).forEach((m) => {
+    $('cs-mode-' + m)?.classList.toggle('active', m === mode);
+  });
+}
+
+export function setHybridCreationMode(modeVal: string): void {
+  const m = (modeVal === 'ready_made' || modeVal === 'ai_design' || modeVal === 'manual_ai' ? modeVal : 'template_ai') as HybridCreationMode;
+  haptic();
+  activeDeck.hybridMode = m;
+  scheduleSaveDraft();
+  syncHybridModeBarUI();
+  if (m === 'ready_made') {
+    activePanel = '';
+    toggleCardPanel('design');
+    toast('📐 وضع القالب الجاهز (Mode A): اختر القالب واللون مباشرةً دون فقدان محتواك.', 'info');
+  } else if (m === 'ai_design') {
+    activePanel = '';
+    toggleCardPanel('ai');
+    toast('✨ وضع التصميم بالذكاء (Mode B): صف الموضوع والذكاء يحلّل ويصمّم بدائل متعددة.', 'info');
+  } else if (m === 'template_ai') {
+    activePanel = '';
+    toggleCardPanel('ai');
+    toast('🧩 وضع القالب + الذكاء (Mode C): يُكيّف الذكاء المحتوى مع الحفاظ على بنية القالب.', 'info');
+  } else {
+    activePanel = '';
+    toggleCardPanel('edit');
+    toast('✏️ الوضع اليدوي + مساعد AI (Mode D): تحكّم كامل بكل نص وطبقة مع مساعدة عند الطلب.', 'info');
+  }
+}
+
+export function openCreativeDirectorBriefModal(): void {
+  const brief = analyzeContentForDesign(activeDeck);
+  const t = $('ms-title'), b = $('ms-body');
+  if (!t || !b) return;
+  t.textContent = '🎬 تقرير المدير الفني الذكي (AI Creative Director)';
+  b.innerHTML =
+    '<div class="alert alert-ok" style="margin-bottom:10px;">' +
+      '<strong>التحليل البصري:</strong> ' + esc(brief.visualMoodAr) +
+      ' • الكثافة: ' + (brief.densityLevel === 'dense' ? 'عالية (' : (brief.densityLevel === 'light' ? 'خفيفة (' : 'متوازنة (')) + brief.wordCount + ' كلمة)' +
+    '</div>' +
+    '<div class="snap-card"><strong>القالب الموصى به:</strong> ' + esc(brief.recommendedFormat) + ' (' + esc(brief.recommendedStyleId) + ') • <strong>الخط:</strong> ' + esc(brief.recommendedFont) + '</div>' +
+    '<div class="snap-card"><strong>توصيات تحسين القراءة ومنع الازدحام:</strong><br/>' + brief.suggestions.map((s) => '• ' + esc(s)).join('<br/>') + '</div>';
+  const row = document.createElement('div');
+  row.className = 'btn-row';
+  row.style.marginTop = '10px';
+  const applyBtn = document.createElement('button');
+  applyBtn.type = 'button';
+  applyBtn.className = 'btn btn-primary btn-sm';
+  applyBtn.textContent = '✨ اعتماد توصية المدير الفني';
+  applyBtn.onclick = () => {
+    $('modal-sheet')?.classList.add('hidden');
+    runCardAiDesignAction('design_for_me');
+  };
+  const varBtn = document.createElement('button');
+  varBtn.type = 'button';
+  varBtn.className = 'btn btn-gold btn-sm';
+  varBtn.textContent = '🔀 مقارنة 3 بدائل مختلفة';
+  varBtn.onclick = () => openDesignVariationsModal();
+  row.append(applyBtn, varBtn);
+  b.appendChild(row);
+  $('modal-sheet')?.classList.remove('hidden');
+}
+
+export function openDesignVariationsModal(): void {
+  const vars: DesignVariationOption[] = buildDesignVariationsForDeck(activeDeck);
+  const t = $('ms-title'), b = $('ms-body');
+  if (!t || !b) return;
+  t.textContent = '🔀 مقارنة 3 اتجاهات تصميمية مختلفة (قبل الاعتماد)';
+  b.innerHTML = '<p class="muted" style="font-size:0.74rem;margin-bottom:10px;">لن يُستبدل تصميمك الحالي إلا بعد اختيارك الصريح — يمكنك تطبيق الاتجاه كاملاً أو ألوانه وخطه فقط:</p>';
+  const grid = document.createElement('div');
+  grid.className = 'cs-var-grid';
+
+  vars.forEach((v) => {
+    const pal = CARD_PALETTES_100.find((p) => p.id === v.paletteId) || CARD_PALETTES_100[0];
+    const card = document.createElement('div');
+    card.className = 'cs-var-card';
+    card.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
+        '<strong>' + esc(v.title) + '</strong>' +
+        '<span class="badge b-primary">' + esc(v.format) + ' • ' + esc(v.font) + '</span>' +
+      '</div>' +
+      '<div class="cs-var-preview-bar" style="background:' + pal.bg + ';color:' + pal.titleInk + ';border:2px solid ' + pal.accent + ';">' +
+        '<span style="width:14px;height:14px;border-radius:50%;background:' + pal.accent + ';flex-shrink:0;"></span>' +
+        '<span>' + esc(activeDeck.title || 'معاينة الاتجاه') + ' — ' + esc(pal.name) + '</span>' +
+      '</div>' +
+      '<div class="muted" style="font-size:0.73rem;margin-bottom:8px;line-height:1.5;">' + esc(v.rationale) + '</div>';
+
+    const acts = document.createElement('div');
+    acts.className = 'btn-row';
+    const bFull = document.createElement('button');
+    bFull.type = 'button';
+    bFull.className = 'btn btn-primary btn-xs';
+    bFull.textContent = '✓ تطبيق التصميم كاملاً';
+    bFull.onclick = () => {
+      pushUndo();
+      activeDeck.format = v.format;
+      activeDeck.styleId = v.styleId;
+      activeDeck.theme = v.paletteId;
+      activeDeck.font = v.font;
+      activeDeck.ratio = v.ratio;
+      activeDeck.overrides = { ...(activeDeck.overrides || {}), ...v.overrides };
+      scheduleSaveDraft();
+      renderCardStudioUI();
+      $('modal-sheet')?.classList.add('hidden');
+      toast('✅ تم تطبيق اتجاه «' + v.title + '» مع حفظ النسخة السابقة في التراجع.', 'ok');
+    };
+    const bMerge = document.createElement('button');
+    bMerge.type = 'button';
+    bMerge.className = 'btn btn-outline btn-xs';
+    bMerge.textContent = '🎨 دمج الألوان والخط فقط';
+    bMerge.onclick = () => {
+      pushUndo();
+      activeDeck.theme = v.paletteId;
+      activeDeck.font = v.font;
+      scheduleSaveDraft();
+      renderCardStudioUI();
+      $('modal-sheet')?.classList.add('hidden');
+      toast('🎨 تم دمج ألوان وخط «' + v.title + '» مع الإبقاء على قالبك الحالي.', 'ok');
+    };
+    acts.append(bFull, bMerge);
+    card.appendChild(acts);
+    grid.appendChild(card);
+  });
+
+  b.appendChild(grid);
+  $('modal-sheet')?.classList.remove('hidden');
+}
+
+export function runCardAiDesignAction(actionId: string): void {
+  const act = actionId as AiDesignActionId;
+  haptic();
+  if (act === 'generate_variations') {
+    openDesignVariationsModal();
+    return;
+  }
+  pushUndo();
+  const res = applyAiDesignActionToDeck(activeDeck, act);
+  activeDeck = res.deck;
+  if (activeSlideIdx >= activeDeck.slides.length) activeSlideIdx = activeDeck.slides.length - 1;
+  scheduleSaveDraft();
+  renderCardStudioUI();
+  toast(res.message, 'ok');
+}
+
+export function copyCardDesignStyle(): void {
+  copiedCardStyleSnap = {
+    format: activeDeck.format,
+    styleId: activeDeck.styleId,
+    theme: activeDeck.theme,
+    font: activeDeck.font,
+    fontScale: activeDeck.fontScale,
+    signMode: activeDeck.signMode,
+    overrides: activeDeck.overrides ? JSON.parse(JSON.stringify(activeDeck.overrides)) as CardDesignOverrides : undefined
+  };
+  toast('📋 تم نسخ نمط التصميم والألوان والخط والهوامش.', 'ok');
+}
+
+export function pasteCardDesignStyle(): void {
+  if (!copiedCardStyleSnap) { toast('انسخ نمطاً أولاً قبل اللصق.', 'warn'); return; }
+  pushUndo();
+  activeDeck.format = copiedCardStyleSnap.format;
+  activeDeck.styleId = copiedCardStyleSnap.styleId;
+  activeDeck.theme = copiedCardStyleSnap.theme;
+  activeDeck.font = copiedCardStyleSnap.font;
+  activeDeck.fontScale = copiedCardStyleSnap.fontScale;
+  activeDeck.signMode = copiedCardStyleSnap.signMode;
+  if (copiedCardStyleSnap.overrides) {
+    activeDeck.overrides = JSON.parse(JSON.stringify(copiedCardStyleSnap.overrides)) as CardDesignOverrides;
+  }
+  scheduleSaveDraft();
+  renderCardStudioUI();
+  toast('✅ تم لصق النمط التصميمي على المشروع الحالي دون المساس بالمحتوى!', 'ok');
+}
+
+export function updateCardOverride(key: string, val: string | boolean): void {
+  pushUndo();
+  const ov: CardDesignOverrides = { ...(activeDeck.overrides || {}) };
+  if (key === 'textAlign') ov.textAlign = (val === 'center' || val === 'left' ? val : 'right');
+  else if (key === 'lineHeight') ov.lineHeight = Math.max(1.35, Math.min(1.9, Number(val) || 1.58));
+  else if (key === 'spacingScale') ov.spacingScale = Math.max(0.75, Math.min(1.4, Number(val) || 1));
+  else if (key === 'radiusPx') ov.radiusPx = Math.max(6, Math.min(36, Number(val) || 20));
+  else if (key === 'borderWidth') ov.borderWidth = Math.max(0, Math.min(4, Number(val) || 1.5));
+  else if (key === 'shadowDepth') ov.shadowDepth = (val === 'none' || val === 'soft' || val === '3d' ? val : 'rich') as CardShadowDepth;
+  else if (key === 'safeMarginPx') ov.safeMarginPx = Math.max(28, Math.min(72, Number(val) || 48));
+  else if (key === 'bgOpacity') ov.bgOpacity = Math.max(0.2, Math.min(1, Number(val) || 0.88));
+  else if (key === 'showGuides') ov.showGuides = Boolean(val);
+  activeDeck.overrides = ov;
+  scheduleSaveDraft();
+  renderCardStudioUI();
+}
+
+export function toggleCardLayerHidden(layerId: CardLayerId): void {
+  pushUndo();
+  const ov: CardDesignOverrides = { ...(activeDeck.overrides || {}) };
+  const set = new Set<CardLayerId>(ov.hiddenLayers || []);
+  if (set.has(layerId)) set.delete(layerId);
+  else set.add(layerId);
+  ov.hiddenLayers = Array.from(set);
+  activeDeck.overrides = ov;
+  scheduleSaveDraft();
+  renderCardStudioUI();
+}
+
+export function toggleCardLayerLocked(layerId: CardLayerId): void {
+  const ov: CardDesignOverrides = { ...(activeDeck.overrides || {}) };
+  const set = new Set<CardLayerId>(ov.lockedLayers || []);
+  if (set.has(layerId)) set.delete(layerId);
+  else set.add(layerId);
+  ov.lockedLayers = Array.from(set);
+  activeDeck.overrides = ov;
+  scheduleSaveDraft();
+  renderCardProInspectorUI();
+}
+
+export function moveCardSectionLayer(layerId: CardSectionLayerId, delta: -1 | 1): void {
+  pushUndo();
+  const ov: CardDesignOverrides = { ...(activeDeck.overrides || {}) };
+  const baseOrd: CardSectionLayerId[] = ['hero', 'header', 'items', 'takeaway'];
+  const ord: CardSectionLayerId[] = Array.isArray(ov.sectionOrder) && ov.sectionOrder.length ? ov.sectionOrder.slice() : baseOrd.slice();
+  baseOrd.forEach((k) => { if (!ord.includes(k)) ord.push(k); });
+  const idx = ord.indexOf(layerId);
+  const nx = idx + delta;
+  if (idx < 0 || nx < 0 || nx >= ord.length) return;
+  [ord[idx], ord[nx]] = [ord[nx], ord[idx]];
+  ov.sectionOrder = ord;
+  activeDeck.overrides = ov;
+  scheduleSaveDraft();
+  renderCardStudioUI();
+}
+
+export function resetCardOverrides(): void {
+  pushUndo();
+  activeDeck.overrides = {};
+  scheduleSaveDraft();
+  renderCardStudioUI();
+  toast('↩ تمت استعادة ضبط الطبقات والهوامش الافتراضية.', 'ok');
+}
+
+export function renderCardProInspectorUI(): void {
+  const ov = activeDeck.overrides || {};
+  const setV = (id: string, v: string) => { const el = $<HTMLInputElement | HTMLSelectElement>(id); if (el) el.value = v; };
+  const setC = (id: string, v: boolean) => { const el = $<HTMLInputElement>(id); if (el) el.checked = v; };
+
+  setV('cs-pro-align', ov.textAlign || 'right');
+  setV('cs-pro-shadow', ov.shadowDepth || 'rich');
+  setV('cs-pro-lh', String(ov.lineHeight || 1.58));
+  setV('cs-pro-pad', String(ov.safeMarginPx || 48));
+  setV('cs-pro-rad', String(ov.radiusPx || 20));
+  setC('cs-pro-guides', Boolean(ov.showGuides));
+
+  const layersHost = $('cs-layers-list');
+  if (layersHost) {
+    const hiddenSet = new Set<CardLayerId>(ov.hiddenLayers || []);
+    const lockedSet = new Set<CardLayerId>(ov.lockedLayers || []);
+    const names: Record<CardLayerId, string> = {
+      hero: '🖼️ طبقة الصورة الإيضاحية',
+      header: '🏷️ طبقة العنوان والشارة',
+      items: '📋 طبقة النقاط والمحتوى',
+      takeaway: '💡 طبقة الخلاصة',
+      footer: '✍️ طبقة التذييل والتوقيع'
+    };
+    const secOrd: CardSectionLayerId[] = Array.isArray(ov.sectionOrder) && ov.sectionOrder.length
+      ? ov.sectionOrder
+      : ['hero', 'header', 'items', 'takeaway'];
+    const allLayers: CardLayerId[] = [...secOrd, 'footer'];
+
+    layersHost.innerHTML = '';
+    allLayers.forEach((lid) => {
+      const row = document.createElement('div');
+      row.className = 'cs-layer-row';
+      const lbl = document.createElement('span');
+      lbl.textContent = names[lid];
+      if (hiddenSet.has(lid)) lbl.style.opacity = '0.45';
+
+      const grp = document.createElement('div');
+      grp.style.cssText = 'display:flex;gap:4px;';
+
+      if (lid !== 'footer') {
+        const up = document.createElement('button');
+        up.type = 'button'; up.className = 'btn btn-outline btn-xs'; up.style.cssText = 'min-height:26px;padding:1px 6px;'; up.textContent = '↑';
+        up.onclick = () => moveCardSectionLayer(lid, -1);
+        const dn = document.createElement('button');
+        dn.type = 'button'; dn.className = 'btn btn-outline btn-xs'; dn.style.cssText = 'min-height:26px;padding:1px 6px;'; dn.textContent = '↓';
+        dn.onclick = () => moveCardSectionLayer(lid, 1);
+        grp.append(up, dn);
+      }
+
+      const visB = document.createElement('button');
+      visB.type = 'button'; visB.className = 'btn btn-outline btn-xs'; visB.style.cssText = 'min-height:26px;padding:1px 7px;';
+      visB.textContent = hiddenSet.has(lid) ? '🙈' : '👁️';
+      visB.onclick = () => toggleCardLayerHidden(lid);
+
+      const lkB = document.createElement('button');
+      lkB.type = 'button'; lkB.className = 'btn btn-outline btn-xs'; lkB.style.cssText = 'min-height:26px;padding:1px 7px;';
+      lkB.textContent = lockedSet.has(lid) ? '🔒' : '🔓';
+      lkB.onclick = () => toggleCardLayerLocked(lid);
+
+      grp.append(visB, lkB);
+      row.append(lbl, grp);
+      layersHost.appendChild(row);
+    });
+  }
+
+  const brandsHost = $('cs-brands-bar');
+  if (brandsHost) {
+    if (!brandProfiles.length) {
+      brandsHost.innerHTML = '<span class="muted" style="font-size:0.72rem;">لا توجد هويات شخصية محفوظة بعد — اضغط «حفظ الهوية الحالية».</span>';
+    } else {
+      brandsHost.innerHTML = '';
+      brandProfiles.forEach((bp) => {
+        const wrap = document.createElement('span');
+        wrap.style.cssText = 'display:inline-flex;align-items:center;gap:4px;';
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'cs-fav-chip';
+        b.textContent = '🏛️ ' + bp.name;
+        b.onclick = () => applyBrandIdentityById(bp.id);
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'btn btn-outline btn-xs';
+        del.style.cssText = 'min-height:24px;padding:1px 6px;';
+        del.textContent = '×';
+        del.onclick = () => void deleteBrandIdentityById(bp.id);
+        wrap.append(b, del);
+        brandsHost.appendChild(wrap);
+      });
+    }
+  }
+}
+
+export async function saveCurrentAsBrandIdentity(): Promise<void> {
+  const name = await askPrompt({
+    title: 'حفظ هوية بصرية شخصية',
+    message: 'أدخل اسماً للهوية البصرية (تُحفظ الألوان والخط والقالب ونمط التوقيع لتطبيقها على أي مشروع):',
+    defaultValue: 'هويتي التعليمية',
+    okText: 'حفظ الهوية'
+  });
+  if (!name || !name.trim()) return;
+  const prof: BrandIdentityProfile = {
+    id: 'BRD_' + Date.now().toString(36),
+    name: name.trim().slice(0, 28),
+    paletteId: activeDeck.theme,
+    font: activeDeck.font,
+    styleId: activeDeck.styleId || 'st_001',
+    signMode: activeDeck.signMode,
+    radiusPx: activeDeck.overrides?.radiusPx || 20,
+    headerLabel: activeDeck.overrides?.brandHeader || '',
+    footerLabel: activeDeck.overrides?.brandFooter || '',
+    createdAtIso: new Date().toISOString()
+  };
+  brandProfiles = [prof, ...brandProfiles.filter((x) => x.name !== prof.name)].slice(0, 10);
+  await idbPut('kv', { key: BRANDS_IDB_KEY, list: brandProfiles, updatedAt: Date.now() }).catch(() => {});
+  renderCardProInspectorUI();
+  toast('🏛️ تم حفظ الهوية البصرية «' + prof.name + '» بنجاح!', 'ok');
+}
+
+export function applyBrandIdentityById(id: string): void {
+  const bp = brandProfiles.find((x) => x.id === id);
+  if (!bp) return;
+  pushUndo();
+  activeDeck.brandId = bp.id;
+  activeDeck.theme = bp.paletteId;
+  activeDeck.font = bp.font;
+  activeDeck.styleId = bp.styleId;
+  activeDeck.signMode = bp.signMode;
+  activeDeck.overrides = {
+    ...(activeDeck.overrides || {}),
+    radiusPx: bp.radiusPx,
+    brandHeader: bp.headerLabel || undefined,
+    brandFooter: bp.footerLabel || undefined
+  };
+  scheduleSaveDraft();
+  renderCardStudioUI();
+  toast('🏛️ تم تطبيق الهوية البصرية «' + bp.name + '» مع الحفاظ على كامل المحتوى!', 'ok');
+}
+
+export async function deleteBrandIdentityById(id: string): Promise<void> {
+  const bp = brandProfiles.find((x) => x.id === id);
+  if (!bp) return;
+  const ok = await askConfirmAsync('حذف الهوية البصرية', 'حذف الهوية «' + bp.name + '»؟', 'حذف');
+  if (!ok) return;
+  brandProfiles = brandProfiles.filter((x) => x.id !== id);
+  await idbPut('kv', { key: BRANDS_IDB_KEY, list: brandProfiles, updatedAt: Date.now() }).catch(() => {});
+  renderCardProInspectorUI();
+  toast('تم حذف الهوية البصرية.');
+}
+
+export async function saveDeckVersionSnapshot(): Promise<void> {
+  const label = await askPrompt({
+    title: 'حفظ إصدار من المشروع',
+    message: 'أدخل وصفاً قصيراً لهذا الإصدار للرجوع إليه في أي وقت:',
+    defaultValue: 'نسخة ' + (deckVersions.length + 1) + ' — ' + (activeDeck.title || 'بطاقة').slice(0, 18),
+    okText: 'حفظ الإصدار'
+  });
+  if (!label || !label.trim()) return;
+  const snap: DeckVersionSnapshot = {
+    id: 'VER_' + Date.now().toString(36),
+    label: label.trim().slice(0, 42),
+    savedAtIso: new Date().toISOString(),
+    deck: JSON.parse(JSON.stringify(activeDeck)) as EduCardDeck
+  };
+  deckVersions = [snap, ...deckVersions].slice(0, 15);
+  await idbPut('kv', { key: VERSIONS_IDB_KEY, list: deckVersions, updatedAt: Date.now() }).catch(() => {});
+  toast('🕒 تم حفظ إصدار المشروع «' + snap.label + '» بنجاح!', 'ok');
+}
+
+export function openDeckVersionsModal(): void {
+  const t = $('ms-title'), b = $('ms-body');
+  if (!t || !b) return;
+  t.textContent = '🕒 إصدارات المشروع المحفوظة (' + deckVersions.length + ')';
+  b.innerHTML = '';
+  if (!deckVersions.length) {
+    b.innerHTML = '<div class="empty">لا توجد إصدارات محفوظة بعد — اضغط «حفظ إصدار» لإنشاء نقطة رجوع.</div>';
+  } else {
+    deckVersions.forEach((v) => {
+      const row = document.createElement('div');
+      row.className = 'snap-card';
+      row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;';
+      row.innerHTML =
+        '<div><strong>🕒 ' + esc(v.label) + '</strong><div class="muted" style="font-size:0.71rem;">' + esc(v.deck.format) + ' • ' + v.deck.slides.length + ' شريحة</div></div>';
+      const restoreB = document.createElement('button');
+      restoreB.type = 'button';
+      restoreB.className = 'btn btn-primary btn-xs';
+      restoreB.textContent = 'استعادة';
+      restoreB.onclick = () => {
+        pushUndo();
+        activeDeck = JSON.parse(JSON.stringify(v.deck)) as EduCardDeck;
+        activeSlideIdx = 0;
+        scheduleSaveDraft();
+        renderCardStudioUI();
+        $('modal-sheet')?.classList.add('hidden');
+        toast('✅ تمت استعادة الإصدار «' + v.label + '» (نسختك السابقة محفوظة في التراجع).', 'ok');
+      };
+      row.appendChild(restoreB);
+      b.appendChild(row);
+    });
+  }
+  $('modal-sheet')?.classList.remove('hidden');
 }

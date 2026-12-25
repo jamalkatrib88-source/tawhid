@@ -367,7 +367,86 @@ export interface Settings {
   exportQuality?: '2k' | '4k' | '8k';
   awardTierThresholds?: AwardTierThresholds;
   requireAwardApproval?: boolean;
+  experience?: ExperienceSettings;
+  customLauncherIconDataUrl?: string;
 }
+
+export type SoundTonePack = 'crystal' | 'marimba' | 'classic' | 'soft_chime' | 'digital' | 'oud_warm';
+export type SoundEventKind = 'click' | 'success' | 'alert' | 'error' | 'nav';
+export type NotificationCategory = 'exam_results' | 'sync_status' | 'backup_alerts' | 'reminders';
+export type VibrationPatternId = 'short' | 'double' | 'triple' | 'long' | 'gentle' | 'strong' | 'custom';
+export type WidgetStyleMode = 'compact' | 'medium' | 'detailed' | 'minimal' | 'transparent' | 'dark' | 'light';
+export type WidgetCardId = 'exams' | 'results' | 'honor' | 'cards' | 'sync' | 'backup';
+export type MotionStyleId = 'slide_rtl' | 'fade' | 'scale' | 'vertical' | 'none';
+export type MotionSpeedId = 'fast' | 'normal' | 'relaxed';
+export type SurfaceStyleId = 'classic' | 'minimal' | 'elevated3d' | 'neumorphic';
+export type Depth3dLevel = 'off' | 'soft' | 'rich' | 'ultra';
+
+export interface CustomThemePreset {
+  id: string;
+  name: string;
+  primary: string;
+  accent: string;
+  radiusPx: number;
+  surfaceStyle: SurfaceStyleId;
+  depth3d: Depth3dLevel;
+}
+
+export interface ExperienceSettings {
+  audio: {
+    enabled: boolean;
+    volume: number;
+    tonePack: SoundTonePack;
+    clicks: boolean;
+    success: boolean;
+    alerts: boolean;
+    errors: boolean;
+    navigation: boolean;
+    hasCustomAudio?: boolean;
+    customAudioName?: string;
+  };
+  notifications: {
+    enabled: boolean;
+    displayMode: 'banner' | 'toast' | 'system';
+    categories: Record<NotificationCategory, { enabled: boolean; sound: boolean; vibrate: boolean }>;
+  };
+  vibration: {
+    enabled: boolean;
+    interactions: boolean;
+    notifications: boolean;
+    alerts: boolean;
+    pattern: VibrationPatternId;
+    customPatternStr: string;
+  };
+  widgets: {
+    enabled: boolean;
+    style: WidgetStyleMode;
+    radiusPx: number;
+    showExamQuick: boolean;
+    showResultsPulse: boolean;
+    showSyncStatus: boolean;
+    showHonorQuick: boolean;
+    showCardsQuick: boolean;
+    showBackupStatus: boolean;
+    order?: WidgetCardId[];
+  };
+  design: {
+    customColorsEnabled: boolean;
+    primaryHex: string;
+    accentHex: string;
+    radiusPx: number;
+    surfaceStyle: SurfaceStyleId;
+    depth3d: Depth3dLevel;
+    customPresets: CustomThemePreset[];
+  };
+  motion: {
+    enabled: boolean;
+    style: MotionStyleId;
+    speed: MotionSpeedId;
+    reducedMotion: boolean;
+  };
+}
+
 
 export interface StudioBrandPreset {
   id: string;

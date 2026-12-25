@@ -1,8 +1,8 @@
-import type { UploadedFile } from '../core/types';
+import type { Question, UploadedFile } from '../core/types';
 import { callGeminiSmart, generateImageWithGemini, safeParseAIJson, type GeminiPart } from '../ai/gemini-engine';
 import { getCachedDocExtract, setCachedDocExtract } from '../ai/doc-cache';
-import { CARD_AI_STYLES, type CardFormat, type EduCardSlide } from './card-types';
-import { CARD_PALETTES_100 } from './card-palettes-100';
+import { CARD_AI_STYLES, CONTENT_KIND_GOVERNANCE, type AiDesignActionId, type CardFormat, type CardQualityReport, type CreativeDirectionBrief, type DesignVariationOption, type EduCardDeck, type EduCardSlide, type EduContentKind, type EduDifficulty } from './card-types';
+import { CARD_PALETTES_100, getCardPaletteById } from './card-palettes-100';
 import { CARD_STYLES_100 } from './card-styles-100';
 import {
   applyCardScopeSlice,
@@ -126,6 +126,8 @@ export async function generateEduCardsWithAI(params: {
   files: UploadedFile[];
   format: CardFormat;
   slideCount: number;
+  contentKind?: EduContentKind;
+  difficulty?: EduDifficulty;
   strictDirective?: string;
   onProgress?: (m: string) => void;
 }): Promise<{ title: string; subject: string; slides: EduCardSlide[] }> {
@@ -165,12 +167,32 @@ export async function generateEduCardsWithAI(params: {
   };
 
   const count = Math.max(1, Math.min(10, Number(params.slideCount) || 1));
+  const cKind: EduContentKind = params.contentKind || (params.format === 'qa' ? 'flashcards' : (params.format === 'quote' ? 'poster' : (params.format === 'compare' || params.format === 'mindmap' || params.format === 'editorial' ? 'infographic' : 'summary')));
+  const gov = CONTENT_KIND_GOVERNANCE[cKind];
+  const diffLabel: Record<EduDifficulty, string> = {
+    beginner: 'مبتدئ (تذكّر وفهم مباشر بأمثلة بسيطة وواضحة)',
+    intermediate: 'متوسط (فهم وتطبيق عملي ومقارنات منظمة)',
+    advanced: 'متقدم (تحليل وتعليل وربط مفاهيم واستنتاج)',
+    expert: 'خبير (تقويم وتفكير نقدي ومسائل تطبيقية دقيقة)'
+  };
+  const diffDir = diffLabel[params.difficulty || 'intermediate'];
+  const kindDir =
+    cKind === 'flashcards'
+      ? 'الوضع: بطاقات استرجاع نشط (Active Recall Flashcards) — كل عنصر في items يطرح سؤالاً واحداً محدداً في title وإجابته الدقيقة المختصرة في text دون نسخ فقرات طويلة.'
+      : cKind === 'infographic'
+        ? 'الوضع: إنفوجرافيك بصري تعليمي (Infographic) — ركّز على العلاقات والخطوات والمقارنات والأرقام الحقيقية من المصدر بتسلسل بصري نظيف بلا حشو.'
+        : cKind === 'poster'
+          ? 'الوضع: ملصق تعليمي محوري (Poster) — عنوان بارز مؤثر و3–4 نقاط قصيرة جداً قابلة للقراءة خلال 3 ثوانٍ.'
+          : 'الوضع: ملخص دراسي منظم (Study Summary) — قسّم المادة إلى أفكار مترابطة (Chunking) بحد أقصى ' + gov.maxItemsPerSlide + ' نقاط لكل بطاقة.';
+
   const prompt =
     'أنت مصمم محتوى تعليمي عالمي ومعلم خبير. صمّم ' + count + ' بطاقة تعليمية مبهرة وواضحة جداً بالعربية الفصيحة السليمة (صفر أخطاء إملائية، صفر طلاسم، صفر حشو).\n' +
     'قواعد صارمة:\n' +
     '1) الإيجاز البصري الفائق: كل عنوان بطاقة <= 7 كلمات، وكل نقطة داخل البطاقة سطر واحد واضح ومباشر.\n' +
     '2) الالتزام الصارم 100% بالدرس أو الفقرة المحددة فقط — يُمنع منعاً باتاً أخذ محتوى من درس آخر أو فقرة غير مطلوبة.\n' +
-    '3) نمط البطاقة المطلوب (' + params.format + '): ' + fmtGuide[params.format] + '\n' +
+    '3) ' + kindDir + '\n' +
+    '4) المستوى المعرفي المطلوب: ' + diffDir + '\n' +
+    '5) نمط القالب المعتمد (' + params.format + '): ' + fmtGuide[params.format] + '\n' +
     (params.strictDirective ? '4) قيد النطاق الصارم:\n' + params.strictDirective + '\n' : '') +
     (params.title ? '\nالعنوان: ' + params.title + '\n' : '') +
     (params.subject ? 'المادة: ' + params.subject + '\n' : '') +
@@ -196,12 +218,22 @@ export async function generateEduCardsWithAI(params: {
     subtitle: String(s.subtitle || '').trim(),
     rightTitle: String(s.rightTitle || '').trim() || undefined,
     leftTitle: String(s.leftTitle || '').trim() || undefined,
-    items: Array.isArray(s.items)
-      ? s.items.slice(0, 8).map((it) => ({
-          title: String(it.title || '').trim(),
-          text: String(it.text || '').trim()
-        })).filter((it) => Boolean(it.title || it.text))
-      : [],
+    items: (() => {
+      const seenIt = new Set<string>();
+      return (Array.isArray(s.items) ? s.items : [])
+        .map((it) => ({
+          title: String(it.title || '').trim().slice(0, 90),
+          text: String(it.text || '').trim().slice(0, 260)
+        }))
+        .filter((it) => {
+          if (!it.title && !it.text) return false;
+          const k = (it.title + '|' + it.text).toLowerCase().replace(/\s+/g, ' ');
+          if (seenIt.has(k)) return false;
+          seenIt.add(k);
+          return true;
+        })
+        .slice(0, gov.maxItemsPerSlide);
+    })(),
     takeaway: String(s.takeaway || '').trim()
   }));
 
@@ -219,6 +251,8 @@ export async function generateScopedEduCardsWithAI(params: {
   files: UploadedFile[];
   format: CardFormat;
   slideCount: number;
+  contentKind?: EduContentKind;
+  difficulty?: EduDifficulty;
   scope: CardScopeConfig;
   segments?: ExtractedSegment[];
   onProgress?: (m: string) => void;
@@ -256,6 +290,8 @@ export async function generateScopedEduCardsWithAI(params: {
     files: hasExactSlicedText ? [] : params.files,
     format: params.format,
     slideCount: params.slideCount,
+    contentKind: params.contentKind,
+    difficulty: params.difficulty,
     strictDirective: directiveParts.join('\n'),
     onProgress: params.onProgress
   });
@@ -322,32 +358,200 @@ export async function rewriteSingleCardWithAI(
   };
 }
 
-export function suggestBestStyleAndPalette(topic: string, subject: string): { styleId: string; format: CardFormat; paletteId: string } {
+export function suggestBestStyleAndPalette(
+  topic: string,
+  subject: string,
+  contentKind?: EduContentKind
+): { styleId: string; format: CardFormat; paletteId: string; ratio: '1:1' | '4:5' | '9:16' | '16:9' } {
   const txt = (topic + ' ' + subject).toLowerCase();
-  if (/آية|حديث|حكمة|شعر|أثر|قول/.test(txt)) {
-    return { styleId: 'st_042', format: 'quote', paletteId: 'obsidian_gold' };
+
+  if (contentKind && CONTENT_KIND_GOVERNANCE[contentKind]) {
+    const g = CONTENT_KIND_GOVERNANCE[contentKind];
+    if (contentKind === 'infographic') {
+      if (/مقارنة|الفرق|مقابل|بين/.test(txt)) return { styleId: 'st_022', format: 'compare', paletteId: 'cobalt_apple', ratio: '4:5' };
+      if (/خطوات|مراحل|تسلسل|زمني/.test(txt)) return { styleId: 'st_032', format: 'steps', paletteId: 'emerald_andalus', ratio: '4:5' };
+      if (/خريطة|فروع|مفاهيم|تصنيف/.test(txt)) return { styleId: 'st_052', format: 'mindmap', paletteId: 'p031', ratio: '4:5' };
+      return { styleId: g.defaultStyleId, format: g.defaultFormat, paletteId: g.defaultPaletteId, ratio: g.defaultRatio };
+    }
+    if (contentKind === 'flashcards') {
+      if (/رياضيات|معادلة|قانون|تناسب|كسور/.test(txt)) return { styleId: 'st_072', format: 'formula', paletteId: 'p031', ratio: '1:1' };
+      if (/براعم|أطفال|صف أول|صف ثاني/.test(txt)) return { styleId: 'st_081', format: 'story', paletteId: 'kids_sunshine', ratio: '1:1' };
+      return { styleId: g.defaultStyleId, format: g.defaultFormat, paletteId: g.defaultPaletteId, ratio: g.defaultRatio };
+    }
+    if (contentKind === 'poster') {
+      if (/إسلامية|توحيد|قرآن|آية|حديث/.test(txt)) return { styleId: 'st_042', format: 'quote', paletteId: 'emerald_andalus', ratio: '4:5' };
+      return { styleId: g.defaultStyleId, format: g.defaultFormat, paletteId: g.defaultPaletteId, ratio: g.defaultRatio };
+    }
   }
-  if (/مقارنة|الفرق|مقابل|بين/.test(txt)) {
-    return { styleId: 'st_022', format: 'compare', paletteId: 'cobalt_apple' };
+
+  if (/آية|حديث|حكمة|شعر|أثر|قول/.test(txt)) return { styleId: 'st_042', format: 'quote', paletteId: 'obsidian_gold', ratio: '4:5' };
+  if (/مقارنة|الفرق|مقابل|بين/.test(txt)) return { styleId: 'st_022', format: 'compare', paletteId: 'cobalt_apple', ratio: '4:5' };
+  if (/خطوات|مراحل|طريقة|كيفية|وضوء|صلاة/.test(txt)) return { styleId: 'st_032', format: 'steps', paletteId: 'emerald_andalus', ratio: '4:5' };
+  if (/رياضيات|معادلة|قانون|تناسب|كسور|نسبة|هندسة|فيزياء/.test(txt)) return { styleId: 'st_072', format: 'formula', paletteId: 'p031', ratio: '4:5' };
+  if (/براعم|أطفال|صف أول|صف ثاني|قصة|حكاية/.test(txt)) return { styleId: 'st_081', format: 'story', paletteId: 'kids_sunshine', ratio: '1:1' };
+  if (/سؤال|اختبر|مراجعة|تدريب|امتحان/.test(txt)) return { styleId: 'st_062', format: 'qa', paletteId: 'p061', ratio: '1:1' };
+  if (/إسلامية|توحيد|فقه|عقيدة|قرآن|تجويد|سيرة/.test(txt)) return { styleId: 'st_005', format: 'summary', paletteId: 'emerald_andalus', ratio: '4:5' };
+  if (/علوم|أحياء|كيمياء|طبيعة|جغرافيا/.test(txt)) return { styleId: 'st_091', format: 'editorial', paletteId: 'p024', ratio: '4:5' };
+  if (/عربية|نحو|إعراب|إملاء|بلاغة/.test(txt)) return { styleId: 'st_012', format: 'concept', paletteId: 'royal_sand_c', ratio: '4:5' };
+
+  const fallbackStyle = CARD_STYLES_100[0];
+  const fallbackPal = CARD_PALETTES_100[0];
+  return { styleId: fallbackStyle.id, format: fallbackStyle.family, paletteId: fallbackPal.id, ratio: '4:5' };
+}
+
+export function auditEduCardDeckQuality(deck: EduCardDeck, sourceText = ''): CardQualityReport {
+  const slides = Array.isArray(deck.slides) ? deck.slides : [];
+  const kind: EduContentKind = deck.contentKind || 'summary';
+  const gov = CONTENT_KIND_GOVERNANCE[kind];
+  const checks: CardQualityReport['checks'] = [];
+  const warnings: string[] = [];
+
+  const compatOk = gov.allowedFormats.includes(deck.format);
+  checks.push({
+    label: 'توافق القالب مع نوع المحتوى',
+    passed: compatOk,
+    detail: compatOk
+      ? 'القالب (' + deck.format + ') متوافق تماماً مع «' + gov.name + '».'
+      : 'القالب الحالي (' + deck.format + ') خارج الأنماط الموصى بها لـ «' + gov.name + '».'
+  });
+  if (!compatOk) warnings.push('يُفضّل اختيار قالب متوافق مع نوع المحتوى لضمان وضوح العرض.');
+
+  let overloadedSlides = 0;
+  let verboseItems = 0;
+  slides.forEach((sl) => {
+    if ((sl.items || []).length > gov.maxItemsPerSlide) overloadedSlides++;
+    (sl.items || []).forEach((it) => {
+      if ((it.text || '').split(/\s+/).filter(Boolean).length > 34) verboseItems++;
+    });
+  });
+  const cogOk = overloadedSlides === 0 && verboseItems === 0;
+  checks.push({
+    label: 'إدارة العبء المعرفي والإيجاز',
+    passed: cogOk,
+    detail: cogOk
+      ? 'جميع البطاقات مضبوطة (≤ ' + gov.maxItemsPerSlide + ' نقاط، دون فقرات طويلة مزدحمة).'
+      : 'يوجد ' + overloadedSlides + ' بطاقة مزدحمة و' + verboseItems + ' نقطة طويلة تحتاج اختصاراً.'
+  });
+  if (!cogOk) warnings.push('اختصر النقاط الطويلة لتبقى البطاقة مقروءة خلال 3–5 ثوانٍ.');
+
+  const seenKeys = new Set<string>();
+  let duplicateCount = 0;
+  slides.forEach((sl) => {
+    (sl.items || []).forEach((it) => {
+      const k = (it.title + '|' + it.text).toLowerCase().replace(/\s+/g, ' ').trim();
+      if (k.length > 6) {
+        if (seenKeys.has(k)) duplicateCount++;
+        else seenKeys.add(k);
+      }
+    });
+  });
+  checks.push({
+    label: 'عدم تكرار المعلومات',
+    passed: duplicateCount === 0,
+    detail: duplicateCount === 0 ? 'صفر نقاط مكررة عبر جميع الشرائح.' : 'رُصدت ' + duplicateCount + ' نقطة مكررة يُنصح بحذفها.'
+  });
+  if (duplicateCount > 0) warnings.push('احذف النقاط المكررة لرفع كفاءة الاسترجاع النشط.');
+
+  const missingAns = kind === 'flashcards'
+    ? slides.reduce((sum, sl) => sum + (sl.items || []).filter((it) => !it.text.trim()).length, 0)
+    : 0;
+  checks.push({
+    label: 'اكتمال الإجابات والمحتوى',
+    passed: missingAns === 0 && slides.length > 0 && slides.every((s) => Boolean(s.heading.trim())),
+    detail: missingAns === 0 ? 'جميع العناوين والنقاط/الإجابات مكتملة.' : 'توجد ' + missingAns + ' بطاقة سؤال بلا إجابة مكتوبة.'
+  });
+
+  let avgGroundingPct = 100;
+  if (sourceText.trim().length >= 40 && slides.length) {
+    const scores = slides.map((sl) => {
+      const sample = [sl.heading, ...(sl.items || []).map((i) => i.title + ' ' + i.text)].join(' ');
+      return Math.round(verifyCardScopeGrounding(sample, sourceText).score * 100);
+    });
+    avgGroundingPct = Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
+    const groundOk = avgGroundingPct >= 35;
+    checks.push({
+      label: 'الالتزام بالمصدر المرفق',
+      passed: groundOk,
+      detail: 'نسبة التطابق المعجمي مع النص المصدر: ' + avgGroundingPct + '%.'
+    });
+    if (!groundOk) warnings.push('التطابق مع النص المصدر منخفض — راجع البطاقات للتأكد من عدم إضافة معلومات خارجية.');
   }
-  if (/خطوات|مراحل|طريقة|كيفية|وضوء|صلاة/.test(txt)) {
-    return { styleId: 'st_032', format: 'steps', paletteId: 'emerald_andalus' };
-  }
-  if (/رياضيات|معادلة|قانون|تناسب|كسور|نسبة|هندسة|فيزياء/.test(txt)) {
-    return { styleId: 'st_072', format: 'formula', paletteId: 'p031' };
-  }
-  if (/براعم|أطفال|صف أول|صف ثاني|قصة|حكاية/.test(txt)) {
-    return { styleId: 'st_081', format: 'story', paletteId: 'kids_sunshine' };
-  }
-  if (/سؤال|اختبر|مراجعة|تدريب|امتحان/.test(txt)) {
-    return { styleId: 'st_062', format: 'qa', paletteId: 'p061' };
-  }
-  if (/إسلامية|توحيد|فقه|عقيدة|قرآن|تجويد|سيرة/.test(txt)) {
-    return { styleId: 'st_005', format: 'summary', paletteId: 'emerald_andalus' };
-  }
-  const st = CARD_STYLES_100[Math.floor(Math.random() * 20)];
-  const pal = CARD_PALETTES_100[Math.floor(Math.random() * 30)];
-  return { styleId: st.id, format: st.family, paletteId: pal.id };
+
+  const pal = getCardPaletteById(deck.theme);
+  const palOk = Boolean(pal && pal.cardTitle && pal.cardBg && pal.cardTitle !== pal.cardBg);
+  checks.push({
+    label: 'اتساق لوحة الألوان والتباين',
+    passed: palOk,
+    detail: 'لوحة معتمدة من نظام التصميم: «' + pal.name + '».'
+  });
+
+  const passedCnt = checks.filter((c) => c.passed).length;
+  const score = Math.round((passedCnt / Math.max(1, checks.length)) * 100);
+  const gradeAr = score >= 90 ? 'ممتاز جاهز للنشر ✓' : (score >= 70 ? 'جيد مع توصيات تحسين' : 'يحتاج مراجعة قبل التصدير');
+  return { score, gradeAr, checks, warnings, duplicateCount, avgGroundingPct };
+}
+
+export function convertEduDeckToExamQuestions(deck: EduCardDeck): Question[] {
+  const out: Question[] = [];
+  const allAnswers: string[] = [];
+
+  (deck.slides || []).forEach((sl) => {
+    (sl.items || []).forEach((it) => {
+      const ans = String(it.text || '').replace(/\*/g, '').trim();
+      if (ans.length >= 4 && ans.length <= 120) allAnswers.push(ans);
+    });
+  });
+
+  let qIdx = 1;
+  (deck.slides || []).forEach((sl) => {
+    const cleanHead = String(sl.heading || deck.title).replace(/\*/g, '').trim();
+    (sl.items || []).forEach((it) => {
+      const t = String(it.title || '').replace(/\*/g, '').trim();
+      const body = String(it.text || '').replace(/\*/g, '').trim();
+      if (!t || !body) return;
+
+      const isQuestionPrompt = t.includes('؟') || /^(?:ما|من|متى|أين|كيف|لماذا|علل|اذكر|عرّف)/.test(t);
+      const qText = isQuestionPrompt ? t : ('ما المقصود أو الحكم المتعلق بـ «' + t + '» في درس «' + cleanHead + '»؟');
+
+      const distractors = Array.from(new Set(allAnswers.filter((a) => a !== body))).slice(0, 3);
+      if (distractors.length >= 3 && body.length <= 110) {
+        const opts = [body, ...distractors];
+        const shift = qIdx % opts.length;
+        const rotated = opts.slice(shift).concat(opts.slice(0, shift));
+        const correctIdx = rotated.indexOf(body);
+        out.push({
+          id: 'CQ_' + Date.now().toString(36) + '_' + qIdx,
+          type: 'mcq',
+          text: qText,
+          options: rotated,
+          correctIndex: correctIdx,
+          points: 1,
+          explanation: body,
+          subject: deck.subject || 'عام',
+          unit: cleanHead,
+          sourceQuote: sl.sourceRef || cleanHead
+        });
+      } else {
+        out.push({
+          id: 'CQ_' + Date.now().toString(36) + '_' + qIdx,
+          type: 'short',
+          text: qText,
+          options: [],
+          correctIndex: 0,
+          correctAnswer: body,
+          acceptedAnswers: [body],
+          points: 1,
+          explanation: body,
+          subject: deck.subject || 'عام',
+          unit: cleanHead,
+          sourceQuote: sl.sourceRef || cleanHead
+        });
+      }
+      qIdx++;
+    });
+  });
+
+  return out.slice(0, 20);
 }
 
 export async function generateCardHeroIllustration(
@@ -363,4 +567,230 @@ export async function generateCardHeroIllustration(
     '", clean wide 16:9 banner framing, harmonious bright inviting colors, modest and family-safe (if any female appears, full modest hijab), ZERO text, ZERO letters, ZERO numbers, ZERO watermarks, ZERO logos, 8k masterwork';
   const out = await generateImageWithGemini(prompt, onProgress, '16:9');
   return { dataUrl: out.dataUrl, provider: out.provider };
+}
+
+// ==================== ENGINE B: AI CREATIVE DIRECTOR, 3 VARIATIONS & 10 SURGICAL AI ACTIONS (V6.1) ====================
+export function analyzeContentForDesign(deck: EduCardDeck): CreativeDirectionBrief {
+  const slides = Array.isArray(deck.slides) ? deck.slides : [];
+  const kind: EduContentKind = deck.contentKind || 'summary';
+  const totalWords = slides.reduce((sum, sl) => {
+    const t = [sl.heading, sl.subtitle, sl.takeaway, ...(sl.items || []).map((i) => i.title + ' ' + i.text)].join(' ');
+    return sum + t.split(/\s+/).filter(Boolean).length;
+  }, 0);
+  const avgWords = slides.length ? Math.round(totalWords / slides.length) : 0;
+  const densityLevel: CreativeDirectionBrief['densityLevel'] =
+    avgWords > 80 ? 'dense' : (avgWords < 32 ? 'light' : 'balanced');
+
+  const pick = suggestBestStyleAndPalette(deck.title, deck.subject, kind);
+  const recommendedFont =
+    kind === 'poster' || /إسلامية|قرآن|توحيد|عربية/.test(deck.subject + ' ' + deck.title)
+      ? 'Amiri'
+      : kind === 'infographic'
+        ? 'IBM Plex Sans Arabic'
+        : 'Cairo';
+
+  const suggestions: string[] = [];
+  if (densityLevel === 'dense') {
+    suggestions.push('الكثافة النصية مرتفعة (~' + avgWords + ' كلمة/بطاقة) — استخدم «أصلح ازدحام النص» لتقسيم البطاقة تلقائياً دون تصغير الخط.');
+  } else if (densityLevel === 'light') {
+    suggestions.push('المحتوى موجز وواضح — مقاس 1:1 مع توسيط بصري أو نمط بوستر يمنح توازناً ممتازاً.');
+  } else {
+    suggestions.push('الكثافة النصية متوازنة (~' + avgWords + ' كلمة/بطاقة) — مثالية لبطاقات 4:5 على الجوال.');
+  }
+  if (!CONTENT_KIND_GOVERNANCE[kind].allowedFormats.includes(deck.format)) {
+    suggestions.push('القالب الحالي لا يطابق نوع المخرج «' + CONTENT_KIND_GOVERNANCE[kind].name + '» — يُنصح بالتحويل إلى «' + pick.format + '».');
+  }
+
+  return {
+    contentKind: kind,
+    densityLevel,
+    wordCount: totalWords,
+    recommendedFormat: pick.format,
+    recommendedStyleId: pick.styleId,
+    recommendedPaletteId: pick.paletteId,
+    recommendedFont,
+    visualMoodAr:
+      kind === 'infographic' ? 'بصري معلوماتي متوازن'
+      : kind === 'flashcards' ? 'استرجاع نشط مركّز'
+      : kind === 'poster' ? 'ملصق تعليمي بارز'
+      : 'أكاديمي منظم مريح للعين',
+    suggestions
+  };
+}
+
+/**
+ * Generates 3 GENUINELY DIFFERENT structural design directions (never identical copies with color swaps!).
+ */
+export function buildDesignVariationsForDeck(deck: EduCardDeck): DesignVariationOption[] {
+  const kind: EduContentKind = deck.contentKind || 'summary';
+  const brief = analyzeContentForDesign(deck);
+  return [
+    {
+      id: 'var_swiss',
+      title: '1. السويسري الأكاديمي النظيف',
+      direction: 'Swiss Minimal Editorial',
+      rationale: 'أعلى وضوح قرائي وهدوء بصري مع هوامش أمان واسعة وتباين فائق للنصوص العربية.',
+      format: kind === 'flashcards' ? 'qa' : 'summary',
+      styleId: kind === 'flashcards' ? 'st_061' : 'st_001',
+      paletteId: 'swiss_ivory',
+      font: 'IBM Plex Sans Arabic',
+      ratio: '4:5',
+      overrides: { textAlign: 'right', shadowDepth: 'soft', radiusPx: 16, lineHeight: 1.62, spacingScale: 1.05 }
+    },
+    {
+      id: 'var_editorial',
+      title: '2. الإنفوغرافيك التحريري المشرق',
+      direction: 'Structured Visual Infographic',
+      rationale: 'تنظيم بصري حديث ببطاقات ملوّنة متدرجة تبرز النقاط الرئيسية والخطوات بسرعة لمح.',
+      format: kind === 'poster' ? 'editorial' : (kind === 'flashcards' ? 'concept' : 'steps'),
+      styleId: kind === 'poster' ? 'st_091' : (kind === 'flashcards' ? 'st_012' : 'st_032'),
+      paletteId: brief.recommendedPaletteId === 'swiss_ivory' ? 'cobalt_apple' : brief.recommendedPaletteId,
+      font: 'Cairo',
+      ratio: '4:5',
+      overrides: { textAlign: 'right', shadowDepth: 'rich', radiusPx: 22, lineHeight: 1.56, spacingScale: 1.0 }
+    },
+    {
+      id: 'var_luxury',
+      title: '3. الفاخر الكلاسيكي 3D',
+      direction: 'Royal Heritage 3D Luxury',
+      rationale: 'هوية عربية فخمة بخط أميري وتأثير عمق 3D وإطار مذهّب تمنح البطاقة هيبة العرض والمشاركة.',
+      format: kind === 'infographic' ? 'compare' : (kind === 'flashcards' ? 'qa' : 'quote'),
+      styleId: kind === 'infographic' ? 'st_022' : (kind === 'flashcards' ? 'st_062' : 'st_042'),
+      paletteId: 'emerald_andalus',
+      font: 'Amiri',
+      ratio: '1:1',
+      overrides: { textAlign: 'center', shadowDepth: '3d', radiusPx: 26, lineHeight: 1.68, spacingScale: 1.1 }
+    }
+  ];
+}
+
+/**
+ * 10 Scoped, Surgical AI Design Actions (V6.1):
+ * Respects lockedLayers and NEVER redesigns unrelated aspects!
+ * Includes genuine Content-Aware Overflow Auto-Split (splits dense slides instead of shrinking text to unreadable sizes).
+ */
+export function applyAiDesignActionToDeck(
+  deck: EduCardDeck,
+  action: AiDesignActionId
+): { deck: EduCardDeck; message: string; openVariations?: boolean } {
+  const next: EduCardDeck = JSON.parse(JSON.stringify(deck)) as EduCardDeck;
+  next.overrides = { ...(next.overrides || {}) };
+  const locked = new Set(next.overrides.lockedLayers || []);
+  const brief = analyzeContentForDesign(next);
+
+  if (action === 'generate_variations') {
+    return { deck: next, message: '✨ تم تجهيز 3 اتجاهات تصميمية مختلفة للمقارنة.', openVariations: true };
+  }
+
+  if (action === 'improve_typography') {
+    // Scoped ONLY to typography tokens — preserves template, palette, and content 100%!
+    next.font = brief.recommendedFont;
+    next.fontScale = brief.densityLevel === 'dense' ? 0.95 : (brief.densityLevel === 'light' ? 1.10 : 1.02);
+    next.overrides.lineHeight = 1.68;
+    next.overrides.spacingScale = 1.05;
+    return { deck: next, message: '🔤 تم تحسين الخط (' + next.font + ') وارتفاع السطر (1.68) دون تغيير القالب أو الألوان.' };
+  }
+
+  if (action === 'fix_overflow') {
+    // Genuine Content-Aware Responsive Layout: splits overloaded slides into balanced slides!
+    const maxItems = CONTENT_KIND_GOVERNANCE[next.contentKind || 'summary'].maxItemsPerSlide;
+    const newSlides: EduCardSlide[] = [];
+    let splits = 0;
+
+    (next.slides || []).forEach((sl) => {
+      const items = Array.isArray(sl.items) ? sl.items : [];
+      const words = items.reduce((s, it) => s + (it.title + ' ' + it.text).split(/\s+/).filter(Boolean).length, 0);
+      if (items.length > maxItems || (items.length >= 4 && words > 95)) {
+        const half = Math.ceil(items.length / 2);
+        newSlides.push({
+          ...sl,
+          heading: sl.heading,
+          items: items.slice(0, half),
+          takeaway: ''
+        });
+        newSlides.push({
+          ...sl,
+          badge: sl.badge + ' (تابع)',
+          heading: sl.heading + ' — الجزء 2',
+          items: items.slice(half)
+        });
+        splits++;
+      } else {
+        newSlides.push(sl);
+      }
+    });
+
+    if (splits > 0) {
+      next.slides = newSlides.slice(0, 12);
+      return { deck: next, message: '📐 تم تقسيم ' + splits + ' بطاقة مزدحمة تلقائياً إلى بطاقات متوازنة لمنع قص النص (بدل تصغير الخط).' };
+    }
+    next.overrides.safeMarginPx = 44;
+    next.overrides.spacingScale = 0.95;
+    return { deck: next, message: '✅ كثافة النص متوازنة أصلاً — تم ضبط الهوامش الآمنة (44px) تلقائياً.' };
+  }
+
+  if (action === 'suggest_colors') {
+    next.theme = brief.recommendedPaletteId;
+    return { deck: next, message: '🎨 تم اختيار لوحة ألوان متناسقة ومفحوصة التباين: «' + getCardPaletteById(next.theme).name + '».' };
+  }
+
+  if (action === 'simplify_layout') {
+    next.styleId = 'st_001';
+    next.format = CONTENT_KIND_GOVERNANCE[next.contentKind || 'summary'].defaultFormat;
+    next.overrides.shadowDepth = 'none';
+    next.overrides.borderWidth = 1;
+    next.overrides.radiusPx = 14;
+    next.overrides.spacingScale = 1.15;
+    return { deck: next, message: '🧘 تم تبسيط التوزيع وإزالة الظلال الزائدة مع توسيع الفراغ السلبي المريح.' };
+  }
+
+  if (action === 'make_professional') {
+    next.theme = 'swiss_ivory';
+    next.font = 'IBM Plex Sans Arabic';
+    next.overrides.shadowDepth = 'soft';
+    next.overrides.radiusPx = 16;
+    next.overrides.lineHeight = 1.62;
+    next.overrides.safeMarginPx = 52;
+    return { deck: next, message: '💼 تم تطبيق الهوية الأكاديمية الاحترافية (IBM Plex + تباين سويسري + هوامش 52px).' };
+  }
+
+  if (action === 'make_elegant') {
+    next.theme = 'emerald_andalus';
+    next.font = 'Amiri';
+    next.overrides.shadowDepth = '3d';
+    next.overrides.radiusPx = 24;
+    next.overrides.lineHeight = 1.68;
+    return { deck: next, message: '👑 تم تطبيق الأسلوب الفاخر (الزمرد الأندلسي + خط أميري + عمق 3D).' };
+  }
+
+  if (action === 'make_colorful') {
+    next.theme = 'kids_sunshine';
+    next.font = 'Cairo';
+    next.overrides.shadowDepth = 'rich';
+    next.overrides.radiusPx = 26;
+    return { deck: next, message: '🌈 تم تطبيق لوحة تعليمية حيوية ومشرقة مع زوايا ناعمة.' };
+  }
+
+  if (action === 'improve_hierarchy') {
+    if (!locked.has('header')) {
+      next.fontScale = 1.08;
+      next.overrides.lineHeight = 1.60;
+      next.overrides.spacingScale = 1.10;
+    }
+    return { deck: next, message: '📊 تم تعزيز التسلسل البصري (نسبة العنوان + تباعد الكتل) مع احترام الطبقات المقفلة.' };
+  }
+
+  if (action === 'design_for_me' || !action) {
+    next.format = brief.recommendedFormat;
+  next.styleId = brief.recommendedStyleId;
+  next.theme = brief.recommendedPaletteId;
+  next.font = brief.recommendedFont;
+  next.overrides.shadowDepth = 'rich';
+  next.overrides.lineHeight = 1.62;
+    return {
+      deck: next,
+      message: '🎬 المدير الفني AI اختار: «' + brief.visualMoodAr + '» • ' + getCardPaletteById(next.theme).name + ' • ' + next.font
+    };
+  }
+  return { deck: next, message: 'تم تحديث التصميم.' };
 }

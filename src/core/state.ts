@@ -2,6 +2,7 @@ import { loadCollectionWithMigration, persistCollectionAsync } from './storage-i
 import type {
   AwardArchId,
   AwardTierThresholds,
+  ExperienceSettings,
   ExamRecord,
   LevelId,
   DetectedLessonItem,
@@ -26,6 +27,95 @@ export const DEFAULT_AWARD_THRESHOLDS: AwardTierThresholds = {
   goodStart: 50,
   improvementDelta: 5
 };
+
+export const DEFAULT_EXPERIENCE_SETTINGS: ExperienceSettings = {
+  audio: {
+    enabled: true,
+    volume: 0.55,
+    tonePack: 'crystal',
+    clicks: false,
+    success: true,
+    alerts: true,
+    errors: true,
+    navigation: false,
+    hasCustomAudio: false,
+    customAudioName: ''
+  },
+  notifications: {
+    enabled: true,
+    displayMode: 'banner',
+    categories: {
+      exam_results:  { enabled: true, sound: true,  vibrate: true },
+      sync_status:   { enabled: true, sound: false, vibrate: false },
+      backup_alerts: { enabled: true, sound: true,  vibrate: true },
+      reminders:     { enabled: true, sound: true,  vibrate: true }
+    }
+  },
+  vibration: {
+    enabled: true,
+    interactions: true,
+    notifications: true,
+    alerts: true,
+    pattern: 'short',
+    customPatternStr: '30,60,30'
+  },
+  widgets: {
+    enabled: true,
+    style: 'medium',
+    radiusPx: 18,
+    showExamQuick: true,
+    showResultsPulse: true,
+    showSyncStatus: true,
+    showHonorQuick: true,
+    showCardsQuick: true,
+    showBackupStatus: false,
+    order: ['exams', 'results', 'honor', 'cards', 'sync', 'backup']
+  },
+  design: {
+    customColorsEnabled: false,
+    primaryHex: '#9A430B',
+    accentHex: '#D97706',
+    radiusPx: 18,
+    surfaceStyle: 'elevated3d',
+    depth3d: 'rich',
+    customPresets: []
+  },
+  motion: {
+    enabled: true,
+    style: 'slide_rtl',
+    speed: 'normal',
+    reducedMotion: false
+  }
+};
+
+export function getExperienceSettings(): ExperienceSettings {
+  const s = appState.settings.experience;
+  return {
+    audio: { ...DEFAULT_EXPERIENCE_SETTINGS.audio, ...(s?.audio || {}) },
+    notifications: {
+      ...DEFAULT_EXPERIENCE_SETTINGS.notifications,
+      ...(s?.notifications || {}),
+      categories: {
+        exam_results:  { ...DEFAULT_EXPERIENCE_SETTINGS.notifications.categories.exam_results,  ...(s?.notifications?.categories?.exam_results || {}) },
+        sync_status:   { ...DEFAULT_EXPERIENCE_SETTINGS.notifications.categories.sync_status,   ...(s?.notifications?.categories?.sync_status || {}) },
+        backup_alerts: { ...DEFAULT_EXPERIENCE_SETTINGS.notifications.categories.backup_alerts, ...(s?.notifications?.categories?.backup_alerts || {}) },
+        reminders:     { ...DEFAULT_EXPERIENCE_SETTINGS.notifications.categories.reminders,     ...(s?.notifications?.categories?.reminders || {}) }
+      }
+    },
+    vibration: { ...DEFAULT_EXPERIENCE_SETTINGS.vibration, ...(s?.vibration || {}) },
+    widgets: {
+      ...DEFAULT_EXPERIENCE_SETTINGS.widgets,
+      ...(s?.widgets || {}),
+      order: Array.isArray(s?.widgets?.order) && s.widgets.order.length ? s.widgets.order : [...(DEFAULT_EXPERIENCE_SETTINGS.widgets.order || [])]
+    },
+    design: {
+      ...DEFAULT_EXPERIENCE_SETTINGS.design,
+      ...(s?.design || {}),
+      customPresets: Array.isArray(s?.design?.customPresets) ? s.design.customPresets : []
+    },
+    motion: { ...DEFAULT_EXPERIENCE_SETTINGS.motion, ...(s?.motion || {}) }
+  };
+}
 
 export const DEFAULTS: Settings = {
   schoolName: 'مدرسة التوحيد',
@@ -96,6 +186,7 @@ export const DEFAULTS: Settings = {
   exportQuality: '8k' as '2k' | '4k' | '8k',
   awardTierThresholds: { ...DEFAULT_AWARD_THRESHOLDS },
   requireAwardApproval: true,
+  experience: JSON.parse(JSON.stringify(DEFAULT_EXPERIENCE_SETTINGS)) as ExperienceSettings,
   studioPresets: [
     { id: 'pre_islamic', name: 'شرعيات وتراث ذهبي', arch: 'heritage_gold', primary: '#D4A037', accent: '#FDE68A', font: 'Amiri', ratio: '4:5', scrim: '0.7' },
     { id: 'pre_sci', name: 'علوم ورياضيات عصري', arch: 'bento_modern', primary: '#2563EB', accent: '#38BDF8', font: 'IBM Plex Sans Arabic', ratio: '4:5', scrim: '0.7' },
@@ -581,10 +672,10 @@ export function loadAllLocal(): void {
       if (!THEMES.some((t) => t.id === appState.settings.theme)) appState.settings.theme = 'royal-sand-3d';
     }
     // One-time non-destructive visual upgrade for in-place APK updates from pre-3D dark themes
-    if (localStorage.getItem('tawhid_3d_look_v84') !== '1') {
+    if (localStorage.getItem('tawhid_3d_look_v89') !== '1') {
       appState.settings.theme = 'royal-sand-3d';
       appState.settings.ui3dCards = true;
-      localStorage.setItem('tawhid_3d_look_v84', '1');
+      localStorage.setItem('tawhid_3d_look_v89', '1');
       localStorage.setItem('tawhid_settings_v1', JSON.stringify(appState.settings));
     }
     const ex = JSON.parse(localStorage.getItem('tawhid_cache_exams_v1') || '[]'); if (Array.isArray(ex)) appState.exams = ex;
