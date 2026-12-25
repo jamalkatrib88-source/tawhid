@@ -64,7 +64,7 @@ import {
   openCardGalleryModal, randomizeCardStyleAndColor, refreshScopePreviewUI, renderCardStudioUI, restoreCardStudioBackupData,
   rewriteActiveCardAI, saveCurrentCardDeck, searchCardPalettes, searchCardStyles, setCardFiles, setCardHeroImageDataUrl,
   shareCardDeckPdf, shareCardPng, stepCardSlide, toggleCardPanel, toggleCurrentCardFavorite, undoCardEdit, updateCardScopeField
-, downloadCardJpeg, exportCardPrintPdf, getConvertedQuizFromCardDeck, onCardContentKindChange, onCardDifficultyChange, redoCardEdit, runCardDeckQualityAudit, toggleCardStageZoom , copyCardDesignStyle, openCreativeDirectorBriefModal, openDeckVersionsModal, openDesignVariationsModal, pasteCardDesignStyle, resetCardOverrides, runCardAiDesignAction, saveCurrentAsBrandIdentity, saveDeckVersionSnapshot, setHybridCreationMode, updateCardOverride , applyStudyDirectionById, openFlashcardStudyModeModal, studioStartFrom , applyEduTemplate20, filterEduTpl20Cat , copyFullArtPromptForGemini, downloadFullArtPosterPng, extractFullArtPointsFromFiles, generateFullArtPosterNow, getFullArtQuizPayload, importFullArtPosterFromPhone, initFullArtPosterStudio, onFullArtFieldChange, openFullArtGalleryModal, renderFullArtStudioUI, saveFullArtPosterToGallery, selectFullArtEduStyle, setFullArtSourceFiles, shareFullArtPosterPng } from './cards/card-studio';
+, downloadCardJpeg, exportCardPrintPdf, getConvertedQuizFromCardDeck, onCardContentKindChange, onCardDifficultyChange, redoCardEdit, runCardDeckQualityAudit, toggleCardStageZoom , copyCardDesignStyle, openCreativeDirectorBriefModal, openDeckVersionsModal, openDesignVariationsModal, pasteCardDesignStyle, resetCardOverrides, runCardAiDesignAction, saveCurrentAsBrandIdentity, saveDeckVersionSnapshot, setHybridCreationMode, updateCardOverride , applyStudyDirectionById, openFlashcardStudyModeModal, studioStartFrom , applyEduTemplate20, filterEduTpl20Cat , copyFullArtPromptForGemini, downloadFullArtPosterPng, extractFullArtPointsFromFiles, generateFullArtPosterNow, getFullArtQuizPayload, importFullArtPosterFromPhone, initFullArtPosterStudio, onFullArtFieldChange, openFullArtGalleryModal, renderFullArtStudioUI, saveFullArtPosterToGallery, selectFullArtEduStyle, setFullArtSourceFiles, shareFullArtPosterPng , applyEnterpriseTemplate, exportEnterprisePdf, exportEnterprisePng, exportEnterpriseProjectJson, extractToEnterpriseFlashcardAI, filterEnterpriseTemplates, getEnterpriseFlashcardQuizPayload, importEnterpriseProjectJson, initEnterpriseStudio, loadStudentIntoEnterpriseStudio, mutateEnterpriseLayer, onEnterpriseContentInput, onEnterpriseDesignControl, onEnterpriseImageUpload, openEnterpriseBatchModal, openEnterpriseProjectsModal, openEnterpriseTemplateZoomPreview, pickEnterpriseLocalPraise, printEnterpriseCardSheet, redoEnterpriseStudio, renderEnterpriseStudioUI, resetEnterpriseDesignOnly, saveEnterpriseProject, selectEnterpriseLayer, setEnterpriseStudioMode, setEnterpriseStudioTab, toggleEnterpriseFlashcardFlip, toggleEnterpriseFlashcardHint, toggleEnterpriseTemplateFav, toggleEnterpriseUiComplexity, undoEnterpriseStudio, updateEnterpriseImageControl } from './cards/card-studio';
 import {
   getLastSyncLabel, getOfflineStatusSnapshot, recordLastSuccessfulSync,
   registerTeacherServiceWorker, triggerPendingSyncNow, updateOfflineStatusUI
@@ -1315,7 +1315,7 @@ function goTab(tabId: string): void {
   playAppSound('nav');
   if (tabId === 'home') refreshHomeWidgets();
   if (tabId === 'results' && appState.resultsView === 'analytics') requestAnimationFrame(() => renderAnalyticsView());
-  if (tabId === 'studio') renderFullArtStudioUI();
+  if (tabId === 'studio') renderEnterpriseStudioUI();
   if (tabId === 'settings') populateExperienceCenterUI();
   updateContextCrumb(tabId);
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -3630,6 +3630,39 @@ async function downloadAwardJpeg(): Promise<void> {
 }
 
 
+
+function convertEnterpriseToExam(): void {
+  const conv = getEnterpriseFlashcardQuizPayload();
+  if (!conv.questions.length) {
+    toast('اكتب السؤال والإجابة في البطاقة التعليمية أولاً.', 'warn');
+    return;
+  }
+  appState.isMultiLevel = false;
+  appState.draftQuestions = conv.questions;
+  const tEl = $<HTMLInputElement>('ex-title'); if (tEl) tEl.value = conv.title;
+  const sEl = $<HTMLInputElement>('ex-subject'); if (sEl) sEl.value = conv.subject;
+  goTab('exams');
+  AppFacade.setExamsView('create');
+  AppFacade.setExamStep(2);
+  renderQuestionsEditor();
+  toast('✅ تم تحويل البطاقة إلى سؤال جاهز في صانع الاختبارات!', 'ok');
+}
+
+function openCurrentStudentInEnterpriseStudio(): void {
+  const r = appState.awardMode === 'single' ? (appState.awardTarget as StudentResult | null) : null;
+  closeModal('modal-award');
+  goTab('studio');
+  if (r) {
+    loadStudentIntoEnterpriseStudio({
+      studentName: r.studentName,
+      examTitle: r.examTitle,
+      score: r.score,
+      totalPoints: r.totalPoints,
+      subject: $<HTMLInputElement>('aw-subject')?.value || r.examTitle
+    });
+  }
+}
+
 function convertFullArtToExam(): void {
   const conv = getFullArtQuizPayload();
   if (!conv.questions.length) {
@@ -4422,7 +4455,7 @@ const AppFacade = {
       box.innerHTML = errs.slice(0, 6).map((e) => '<div class="muted" style="font-size:0.72rem;direction:ltr;text-align:left;">[' + esc(e.ts) + '] ' + esc(e.source) + ': ' + esc(e.message) + '</div>').join('');
       b.appendChild(box);
     }
-    const copyDiag = makeBtn('📋 نسخ تقرير التشخيص كاملاً', 'btn-outline btn-block btn-xs', () => void copyText(formatErrorReportText('92.0'), 'تم نسخ تقرير التشخيص.'));
+    const copyDiag = makeBtn('📋 نسخ تقرير التشخيص كاملاً', 'btn-outline btn-block btn-xs', () => void copyText(formatErrorReportText('93.0'), 'تم نسخ تقرير التشخيص.'));
     copyDiag.style.marginTop = '10px';
     b.appendChild(copyDiag);
   },
@@ -4436,7 +4469,7 @@ const AppFacade = {
   filterAwardArchCat, onAwardStudentPick, onAwardDataInput, toggleFocusMode, clearSettingsSearch,
   setAwardToolTab, searchAwardDesigns100, searchAwardColors100, stepAwardStudent, randomizeAward100x100, applySmartAwardAI, generateAwardPraiseAI, generateAwardMascotAI, toggleAwardPreviewZoom, saveCurrentAwardRecord, openAwardAchievementHistory,
   undoHonorEdit, onHonorDesignChange, nudgeHonorFontScale, onHonorVisToggle, toggleHonorFavorite, aiAutoDesignHonorCard,
-  updateExperienceFromUI, testExperienceSound, testExperienceVibration, testExperienceNotification, requestAppNotificationPermission, openNotificationInboxModal, onCustomAudioUpload, clearCustomAudioFile, onCustomIconUpload, restoreDefaultLauncherIcon, saveCustomThemePresetPrompt, resetExperienceAll, scheduleAppReminder, cancelAppReminder, convertCardsToExam, runActiveAwardQualityAudit, openBatchAwardsStudioModal, downloadCardJpeg, exportCardPrintPdf, onCardContentKindChange, onCardDifficultyChange, redoCardEdit, runCardDeckQualityAudit, toggleCardStageZoom, copyCardDesignStyle, openCreativeDirectorBriefModal, openDeckVersionsModal, openDesignVariationsModal, pasteCardDesignStyle, resetCardOverrides, runCardAiDesignAction, saveCurrentAsBrandIdentity, saveDeckVersionSnapshot, setHybridCreationMode, updateCardOverride, applyStudyDirectionById, applyEduTemplate20, filterEduTpl20Cat, filterAwardTpl20Cat, copyFullArtPromptForGemini, downloadFullArtPosterPng, extractFullArtPointsFromFiles, generateFullArtPosterNow, importFullArtPosterFromPhone, onFullArtFieldChange, openFullArtGalleryModal, saveFullArtPosterToGallery, selectFullArtEduStyle, shareFullArtPosterPng, convertFullArtToExam, generateFullArtAwardNow, copyFullArtAwardPrompt, importFullArtAwardFromPhone, openFlashcardStudyModeModal, studioStartFrom, applyAwardDirectionById, awardHubFocusCategory, openStructuredAwardOrchestrationModal, saveCurrentAwardAsPersonalTemplate, openAwardPersonalTemplatesModal, downloadAwardJpeg,
+  updateExperienceFromUI, testExperienceSound, testExperienceVibration, testExperienceNotification, requestAppNotificationPermission, openNotificationInboxModal, onCustomAudioUpload, clearCustomAudioFile, onCustomIconUpload, restoreDefaultLauncherIcon, saveCustomThemePresetPrompt, resetExperienceAll, scheduleAppReminder, cancelAppReminder, convertCardsToExam, runActiveAwardQualityAudit, openBatchAwardsStudioModal, downloadCardJpeg, exportCardPrintPdf, onCardContentKindChange, onCardDifficultyChange, redoCardEdit, runCardDeckQualityAudit, toggleCardStageZoom, copyCardDesignStyle, openCreativeDirectorBriefModal, openDeckVersionsModal, openDesignVariationsModal, pasteCardDesignStyle, resetCardOverrides, runCardAiDesignAction, saveCurrentAsBrandIdentity, saveDeckVersionSnapshot, setHybridCreationMode, updateCardOverride, applyStudyDirectionById, applyEduTemplate20, filterEduTpl20Cat, filterAwardTpl20Cat, copyFullArtPromptForGemini, downloadFullArtPosterPng, extractFullArtPointsFromFiles, generateFullArtPosterNow, importFullArtPosterFromPhone, onFullArtFieldChange, openFullArtGalleryModal, saveFullArtPosterToGallery, selectFullArtEduStyle, shareFullArtPosterPng, convertFullArtToExam, generateFullArtAwardNow, copyFullArtAwardPrompt, importFullArtAwardFromPhone, convertEnterpriseToExam, openCurrentStudentInEnterpriseStudio, applyEnterpriseTemplate, exportEnterprisePdf, exportEnterprisePng, exportEnterpriseProjectJson, extractToEnterpriseFlashcardAI, filterEnterpriseTemplates, getEnterpriseFlashcardQuizPayload, importEnterpriseProjectJson, initEnterpriseStudio, loadStudentIntoEnterpriseStudio, mutateEnterpriseLayer, onEnterpriseContentInput, onEnterpriseDesignControl, onEnterpriseImageUpload, openEnterpriseBatchModal, openEnterpriseProjectsModal, openEnterpriseTemplateZoomPreview, pickEnterpriseLocalPraise, printEnterpriseCardSheet, redoEnterpriseStudio, renderEnterpriseStudioUI, resetEnterpriseDesignOnly, saveEnterpriseProject, selectEnterpriseLayer, setEnterpriseStudioMode, setEnterpriseStudioTab, toggleEnterpriseFlashcardFlip, toggleEnterpriseFlashcardHint, toggleEnterpriseTemplateFav, toggleEnterpriseUiComplexity, undoEnterpriseStudio, updateEnterpriseImageControl, openFlashcardStudyModeModal, studioStartFrom, applyAwardDirectionById, awardHubFocusCategory, openStructuredAwardOrchestrationModal, saveCurrentAwardAsPersonalTemplate, openAwardPersonalTemplatesModal, downloadAwardJpeg,
   quickLaunchExam: () => {
     const topic = ($<HTMLInputElement>('home-topic')?.value || '').trim();
     goTab('exams'); AppFacade.setExamsView('create'); AppFacade.setExamStep(1);
@@ -5541,6 +5574,7 @@ async function boot(): Promise<void> {
   refreshHomeWidgets();
   void initCardStudio();
   void initFullArtPosterStudio();
+  void initEnterpriseStudio();
   installInteractiveShellGestures();
   applyDashboardPrefsUI();
   updateOfflineStatusUI();
@@ -5624,13 +5658,13 @@ async function boot(): Promise<void> {
   bindKeyboardShortcuts({
     onSearch: () => AppFacade.openGlobalSearch(),
     onUndo: () => {
-      if ($('page-studio')?.classList.contains('active')) undoCardEdit();
+      if ($('page-studio')?.classList.contains('active')) undoEnterpriseStudio();
       else if ($('page-exams')?.classList.contains('active') && lastDeletedQuestion) AppFacade.undoDeletedQuestion();
     },
     onSwitchTab: (tabId: string) => goTab(tabId),
     onQuickSave: () => {
       const act = document.querySelector('.page.active')?.id || '';
-      if (act === 'page-studio') void saveCurrentCardDeck();
+      if (act === 'page-studio') void saveEnterpriseProject(false);
       else if (act === 'page-settings') void AppFacade.saveSettings();
       else toast('💾 جميع بياناتك محفوظة تلقائياً محلياً.', 'ok');
     },

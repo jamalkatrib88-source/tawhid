@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Tawhid OS 2027 v92.0 AI Full-Art Illustrated Poster & Exam-Result Award Studios (Audio + Notif + Haptics + Live Widgets + 3D/Motion) & 100x100 Card Studio — Full E2E Verification', () => {
+test.describe('Tawhid OS 2027 v93.0 EDU CREATIVE STUDIO — 50 Local Templates, Sticky Preview, Offline Independence & E2E (Audio + Notif + Haptics + Live Widgets + 3D/Motion) & 100x100 Card Studio — Full E2E Verification', () => {
   test('Home Bento Dashboard boots cleanly with 3-tab dock (zero Studio), Command Palette & Settings work', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -108,22 +108,47 @@ test.describe('Tawhid OS 2027 v92.0 AI Full-Art Illustrated Poster & Exam-Result
     expect(errors).toEqual([]);
   });
 
-  test('v92.0 AI Full-Art Illustrated Poster Studio renders 10 art styles, edits points, & converts to exam with 0 errors', async ({ page }) => {
+  test('v93.0 EDU CREATIVE STUDIO works 100% offline with Gemini API blocked: 50 templates, category filter, award/flashcard flip, layers & save with 0 errors', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
+
+    // Explicitly block ALL Gemini API traffic to prove 100% design/preview independence!
+    await page.route('**/*generativelanguage.googleapis.com/**', (route) => route.abort());
+
     await page.goto('/');
     await page.click('.dock-btn[data-tab="studio"]');
     await expect(page.locator('#page-studio')).toBeVisible();
-    await expect(page.locator('#ap-stage')).toBeVisible();
-    await expect(page.locator('#ap-styles-grid .ap-style-card')).toHaveCount(10);
+    await expect(page.locator('#es-card-root')).toBeVisible();
+    await expect(page.locator('#es-tpl-grid .es-tpl-card')).toHaveCount(50);
 
-    await page.locator('#ap-styles-grid .ap-style-card').nth(1).click();
-    await expect(page.locator('#ap-styles-grid .ap-style-card').nth(1)).toHaveClass(/active/);
+    // Switch template non-destructively (student name must remain intact!)
+    await page.click('#es-nav-content');
+    await page.fill('#es-aw-student', 'آية خالد قطريب');
+    await page.fill('#es-aw-score', '19');
+    await page.fill('#es-aw-max', '20');
+    await expect(page.locator('#es-card-root')).toContainText('آية خالد قطريب');
+    await expect(page.locator('#es-card-root')).toContainText('95%');
 
-    await page.fill('#ap-title', 'أشهر السنة الهجرية');
-    await expect(page.locator('#ap-btn-generate')).toBeVisible();
+    await page.click('#es-nav-templates');
+    await page.locator('#es-tpl-grid .es-tpl-card').nth(8).click();
+    await expect(page.locator('#es-card-root')).toContainText('آية خالد قطريب');
 
-    await page.click('#ap-btn-to-quiz');
+    // Switch to Educational Flashcard Mode & test Two-Sided Flip
+    await page.click('#es-mode-flashcard');
+    await page.click('#es-nav-content');
+    await page.selectOption('#es-fc-display', 'two_sided');
+    await page.click('#es-btn-flip');
+    await expect(page.locator('#es-card-root')).toContainText('الوجه الخلفي');
+
+    // Open Visual Editor & verify 12 palettes + Advanced Layers
+    await page.click('#es-nav-editor');
+    await expect(page.locator('#es-palettes-grid .es-pal-btn')).toHaveCount(12);
+    await page.click('#es-btn-adv-mode');
+    await expect(page.locator('#es-layers-list .cs-layer-row')).toHaveCount(11);
+
+    // Convert Educational Flashcard to Exam Builder
+    await page.click('#es-nav-export');
+    await page.click('#es-btn-to-quiz');
     await expect(page.locator('#page-exams')).toBeVisible();
     await expect(page.locator('#ex-step-2')).toBeVisible();
     expect(errors).toEqual([]);

@@ -1,9 +1,9 @@
 {
   "name": "tawhid-os-2027",
-  "version": "92.0.0",
+  "version": "93.0.0",
   "private": true,
   "type": "module",
-  "description": "مدرسة التوحيد — Tawhid OS 2027 v92.0 AI Full-Art Illustrated Poster & Award Studios (10 Illustrated Educational Art Styles + 10 Illustrated Exam-Result Award Art Styles via Gemini Nano Banana Pro + Zero Old HTML Boxes + Swipe-Safe + 20 Islamic 3D Icons)",
+  "description": "مدرسة التوحيد — Tawhid OS 2027 v93.0 EDU CREATIVE STUDIO Enterprise Edition (50 Distinct Deterministic Local Templates across 7 Categories + Sticky Original Image Preview + Visual Layers Editor + Undo/Redo + Safe Award & Flashcard Engines + Offline PNG/PDF/Batch Export + 0 Gemini Dependency for Design)",
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",

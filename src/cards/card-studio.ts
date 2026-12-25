@@ -10,8 +10,30 @@ import {
   CONTENT_KIND_GOVERNANCE,
   EDU_TEMPLATES_20,
   EDU_TPL20_CATS,
+  computeSafeAwardGrade,
+  createDefaultStudioLayers,
+  DEFAULT_STUDIO_GRADE_THRESHOLDS,
+  ENTERPRISE_TEMPLATES_50,
   FULL_ART_EDU_STYLES_10,
+  getEnterpriseTemplateById,
+  LOCAL_ENCOURAGEMENT_LIBRARY,
+  pickLocalEncouragementPhrase,
+  STUDIO_COLOR_PALETTES_12,
+  STUDIO_SIZES_10,
+  TEMPLATE_GROUPS_7,
+  type EnterpriseTemplate50,
+  type FlashcardKindId,
   type FullArtPosterRecord,
+  type StudioCardMode,
+  type StudioColorMood,
+  type StudioImageFit,
+  type StudioImageMode,
+  type StudioLayerKey,
+  type StudioOrientation,
+  type StudioProjectDoc,
+  type StudioSizeId,
+  type TemplateGroupId,
+  type TemplateMotifAsset,
   STUDY_DIRECTIONS_15,
   type EduTpl20Cat,
   validateTemplateManifestQuality,
@@ -55,7 +77,16 @@ import {
   type ExtractedSegment,
   type ExtractionMode
 } from './card-scope';
-import { buildEduCardHtml, captureEduCardToDataUrl, mountLiveEduCard } from './card-renderer';
+import {
+  buildEduCardHtml,
+  buildEnterprisePrintSheetHtml,
+  buildEnterpriseThumbHtml,
+  captureEduCardToDataUrl,
+  captureEnterpriseStudioCard,
+  mountEnterpriseStudioCard,
+  mountLiveEduCard,
+  renderEnterpriseStudioCardHtml
+} from './card-renderer';
 import {
   analyzeContentForDesign,
   applyAiDesignActionToDeck,
@@ -2098,7 +2129,7 @@ export function renderFullArtStudioUI(): void {
   syncVal('ap-takeaway', apState.takeaway);
 
   // 2. Render 10 Full-Art Style Cards
-  const grid = $('ap-styles-grid');
+  const grid = document.getElementById('ap-styles-grid');
   if (grid) {
     grid.innerHTML = '';
     const frag = document.createDocumentFragment();
@@ -2121,7 +2152,7 @@ export function renderFullArtStudioUI(): void {
   }
 
   // 3. Render Live Poster Stage (ONLY the full-art illustrated image — ZERO old HTML boxes!)
-  const stage = $('ap-stage');
+  const stage = document.getElementById('ap-stage');
   if (stage) {
     if (apState.imageDataUrl) {
       stage.innerHTML =
@@ -2138,8 +2169,8 @@ export function renderFullArtStudioUI(): void {
   }
 
   // 4. Toggle Export/Share Actions Bar
-  $('ap-ready-actions')?.classList.toggle('hidden', !apState.imageDataUrl);
-  const provEl = $('ap-provider-badge');
+  document.getElementById('ap-ready-actions')?.classList.toggle('hidden', !apState.imageDataUrl);
+  const provEl = document.getElementById('ap-provider-badge');
   if (provEl) {
     provEl.textContent = apState.provider ? '✓ ' + apState.provider : 'جاهز للتوليد';
   }
@@ -2156,19 +2187,19 @@ export function selectFullArtEduStyle(styleId: string): void {
 }
 
 export function onFullArtFieldChange(): void {
-  apState.title = ($<HTMLInputElement>('ap-title')?.value || '').trim();
-  apState.subject = ($<HTMLInputElement>('ap-subject')?.value || '').trim();
-  apState.ageGroup = ($<HTMLSelectElement>('ap-age')?.value || 'junior') as FullArtStudioState['ageGroup'];
-  apState.ratio = ($<HTMLSelectElement>('ap-ratio')?.value || '4:5') as FullArtStudioState['ratio'];
-  apState.signMode = ($<HTMLSelectElement>('ap-sign')?.value || 'gold_fb') as FullArtStudioState['signMode'];
-  apState.pointsText = $<HTMLTextAreaElement>('ap-points')?.value || '';
-  apState.takeaway = ($<HTMLInputElement>('ap-takeaway')?.value || '').trim();
+  apState.title = ((document.getElementById('ap-title') as HTMLInputElement | null)?.value || '').trim();
+  apState.subject = ((document.getElementById('ap-subject') as HTMLInputElement | null)?.value || '').trim();
+  apState.ageGroup = ((document.getElementById('ap-age') as HTMLSelectElement | null)?.value || 'junior') as FullArtStudioState['ageGroup'];
+  apState.ratio = ((document.getElementById('ap-ratio') as HTMLSelectElement | null)?.value || '4:5') as FullArtStudioState['ratio'];
+  apState.signMode = ((document.getElementById('ap-sign') as HTMLSelectElement | null)?.value || 'gold_fb') as FullArtStudioState['signMode'];
+  apState.pointsText = (document.getElementById('ap-points') as HTMLTextAreaElement | null)?.value || '';
+  apState.takeaway = ((document.getElementById('ap-takeaway') as HTMLInputElement | null)?.value || '').trim();
   saveFullArtDraftNow();
 }
 
 export function setFullArtSourceFiles(files: UploadedFile[]): void {
   apFiles = files;
-  const box = $('ap-files-chips');
+  const box = document.getElementById('ap-files-chips');
   if (!box) return;
   box.innerHTML = '';
   apFiles.forEach((f, idx) => {
@@ -2380,6 +2411,1100 @@ export function getFullArtQuizPayload() {
     title: apState.title || 'اختبار من البوستر التعليمي',
     subject: apState.subject || 'عام',
     slides: [{ badge: apState.subject, heading: apState.title, subtitle: '', items, takeaway: apState.takeaway }]
+  };
+  return {
+    title: tmpDeck.title,
+    subject: tmpDeck.subject,
+    questions: convertEduDeckToExamQuestions(tmpDeck)
+  };
+}
+
+// ==================== v93.0 EDU CREATIVE STUDIO — COMPLETE ENTERPRISE CONTROLLER (0 GEMINI DEPENDENCY FOR DESIGN) ====================
+const ES_DRAFT_IDB_KEY = 'edu_studio_v93_draft';
+const ES_PROJECTS_IDB_KEY = 'edu_studio_v93_projects';
+const ES_FAVS_IDB_KEY = 'edu_studio_v93_favs';
+const ES_RECENT_IDB_KEY = 'edu_studio_v93_recent';
+
+let esDoc: StudioProjectDoc = createDefaultEnterpriseDoc();
+let esUndoStack: string[] = [];
+let esRedoStack: string[] = [];
+let esActiveTab: 'templates' | 'content' | 'image' | 'editor' | 'export' = 'templates';
+let esUiMode: 'simple' | 'advanced' = 'simple';
+
+// Gallery Filters
+let esFilterGroup: TemplateGroupId | 'all' = 'all';
+let esFilterMood: StudioColorMood | 'all' = 'all';
+let esFilterOrient: StudioOrientation | 'all' = 'all';
+let esFilterMode: 'all' | 'award' | 'flashcard' = 'all';
+let esSortBy: 'all' | 'favorites' | 'recent' = 'all';
+let esSearchQ = '';
+
+// Persisted Favorites, Recents & Saved Projects
+let esFavTemplateIds: string[] = ['tpl_01', 'tpl_02', 'tpl_09', 'tpl_17', 'tpl_43'];
+let esRecentTemplateIds: string[] = ['tpl_01'];
+let esSavedProjects: StudioProjectDoc[] = [];
+let esSelectedLayer: StudioLayerKey = 'primary_name';
+let esBatchStudents: Array<{ name: string; score: number; maxScore: number; subject: string; gradeClass: string }> = [];
+
+export function createDefaultEnterpriseDoc(): StudioProjectDoc {
+  return {
+    id: 'ES_' + Date.now().toString(36),
+    name: 'مشروع استوديو التوحيد',
+    mode: 'award',
+    templateId: 'tpl_01',
+    sizeId: 'digital_4_5',
+    customWidth: 1080,
+    customHeight: 1350,
+    showBleed: false,
+    showSafeGuides: false,
+    fontTitle: 'Amiri',
+    fontBody: 'Cairo',
+    fontScale: 1,
+    paletteId: '',
+    customColors: undefined,
+    motifOverride: undefined,
+    showOrnaments: true,
+    showFrame: true,
+    layers: createDefaultStudioLayers(),
+    image: {
+      dataUrl: '',
+      fileName: '',
+      mode: 'pinned',
+      fit: 'cover',
+      zoom: 1,
+      panX: 0,
+      panY: 0,
+      pinnedVisible: true
+    },
+    award: {
+      title: 'شهادة تفوّق وتكريم',
+      subtitle: 'تُمنح بكل فخر واعتزاز للطالب المتميّز:',
+      studentName: 'خالد جمال قطريب',
+      schoolName: 'مدرسة التوحيد',
+      teacherName: 'جمال خالد قطريب',
+      gradeClass: 'الصف السادس',
+      subject: 'التربية الإسلامية',
+      score: 19,
+      maxScore: 20,
+      customGradeLabel: '',
+      encouragement: '',
+      dateStr: new Date().toISOString().slice(0, 10),
+      hideNumericScore: false,
+      showSignature: true
+    },
+    flashcard: {
+      kind: 'qa',
+      title: 'مراجعة سريعة في العقيدة',
+      question: 'ما هي أركان الإسلام الخمسة بالترتيب؟',
+      answer: 'الشهادتان، إقام الصلاة، إيتاء الزكاة، صوم رمضان، وحج بيت الله الحرام لمن استطاع إليه سبيلاً.',
+      explanation: 'بُني الإسلام على هذه الأركان الخمسة العظيمة التي تُقيم دين المسلم.',
+      hint: 'تبدأ بالشهادتين وتنتهي بالحج.',
+      options: ['الشهادتان والصلاة والزكاة والصوم والحج', 'الإيمان بالملائكة والكتب', 'بر الوالدين والصدق', 'طلب العلم والأخلاق'],
+      correctIndex: 0,
+      terms: 'أركان الإسلام',
+      source: 'كتاب التربية الإسلامية',
+      subject: 'التربية الإسلامية',
+      unit: 'الوحدة الأولى',
+      pageNumber: '14',
+      displayMode: 'single',
+      flipped: false,
+      showHint: false
+    },
+    gradeThresholds: JSON.parse(JSON.stringify(DEFAULT_STUDIO_GRADE_THRESHOLDS)),
+    updatedAtIso: new Date().toISOString()
+  };
+}
+
+function esPushUndo(): void {
+  try {
+    esUndoStack.push(JSON.stringify(esDoc));
+    if (esUndoStack.length > 30) esUndoStack.shift();
+    esRedoStack = [];
+  } catch (_) {}
+}
+
+let esDraftTimer: ReturnType<typeof setTimeout> | null = null;
+function esScheduleDraftSave(): void {
+  esDoc.updatedAtIso = new Date().toISOString();
+  if (esDraftTimer) clearTimeout(esDraftTimer);
+  esDraftTimer = setTimeout(() => {
+    void idbPut('kv', { key: ES_DRAFT_IDB_KEY, doc: esDoc, updatedAt: Date.now() }).catch(() => {});
+  }, 450);
+}
+
+export async function initEnterpriseStudio(): Promise<void> {
+  try {
+    const dr = await idbGet<{ key: string; doc?: StudioProjectDoc }>('kv', ES_DRAFT_IDB_KEY);
+    if (dr?.doc && dr.doc.templateId) {
+      esDoc = { ...createDefaultEnterpriseDoc(), ...dr.doc };
+      if (!Array.isArray(esDoc.layers) || !esDoc.layers.length) esDoc.layers = createDefaultStudioLayers();
+      if (!Array.isArray(esDoc.gradeThresholds) || !esDoc.gradeThresholds.length) {
+        esDoc.gradeThresholds = JSON.parse(JSON.stringify(DEFAULT_STUDIO_GRADE_THRESHOLDS));
+      }
+    }
+    const pr = await idbGet<{ key: string; list?: StudioProjectDoc[] }>('kv', ES_PROJECTS_IDB_KEY);
+    if (Array.isArray(pr?.list)) esSavedProjects = pr.list;
+    const fv = await idbGet<{ key: string; list?: string[] }>('kv', ES_FAVS_IDB_KEY);
+    if (Array.isArray(fv?.list)) esFavTemplateIds = fv.list;
+    const rc = await idbGet<{ key: string; list?: string[] }>('kv', ES_RECENT_IDB_KEY);
+    if (Array.isArray(rc?.list)) esRecentTemplateIds = rc.list;
+  } catch (_) {}
+
+  // Default school/teacher from app settings if blank
+  if (!esDoc.award.schoolName) esDoc.award.schoolName = appState.settings.schoolName || 'مدرسة التوحيد';
+  if (!esDoc.award.teacherName) esDoc.award.teacherName = appState.settings.signature || 'جمال خالد قطريب';
+  renderEnterpriseStudioUI();
+}
+
+export function loadStudentIntoEnterpriseStudio(r: {
+  studentName?: string;
+  examTitle?: string;
+  score?: number;
+  totalPoints?: number;
+  subject?: string;
+  grade?: string;
+}): void {
+  esPushUndo();
+  esDoc.mode = 'award';
+  esDoc.award.studentName = String(r.studentName || esDoc.award.studentName).trim();
+  esDoc.award.title = 'شهادة تفوّق وتكريم';
+  esDoc.award.subject = String(r.subject || r.examTitle || esDoc.award.subject).trim();
+  esDoc.award.gradeClass = String(r.grade || esDoc.award.gradeClass).trim();
+  esDoc.award.score = Number.isFinite(Number(r.score)) ? Number(r.score) : esDoc.award.score;
+  esDoc.award.maxScore = Number(r.totalPoints) > 0 ? Number(r.totalPoints) : esDoc.award.maxScore;
+  esDoc.award.encouragement = '';
+  esDoc.award.schoolName = appState.settings.schoolName || esDoc.award.schoolName;
+  esDoc.award.teacherName = appState.settings.signature || esDoc.award.teacherName;
+  esScheduleDraftSave();
+  renderEnterpriseStudioUI();
+}
+
+export function renderEnterpriseStudioUI(): void {
+  // 1. Mount Live Deterministic Card & Inspect Contrast / Grade / Overflow Warnings
+  const status = mountEnterpriseStudioCard(esDoc, 'es-stage-host');
+  const warnBox = $('es-live-warnings');
+  if (warnBox) {
+    const msgs = [
+      status.contrastWarn,
+      ...status.gradeWarnings,
+      status.overflowed ? '⚠️ النص طويل مقارنة بمساحة البطاقة — تم تقليص الخط تلقائياً؛ اختصر النص أو اختر مقاساً أكبر.' : ''
+    ].filter(Boolean);
+    if (msgs.length) {
+      warnBox.innerHTML = msgs.map((m) => '<div>' + esc(m) + '</div>').join('');
+      warnBox.classList.remove('hidden');
+    } else {
+      warnBox.classList.add('hidden');
+      warnBox.innerHTML = '';
+    }
+  }
+
+  // 2. Sync Sticky Original Image Preview Bar!
+  const stickyBar = $('es-sticky-img-bar');
+  if (stickyBar) {
+    const showSticky = Boolean(esDoc.image.dataUrl && esDoc.image.pinnedVisible);
+    stickyBar.classList.toggle('hidden', !showSticky);
+    const thumb = $<HTMLImageElement>('es-sticky-thumb');
+    if (thumb && esDoc.image.dataUrl) thumb.src = esDoc.image.dataUrl;
+    const nm = $('es-sticky-name');
+    if (nm) nm.textContent = esDoc.image.fileName || 'الصورة الأصلية المثبّتة';
+    const mdLbl = $('es-sticky-mode-lbl');
+    const modeAr: Record<StudioImageMode, string> = {
+      pinned: 'مثبّتة للمقارنة فقط',
+      inside: 'داخل البطاقة',
+      background: 'خلفية للبطاقة',
+      reference: 'صورة مرجعية تعليمية'
+    };
+    if (mdLbl) mdLbl.textContent = 'الوضع: ' + modeAr[esDoc.image.mode];
+  }
+
+  // 3. Sync Top Mode Switch & Tabs & Simple/Advanced toggle
+  $('es-mode-award')?.classList.toggle('active', esDoc.mode === 'award');
+  $('es-mode-flashcard')?.classList.toggle('active', esDoc.mode === 'flashcard');
+  $('es-award-fields')?.classList.toggle('hidden', esDoc.mode !== 'award');
+  $('es-flash-fields')?.classList.toggle('hidden', esDoc.mode !== 'flashcard');
+  $('es-flip-bar')?.classList.toggle('hidden', esDoc.mode !== 'flashcard');
+
+  (['templates', 'content', 'image', 'editor', 'export'] as const).forEach((t) => {
+    $('es-nav-' + t)?.classList.toggle('active', esActiveTab === t);
+    $('es-pane-' + t)?.classList.toggle('hidden', esActiveTab !== t);
+  });
+
+  const advBtn = $('es-btn-adv-mode');
+  if (advBtn) advBtn.textContent = esUiMode === 'advanced' ? 'وضع متقدم ✓' : 'وضع بسيط';
+  document.querySelectorAll<HTMLElement>('.es-adv-only').forEach((el) => {
+    el.classList.toggle('hidden', esUiMode !== 'advanced');
+  });
+
+  // 4. Sync Form Inputs (idle-safe so cursor never jumps!)
+  const syncV = (id: string, v: string) => {
+    const el = $<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(id);
+    if (el && document.activeElement !== el) el.value = v;
+  };
+  const syncC = (id: string, v: boolean) => {
+    const el = $<HTMLInputElement>(id);
+    if (el) el.checked = v;
+  };
+
+  syncV('es-proj-name', esDoc.name);
+  syncV('es-size-sel', esDoc.sizeId);
+  syncV('es-custom-w', String(esDoc.customWidth));
+  syncV('es-custom-h', String(esDoc.customHeight));
+  $('es-custom-size-row')?.classList.toggle('hidden', esDoc.sizeId !== 'custom');
+  syncV('es-font-title', esDoc.fontTitle);
+  syncV('es-font-body', esDoc.fontBody);
+  syncV('es-font-scale', String(esDoc.fontScale));
+  const fsLbl = $('es-font-scale-lbl'); if (fsLbl) fsLbl.textContent = Math.round(esDoc.fontScale * 100) + '%';
+  syncC('es-chk-orn', esDoc.showOrnaments);
+  syncC('es-chk-frame', esDoc.showFrame);
+  syncC('es-chk-bleed', esDoc.showBleed);
+  syncC('es-chk-guides', esDoc.showSafeGuides);
+
+  // Award fields
+  syncV('es-aw-title', esDoc.award.title);
+  syncV('es-aw-sub', esDoc.award.subtitle);
+  syncV('es-aw-student', esDoc.award.studentName);
+  syncV('es-aw-school', esDoc.award.schoolName);
+  syncV('es-aw-teacher', esDoc.award.teacherName);
+  syncV('es-aw-class', esDoc.award.gradeClass);
+  syncV('es-aw-subject', esDoc.award.subject);
+  syncV('es-aw-score', String(esDoc.award.score));
+  syncV('es-aw-max', String(esDoc.award.maxScore));
+  syncV('es-aw-grade-custom', esDoc.award.customGradeLabel);
+  syncV('es-aw-praise', esDoc.award.encouragement);
+  syncV('es-aw-date', esDoc.award.dateStr);
+  syncC('es-aw-hide-num', esDoc.award.hideNumericScore);
+  syncC('es-aw-show-sig', esDoc.award.showSignature);
+  const calc = computeSafeAwardGrade(esDoc.award.score, esDoc.award.maxScore, esDoc.gradeThresholds);
+  const pctBadge = $('es-aw-pct-badge');
+  if (pctBadge) pctBadge.textContent = calc.percentage + '% • ' + (esDoc.award.customGradeLabel || calc.gradeLabel);
+
+  // Flashcard fields
+  syncV('es-fc-kind', esDoc.flashcard.kind);
+  syncV('es-fc-display', esDoc.flashcard.displayMode);
+  syncV('es-fc-title', esDoc.flashcard.title);
+  syncV('es-fc-q', esDoc.flashcard.question);
+  syncV('es-fc-a', esDoc.flashcard.answer);
+  syncV('es-fc-exp', esDoc.flashcard.explanation);
+  syncV('es-fc-hint', esDoc.flashcard.hint);
+  syncV('es-fc-subj', esDoc.flashcard.subject);
+  syncV('es-fc-unit', esDoc.flashcard.unit);
+  syncV('es-fc-source', esDoc.flashcard.source);
+  syncV('es-fc-page', esDoc.flashcard.pageNumber);
+  syncV('es-fc-opts', (esDoc.flashcard.options || []).join('\n'));
+  syncV('es-fc-cidx', String(esDoc.flashcard.correctIndex || 0));
+
+  // Image controls
+  syncV('es-img-mode', esDoc.image.mode);
+  syncV('es-img-fit', esDoc.image.fit);
+  syncV('es-img-zoom', String(esDoc.image.zoom));
+  syncV('es-img-panx', String(esDoc.image.panX));
+  syncV('es-img-pany', String(esDoc.image.panY));
+
+  // 5. Render Active Panel Sub-Views
+  if (esActiveTab === 'templates') renderEnterpriseTemplateGallery();
+  if (esActiveTab === 'editor') renderEnterpriseLayerAndPaletteEditor();
+}
+
+export function setEnterpriseStudioMode(mode: StudioCardMode): void {
+  haptic();
+  esPushUndo();
+  esDoc.mode = mode;
+  // Suggest a matching template only if current template doesn't support this mode
+  const curTpl = getEnterpriseTemplateById(esDoc.templateId);
+  if (mode === 'flashcard' && curTpl.cardMode === 'award') {
+    esDoc.templateId = 'tpl_43';
+    esDoc.sizeId = 'flash_std';
+  } else if (mode === 'award' && curTpl.cardMode === 'flashcard') {
+    esDoc.templateId = 'tpl_01';
+    esDoc.sizeId = 'digital_4_5';
+  }
+  esScheduleDraftSave();
+  renderEnterpriseStudioUI();
+}
+
+export function setEnterpriseStudioTab(tab: 'templates' | 'content' | 'image' | 'editor' | 'export'): void {
+  haptic();
+  esActiveTab = tab;
+  renderEnterpriseStudioUI();
+}
+
+export function toggleEnterpriseUiComplexity(): void {
+  haptic();
+  esUiMode = esUiMode === 'simple' ? 'advanced' : 'simple';
+  renderEnterpriseStudioUI();
+  toast(esUiMode === 'advanced' ? '🎛️ تم فتح الوضع المتقدم (الطبقات، الألوان المخصّصة، الهوامش، Bleed).' : '✨ تم التبديل للوضع البسيط الهادئ.', 'info');
+}
+
+export function undoEnterpriseStudio(): void {
+  const prev = esUndoStack.pop();
+  if (!prev) { toast('لا توجد خطوة سابقة للتراجع.', 'info'); return; }
+  haptic();
+  esRedoStack.push(JSON.stringify(esDoc));
+  esDoc = JSON.parse(prev) as StudioProjectDoc;
+  esScheduleDraftSave();
+  renderEnterpriseStudioUI();
+  toast('↩ تم التراجع.', 'ok');
+}
+
+export function redoEnterpriseStudio(): void {
+  const next = esRedoStack.pop();
+  if (!next) { toast('لا توجد خطوة لإعادتها.', 'info'); return; }
+  haptic();
+  esUndoStack.push(JSON.stringify(esDoc));
+  esDoc = JSON.parse(next) as StudioProjectDoc;
+  esScheduleDraftSave();
+  renderEnterpriseStudioUI();
+  toast('↪ تمت الإعادة.', 'ok');
+}
+
+export function resetEnterpriseDesignOnly(): void {
+  esPushUndo();
+  const tpl = getEnterpriseTemplateById(esDoc.templateId);
+  esDoc.fontTitle = tpl.fontTitle;
+  esDoc.fontBody = tpl.fontBody;
+  esDoc.fontScale = 1;
+  esDoc.paletteId = '';
+  esDoc.customColors = undefined;
+  esDoc.motifOverride = undefined;
+  esDoc.showOrnaments = true;
+  esDoc.showFrame = true;
+  esDoc.layers = createDefaultStudioLayers();
+  esScheduleDraftSave();
+  renderEnterpriseStudioUI();
+  toast('↩ تمت إعادة التصميم للافتراضي مع الحفاظ على بيانات الطالب والصورة الأصلية!', 'ok');
+}
+
+// ==================== 50-TEMPLATE GALLERY (SEARCH, 7 GROUPS, FILTERS, FAVORITES, RECENTS, LARGER PREVIEW) ====================
+export function filterEnterpriseTemplates(kind: 'group' | 'mood' | 'orient' | 'mode' | 'sort' | 'search', val: string): void {
+  if (kind === 'group') esFilterGroup = (val as TemplateGroupId | 'all') || 'all';
+  else if (kind === 'mood') esFilterMood = (val as StudioColorMood | 'all') || 'all';
+  else if (kind === 'orient') esFilterOrient = (val as StudioOrientation | 'all') || 'all';
+  else if (kind === 'mode') esFilterMode = (val as 'all' | 'award' | 'flashcard') || 'all';
+  else if (kind === 'sort') esSortBy = (val as 'all' | 'favorites' | 'recent') || 'all';
+  else if (kind === 'search') esSearchQ = String(val || '').trim().toLowerCase();
+  renderEnterpriseTemplateGallery();
+}
+
+export function toggleEnterpriseTemplateFav(tplId: string): void {
+  haptic();
+  if (esFavTemplateIds.includes(tplId)) {
+    esFavTemplateIds = esFavTemplateIds.filter((x) => x !== tplId);
+  } else {
+    esFavTemplateIds = [tplId, ...esFavTemplateIds].slice(0, 30);
+  }
+  void idbPut('kv', { key: ES_FAVS_IDB_KEY, list: esFavTemplateIds, updatedAt: Date.now() }).catch(() => {});
+  renderEnterpriseTemplateGallery();
+}
+
+export function applyEnterpriseTemplate(tplId: string): void {
+  const tpl = getEnterpriseTemplateById(tplId);
+  haptic();
+  esPushUndo();
+  esDoc.templateId = tpl.id;
+  esDoc.fontTitle = tpl.fontTitle;
+  esDoc.fontBody = tpl.fontBody;
+  esDoc.paletteId = '';
+  esDoc.customColors = undefined;
+  esDoc.motifOverride = undefined;
+  // NEVER lose student data, flashcard content, or uploaded image!
+  esRecentTemplateIds = [tpl.id, ...esRecentTemplateIds.filter((x) => x !== tpl.id)].slice(0, 12);
+  void idbPut('kv', { key: ES_RECENT_IDB_KEY, list: esRecentTemplateIds, updatedAt: Date.now() }).catch(() => {});
+  esScheduleDraftSave();
+  renderEnterpriseStudioUI();
+  toast('✅ تم تطبيق قالب «' + tpl.name + '» مع الحفاظ على كامل بياناتك وصورتك!', 'ok');
+}
+
+export function openEnterpriseTemplateZoomPreview(tplId: string): void {
+  const tpl = getEnterpriseTemplateById(tplId);
+  const t = $('ms-title'), b = $('ms-body');
+  if (!t || !b) return;
+  const previewDoc: StudioProjectDoc = {
+    ...esDoc,
+    templateId: tpl.id,
+    fontTitle: tpl.fontTitle,
+    fontBody: tpl.fontBody,
+    customColors: undefined,
+    motifOverride: undefined
+  };
+  const { html, W, H } = renderEnterpriseStudioCardHtml(previewDoc, false);
+  const sc = Math.min(340 / W, 420 / H);
+  t.textContent = '👁️ معاينة القالب: ' + tpl.name;
+  b.innerHTML =
+    '<div style="display:flex;justify-content:center;margin-bottom:10px;">' +
+      '<div style="width:' + Math.round(W * sc) + 'px;height:' + Math.round(H * sc) + 'px;overflow:hidden;border-radius:16px;border:1.5px solid var(--border);position:relative;">' +
+        '<div style="width:' + W + 'px;height:' + H + 'px;transform:scale(' + sc.toFixed(5) + ');transform-origin:top right;position:relative;">' + html + '</div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="muted" style="font-size:0.74rem;text-align:center;margin-bottom:10px;">الفئة: ' + esc(TEMPLATE_GROUPS_7.find((g) => g.id === tpl.group)?.name || tpl.group) + ' • الخط: ' + esc(tpl.fontTitle) + ' • المعرّف: ' + esc(tpl.id) + '</div>';
+  const row = document.createElement('div');
+  row.className = 'grid-2';
+  const bApply = document.createElement('button');
+  bApply.type = 'button';
+  bApply.className = 'btn btn-primary btn-sm';
+  bApply.textContent = '✓ تطبيق هذا القالب الآن';
+  bApply.onclick = () => {
+    $('modal-sheet')?.classList.add('hidden');
+    applyEnterpriseTemplate(tpl.id);
+  };
+  const bClose = document.createElement('button');
+  bClose.type = 'button';
+  bClose.className = 'btn btn-outline btn-sm';
+  bClose.textContent = 'إغلاق';
+  bClose.onclick = () => $('modal-sheet')?.classList.add('hidden');
+  row.append(bApply, bClose);
+  b.appendChild(row);
+  $('modal-sheet')?.classList.remove('hidden');
+}
+
+export function renderEnterpriseTemplateGallery(): void {
+  const grpStrip = $('es-tpl-groups');
+  if (grpStrip) {
+    grpStrip.innerHTML = '';
+    const allB = document.createElement('button');
+    allB.type = 'button';
+    allB.className = 'cs-cat-pill' + (esFilterGroup === 'all' ? ' active' : '');
+    allB.textContent = 'الكل (50)';
+    allB.onclick = () => filterEnterpriseTemplates('group', 'all');
+    grpStrip.appendChild(allB);
+
+    TEMPLATE_GROUPS_7.forEach((g) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cs-cat-pill' + (esFilterGroup === g.id ? ' active' : '');
+      b.textContent = g.icon + ' ' + g.name + ' (' + g.count + ')';
+      b.onclick = () => filterEnterpriseTemplates('group', g.id);
+      grpStrip.appendChild(b);
+    });
+  }
+
+  let list: EnterpriseTemplate50[] = ENTERPRISE_TEMPLATES_50.filter((tpl) => {
+    if (esFilterGroup !== 'all' && tpl.group !== esFilterGroup) return false;
+    if (esFilterMood !== 'all' && tpl.colorMood !== esFilterMood) return false;
+    if (esFilterOrient !== 'all' && tpl.orientation !== esFilterOrient) return false;
+    if (esFilterMode !== 'all' && tpl.cardMode !== 'both' && tpl.cardMode !== esFilterMode) return false;
+    if (esSortBy === 'favorites' && !esFavTemplateIds.includes(tpl.id)) return false;
+    if (esSortBy === 'recent' && !esRecentTemplateIds.includes(tpl.id)) return false;
+    if (esSearchQ) {
+      const hay = (tpl.name + ' ' + tpl.slug + ' ' + tpl.keywords.join(' ')).toLowerCase();
+      if (!hay.includes(esSearchQ)) return false;
+    }
+    return true;
+  });
+
+  if (esSortBy === 'recent') {
+    list = list.slice().sort((a, b) => esRecentTemplateIds.indexOf(a.id) - esRecentTemplateIds.indexOf(b.id));
+  }
+
+  const cntEl = $('es-tpl-count');
+  if (cntEl) cntEl.textContent = list.length + ' / 50 قالب';
+
+  const grid = $('es-tpl-grid');
+  if (!grid) return;
+  grid.innerHTML = '';
+  if (!list.length) {
+    grid.innerHTML = '<div class="empty" style="grid-column:1/-1;">لا توجد قوالب مطابقة للتصفية الحالية — جرّب «الكل (50)».</div>';
+    return;
+  }
+
+  const frag = document.createDocumentFragment();
+  list.forEach((tpl) => {
+    const isAct = esDoc.templateId === tpl.id;
+    const isFav = esFavTemplateIds.includes(tpl.id);
+    const card = document.createElement('div');
+    card.className = 'es-tpl-card' + (isAct ? ' active' : '');
+    card.dataset.tplId = tpl.id;
+    card.innerHTML =
+      buildEnterpriseThumbHtml(tpl) +
+      '<div class="es-tpl-meta"><div class="es-tpl-name">' + esc(tpl.name) + '</div></div>';
+
+    const acts = document.createElement('div');
+    acts.className = 'es-tpl-acts';
+
+    const bApply = document.createElement('button');
+    bApply.type = 'button';
+    bApply.className = 'es-mini-btn';
+    bApply.style.cssText = isAct ? 'background:var(--primary);color:#fff;border-color:transparent;' : '';
+    bApply.textContent = isAct ? 'مطبّق ✓' : 'تطبيق';
+    bApply.onclick = (e) => { e.stopPropagation(); applyEnterpriseTemplate(tpl.id); };
+
+    const bPrev = document.createElement('button');
+    bPrev.type = 'button';
+    bPrev.className = 'es-mini-btn';
+    bPrev.textContent = '👁️';
+    bPrev.title = 'معاينة بحجم أكبر';
+    bPrev.onclick = (e) => { e.stopPropagation(); openEnterpriseTemplateZoomPreview(tpl.id); };
+
+    const bFav = document.createElement('button');
+    bFav.type = 'button';
+    bFav.className = 'es-mini-btn';
+    bFav.textContent = isFav ? '★' : '☆';
+    bFav.title = 'المفضلة';
+    bFav.onclick = (e) => { e.stopPropagation(); toggleEnterpriseTemplateFav(tpl.id); };
+
+    acts.append(bApply, bPrev, bFav);
+    card.appendChild(acts);
+    card.onclick = () => applyEnterpriseTemplate(tpl.id);
+    frag.appendChild(card);
+  });
+  grid.appendChild(frag);
+}
+
+// ==================== CONTENT, IMAGE, & LAYER VISUAL EDITOR HANDLERS ====================
+export function onEnterpriseContentInput(): void {
+  const gv = (id: string) => $<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(id)?.value ?? '';
+  const gc = (id: string) => Boolean($<HTMLInputElement>(id)?.checked);
+
+  esDoc.name = gv('es-proj-name').trim() || 'مشروع استوديو التوحيد';
+  if (esDoc.mode === 'award') {
+    esDoc.award.title = gv('es-aw-title');
+    esDoc.award.subtitle = gv('es-aw-sub');
+    esDoc.award.studentName = gv('es-aw-student');
+    esDoc.award.schoolName = gv('es-aw-school');
+    esDoc.award.teacherName = gv('es-aw-teacher');
+    esDoc.award.gradeClass = gv('es-aw-class');
+    esDoc.award.subject = gv('es-aw-subject');
+    esDoc.award.score = Number(gv('es-aw-score'));
+    esDoc.award.maxScore = Number(gv('es-aw-max'));
+    esDoc.award.customGradeLabel = gv('es-aw-grade-custom');
+    esDoc.award.encouragement = gv('es-aw-praise');
+    esDoc.award.dateStr = gv('es-aw-date');
+    esDoc.award.hideNumericScore = gc('es-aw-hide-num');
+    esDoc.award.showSignature = gc('es-aw-show-sig');
+  } else {
+    esDoc.flashcard.kind = (gv('es-fc-kind') || 'qa') as FlashcardKindId;
+    esDoc.flashcard.displayMode = (gv('es-fc-display') as 'single' | 'two_sided' | 'quiz') || 'single';
+    esDoc.flashcard.title = gv('es-fc-title');
+    esDoc.flashcard.question = gv('es-fc-q');
+    esDoc.flashcard.answer = gv('es-fc-a');
+    esDoc.flashcard.explanation = gv('es-fc-exp');
+    esDoc.flashcard.hint = gv('es-fc-hint');
+    esDoc.flashcard.subject = gv('es-fc-subj');
+    esDoc.flashcard.unit = gv('es-fc-unit');
+    esDoc.flashcard.source = gv('es-fc-source');
+    esDoc.flashcard.pageNumber = gv('es-fc-page');
+    esDoc.flashcard.options = gv('es-fc-opts').split(/\r?\n/).map((x) => x.trim()).filter(Boolean).slice(0, 4);
+    esDoc.flashcard.correctIndex = Math.max(0, Math.min(3, Number(gv('es-fc-cidx')) || 0));
+  }
+  esScheduleDraftSave();
+  renderEnterpriseStudioUI();
+}
+
+export function pickEnterpriseLocalPraise(tierVal: string): void {
+  const tier = (tierVal || computeSafeAwardGrade(esDoc.award.score, esDoc.award.maxScore, esDoc.gradeThresholds).tier) as keyof typeof LOCAL_ENCOURAGEMENT_LIBRARY;
+  const pool = LOCAL_ENCOURAGEMENT_LIBRARY[tier] || LOCAL_ENCOURAGEMENT_LIBRARY.top;
+  const curIdx = pool.indexOf(esDoc.award.encouragement);
+  esPushUndo();
+  esDoc.award.encouragement = pool[(curIdx + 1) % pool.length];
+  esScheduleDraftSave();
+  renderEnterpriseStudioUI();
+}
+
+export function toggleEnterpriseFlashcardFlip(): void {
+  haptic();
+  esDoc.flashcard.flipped = !esDoc.flashcard.flipped;
+  renderEnterpriseStudioUI();
+}
+
+export function toggleEnterpriseFlashcardHint(): void {
+  haptic();
+  esDoc.flashcard.showHint = !esDoc.flashcard.showHint;
+  renderEnterpriseStudioUI();
+}
+
+export async function onEnterpriseImageUpload(input: HTMLInputElement): Promise<void> {
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file) return;
+  if (!/^image\/(png|jpeg|webp|gif)$/i.test(file.type || '')) {
+    toast('❌ صيغة الصورة غير مدعومة — استخدم PNG أو JPG أو WebP.', 'err');
+    return;
+  }
+  if (file.size > 10 * 1024 * 1024) {
+    toast('❌ حجم الصورة يتجاوز 10 ميغابايت.', 'err');
+    return;
+  }
+  const dataUrl = await new Promise<string>((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = () => resolve(String(fr.result || ''));
+    fr.onerror = () => reject(new Error('تعذّرت قراءة الصورة.'));
+    fr.readAsDataURL(file);
+  });
+  esPushUndo();
+  esDoc.image.dataUrl = dataUrl;
+  esDoc.image.fileName = file.name.slice(0, 42);
+  esDoc.image.pinnedVisible = true;
+  if (esDoc.image.mode === 'pinned') esDoc.image.mode = 'inside';
+  esScheduleDraftSave();
+  renderEnterpriseStudioUI();
+  toast('✅ تم تثبيت الصورة الأصلية أعلى الاستوديو — تبقى ظاهرة أثناء تصفح الـ 50 قالباً!', 'ok');
+}
+
+export function updateEnterpriseImageControl(field: 'mode' | 'fit' | 'zoom' | 'panX' | 'panY' | 'reset' | 'clear' | 'togglePin', val?: string): void {
+  esPushUndo();
+  if (field === 'mode') esDoc.image.mode = (val as StudioImageMode) || 'inside';
+  else if (field === 'fit') esDoc.image.fit = (val === 'contain' ? 'contain' : 'cover') as StudioImageFit;
+  else if (field === 'zoom') esDoc.image.zoom = Math.max(0.5, Math.min(2.5, Number(val) || 1));
+  else if (field === 'panX') esDoc.image.panX = Math.max(-180, Math.min(180, Number(val) || 0));
+  else if (field === 'panY') esDoc.image.panY = Math.max(-180, Math.min(180, Number(val) || 0));
+  else if (field === 'reset') { esDoc.image.zoom = 1; esDoc.image.panX = 0; esDoc.image.panY = 0; esDoc.image.fit = 'cover'; }
+  else if (field === 'clear') { esDoc.image.dataUrl = ''; esDoc.image.fileName = ''; }
+  else if (field === 'togglePin') { esDoc.image.pinnedVisible = !esDoc.image.pinnedVisible; }
+  esScheduleDraftSave();
+  renderEnterpriseStudioUI();
+}
+
+export function onEnterpriseDesignControl(field: string, val: string | boolean): void {
+  esPushUndo();
+  if (field === 'sizeId') esDoc.sizeId = (val as StudioSizeId) || 'digital_4_5';
+  else if (field === 'customWidth') esDoc.customWidth = Math.max(480, Math.min(2400, Number(val) || 1080));
+  else if (field === 'customHeight') esDoc.customHeight = Math.max(480, Math.min(2400, Number(val) || 1350));
+  else if (field === 'fontTitle') esDoc.fontTitle = String(val || 'Amiri');
+  else if (field === 'fontBody') esDoc.fontBody = String(val || 'Cairo');
+  else if (field === 'fontScale') esDoc.fontScale = Math.max(0.75, Math.min(1.3, Number(val) || 1));
+  else if (field === 'showOrnaments') esDoc.showOrnaments = Boolean(val);
+  else if (field === 'showFrame') esDoc.showFrame = Boolean(val);
+  else if (field === 'showBleed') esDoc.showBleed = Boolean(val);
+  else if (field === 'showSafeGuides') esDoc.showSafeGuides = Boolean(val);
+  else if (field === 'motif') esDoc.motifOverride = (val as TemplateMotifAsset) || undefined;
+  else if (field === 'paletteId') {
+    const p = STUDIO_COLOR_PALETTES_12.find((x) => x.id === val);
+    if (p) { esDoc.paletteId = p.id; esDoc.customColors = { ...p.tokens }; }
+  } else if (field === 'colBg' || field === 'colSurface' || field === 'colTitle' || field === 'colAccent') {
+    const tpl = getEnterpriseTemplateById(esDoc.templateId);
+    const cur = { ...tpl.palette, ...(esDoc.customColors || {}) };
+    if (field === 'colBg') cur.bg = String(val);
+    if (field === 'colSurface') cur.surface = String(val);
+    if (field === 'colTitle') cur.titleInk = String(val);
+    if (field === 'colAccent') { cur.accent = String(val); cur.border = String(val); }
+    esDoc.customColors = cur;
+  }
+  esScheduleDraftSave();
+  renderEnterpriseStudioUI();
+}
+
+export function selectEnterpriseLayer(key: StudioLayerKey): void {
+  esSelectedLayer = key;
+  renderEnterpriseLayerAndPaletteEditor();
+}
+
+export function mutateEnterpriseLayer(op: 'x' | 'y' | 'scale' | 'rotate' | 'opacity' | 'visible' | 'locked' | 'align' | 'zUp' | 'zDown' | 'reset', val?: string | number): void {
+  const layer = esDoc.layers.find((l) => l.key === esSelectedLayer);
+  if (!layer) return;
+  if (layer.locked && op !== 'locked') {
+    toast('🔒 هذه الطبقة مقفلة — افتح القفل أولاً للتعديل.', 'warn');
+    return;
+  }
+  esPushUndo();
+  if (op === 'x') layer.x = Math.max(-220, Math.min(220, layer.x + Number(val || 0)));
+  else if (op === 'y') layer.y = Math.max(-220, Math.min(220, layer.y + Number(val || 0)));
+  else if (op === 'scale') layer.scale = Math.max(0.5, Math.min(1.6, Number(val) || 1));
+  else if (op === 'rotate') layer.rotate = Math.max(-25, Math.min(25, Number(val) || 0));
+  else if (op === 'opacity') layer.opacity = Math.max(0.15, Math.min(1, Number(val) || 1));
+  else if (op === 'visible') layer.visible = !layer.visible;
+  else if (op === 'locked') layer.locked = !layer.locked;
+  else if (op === 'align') layer.align = (val === 'left' || val === 'right' ? val : 'center');
+  else if (op === 'zUp') layer.zIndex = Math.min(25, layer.zIndex + 1);
+  else if (op === 'zDown') layer.zIndex = Math.max(1, layer.zIndex - 1);
+  else if (op === 'reset') { layer.x = 0; layer.y = 0; layer.scale = 1; layer.rotate = 0; layer.opacity = 1; layer.align = 'center'; }
+  esScheduleDraftSave();
+  renderEnterpriseStudioUI();
+}
+
+export function renderEnterpriseLayerAndPaletteEditor(): void {
+  // 12 Color Palettes
+  const palHost = $('es-palettes-grid');
+  if (palHost) {
+    palHost.innerHTML = '';
+    STUDIO_COLOR_PALETTES_12.forEach((p) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'es-pal-btn' + (esDoc.paletteId === p.id ? ' active' : '');
+      b.innerHTML = '<span class="es-pal-dot" style="background:' + p.tokens.accent + ';border-color:' + p.tokens.bg + ';"></span><span>' + esc(p.name) + '</span>';
+      b.onclick = () => onEnterpriseDesignControl('paletteId', p.id);
+      palHost.appendChild(b);
+    });
+  }
+
+  // Layers List
+  const lHost = $('es-layers-list');
+  if (lHost) {
+    lHost.innerHTML = '';
+    esDoc.layers.forEach((l) => {
+      const row = document.createElement('div');
+      row.className = 'cs-layer-row';
+      if (l.key === esSelectedLayer) row.style.borderColor = 'var(--primary)';
+      const nm = document.createElement('span');
+      nm.style.cursor = 'pointer';
+      nm.textContent = (l.key === esSelectedLayer ? '▶ ' : '') + l.label + (l.x || l.y ? (' (' + l.x + ',' + l.y + ')') : '');
+      nm.onclick = () => selectEnterpriseLayer(l.key);
+
+      const grp = document.createElement('div');
+      grp.style.cssText = 'display:flex;gap:4px;';
+      const vB = document.createElement('button');
+      vB.type = 'button'; vB.className = 'es-mini-btn'; vB.textContent = l.visible ? '👁️' : '🙈';
+      vB.onclick = () => { esSelectedLayer = l.key; mutateEnterpriseLayer('visible'); };
+      const lkB = document.createElement('button');
+      lkB.type = 'button'; lkB.className = 'es-mini-btn'; lkB.textContent = l.locked ? '🔒' : '🔓';
+      lkB.onclick = () => { esSelectedLayer = l.key; mutateEnterpriseLayer('locked'); };
+      grp.append(vB, lkB);
+      row.append(nm, grp);
+      lHost.appendChild(row);
+    });
+  }
+
+  const sel = esDoc.layers.find((l) => l.key === esSelectedLayer);
+  const lbl = $('es-sel-layer-lbl');
+  if (lbl && sel) lbl.textContent = sel.label + ' (Z:' + sel.zIndex + ' • X:' + sel.x + ' • Y:' + sel.y + ')';
+}
+
+// ==================== OPTIONAL DECOUPLED EXTRACTION BRIDGE (NEVER REQUIRED FOR DESIGN!) ====================
+export async function extractToEnterpriseFlashcardAI(): Promise<void> {
+  if (!esDoc.image.dataUrl && !esDoc.flashcard.question.trim()) {
+    toast('ارفع صورة الدرس أو اكتب نصاً أولاً للاستخراج الاختياري، أو اكتب السؤال والإجابة يدوياً مباشرةً.', 'info');
+    return;
+  }
+  setBusy(true, '📑 جارٍ استخراج السؤال والجواب من الصورة/النص (اختياري عبر Gemini)...');
+  try {
+    const files: UploadedFile[] = esDoc.image.dataUrl
+      ? [{ name: esDoc.image.fileName || 'lesson.jpg', mimeType: 'image/jpeg', data: esDoc.image.dataUrl.split(',')[1] || '' }]
+      : [];
+    const out = await extractPosterPointsFromSourceAI({
+      title: esDoc.flashcard.title || esDoc.flashcard.subject,
+      subject: esDoc.flashcard.subject,
+      ageGroup: 'junior',
+      sourceText: esDoc.flashcard.question + '\n' + esDoc.flashcard.answer,
+      files,
+      onProgress: (m) => setBusy(true, m)
+    });
+    const firstLine = (out.pointsText.split(/\r?\n/)[0] || '').trim();
+    const parts = firstLine.split(/[:：—]/);
+    esPushUndo();
+    esDoc.mode = 'flashcard';
+    esDoc.flashcard.title = out.title;
+    esDoc.flashcard.subject = out.subject;
+    esDoc.flashcard.question = parts.length > 1 ? parts[0].trim() : out.title;
+    esDoc.flashcard.answer = parts.length > 1 ? parts.slice(1).join(' — ').trim() : out.pointsText;
+    esDoc.flashcard.explanation = out.takeaway;
+    esScheduleDraftSave();
+    renderEnterpriseStudioUI();
+    toast('✅ تم استخراج المحتوى — يمكنك الآن تبديل أي من الـ 50 قالباً محلياً دون أي استدعاء إضافي للذكاء!', 'ok');
+  } catch (err) {
+    toast('⚠️ تعذّر الاستخراج السحابي (' + (err as Error).message + ') — الاستوديو يعمل 100% محلياً ويمكنك الإدخال اليدوي فوراً.', 'warn');
+  } finally {
+    setBusy(false);
+  }
+}
+
+// ==================== INDEPENDENT OFFLINE EXPORT (PNG / PDF / PRINT / BATCH ZIP) ====================
+export async function exportEnterprisePng(action: 'download' | 'share', tier: 'normal' | 'high' | 'print' = 'high'): Promise<void> {
+  setBusy(true, 'جارٍ تصدير البطاقة محلياً بدقة ' + (tier === 'print' ? 'الطباعة 8K' : tier === 'high' ? 'عالية' : 'عادية') + '...');
+  try {
+    const out = await captureEnterpriseStudioCard(esDoc, 'image/png', tier);
+    const bytes = dataUrlToUint8(out.dataUrl);
+    if (!bytes.length) throw new Error('الملف الناتج فارغ.');
+    const safeName = (esDoc.mode === 'award' ? esDoc.award.studentName : esDoc.flashcard.title || esDoc.name)
+      .replace(/[^\u0600-\u06FFa-zA-Z0-9]+/g, '_').slice(0, 32) || 'Tawhid_Card';
+    const fname = safeName + '_' + out.W + 'x' + out.H + '.png';
+    const kb = Math.round(bytes.length / 1024);
+    if (action === 'share') {
+      await shareBase64File(fname, out.dataUrl.split(',')[1], 'image/png', esDoc.name, esDoc.name);
+    } else {
+      triggerBlobDownload(new Blob([bytes as BlobPart], { type: 'image/png' }), fname);
+    }
+    toast('✅ تم تصدير PNG بنجاح (' + out.W + '×' + out.H + ' • ' + kb + ' KB)!', 'ok');
+  } catch (err) {
+    toast('❌ فشل تصدير PNG: ' + (err as Error).message, 'err');
+  } finally {
+    setBusy(false);
+  }
+}
+
+export async function exportEnterprisePdf(action: 'download' | 'share'): Promise<void> {
+  setBusy(true, 'جارٍ بناء ملف PDF محلياً...');
+  try {
+    const out = await captureEnterpriseStudioCard(esDoc, 'image/jpeg', 'high');
+    const pdfBytes = buildPdfUint8FromJpegPages([{ bytes: dataUrlToUint8(out.dataUrl), w: out.W, h: out.H }]);
+    if (!pdfBytes.length) throw new Error('ملف PDF فارغ.');
+    const safeName = (esDoc.mode === 'award' ? esDoc.award.studentName : esDoc.flashcard.title || esDoc.name)
+      .replace(/[^\u0600-\u06FFa-zA-Z0-9]+/g, '_').slice(0, 32) || 'Tawhid_Card';
+    const fname = safeName + '.pdf';
+    if (action === 'share') {
+      await shareBase64File(fname, uint8ToBase64Chunked(pdfBytes), 'application/pdf', esDoc.name, esDoc.name);
+    } else {
+      triggerBlobDownload(new Blob([pdfBytes as BlobPart], { type: 'application/pdf' }), fname);
+    }
+    toast('✅ تم إنشاء ملف PDF بنجاح (' + Math.round(pdfBytes.length / 1024) + ' KB)!', 'ok');
+  } catch (err) {
+    toast('❌ فشل تصدير PDF: ' + (err as Error).message, 'err');
+  } finally {
+    setBusy(false);
+  }
+}
+
+export function printEnterpriseCardSheet(perPage: 1 | 4 = 1, paper: 'A4' | 'A5' = 'A4'): void {
+  const { html, W, H } = renderEnterpriseStudioCardHtml(esDoc, false);
+  const cards = perPage === 4 ? [html, html, html, html] : [html];
+  const sheetHtml = buildEnterprisePrintSheetHtml(esDoc.name, cards, W, H, paper, perPage, true);
+  triggerBlobDownload(new Blob([sheetHtml], { type: 'text/html;charset=utf-8' }), 'Tawhid_Print_' + paper + '_' + Date.now() + '.html');
+  toast('🖨️ تم تجهيز ورقة الطباعة (' + paper + (perPage === 4 ? ' • 4 بطاقات بخطوط قص' : '') + ')!', 'ok');
+}
+
+// ==================== BATCH AWARD PRODUCTION (EXAM RESULTS OR CSV IMPORT — ISOLATED PER STUDENT!) ====================
+export function openEnterpriseBatchModal(): void {
+  const t = $('ms-title'), b = $('ms-body');
+  if (!t || !b) return;
+  t.textContent = '📦 الإنتاج الجماعي لبطاقات الطلاب (CSV أو نتائج الاختبارات)';
+  b.innerHTML =
+    '<div class="muted" style="font-size:0.74rem;margin-bottom:8px;line-height:1.5;">استورد نتائج الاختبارات مباشرةً أو الصق قائمة CSV بصيغة: <code>اسم الطالب, الدرجة, الدرجة النهائية</code> (كل طالب في سطر) لتوليد بطاقة معزولة باسم كل طالب.</div>' +
+    '<div class="grid-2" style="margin-bottom:8px;">' +
+      '<button id="es-batch-from-res" class="btn btn-gold btn-sm" type="button">📊 جلب من نتائج الاختبارات</button>' +
+      '<button id="es-batch-sample" class="btn btn-outline btn-sm" type="button">👁️ معاينة أول طالب</button>' +
+    '</div>' +
+    '<textarea id="es-batch-csv" class="textarea" style="min-height:110px;margin-bottom:8px;" placeholder="خالد جمال قطريب, 20, 20\nآية خالد قطريب, 19, 20\nعمر محمد العلي, 17, 20"></textarea>' +
+    '<div id="es-batch-status" class="muted" style="font-size:0.73rem;margin-bottom:8px;"></div>' +
+    '<div class="grid-2">' +
+      '<button id="es-batch-zip" class="btn btn-primary btn-sm" type="button">📦 تنزيل ZIP (PNG لكل طالب)</button>' +
+      '<button id="es-batch-pdf" class="btn btn-success btn-sm" type="button">📄 تنزيل PDF متعدد الصفحات</button>' +
+    '</div>';
+
+  const parseCsv = () => {
+    const raw = ($<HTMLTextAreaElement>('es-batch-csv')?.value || '').trim();
+    const rows = raw.split(/\r?\n/).map((ln) => ln.trim()).filter(Boolean);
+    const out: typeof esBatchStudents = [];
+    rows.forEach((ln) => {
+      const p = ln.split(/[,،;\t]+/).map((x) => x.trim());
+      if (!p[0]) return;
+      const calc = computeSafeAwardGrade(p[1] ?? esDoc.award.score, p[2] ?? esDoc.award.maxScore, esDoc.gradeThresholds);
+      out.push({
+        name: p[0],
+        score: calc.score,
+        maxScore: calc.maxScore,
+        subject: p[3] || esDoc.award.subject,
+        gradeClass: p[4] || esDoc.award.gradeClass
+      });
+    });
+    esBatchStudents = out;
+    const st = $('es-batch-status');
+    if (st) st.textContent = '✓ جاهز للتوليد: ' + out.length + ' طالب (بيانات كل طالب معزولة تماماً).';
+    return out;
+  };
+
+  $('es-batch-from-res')?.addEventListener('click', () => {
+    const list = (appState.results || []).filter((r) => r.studentName && r.studentName.trim()).slice(0, 40);
+    if (!list.length) { toast('لا توجد نتائج اختبارات محفوظة حالياً.', 'warn'); return; }
+    const ta = $<HTMLTextAreaElement>('es-batch-csv');
+    if (ta) {
+      ta.value = list.map((r) => [r.studentName, r.score, r.totalPoints, r.examTitle].join(', ')).join('\n');
+    }
+    parseCsv();
+  });
+
+  $('es-batch-sample')?.addEventListener('click', () => {
+    const rows = parseCsv();
+    if (!rows.length) { toast('أدخل سطراً واحداً على الأقل.', 'warn'); return; }
+    const first = rows[0];
+    loadStudentIntoEnterpriseStudio({ studentName: first.name, score: first.score, totalPoints: first.maxScore, subject: first.subject, grade: first.gradeClass });
+    $('modal-sheet')?.classList.add('hidden');
+    toast('👁️ تم تحميل عينة الطالب الأول: ' + first.name, 'ok');
+  });
+
+  const runBatch = async (format: 'zip' | 'pdf') => {
+    const rows = parseCsv().slice(0, 35);
+    if (!rows.length) { toast('أدخل بيانات الطلاب أولاً.', 'warn'); return; }
+    $('modal-sheet')?.classList.add('hidden');
+    setBusy(true, 'جارٍ توليد ' + rows.length + ' بطاقة معزولة محلياً...');
+    try {
+      if (format === 'zip') {
+        const files: Array<{ name: string; bytes: Uint8Array }> = [];
+        for (let i = 0; i < rows.length; i++) {
+          const st = rows[i];
+          setBusy(true, 'بطاقة (' + (i + 1) + '/' + rows.length + '): ' + st.name);
+          const isoDoc: StudioProjectDoc = JSON.parse(JSON.stringify(esDoc)) as StudioProjectDoc;
+          isoDoc.mode = 'award';
+          isoDoc.award.studentName = st.name;
+          isoDoc.award.score = st.score;
+          isoDoc.award.maxScore = st.maxScore;
+          isoDoc.award.subject = st.subject;
+          isoDoc.award.gradeClass = st.gradeClass;
+          isoDoc.award.encouragement = '';
+          const cap = await captureEnterpriseStudioCard(isoDoc, 'image/png', 'high');
+          const safe = st.name.replace(/[^\u0600-\u06FFa-zA-Z0-9]+/g, '_').slice(0, 28) || ('student_' + (i + 1));
+          files.push({ name: String(i + 1).padStart(2, '0') + '_' + safe + '.png', bytes: dataUrlToUint8(cap.dataUrl) });
+        }
+        const zip = buildZipUint8(files);
+        triggerBlobDownload(new Blob([zip as BlobPart], { type: 'application/zip' }), 'Tawhid_Batch_Awards_' + rows.length + '.zip');
+        toast('✅ تم تنزيل ملف ZIP يحتوي ' + rows.length + ' بطاقة باسم كل طالب!', 'ok');
+      } else {
+        const pages: Array<{ bytes: Uint8Array; w: number; h: number }> = [];
+        for (let i = 0; i < rows.length; i++) {
+          const st = rows[i];
+          setBusy(true, 'صفحة PDF (' + (i + 1) + '/' + rows.length + '): ' + st.name);
+          const isoDoc: StudioProjectDoc = JSON.parse(JSON.stringify(esDoc)) as StudioProjectDoc;
+          isoDoc.mode = 'award';
+          isoDoc.award.studentName = st.name;
+          isoDoc.award.score = st.score;
+          isoDoc.award.maxScore = st.maxScore;
+          isoDoc.award.subject = st.subject;
+          isoDoc.award.gradeClass = st.gradeClass;
+          isoDoc.award.encouragement = '';
+          const cap = await captureEnterpriseStudioCard(isoDoc, 'image/jpeg', 'high');
+          pages.push({ bytes: dataUrlToUint8(cap.dataUrl), w: cap.W, h: cap.H });
+        }
+        const pdf = buildPdfUint8FromJpegPages(pages);
+        triggerBlobDownload(new Blob([pdf as BlobPart], { type: 'application/pdf' }), 'Tawhid_Batch_Awards_' + rows.length + '.pdf');
+        toast('✅ تم تنزيل ملف PDF متعدد الصفحات (' + rows.length + ' شهادة)!', 'ok');
+      }
+    } catch (err) {
+      toast('❌ تعذّر التوليد الجماعي: ' + (err as Error).message, 'err');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  $('es-batch-zip')?.addEventListener('click', () => void runBatch('zip'));
+  $('es-batch-pdf')?.addEventListener('click', () => void runBatch('pdf'));
+  $('modal-sheet')?.classList.remove('hidden');
+}
+
+// ==================== PROJECT MANAGEMENT (INDEXEDDB SAVE / OPEN / DUPLICATE / DELETE / JSON EXPORT-IMPORT) ====================
+export async function saveEnterpriseProject(asNewCopy = false): Promise<void> {
+  const name = await askPrompt({
+    title: asNewCopy ? 'حفظ نسخة جديدة من التصميم' : 'حفظ مشروع التصميم في IndexedDB',
+    message: 'أدخل اسماً واضحاً لمشروع التصميم:',
+    defaultValue: asNewCopy ? (esDoc.name + ' (نسخة)') : esDoc.name,
+    okText: 'حفظ المشروع'
+  });
+  if (!name || !name.trim()) return;
+  const copy: StudioProjectDoc = JSON.parse(JSON.stringify(esDoc)) as StudioProjectDoc;
+  copy.name = name.trim().slice(0, 48);
+  copy.updatedAtIso = new Date().toISOString();
+  if (asNewCopy) copy.id = 'ES_' + Date.now().toString(36);
+  esDoc.name = copy.name;
+  esDoc.id = copy.id;
+  esSavedProjects = [copy, ...esSavedProjects.filter((p) => p.id !== copy.id)].slice(0, 30);
+  await idbPut('kv', { key: ES_PROJECTS_IDB_KEY, list: esSavedProjects, updatedAt: Date.now() }).catch(() => {});
+  esScheduleDraftSave();
+  renderEnterpriseStudioUI();
+  toast('💾 تم حفظ المشروع «' + copy.name + '» محلياً في IndexedDB!', 'ok');
+}
+
+export async function openEnterpriseProjectsModal(): Promise<void> {
+  const t = $('ms-title'), b = $('ms-body');
+  if (!t || !b) return;
+  try {
+    const pr = await idbGet<{ key: string; list?: StudioProjectDoc[] }>('kv', ES_PROJECTS_IDB_KEY);
+    if (Array.isArray(pr?.list)) esSavedProjects = pr.list;
+  } catch (_) {}
+
+  t.textContent = '🗂️ مشاريع التصميم المحفوظة (' + esSavedProjects.length + ')';
+  b.innerHTML =
+    '<div class="muted" style="font-size:0.72rem;margin-bottom:8px;">ℹ️ تُحفظ المشاريع والصور في IndexedDB محلياً — يُنصح بتصدير ملف JSON احتياطي عند الحاجة للانتقال لهاتف آخر.</div>';
+
+  const topActs = document.createElement('div');
+  topActs.className = 'btn-row';
+  topActs.style.marginBottom = '10px';
+  const bExp = document.createElement('button');
+  bExp.type = 'button'; bExp.className = 'btn btn-outline btn-xs'; bExp.textContent = '⬇️ تصدير إعدادات التصميم JSON';
+  bExp.onclick = () => exportEnterpriseProjectJson();
+  const bImp = document.createElement('button');
+  bImp.type = 'button'; bImp.className = 'btn btn-outline btn-xs'; bImp.textContent = '⬆️ استيراد تصميم JSON';
+  bImp.onclick = () => $<HTMLInputElement>('es-import-json')?.click();
+  topActs.append(bExp, bImp);
+  b.appendChild(topActs);
+
+  if (!esSavedProjects.length) {
+    const emp = document.createElement('div');
+    emp.className = 'empty';
+    emp.textContent = 'لا توجد مشاريع محفوظة بعد — اضغط «💾 حفظ» في الأعلى.';
+    b.appendChild(emp);
+  } else {
+    esSavedProjects.forEach((proj) => {
+      const row = document.createElement('div');
+      row.className = 'snap-card';
+      row.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px;">' +
+          '<strong>' + esc(proj.name) + '</strong>' +
+          '<span class="badge b-primary">' + (proj.mode === 'award' ? 'تكريم' : 'تعليمي') + ' • ' + esc(proj.templateId) + '</span>' +
+        '</div>';
+      const br = document.createElement('div');
+      br.className = 'btn-row';
+      const bOpen = document.createElement('button');
+      bOpen.type = 'button'; bOpen.className = 'btn btn-primary btn-xs'; bOpen.textContent = 'فتح';
+      bOpen.onclick = () => {
+        esPushUndo();
+        esDoc = JSON.parse(JSON.stringify(proj)) as StudioProjectDoc;
+        esScheduleDraftSave();
+        renderEnterpriseStudioUI();
+        $('modal-sheet')?.classList.add('hidden');
+        toast('✅ تم فتح المشروع: ' + proj.name, 'ok');
+      };
+      const bDup = document.createElement('button');
+      bDup.type = 'button'; bDup.className = 'btn btn-outline btn-xs'; bDup.textContent = '⧉ نسخ';
+      bDup.onclick = async () => {
+        const dup = JSON.parse(JSON.stringify(proj)) as StudioProjectDoc;
+        dup.id = 'ES_' + Date.now().toString(36);
+        dup.name = (proj.name + ' (نسخة)').slice(0, 48);
+        esSavedProjects = [dup, ...esSavedProjects].slice(0, 30);
+        await idbPut('kv', { key: ES_PROJECTS_IDB_KEY, list: esSavedProjects, updatedAt: Date.now() }).catch(() => {});
+        void openEnterpriseProjectsModal();
+      };
+      const bDel = document.createElement('button');
+      bDel.type = 'button'; bDel.className = 'btn btn-danger btn-xs'; bDel.textContent = 'حذف';
+      bDel.onclick = async () => {
+        const ok = await askConfirmAsync('حذف مشروع التصميم', 'هل تريد حذف «' + proj.name + '» نهائياً؟', 'حذف');
+        if (!ok) return;
+        esSavedProjects = esSavedProjects.filter((x) => x.id !== proj.id);
+        await idbPut('kv', { key: ES_PROJECTS_IDB_KEY, list: esSavedProjects, updatedAt: Date.now() }).catch(() => {});
+        void openEnterpriseProjectsModal();
+      };
+      br.append(bOpen, bDup, bDel);
+      row.appendChild(br);
+      b.appendChild(row);
+    });
+  }
+  $('modal-sheet')?.classList.remove('hidden');
+}
+
+export function exportEnterpriseProjectJson(): void {
+  const safe = JSON.stringify({ schema: 'edu-creative-studio-v1', project: esDoc }, null, 2);
+  triggerBlobDownload(new Blob([safe], { type: 'application/json;charset=utf-8' }), 'Tawhid_Studio_Design_' + Date.now() + '.json');
+  toast('✅ تم تصدير إعدادات التصميم بصيغة JSON.', 'ok');
+}
+
+export async function importEnterpriseProjectJson(input: HTMLInputElement): Promise<void> {
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const parsed = JSON.parse(text) as { schema?: string; project?: StudioProjectDoc };
+    const doc = parsed?.project || (parsed as unknown as StudioProjectDoc);
+    if (!doc || !doc.templateId) throw new Error('ملف تصميم غير متوافق.');
+    esPushUndo();
+    esDoc = { ...createDefaultEnterpriseDoc(), ...doc };
+    esScheduleDraftSave();
+    renderEnterpriseStudioUI();
+    $('modal-sheet')?.classList.add('hidden');
+    toast('✅ تم استيراد التصميم بنجاح!', 'ok');
+  } catch (err) {
+    toast('❌ تعذّر استيراد ملف التصميم: ' + (err as Error).message, 'err');
+  }
+}
+
+export function getEnterpriseFlashcardQuizPayload() {
+  const fc = esDoc.flashcard;
+  const tmpDeck: EduCardDeck = {
+    ...activeDeck,
+    title: fc.title || 'اختبار من استوديو البطاقات',
+    subject: fc.subject || 'عام',
+    slides: [{
+      badge: fc.subject,
+      heading: fc.title || fc.question,
+      subtitle: '',
+      items: [{ title: fc.question, text: fc.answer }],
+      takeaway: fc.explanation,
+      sourceRef: fc.source
+    }]
   };
   return {
     title: tmpDeck.title,

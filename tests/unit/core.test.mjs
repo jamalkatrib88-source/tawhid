@@ -29,7 +29,7 @@ test('4. AI Exam Generator enforces grounded 8192 extraction, age specs, and doc
 
 test('5. New World-Class Educational Card Studio (src/cards/) is clean, 0 backdrop-filter, 0 transition:all, & old studio stays neutralized', () => {
   const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
-  assert.ok(sh.includes('id="page-studio"') && sh.includes('id="ap-stage"') && sh.includes('id="ap-styles-grid"'));
+  assert.ok(sh.includes('id="page-studio"') && sh.includes('id="es-stage-host"') && sh.includes('id="es-tpl-grid"'));
   for (const f of ['src/cards/card-types.ts', 'src/cards/card-renderer.ts', 'src/cards/card-ai.ts', 'src/cards/card-studio.ts', 'src/cards/cards.css']) {
     assert.ok(fs.existsSync(f), 'Missing ' + f);
   }
@@ -208,7 +208,7 @@ test('24. Card Studio v69.0 exposes 8 high-contrast themes, 5 formats, unique SV
 test('25. boot() invokes initCardStudio() and goTab() renders Card Studio on studio tab switch', () => {
   const mn = fs.readFileSync('src/main.ts', 'utf8');
   const gt = mn.slice(mn.indexOf('function goTab('), mn.indexOf('function closeModal('));
-  assert.ok(gt.includes("if (tabId === 'studio') renderFullArtStudioUI();"), 'goTab must call renderFullArtStudioUI()');
+  assert.ok(gt.includes("if (tabId === 'studio') renderEnterpriseStudioUI();"), 'goTab must call renderEnterpriseStudioUI()');
   const bt = mn.slice(mn.indexOf('async function boot()'));
   assert.ok(bt.includes('void initCardStudio();'), 'boot() must invoke initCardStudio()');
 });
@@ -277,7 +277,7 @@ test('32. v74.0 Elite Level 2 adds semantic ARIA-live Toast feedback & focus-vis
 test('33. v76.0 ships Teacher App Offline-First Service Worker, manifest, & offline-manager', () => {
   assert.ok(fs.existsSync('public/sw.js') && fs.existsSync('public/manifest.json') && fs.existsSync('src/core/offline-manager.ts'));
   const sw = fs.readFileSync('public/sw.js', 'utf8');
-  assert.ok(sw.includes('tawhid-teacher-os-v92') && sw.includes('generativelanguage.googleapis.com'));
+  assert.ok(sw.includes('tawhid-teacher-os-v93') && sw.includes('generativelanguage.googleapis.com'));
   const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
   assert.ok(sh.includes('id="offline-status-bar"') && sh.includes('id="offline-sync-now-btn"'));
 });
@@ -337,7 +337,7 @@ test('41. v78.0 surfaces all 4 Levels directly on Home Hub (#home-levels-hub) & 
 test('42. v78.0 auto-applies 3D Royal Sand look once on in-place APK upgrades & purges stale SW in Capacitor native APK', () => {
   const st = fs.readFileSync('src/core/state.ts', 'utf8');
   const om = fs.readFileSync('src/core/offline-manager.ts', 'utf8');
-  assert.ok(st.includes('tawhid_3d_look_v92') && st.includes("theme = 'royal-sand-3d'"));
+  assert.ok(st.includes('tawhid_3d_look_v93') && st.includes("theme = 'royal-sand-3d'"));
   assert.ok(om.includes('isNativePlatform') && om.includes('unregister'));
 });
 test('43. v79.0 upgrades src/ui/icons.ts into a unified 32-icon vector system replacing home emojis', () => {
@@ -670,7 +670,7 @@ test('88. v88.0 NEON TITAN v5.0 adds Guided 4-Step Studio Wizard, Redo, Stage Zo
   const cs = fs.readFileSync('src/cards/card-studio.ts', 'utf8');
   const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
   assert.ok(cs.includes('export function redoCardEdit') && cs.includes('toggleCardStageZoom') && cs.includes('downloadCardJpeg') && cs.includes('exportCardPrintPdf'));
-  assert.ok(sh.includes('id="ap-styles-grid"') && sh.includes('id="ap-btn-generate"') && sh.includes('id="ap-btn-to-quiz"'));
+  assert.ok(sh.includes('id="es-tpl-grid"') && sh.includes('id="es-btn-batch"') && sh.includes('id="es-btn-to-quiz"'));
 });
 
 test('89. v88.0 NEON TITAN v5.0 ships Exam-Result Award Quality QA & 1-to-1 Batch Award Validator (zero name-swapping)', () => {
@@ -691,7 +691,7 @@ test('91. v89.0 V6.1 Hybrid Creative Studio supports all 4 switchable Hybrid Mod
   const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
   const cs = fs.readFileSync('src/cards/card-studio.ts', 'utf8');
   assert.ok(ct.includes("'ready_made'") && ct.includes("'ai_design'") && ct.includes("'template_ai'") && ct.includes("'manual_ai'"));
-  assert.ok(sh.includes('id="ap-stage"') && cs.includes('export function renderFullArtStudioUI'));
+  assert.ok(sh.includes('id="es-stage-host"') && cs.includes('export function renderEnterpriseStudioUI'));
 });
 
 test('92. v89.0 V6.1 AI Creative Director analyzes content density & builds 3 distinct Design Variations before approval', () => {
@@ -707,7 +707,7 @@ test('93. v89.0 V6.1 ships 10 Scoped Surgical AI Design Actions incl. Content-Aw
   for (const act of ['design_for_me', 'make_professional', 'improve_hierarchy', 'simplify_layout', 'make_elegant', 'make_colorful', 'improve_typography', 'fix_overflow', 'suggest_colors', 'generate_variations']) {
     assert.ok(ca.includes("'" + act + "'"), 'Missing AI action ' + act);
   }
-  assert.ok(sh.includes('App.generateFullArtPosterNow()') && ca.includes('generateFullArtEduPosterAI'));
+  assert.ok(sh.includes('App.exportEnterprisePng(') && cs.includes('exportEnterprisePng'));
 });
 
 test('94. v89.0 V6.1 implements Non-Destructive Overrides, Layers Panel (Hide/Lock/Reorder), & Live-Only Safe-Margin Guides', () => {
@@ -733,7 +733,7 @@ test('97. v90.0 Studio A Zero-Based Rebuild: ships Clean Start Hub (#cs-launch-h
   const ct = fs.readFileSync('src/cards/card-types.ts', 'utf8');
   const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
   assert.equal((ct.match(/id:\s*'sd_\d{2}'/g) || []).length, 15, 'Must define exactly 15 curated study directions');
-  assert.ok(sh.includes('id="ap-styles-grid"') && sh.includes('id="ap-points"'));
+  assert.ok(sh.includes('id="es-tpl-grid"') && sh.includes('id="es-sticky-img-bar"'));
 });
 
 test('98. v90.0 Studio A Active Recall & SM-2 Spaced Repetition: 3D Flip Study Mode persisted in IndexedDB', () => {
@@ -773,7 +773,7 @@ test('103. v91.0 Zero-Clutter Studio A ships 20 curated Educational Card templat
   const ct = fs.readFileSync('src/cards/card-types.ts', 'utf8');
   const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
   assert.equal((ct.match(/id:\s*'et_\d{2}'/g) || []).length, 20, 'Must ship exactly 20 curated educational templates');
-  assert.ok(sh.includes('id="ap-styles-grid"') && sh.includes('id="ap-stage"') && !sh.includes('id="cs-wizard-bar"') && !sh.includes('id="cs-mode-bar"') && !sh.includes('id="ec-card-root"'));
+  assert.ok(sh.includes('id="es-tpl-grid"') && sh.includes('id="es-stage-host"') && !sh.includes('id="cs-wizard-bar"') && !sh.includes('id="cs-mode-bar"') && !sh.includes('id="ec-card-root"'));
 });
 
 test('104. v91.0 Zero-Clutter Studio B ships 20 diverse integrated Exam-Result Award templates (#aw-tpl20-grid) with 0 non-exam terms', () => {
@@ -796,7 +796,7 @@ test('106. v92.0 AI Full-Art Educational Poster Studio replaces old HTML cards w
   assert.equal((ct.match(/id:\s*'art_[a-z0-9_]+'/g) || []).length, 10, 'Must ship 10 Full-Art educational poster styles');
   assert.ok(ca.includes('generateFullArtEduPosterAI') && ca.includes('extractPosterPointsFromSourceAI'));
   assert.ok(ge.includes('gemini-3-pro-image-preview') && ge.includes('strictGeminiOnly'));
-  assert.ok(sh.includes('id="ap-stage"') && sh.includes('id="ap-styles-grid"') && !sh.includes('id="cs-stage-host"'));
+  assert.ok(sh.includes('id="es-stage-host"') && sh.includes('id="es-tpl-grid"') && !sh.includes('id="cs-stage-host"'));
 });
 
 test('107. v92.0 AI Full-Art Exam-Result Award Studio replaces old HTML award boxes with 10 illustrated art styles locked to real exam scores', () => {
@@ -812,4 +812,65 @@ test('108. v92.0 preserves zero old card clutter, <= 99 files, com.tawhid.exams 
   const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
   assert.equal(cap.appId, 'com.tawhid.exams');
   assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 92);
+});
+test('109. v93.0 EDU CREATIVE STUDIO ships EXACTLY 50 unique deterministic templates across the 7 mandatory categories (8+7+7+7+7+6+8)', () => {
+  const ct = fs.readFileSync('src/cards/card-types.ts', 'utf8');
+  const ids = ct.match(/id:\s*'tpl_\d{2}'/g) || [];
+  assert.equal(ids.length, 50, 'Must define exactly 50 enterprise templates');
+  assert.equal(new Set(ids).size, 50, 'All 50 template IDs must be strictly unique');
+  const expected = { royal: 8, girly: 7, boyish: 7, academic: 7, islamic: 7, modern: 6, educational: 8 };
+  for (const [grp, cnt] of Object.entries(expected)) {
+    const found = (ct.match(new RegExp("id:\\s*'tpl_\\d{2}'[^\\n]+group:\\s*'" + grp + "'", 'g')) || []).length;
+    assert.equal(found, cnt, 'Category ' + grp + ' must have exactly ' + cnt + ' templates');
+  }
+});
+
+test('110. v93.0 EDU CREATIVE STUDIO implements Sticky Original Image Preview (#es-sticky-img-bar) & 4 non-destructive image modes', () => {
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  const cs = fs.readFileSync('src/cards/card-studio.ts', 'utf8');
+  const ccss = fs.readFileSync('src/cards/cards.css', 'utf8');
+  assert.ok(sh.includes('id="es-sticky-img-bar"') && sh.includes('id="es-img-mode"') && sh.includes('id="es-img-zoom"'));
+  assert.ok(ccss.includes('.es-sticky-img-bar') && ccss.includes('position: sticky;'));
+  assert.ok(cs.includes('onEnterpriseImageUpload') && cs.includes('updateEnterpriseImageControl'));
+});
+
+test('111. v93.0 EDU CREATIVE STUDIO implements Visual Layers Editor, Undo/Redo, 12 Palettes, 10 Sizes, & Auto-Fit Arabic Overflow Guard', () => {
+  const cr = fs.readFileSync('src/cards/card-renderer.ts', 'utf8');
+  const cs = fs.readFileSync('src/cards/card-studio.ts', 'utf8');
+  const ct = fs.readFileSync('src/cards/card-types.ts', 'utf8');
+  assert.ok(cr.includes('export function autoFitEnterpriseCard') && cr.includes('buildStudioBgSvg') && cr.includes('buildStudioFrameSvg') && cr.includes('buildStudioMotifSvg'));
+  assert.ok(cs.includes('mutateEnterpriseLayer') && cs.includes('undoEnterpriseStudio') && cs.includes('redoEnterpriseStudio') && cs.includes('resetEnterpriseDesignOnly'));
+  assert.equal((ct.match(/id:\s*'pal_[a-z_]+'/g) || []).length, 12, 'Must ship 12 ready color palettes');
+  assert.ok(ct.includes('STUDIO_SIZES_10') && ct.includes("'a4_portrait'") && ct.includes("'a4_landscape'") && ct.includes("'custom'"));
+});
+
+test('112. v93.0 Safe Award Grade Engine prevents division by zero, negative & over-max bugs, & uses 100% local encouragement phrases', () => {
+  const ct = fs.readFileSync('src/cards/card-types.ts', 'utf8');
+  assert.ok(ct.includes('export function computeSafeAwardGrade') && ct.includes('منع القسمة على صفر') && ct.includes('LOCAL_ENCOURAGEMENT_LIBRARY') && ct.includes('pickLocalEncouragementPhrase'));
+});
+
+test('113. v93.0 Educational Flashcard Engine supports 15 card types, two-sided flip, hints, & 4-up print sheet with cut lines', () => {
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  const cr = fs.readFileSync('src/cards/card-renderer.ts', 'utf8');
+  assert.ok(sh.includes('id="es-fc-kind"') && sh.includes('id="es-fc-display"') && sh.includes('id="es-btn-flip"'));
+  assert.ok(cr.includes('buildEnterprisePrintSheetHtml') && cr.includes('es-sheet-4up') && cr.includes('has-cut'));
+});
+
+test('114. v93.0 Independent Offline Design & Export Engine has ZERO Gemini API calls inside card-renderer.ts', () => {
+  const cr = fs.readFileSync('src/cards/card-renderer.ts', 'utf8');
+  assert.ok(!cr.includes('callGeminiSmart') && !cr.includes('generateImageWithGemini') && !cr.includes('generativelanguage.googleapis.com'));
+  assert.ok(cr.includes('export async function captureEnterpriseStudioCard') && cr.includes('renderEnterpriseStudioCardHtml'));
+});
+
+test('115. v93.0 Project Save/Open/Duplicate/Delete/JSON Import-Export uses IndexedDB (never LocalStorage for images) + Batch CSV/ZIP/PDF', () => {
+  const cs = fs.readFileSync('src/cards/card-studio.ts', 'utf8');
+  assert.ok(cs.includes('edu_studio_v93_projects') && cs.includes('saveEnterpriseProject') && cs.includes('openEnterpriseProjectsModal') && cs.includes('exportEnterpriseProjectJson') && cs.includes('importEnterpriseProjectJson'));
+  assert.ok(cs.includes('openEnterpriseBatchModal') && cs.includes('Tawhid_Batch_Awards_'));
+});
+
+test('116. v93.0 preserves com.tawhid.exams appId, <= 99 files, & version >= 93.0.0', () => {
+  const cap = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'));
+  const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+  assert.equal(cap.appId, 'com.tawhid.exams');
+  assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 93);
 });

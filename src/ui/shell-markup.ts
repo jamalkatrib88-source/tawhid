@@ -21,7 +21,7 @@ export function buildShellMarkup(): string {
         <div class="brand-info">
           <div class="brand-title-row">
             <h1 class="brand-title" id="hdr-school">مدرسة التوحيد</h1>
-            <span class="ver-pill">v92.0</span>
+            <span class="ver-pill">v93.0</span>
           </div>
           <p class="brand-sub"><span id="net-dot" class="status-dot"></span><span id="hdr-teacher">جمال خالد قطريب</span></p>
         </div>
@@ -220,7 +220,7 @@ export function buildShellMarkup(): string {
       </div>
 
       <details class="drawer">
-        <summary><span>أدوات سريعة (التشخيص، المستويات، واتساب، الإنقاذ)</span><span class="badge b-accent">v92.0</span></summary>
+        <summary><span>أدوات سريعة (التشخيص، المستويات، واتساب، الإنقاذ)</span><span class="badge b-accent">v93.0</span></summary>
         <div class="drawer-body">
           <div class="btn-row" style="margin-bottom:8px;">
             <button class="btn btn-gold btn-xs" type="button" onclick="App.openLevelPromotionRadar()">📊 رادار المستويات</button>
@@ -240,106 +240,397 @@ export function buildShellMarkup(): string {
       </details>
     </section>
 
-    <!-- ==================== 2. استوديو البطاقات التعليمية العالمي (v92.0 — 100 لون × 100 نمط) ==================== -->
+    <!-- ==================== 2. استوديو البطاقات التعليمية العالمي (v93.0 — 100 لون × 100 نمط) ==================== -->
     <section id="page-studio" class="page">
-      <div class="split-pane">
-        <div>
-          <div class="cs-topbar">
-            <div style="display:flex;align-items:center;gap:6px;">
-              <strong style="font-size:0.88rem;">🎨 استوديو البوسترات المصوّرة بالذكاء</strong>
-              <span id="ap-provider-badge" class="badge b-accent">جاهز للتوليد</span>
-            </div>
-            <div style="display:flex;align-items:center;gap:5px;">
-              <button class="btn btn-outline btn-xs" type="button" onclick="App.openFullArtGalleryModal()">🗂️ معرضي</button>
-              <button id="ap-btn-to-quiz" class="btn btn-gold btn-xs" type="button" onclick="App.convertFullArtToExam()">📝 لاختبار</button>
-            </div>
+      <!-- TOP STUDIO WORKSPACE BAR -->
+      <div class="es-topbar">
+        <div style="display:flex;align-items:center;gap:5px;min-width:0;">
+          <strong style="font-size:0.86rem;">🎨 استوديو التصميم الاحترافي (50 قالب محلي)</strong>
+          <span class="badge b-ok">مستقل عن AI ✓</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
+          <button class="btn btn-outline btn-xs" type="button" onclick="App.undoEnterpriseStudio()" aria-label="تراجع">↩</button>
+          <button class="btn btn-outline btn-xs" type="button" onclick="App.redoEnterpriseStudio()" aria-label="إعادة">↪</button>
+          <button id="es-btn-adv-mode" class="btn btn-outline btn-xs" type="button" onclick="App.toggleEnterpriseUiComplexity()">وضع بسيط</button>
+          <button class="btn btn-outline btn-xs" type="button" onclick="App.openEnterpriseProjectsModal()">🗂️ مشاريعي</button>
+          <button class="btn btn-primary btn-xs" type="button" onclick="App.saveEnterpriseProject(false)">💾 حفظ</button>
+        </div>
+      </div>
+
+      <!-- STICKY ORIGINAL IMAGE PREVIEW BAR (STAYS PINNED WHILE SCROLLING ALL 50 TEMPLATES!) -->
+      <div id="es-sticky-img-bar" class="es-sticky-img-bar hidden">
+        <img id="es-sticky-thumb" class="es-sticky-thumb" src="" alt="الصورة الأصلية المثبتة" />
+        <div class="es-sticky-info">
+          <span id="es-sticky-name" class="es-sticky-name">الصورة الأصلية</span>
+          <span id="es-sticky-mode-lbl" class="es-sticky-sub">مثبّتة أعلى الشاشة أثناء استعراض القوالب</span>
+        </div>
+        <div style="display:flex;gap:4px;flex-shrink:0;">
+          <button class="btn btn-outline btn-xs" type="button" onclick="App.setEnterpriseStudioTab('image')">ضبط</button>
+          <button class="btn btn-outline btn-xs" type="button" onclick="App.updateEnterpriseImageControl('togglePin')" aria-label="إخفاء التثبيت">✕</button>
+        </div>
+      </div>
+
+      <div class="es-shell">
+        <!-- PREVIEW COLUMN (STICKY ON DESKTOP/TABLET, COMPACT TOP ON MOBILE) -->
+        <div class="es-preview-col">
+          <div class="es-mode-switch" role="group" aria-label="نوع البطاقة">
+            <button id="es-mode-award" class="es-mode-pill active" type="button" onclick="App.setEnterpriseStudioMode('award')">🏆 بطاقة تكريم وتفوّق</button>
+            <button id="es-mode-flashcard" class="es-mode-pill" type="button" onclick="App.setEnterpriseStudioMode('flashcard')">📚 بطاقة تعليمية</button>
           </div>
 
-          <!-- FULL-ART ILLUSTRATED POSTER STAGE (ZERO OLD HTML BOXES!) -->
-          <div id="ap-stage" class="ap-stage"></div>
+          <div class="es-stage-frame">
+            <div id="es-stage-host" class="es-stage-scaler"></div>
+          </div>
 
-          <!-- ACTIONS SHOWN WHEN A FULL-ART POSTER IS READY -->
-          <div id="ap-ready-actions" class="card hidden" style="margin-bottom:10px;padding:10px;">
-            <div class="grid-2" style="margin-bottom:6px;">
-              <button class="btn btn-success btn-sm" type="button" onclick="App.shareFullArtPosterPng()">📲 مشاركة الصورة</button>
-              <button class="btn btn-primary btn-sm" type="button" onclick="App.downloadFullArtPosterPng()">💾 حفظ الصورة 8K</button>
-            </div>
-            <div class="grid-2">
-              <button class="btn btn-gold btn-sm" type="button" onclick="App.generateFullArtPosterNow()">🔄 توليد نسخة أخرى</button>
-              <button class="btn btn-outline btn-sm" type="button" onclick="App.saveFullArtPosterToGallery()">⭐ حفظ بالمعرض</button>
-            </div>
+          <div id="es-flip-bar" class="btn-row hidden" style="margin-bottom:8px;">
+            <button id="es-btn-flip" class="btn btn-gold btn-xs" type="button" onclick="App.toggleEnterpriseFlashcardFlip()">↺ كشف الإجابة / قلب البطاقة</button>
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.toggleEnterpriseFlashcardHint()">💡 إظهار التلميح</button>
+          </div>
+
+          <div id="es-live-warnings" class="alert alert-warn hidden" style="margin-bottom:8px;font-size:0.74rem;"></div>
+
+          <div class="es-nav-dock">
+            <button id="es-nav-templates" class="es-nav-btn active" type="button" onclick="App.setEnterpriseStudioTab('templates')"><span>🎨</span><span>القوالب 50</span></button>
+            <button id="es-nav-content" class="es-nav-btn" type="button" onclick="App.setEnterpriseStudioTab('content')"><span>✏️</span><span>المحتوى</span></button>
+            <button id="es-nav-image" class="es-nav-btn" type="button" onclick="App.setEnterpriseStudioTab('image')"><span>🖼️</span><span>الصورة</span></button>
+            <button id="es-nav-editor" class="es-nav-btn" type="button" onclick="App.setEnterpriseStudioTab('editor')"><span>🎛️</span><span>التحرير</span></button>
+            <button id="es-nav-export" class="es-nav-btn" type="button" onclick="App.setEnterpriseStudioTab('export')"><span>📤</span><span>التصدير</span></button>
           </div>
         </div>
 
+        <!-- CONTROLS & 50-TEMPLATE GALLERY COLUMN -->
         <div>
-          <!-- STEP 1: CHOOSE 1 OF 10 VISUAL ART STYLES (MODELED DIRECTLY ON USER'S 10 REFERENCE POSTERS!) -->
-          <div class="card" style="margin-bottom:10px;">
+          <!-- PANE 1: 50-TEMPLATE GALLERY -->
+          <div id="es-pane-templates" class="card">
             <div class="card-hd" style="margin-bottom:6px;">
-              <h3 class="card-ttl">1. اختر الأسلوب الفني للبوستر (10 أساليب مصوّرة)</h3>
-              <span class="badge b-primary">10 أساليب</span>
+              <h3 class="card-ttl">🎨 معرض القوالب الاحترافية (50 قالباً • 7 فئات)</h3>
+              <span id="es-tpl-count" class="badge b-primary">50 / 50 قالب</span>
             </div>
-            <div id="ap-styles-grid" class="ap-style-grid"></div>
+
+            <div class="grid-2" style="margin-bottom:6px;">
+              <input id="es-tpl-search" class="input" type="search" placeholder="ابحث بالاسم (ملكي، بناتي، فضاء، أندلسي، سؤال...)" oninput="App.filterEnterpriseTemplates('search', this.value)" />
+              <select id="es-tpl-sort" class="select" onchange="App.filterEnterpriseTemplates('sort', this.value)">
+                <option value="all" selected>عرض جميع القوالب (50)</option>
+                <option value="favorites">★ القوالب المفضلة</option>
+                <option value="recent">🕒 المستخدمة مؤخراً</option>
+              </select>
+            </div>
+
+            <div id="es-tpl-groups" class="cs-cat-strip"></div>
+
+            <div class="es-adv-only hidden" style="margin-bottom:8px;">
+              <div class="grid-3" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;">
+                <select class="select" onchange="App.filterEnterpriseTemplates('mood', this.value)">
+                  <option value="all">كل الألوان</option>
+                  <option value="gold">ذهبي ملكي</option>
+                  <option value="pastel">باستيل ووردي</option>
+                  <option value="blue">أزرق وكحلي</option>
+                  <option value="ivory">عاجي ورخامي</option>
+                  <option value="dark">داكن فاخر</option>
+                  <option value="vibrant">ملوّن حيوي</option>
+                </select>
+                <select class="select" onchange="App.filterEnterpriseTemplates('orient', this.value)">
+                  <option value="all">كل الاتجاهات</option>
+                  <option value="portrait">عمودي</option>
+                  <option value="landscape">أفقي</option>
+                  <option value="square">مربع</option>
+                </select>
+                <select class="select" onchange="App.filterEnterpriseTemplates('mode', this.value)">
+                  <option value="all">كل الأنواع</option>
+                  <option value="award">تكريم فقط</option>
+                  <option value="flashcard">تعليمي فقط</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="es-tpl-grid" class="es-tpl-grid"></div>
           </div>
 
-          <!-- STEP 2: ENTER TOPIC OR ATTACH FILE + VERIFY ARABIC POINTS + GENERATE FULL-ART POSTER -->
-          <div class="card">
+          <!-- PANE 2: CONTENT EDITOR (AWARD OR FLASHCARD — 100% LOCAL DETERMINISTIC) -->
+          <div id="es-pane-content" class="card hidden">
             <div class="card-hd" style="margin-bottom:6px;">
-              <h3 class="card-ttl">2. محتوى البوستر والتوليد الفوري</h3>
-            </div>
-            <div class="grid-2" style="margin-bottom:6px;">
-              <div class="field" style="margin-bottom:0;"><label for="ap-title">عنوان البوستر / الدرس</label><input id="ap-title" class="input" type="text" placeholder="مثال: أركان الإسلام، أشهر السنة الهجرية..." oninput="App.onFullArtFieldChange()" /></div>
-              <div class="field" style="margin-bottom:0;"><label for="ap-subject">المادة</label><input id="ap-subject" class="input" type="text" placeholder="التربية الإسلامية" oninput="App.onFullArtFieldChange()" /></div>
+              <h3 class="card-ttl">✏️ تحرير بيانات البطاقة</h3>
+              <span id="es-aw-pct-badge" class="badge b-ok">95% • ممتاز جداً</span>
             </div>
 
+            <div class="field" style="margin-bottom:8px;">
+              <label for="es-proj-name">اسم المشروع للحفظ</label>
+              <input id="es-proj-name" class="input" type="text" placeholder="مثال: شهادة تكريم الصف السادس..." oninput="App.onEnterpriseContentInput()" />
+            </div>
+
+            <!-- AWARD FIELDS -->
+            <div id="es-award-fields">
+              <div class="grid-2" style="margin-bottom:6px;">
+                <div class="field" style="margin-bottom:0;"><label for="es-aw-student">اسم الطالب / الطالبة</label><input id="es-aw-student" class="input" type="text" oninput="App.onEnterpriseContentInput()" /></div>
+                <div class="field" style="margin-bottom:0;"><label for="es-aw-title">عنوان التكريم</label><input id="es-aw-title" class="input" type="text" oninput="App.onEnterpriseContentInput()" /></div>
+              </div>
+              <div class="grid-2" style="margin-bottom:6px;">
+                <div class="field" style="margin-bottom:0;"><label for="es-aw-subject">المادة / الاختبار</label><input id="es-aw-subject" class="input" type="text" oninput="App.onEnterpriseContentInput()" /></div>
+                <div class="field" style="margin-bottom:0;"><label for="es-aw-class">الصف</label><input id="es-aw-class" class="input" type="text" oninput="App.onEnterpriseContentInput()" /></div>
+              </div>
+              <div class="aw-score-grid" style="margin-bottom:6px;">
+                <div class="field" style="margin-bottom:0;"><label for="es-aw-score">الدرجة</label><input id="es-aw-score" class="input ltr" type="number" step="0.5" oninput="App.onEnterpriseContentInput()" /></div>
+                <div class="field" style="margin-bottom:0;"><label for="es-aw-max">النهاية</label><input id="es-aw-max" class="input ltr" type="number" step="0.5" min="0" oninput="App.onEnterpriseContentInput()" /></div>
+                <div class="field" style="margin-bottom:0;"><label for="es-aw-grade-custom">تقدير مخصّص</label><input id="es-aw-grade-custom" class="input" type="text" placeholder="تلقائي" oninput="App.onEnterpriseContentInput()" /></div>
+              </div>
+              <div class="field" style="margin-bottom:6px;">
+                <label for="es-aw-praise">عبارة التشجيع (تعمل تلقائياً محلياً أو اختر/عدّل يدوياً)</label>
+                <div style="display:flex;gap:6px;">
+                  <input id="es-aw-praise" class="input" type="text" placeholder="اتركها فارغة لاختيار عبارة تشجيع محلية تلقائياً..." oninput="App.onEnterpriseContentInput()" />
+                  <button class="btn btn-gold btn-xs" type="button" onclick="App.pickEnterpriseLocalPraise('')" style="flex-shrink:0;">✨ عبارة محلية</button>
+                </div>
+              </div>
+              <div class="grid-2" style="margin-bottom:6px;">
+                <input id="es-aw-sub" class="input" type="text" placeholder="العنوان الفرعي..." oninput="App.onEnterpriseContentInput()" />
+                <input id="es-aw-date" class="input" type="text" placeholder="التاريخ..." oninput="App.onEnterpriseContentInput()" />
+              </div>
+              <div class="grid-2" style="margin-bottom:6px;">
+                <input id="es-aw-school" class="input" type="text" placeholder="اسم المدرسة..." oninput="App.onEnterpriseContentInput()" />
+                <input id="es-aw-teacher" class="input" type="text" placeholder="اسم المعلم / التوقيع..." oninput="App.onEnterpriseContentInput()" />
+              </div>
+              <div class="hs-toggle-grid">
+                <label class="hs-tog-chip"><span>إخفاء الرقم (التقدير فقط)</span><input id="es-aw-hide-num" type="checkbox" onchange="App.onEnterpriseContentInput()" /></label>
+                <label class="hs-tog-chip"><span>إظهار توقيع المعلم</span><input id="es-aw-show-sig" type="checkbox" checked onchange="App.onEnterpriseContentInput()" /></label>
+              </div>
+            </div>
+
+            <!-- EDUCATIONAL FLASHCARD FIELDS -->
+            <div id="es-flash-fields" class="hidden">
+              <div class="grid-2" style="margin-bottom:6px;">
+                <div class="field" style="margin-bottom:0;">
+                  <label for="es-fc-kind">نوع البطاقة التعليمية (15 نوعاً)</label>
+                  <select id="es-fc-kind" class="select" onchange="App.onEnterpriseContentInput()">
+                    <option value="qa">سؤال وجواب</option>
+                    <option value="term_def">مصطلح وتعريف</option>
+                    <option value="concept">مفهوم وشرح</option>
+                    <option value="image_label">صورة وتسميتها</option>
+                    <option value="mcq">اختيار من متعدد</option>
+                    <option value="tf">صح وخطأ</option>
+                    <option value="fill_blank">أكمل الفراغ</option>
+                    <option value="order_steps">رتّب الخطوات</option>
+                    <option value="hint_card">سؤال مع تلميح</option>
+                    <option value="review">بطاقة مراجعة</option>
+                    <option value="memorize">بطاقة حفظ</option>
+                    <option value="quiz">بطاقة اختبار</option>
+                    <option value="info">بطاقة معلومات</option>
+                    <option value="vocab">بطاقة مفردات</option>
+                    <option value="grammar">بطاقة قواعد</option>
+                  </select>
+                </div>
+                <div class="field" style="margin-bottom:0;">
+                  <label for="es-fc-display">وضع العرض</label>
+                  <select id="es-fc-display" class="select" onchange="App.onEnterpriseContentInput()">
+                    <option value="single">وجه واحد (سؤال + إجابة)</option>
+                    <option value="two_sided">وجهان (قلب البطاقة)</option>
+                    <option value="quiz">وضع الاختبار (كشف عند الضغط)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field" style="margin-bottom:6px;"><label for="es-fc-title">العنوان</label><input id="es-fc-title" class="input" type="text" oninput="App.onEnterpriseContentInput()" /></div>
+              <div class="field" style="margin-bottom:6px;"><label for="es-fc-q">السؤال / المصطلح / المفهوم</label><textarea id="es-fc-q" class="textarea" style="min-height:66px;" oninput="App.onEnterpriseContentInput()"></textarea></div>
+              <div class="field" style="margin-bottom:6px;"><label for="es-fc-a">الإجابة / التعريف</label><textarea id="es-fc-a" class="textarea" style="min-height:66px;" oninput="App.onEnterpriseContentInput()"></textarea></div>
+              <div class="grid-2" style="margin-bottom:6px;">
+                <input id="es-fc-exp" class="input" type="text" placeholder="الشرح المختصر..." oninput="App.onEnterpriseContentInput()" />
+                <input id="es-fc-hint" class="input" type="text" placeholder="تلميح اختياري..." oninput="App.onEnterpriseContentInput()" />
+              </div>
+              <div class="grid-2" style="margin-bottom:6px;">
+                <input id="es-fc-subj" class="input" type="text" placeholder="المادة..." oninput="App.onEnterpriseContentInput()" />
+                <input id="es-fc-unit" class="input" type="text" placeholder="الوحدة / الدرس..." oninput="App.onEnterpriseContentInput()" />
+              </div>
+              <div class="grid-2" style="margin-bottom:6px;">
+                <input id="es-fc-source" class="input" type="text" placeholder="المصدر / الكتاب..." oninput="App.onEnterpriseContentInput()" />
+                <input id="es-fc-page" class="input" type="text" placeholder="رقم الصفحة..." oninput="App.onEnterpriseContentInput()" />
+              </div>
+              <div class="es-adv-only hidden">
+                <div class="field" style="margin-bottom:6px;"><label for="es-fc-opts">خيارات الاختيار من متعدد (كل خيار بسطر)</label><textarea id="es-fc-opts" class="textarea" style="min-height:70px;" oninput="App.onEnterpriseContentInput()"></textarea></div>
+                <div class="field" style="margin-bottom:6px;"><label for="es-fc-cidx">رقم الخيار الصحيح (0 للأول)</label><input id="es-fc-cidx" class="input ltr" type="number" min="0" max="3" value="0" oninput="App.onEnterpriseContentInput()" /></div>
+              </div>
+              <button class="btn btn-outline btn-block btn-xs" style="margin-top:6px;" type="button" onclick="App.extractToEnterpriseFlashcardAI()">📑 استخراج نص السؤال والجواب من الصورة المرفقة (اختياري عبر Gemini)</button>
+            </div>
+          </div>
+
+          <!-- PANE 3: STICKY IMAGE CONTROLS -->
+          <div id="es-pane-image" class="card hidden">
+            <div class="card-hd" style="margin-bottom:6px;">
+              <h3 class="card-ttl">🖼️ إدارة الصورة والمعاينة المثبّتة</h3>
+            </div>
+            <div class="muted" style="font-size:0.73rem;margin-bottom:8px;line-height:1.5;">تبقى صورتك الأصلية مثبّتة في الأعلى أثناء تصفح القوالب الـ 50، ولا تُحذف أبداً عند تبديل القالب.</div>
+            <input id="es-img-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden" onchange="App.onEnterpriseImageUpload(this)" />
             <div class="grid-2" style="margin-bottom:8px;">
+              <button class="btn btn-primary btn-sm" type="button" onclick="document.getElementById('es-img-file').click()">📎 رفع / استبدال صورة</button>
+              <button class="btn btn-outline btn-sm" type="button" onclick="App.updateEnterpriseImageControl('togglePin')">📌 تثبيت / إخفاء الشريط</button>
+            </div>
+            <div class="grid-2" style="margin-bottom:6px;">
               <div class="field" style="margin-bottom:0;">
-                <label for="ap-age">الفئة العمرية</label>
-                <select id="ap-age" class="select" onchange="App.onFullArtFieldChange()">
-                  <option value="kids">براعم (5–8 سنوات — تشكيل كامل)</option>
-                  <option value="junior" selected>أشبال (9–11 سنة)</option>
-                  <option value="youth">روّاد (12+ سنة — أكاديمي)</option>
+                <label for="es-img-mode">وضع الصورة</label>
+                <select id="es-img-mode" class="select" onchange="App.updateEnterpriseImageControl('mode', this.value)">
+                  <option value="pinned">صورة أصلية مثبّتة فقط</option>
+                  <option value="inside">صورة داخل البطاقة</option>
+                  <option value="background">صورة خلفية للبطاقة</option>
+                  <option value="reference">صورة مرجعية تعليمية</option>
                 </select>
               </div>
               <div class="field" style="margin-bottom:0;">
-                <label for="ap-ratio">مقاس البوستر</label>
-                <select id="ap-ratio" class="select" onchange="App.onFullArtFieldChange()">
-                  <option value="4:5" selected>4:5 بوستر طولي (الأجمل)</option>
-                  <option value="1:1">1:1 مربع (واتساب/فيسبوك)</option>
-                  <option value="9:16">9:16 ستوري وريلز</option>
+                <label for="es-img-fit">ملاءمة الإطار</label>
+                <select id="es-img-fit" class="select" onchange="App.updateEnterpriseImageControl('fit', this.value)">
+                  <option value="cover">ملء وقص متوازن (Cover)</option>
+                  <option value="contain">احتواء كامل بلا قص (Contain)</option>
+                </select>
+              </div>
+            </div>
+            <div class="field" style="margin-bottom:6px;"><label for="es-img-zoom">تكبير وتصغير الصورة</label><input id="es-img-zoom" type="range" min="0.5" max="2.5" step="0.05" value="1" style="width:100%;accent-color:var(--primary);" oninput="App.updateEnterpriseImageControl('zoom', this.value)" /></div>
+            <div class="grid-2" style="margin-bottom:8px;">
+              <div class="field" style="margin-bottom:0;"><label for="es-img-panx">تحريك أفقي (X)</label><input id="es-img-panx" type="range" min="-150" max="150" step="5" value="0" style="width:100%;accent-color:var(--primary);" oninput="App.updateEnterpriseImageControl('panX', this.value)" /></div>
+              <div class="field" style="margin-bottom:0;"><label for="es-img-pany">تحريك عمودي (Y)</label><input id="es-img-pany" type="range" min="-150" max="150" step="5" value="0" style="width:100%;accent-color:var(--primary);" oninput="App.updateEnterpriseImageControl('panY', this.value)" /></div>
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-outline btn-xs" type="button" onclick="App.updateEnterpriseImageControl('reset')">↩ إعادة الصورة لوضعها الأصلي</button>
+              <button class="btn btn-danger btn-xs" type="button" onclick="App.updateEnterpriseImageControl('clear')">🗑️ إزالة الصورة</button>
+            </div>
+          </div>
+
+          <!-- PANE 4: VISUAL EDITOR, COLORS, FONTS, SIZES & LAYERS -->
+          <div id="es-pane-editor" class="card hidden">
+            <div class="card-hd" style="margin-bottom:6px;">
+              <h3 class="card-ttl">🎛️ التخصيص، الألوان، الخطوط، والطبقات</h3>
+              <button class="btn btn-outline btn-xs" type="button" onclick="App.resetEnterpriseDesignOnly()">↩ إعادة التصميم</button>
+            </div>
+
+            <div class="grid-2" style="margin-bottom:6px;">
+              <div class="field" style="margin-bottom:0;">
+                <label for="es-size-sel">المقاس والتنسيق (10 مقاسات)</label>
+                <select id="es-size-sel" class="select" onchange="App.onEnterpriseDesignControl('sizeId', this.value)">
+                  <option value="digital_4_5" selected>رقمي عمودي 4:5 (الأفضل)</option>
+                  <option value="square_1_1">مربع 1:1 (واتساب/فيسبوك)</option>
+                  <option value="a4_portrait">A4 عمودي للطباعة</option>
+                  <option value="a4_landscape">A4 أفقي (شهادة رسمية)</option>
+                  <option value="a5_portrait">A5 كتيّب وبطاقة</option>
+                  <option value="a6_card">A6 بطاقة بريدية</option>
+                  <option value="small_card">بطاقة صغيرة للجيب</option>
+                  <option value="flash_std">بطاقة تعليمية قياسية</option>
+                  <option value="digital_16_9">رقمي أفقي 16:9 (سبورة)</option>
+                  <option value="custom">مقاس مخصّص (px)</option>
+                </select>
+              </div>
+              <div class="field" style="margin-bottom:0;">
+                <label for="es-motif-sel">الرمز / الكأس / الزخرفة</label>
+                <select id="es-motif-sel" class="select" onchange="App.onEnterpriseDesignControl('motif', this.value)">
+                  <option value="">افتراضي القالب</option>
+                  <option value="trophy_gold">🏆 كأس ذهبي</option>
+                  <option value="crown_royal">👑 تاج ملكي</option>
+                  <option value="medal_ribbon">🏅 ميدالية ووسام</option>
+                  <option value="stars_burst">⭐ نجوم التألق</option>
+                  <option value="lantern_gold">🏮 فانوس وهلال</option>
+                  <option value="flower_bouquet">🌸 باقة زهور</option>
+                  <option value="rocket_space">🚀 صاروخ فضائي</option>
+                  <option value="book_qa">📖 كتاب ومراجعة</option>
+                  <option value="none">بدون رمز</option>
                 </select>
               </div>
             </div>
 
-            <input id="ap-file-in" type="file" accept="image/*,application/pdf" multiple class="hidden" />
-            <div class="grid-2" style="margin-bottom:6px;">
-              <button class="btn btn-outline btn-sm" type="button" onclick="document.getElementById('ap-file-in').click()">📎 إرفاق PDF أو صورة</button>
-              <button class="btn btn-gold btn-sm" type="button" onclick="App.extractFullArtPointsFromFiles()">📑 استخراج النقاط من الملف</button>
+            <div id="es-custom-size-row" class="grid-2 hidden" style="margin-bottom:6px;">
+              <div class="field" style="margin-bottom:0;"><label for="es-custom-w">العرض (px)</label><input id="es-custom-w" class="input ltr" type="number" min="480" max="2400" value="1080" onchange="App.onEnterpriseDesignControl('customWidth', this.value)" /></div>
+              <div class="field" style="margin-bottom:0;"><label for="es-custom-h">الارتفاع (px)</label><input id="es-custom-h" class="input ltr" type="number" min="480" max="2400" value="1350" onchange="App.onEnterpriseDesignControl('customHeight', this.value)" /></div>
             </div>
-            <div id="ap-files-chips" class="file-chips"></div>
+
+            <div class="grid-2" style="margin-bottom:6px;">
+              <div class="field" style="margin-bottom:0;">
+                <label for="es-font-title">خط العناوين</label>
+                <select id="es-font-title" class="select" onchange="App.onEnterpriseDesignControl('fontTitle', this.value)">
+                  <option value="Amiri">Amiri — نسخ عربي فاخر</option>
+                  <option value="Cairo">Cairo — هندسي عصري</option>
+                  <option value="IBM Plex Sans Arabic">IBM Plex — رسمي أكاديمي</option>
+                  <option value="Tajawal">Tajawal — بسيط ناعم</option>
+                  <option value="Reem Kufi">Reem Kufi — كوفي للعناوين</option>
+                  <option value="Aref Ruqaa">Aref Ruqaa — رقعة زخرفي</option>
+                </select>
+              </div>
+              <div class="field" style="margin-bottom:0;">
+                <label for="es-font-body">خط النصوص</label>
+                <select id="es-font-body" class="select" onchange="App.onEnterpriseDesignControl('fontBody', this.value)">
+                  <option value="Cairo">Cairo — هندسي واضح</option>
+                  <option value="IBM Plex Sans Arabic">IBM Plex — قراءة أكاديمية</option>
+                  <option value="Tajawal">Tajawal — بسيط ناعم</option>
+                  <option value="Amiri">Amiri — نسخ كلاسيكي</option>
+                </select>
+              </div>
+            </div>
 
             <div class="field" style="margin-bottom:6px;">
-              <label for="ap-points">نقاط البوستر (راجعها وعدّل أي حرف قبل الرسم)</label>
-              <textarea id="ap-points" class="textarea" style="min-height:110px;" placeholder="كل سطر = نقطة ستُرسم مع أيقونتها الخاصة داخل البوستر..." oninput="App.onFullArtFieldChange()"></textarea>
-            </div>
-            <div class="grid-2" style="margin-bottom:10px;">
-              <div class="field" style="margin-bottom:0;"><label for="ap-takeaway">الخلاصة السفلية (اختياري)</label><input id="ap-takeaway" class="input" type="text" placeholder="سطر ختامي مؤثر..." oninput="App.onFullArtFieldChange()" /></div>
-              <div class="field" style="margin-bottom:0;">
-                <label for="ap-sign">توقيعك السفلي</label>
-                <select id="ap-sign" class="select" onchange="App.onFullArtFieldChange()">
-                  <option value="gold_fb" selected>ذهبي + فيسبوك</option>
-                  <option value="gold_cam">ذهبي + كاميرا</option>
-                  <option value="text_only">الاسم والمدرسة</option>
-                  <option value="none">بدون توقيع</option>
-                </select>
-              </div>
+              <label for="es-font-scale">حجم الخط العام (<span id="es-font-scale-lbl">100%</span>)</label>
+              <input id="es-font-scale" type="range" min="0.75" max="1.30" step="0.05" value="1" style="width:100%;accent-color:var(--primary);" oninput="App.onEnterpriseDesignControl('fontScale', this.value)" />
             </div>
 
-            <button id="ap-btn-generate" class="btn btn-primary btn-block" style="margin-bottom:8px;" type="button" onclick="App.generateFullArtPosterNow()">✨ توليد البوستر المصوّر الآن بالذكاء</button>
-            <div class="grid-2">
-              <button class="btn btn-outline btn-sm" type="button" onclick="App.copyFullArtPromptForGemini()">📋 نسخ الأمر لـ Gemini</button>
-              <button class="btn btn-outline btn-sm" type="button" onclick="document.getElementById('ap-import-img').click()">🖼️ إدراج صورة من الهاتف</button>
+            <div style="font-weight:900;font-size:0.76rem;margin-top:6px;">🎨 12 لوحة ألوان متناسقة جاهزة:</div>
+            <div id="es-palettes-grid" class="es-pal-grid"></div>
+
+            <div class="hs-toggle-grid" style="margin-bottom:8px;">
+              <label class="hs-tog-chip"><span>إظهار الإطار</span><input id="es-chk-frame" type="checkbox" checked onchange="App.onEnterpriseDesignControl('showFrame', this.checked)" /></label>
+              <label class="hs-tog-chip"><span>إظهار الزخارف</span><input id="es-chk-orn" type="checkbox" checked onchange="App.onEnterpriseDesignControl('showOrnaments', this.checked)" /></label>
             </div>
-            <input id="ap-import-img" type="file" accept="image/*" class="hidden" onchange="App.importFullArtPosterFromPhone(this)" />
+
+            <!-- ADVANCED VISUAL EDITOR (COLOR PICKERS + BLEED + FULL LAYERS TRANSFORM!) -->
+            <div class="es-adv-only hidden" style="border-top:1px solid var(--border);padding-top:8px;">
+              <div style="font-weight:900;font-size:0.76rem;margin-bottom:5px;">🎨 تخصيص الألوان اليدوي + هوامش الطباعة:</div>
+              <div class="exp-color-row">
+                <label class="exp-color-pick"><span>لون الخلفية</span><input type="color" value="#082A21" oninput="App.onEnterpriseDesignControl('colBg', this.value)" /></label>
+                <label class="exp-color-pick"><span>لون السطح</span><input type="color" value="#FAF4E4" oninput="App.onEnterpriseDesignControl('colSurface', this.value)" /></label>
+                <label class="exp-color-pick"><span>لون العنوان</span><input type="color" value="#0D4334" oninput="App.onEnterpriseDesignControl('colTitle', this.value)" /></label>
+                <label class="exp-color-pick"><span>لون الإبراز</span><input type="color" value="#D4AF37" oninput="App.onEnterpriseDesignControl('colAccent', this.value)" /></label>
+              </div>
+              <div class="hs-toggle-grid" style="margin-bottom:8px;">
+                <label class="hs-tog-chip"><span>هوامش القص Bleed</span><input id="es-chk-bleed" type="checkbox" onchange="App.onEnterpriseDesignControl('showBleed', this.checked)" /></label>
+                <label class="hs-tog-chip"><span>منطقة الأمان</span><input id="es-chk-guides" type="checkbox" onchange="App.onEnterpriseDesignControl('showSafeGuides', this.checked)" /></label>
+              </div>
+
+              <div class="card-hd" style="margin-bottom:4px;">
+                <strong style="font-size:0.76rem;">📑 محرر الطبقات والعناصر (Layers):</strong>
+                <span id="es-sel-layer-lbl" class="badge b-accent">اسم الطالب</span>
+              </div>
+              <div class="btn-row" style="margin-bottom:6px;">
+                <button class="btn btn-outline btn-xs" type="button" onclick="App.mutateEnterpriseLayer('y', -12)">↑</button>
+                <button class="btn btn-outline btn-xs" type="button" onclick="App.mutateEnterpriseLayer('y', 12)">↓</button>
+                <button class="btn btn-outline btn-xs" type="button" onclick="App.mutateEnterpriseLayer('x', 12)">→</button>
+                <button class="btn btn-outline btn-xs" type="button" onclick="App.mutateEnterpriseLayer('x', -12)">←</button>
+                <button class="btn btn-outline btn-xs" type="button" onclick="App.mutateEnterpriseLayer('zUp')">طبقة لأعلى</button>
+                <button class="btn btn-outline btn-xs" type="button" onclick="App.mutateEnterpriseLayer('zDown')">طبقة لأسفل</button>
+                <button class="btn btn-outline btn-xs" type="button" onclick="App.mutateEnterpriseLayer('align', 'right')">يمين</button>
+                <button class="btn btn-outline btn-xs" type="button" onclick="App.mutateEnterpriseLayer('align', 'center')">وسط</button>
+                <button class="btn btn-outline btn-xs" type="button" onclick="App.mutateEnterpriseLayer('reset')">↩ موضع</button>
+              </div>
+              <div id="es-layers-list"></div>
+            </div>
+          </div>
+
+          <!-- PANE 5: INDEPENDENT OFFLINE EXPORT, PRINT, BATCH & PROJECTS -->
+          <div id="es-pane-export" class="card hidden">
+            <div class="card-hd" style="margin-bottom:6px;">
+              <h3 class="card-ttl">📤 التصدير والطباعة والإنتاج الجماعي (100% محلي)</h3>
+            </div>
+            <div class="grid-2" style="margin-bottom:8px;">
+              <button class="btn btn-success btn-sm" type="button" onclick="App.exportEnterprisePng('share', 'high')">📲 مشاركة PNG عالية</button>
+              <button class="btn btn-primary btn-sm" type="button" onclick="App.exportEnterprisePng('download', 'print')">💾 حفظ PNG للطباعة 8K</button>
+            </div>
+            <div class="grid-2" style="margin-bottom:8px;">
+              <button class="btn btn-gold btn-sm" type="button" onclick="App.exportEnterprisePdf('download')">📄 تنزيل PDF</button>
+              <button class="btn btn-outline btn-sm" type="button" onclick="App.exportEnterprisePdf('share')">📲 مشاركة PDF</button>
+            </div>
+            <div class="grid-2" style="margin-bottom:8px;">
+              <button class="btn btn-outline btn-sm" type="button" onclick="App.printEnterpriseCardSheet(1, 'A4')">🖨️ ورقة A4 كاملة</button>
+              <button class="btn btn-outline btn-sm" type="button" onclick="App.printEnterpriseCardSheet(4, 'A4')">✂️ 4 بطاقات/ورقة بخطوط قص</button>
+            </div>
+            <div class="grid-2" style="margin-bottom:8px;">
+              <button id="es-btn-batch" class="btn btn-gold btn-sm" type="button" onclick="App.openEnterpriseBatchModal()">📦 إنتاج جماعي (CSV / النتائج)</button>
+              <button id="es-btn-to-quiz" class="btn btn-outline btn-sm" type="button" onclick="App.convertEnterpriseToExam()">📝 تحويل لاختبار</button>
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-outline btn-xs" type="button" onclick="App.exportEnterprisePng('download', 'normal')">PNG سريع</button>
+              <button class="btn btn-outline btn-xs" type="button" onclick="App.printEnterpriseCardSheet(1, 'A5')">طباعة A5</button>
+              <button class="btn btn-outline btn-xs" type="button" onclick="App.saveEnterpriseProject(true)">⧉ حفظ كنسخة جديدة</button>
+              <button class="btn btn-outline btn-xs" type="button" onclick="App.openEnterpriseProjectsModal()">🗂️ المشاريع المحفوظة</button>
+            </div>
+            <input id="es-import-json" type="file" accept="application/json" class="hidden" onchange="App.importEnterpriseProjectJson(this)" />
           </div>
         </div>
       </div>
@@ -1049,7 +1340,7 @@ export function buildShellMarkup(): string {
           </div>
                     <div id="set-live-preview" class="set-live-prev">
             <div style="font-weight:900;margin-bottom:2px;">👁️ معاينة حيّة للخط والتباين (WCAG AA + BiDi)</div>
-            <div style="font-size:0.86rem;">قواعد التجويد و <bdi dir="ltr">Tawhid OS v92.0</bdi> • العلامة: <bdi dir="ltr">19 / 20 (95%)</bdi> — <span class="badge b-ok">ممتاز ✓</span></div>
+            <div style="font-size:0.86rem;">قواعد التجويد و <bdi dir="ltr">Tawhid OS v93.0</bdi> • العلامة: <bdi dir="ltr">19 / 20 (95%)</bdi> — <span class="badge b-ok">ممتاز ✓</span></div>
           </div>
           <div id="theme-grid" class="theme-grid" style="margin-top:10px;"></div>
           <div style="border-top:1px solid var(--border);margin-top:12px;padding-top:10px;">
@@ -1315,6 +1606,7 @@ export function buildShellMarkup(): string {
         <div class="btn-row">
           <button class="btn btn-outline btn-xs" type="button" onclick="App.saveCurrentAwardRecord()">💾 حفظ بسجل الطالب</button>
           <button class="btn btn-outline btn-xs" type="button" onclick="App.openAwardAchievementHistory()">📜 سجل الإنجازات</button>
+          <button class="btn btn-gold btn-xs" type="button" onclick="App.openCurrentStudentInEnterpriseStudio()">🎨 فتح بـ 50 قالب محلي (أوفلاين)</button>
           <button class="btn btn-outline btn-xs" type="button" onclick="App.openBatchAwardsStudioModal()">📦 تكريم جماعي</button>
         </div>
       </div>
