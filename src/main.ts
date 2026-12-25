@@ -4182,14 +4182,14 @@ const AppFacade = {
     await exportAnimatedStoryReel([o.dataUrl], 'Tawhid_Honor_Reel');
   },
   // Settings, Rosters, Signature, Backups & Audit Log
-  setSettingsView: (v: 'ai' | 'exams' | 'studio' | 'rosters' | 'look') => {
+  setSettingsView: (v: 'ai' | 'exams' | 'studio' | 'rosters' | 'look' | 'exp') => {
     appState.settingsView = v;
     const sIn = $<HTMLInputElement>('set-search-in');
     if (sIn && sIn.value) {
       sIn.value = '';
       document.querySelectorAll<HTMLElement>('#page-settings .set-card').forEach((c) => c.classList.remove('hidden'));
     }
-    (['ai', 'exams', 'studio', 'rosters', 'look'] as const).forEach((k) => {
+    (['ai', 'exams', 'studio', 'rosters', 'look', 'exp'] as const).forEach((k) => {
       $('set-t-' + k)?.classList.toggle('active', k === v);
       $('set-v-' + k)?.classList.toggle('hidden', k !== v);
     });
