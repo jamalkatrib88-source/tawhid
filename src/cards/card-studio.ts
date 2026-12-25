@@ -3166,7 +3166,7 @@ export async function extractToEnterpriseFlashcardAI(): Promise<void> {
   setBusy(true, '📑 جارٍ استخراج السؤال والجواب من الصورة/النص (اختياري عبر Gemini)...');
   try {
     const files: UploadedFile[] = esDoc.image.dataUrl
-      ? [{ name: esDoc.image.fileName || 'lesson.jpg', mimeType: 'image/jpeg', data: esDoc.image.dataUrl.split(',')[1] || '' }]
+      ? [{ name: esDoc.image.fileName || 'lesson.jpg', mimeType: 'image/jpeg', data: esDoc.image.dataUrl.split(',')[1] || '', sizeKB: Math.round((esDoc.image.dataUrl.length * 0.75) / 1024) }]
       : [];
     const out = await extractPosterPointsFromSourceAI({
       title: esDoc.flashcard.title || esDoc.flashcard.subject,
