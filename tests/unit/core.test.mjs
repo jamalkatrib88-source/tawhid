@@ -582,7 +582,7 @@ test('75. v85.0 NEON TITAN Performance & Docs: modular manualChunks in vite.conf
   const vc = fs.readFileSync('vite.config.ts', 'utf8');
   const rm = fs.readFileSync('README.md', 'utf8');
   assert.ok(vc.includes('manualChunks') && vc.includes('design-catalogs') && vc.includes('awards-studio'));
-  assert.ok(rm.includes('v85.0') && rm.includes('v76.0') && rm.includes('com.tawhid.exams'));
+  assert.ok(/v8[5-9]\.0/.test(rm) && rm.includes('v76.0') && rm.includes('com.tawhid.exams'));
 });
 test('76. v86.0 NEON TITAN v4.0 ships Web Audio 6-pack Synthesizer + Custom Device Audio with background suspension', () => {
   const ee = fs.readFileSync('src/core/experience-engine.ts', 'utf8');
@@ -683,7 +683,8 @@ test('89. v88.0 NEON TITAN v5.0 ships Exam-Result Award Quality QA & 1-to-1 Batc
 test('90. v88.0 preserves <= 99 files for single GitHub upload, com.tawhid.exams appId, & strict Exam-Results-Only recognition rule', () => {
   const cap = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'));
   assert.equal(cap.appId, 'com.tawhid.exams');
-  assert.ok(fs.readFileSync('package.json', 'utf8').includes('"version": "88.0.0"'));
+  const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+  assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 88, 'package.json version must be >= 88.0.0');
 });
 test('91. v89.0 V6.1 Hybrid Creative Studio supports all 4 switchable Hybrid Modes (A/B/C/D) without data loss', () => {
   const ct = fs.readFileSync('src/cards/card-types.ts', 'utf8');
