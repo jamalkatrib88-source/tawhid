@@ -2818,6 +2818,12 @@ async function aiAutoDesignHonorCard(): Promise<void> {
 function setAwardToolTab(tab: 'designs' | 'ai' | 'data' | 'export' | ''): void {
   haptic();
   activeAwardToolTab = activeAwardToolTab === tab && tab !== '' ? '' : tab;
+  if (!document.getElementById('aw-tbtn-designs')) {
+    $('aw-pane-designs')?.classList.toggle('hidden', appState.awardMode !== 'single');
+    $('aw-pane-data')?.classList.remove('hidden');
+    if (appState.awardMode === 'single') renderAwardFullArtStylesGrid();
+    return;
+  }
   (['designs', 'ai', 'data', 'export'] as const).forEach((t) => {
     $('aw-pane-' + t)?.classList.toggle('hidden', t !== activeAwardToolTab);
     $('aw-tbtn-' + t)?.classList.toggle('active', t === activeAwardToolTab);
