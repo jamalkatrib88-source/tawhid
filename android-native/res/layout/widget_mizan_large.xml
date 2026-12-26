@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_lg_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="14dp"
+    android:background="@drawable/widget_bg_navy">
+    <TextView
+        android:id="@+id/w_lg_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="الميزان المحاسبي • لوحة البحث"
+        android:textColor="#FAF6EE"
+        android:textStyle="bold"
+        android:textSize="15sp" />
+    <TextView
+        android:id="@+id/w_lg_stats"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="الإتقان 0% | المحفوظ 0"
+        android:textColor="#E4B84E"
+        android:textStyle="bold"
+        android:textSize="11sp" />
+    <TextView
+        android:id="@+id/w_lg_next"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginTop="8dp"
+        android:maxLines="2"
+        android:text="الخطوة المقترحة: ابدأ جلستك البحثية"
+        android:textColor="#CBD5E1"
+        android:textSize="12sp" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal">
+        <TextView
+            android:id="@+id/w_lg_btn_sec"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="الأقسام"
+            android:textColor="#0D1B2A"
+            android:textStyle="bold"
+            android:textSize="11sp"
+            android:background="@drawable/widget_btn_gold" />
+        <TextView
+            android:id="@+id/w_lg_btn_lib"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_weight="1"
+            android:layout_marginLeft="5dp"
+            android:gravity="center"
+            android:text="مكتبتي"
+            android:textColor="#FAF6EE"
+            android:textStyle="bold"
+            android:textSize="11sp"
+            android:background="@drawable/widget_btn_subtle" />
+        <TextView
+            android:id="@+id/w_lg_btn_search"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_weight="1"
+            android:layout_marginLeft="5dp"
+            android:gravity="center"
+            android:text="بحث"
+            android:textColor="#FAF6EE"
+            android:textStyle="bold"
+            android:textSize="11sp"
+            android:background="@drawable/widget_btn_subtle" />
+        <TextView
+            android:id="@+id/w_lg_btn_gloss"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_weight="1"
+            android:layout_marginLeft="5dp"
+            android:gravity="center"
+            android:text="المعجم"
+            android:textColor="#FAF6EE"
+            android:textStyle="bold"
+            android:textSize="11sp"
+            android:background="@drawable/widget_btn_subtle" />
+    </LinearLayout>
+</LinearLayout>

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_med_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="13dp"
+    android:background="@drawable/widget_bg_navy">
+    <TextView
+        android:id="@+id/w_med_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="الميزان المحاسبي"
+        android:textColor="#FAF6EE"
+        android:textStyle="bold"
+        android:textSize="15sp" />
+    <TextView
+        android:id="@+id/w_med_stats"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="محفوظ: 0 • مراجعة SM-2: 0"
+        android:textColor="#CBD5E1"
+        android:textSize="11sp" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:orientation="horizontal">
+        <TextView
+            android:id="@+id/w_med_btn_sm2"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="مراجعة"
+            android:textColor="#0D1B2A"
+            android:textStyle="bold"
+            android:textSize="12sp"
+            android:background="@drawable/widget_btn_gold" />
+        <TextView
+            android:id="@+id/w_med_btn_search"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_weight="1"
+            android:layout_marginLeft="6dp"
+            android:gravity="center"
+            android:text="بحث جوجل"
+            android:textColor="#FAF6EE"
+            android:textStyle="bold"
+            android:textSize="12sp"
+            android:background="@drawable/widget_btn_subtle" />
+        <TextView
+            android:id="@+id/w_med_btn_quiz"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_weight="1"
+            android:layout_marginLeft="6dp"
+            android:gravity="center"
+            android:text="اختبار"
+            android:textColor="#FAF6EE"
+            android:textStyle="bold"
+            android:textSize="12sp"
+            android:background="@drawable/widget_btn_subtle" />
+    </LinearLayout>
+</LinearLayout>
