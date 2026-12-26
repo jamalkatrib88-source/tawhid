@@ -64,7 +64,7 @@ export function speakQuestionPreview(q: { text: string; options?: string[] }): v
   }
 }
 
-export function renderExamOverviewSheet(title: string, sections: Array<{ heading: string; list: import('./core/types').Question[] }>, livePreviewUrl?: string): void {
+export function renderExamOverviewSheet(title: string, sections: Array<{ heading: string; list: Question[] }>, livePreviewUrl?: string): void {
   const t = $('ms-title'), b = $('ms-body'); if (!t || !b) return;
   t.textContent = title;
   let showAns = true;
