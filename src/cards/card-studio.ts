@@ -596,17 +596,12 @@ export async function openCardGalleryModal(): Promise<void> {
     card.appendChild(br);
     b.appendChild(card);
   });
-}
-
-function resolveCardExportPR(): { pr: number; label: string } {
-  const q = getPreferredExportQuality();
-  const { W, H } = cardDimsForRatio(activeDeck.ratio);
-  return { pr: resolveExportPixelRatio(W, H, q), label: q.toUpperCase() };
 
   try {
     const trRec = await idbGet<{ key: string; list?: Array<{ deletedAt: number; deck: EduCardDeck }> }>('kv', CARD_TRASH_KEY);
     const cutoff = Date.now() - 30 * 86400000;
-    const trashed = (Array.isArray(trRec?.list) ? trRec.list : []).filter((x) => x.deletedAt > cutoff);
+    const rawTrashed = trRec && Array.isArray(trRec.list) ? trRec.list : [];
+    const trashed = rawTrashed.filter((x) => x.deletedAt > cutoff);
     if (trashed.length) {
       const thd = document.createElement('div');
       thd.style.cssText = 'font-weight:900;font-size:0.78rem;margin:12px 0 6px;';
@@ -620,7 +615,7 @@ function resolveCardExportPR(): { pr: number; label: string } {
         rb.type = 'button'; rb.className = 'btn btn-success btn-xs'; rb.textContent = '↩ استعادة';
         rb.onclick = async () => {
           const curG = await idbGet<{ key: string; list?: EduCardDeck[] }>('kv', GALLERY_IDB_KEY);
-          const gList = Array.isArray(curG?.list) ? curG.list : [];
+          const gList = curG && Array.isArray(curG.list) ? curG.list : [];
           await idbPut('kv', { key: GALLERY_IDB_KEY, list: [tr.deck, ...gList.filter((x) => x.id !== tr.deck.id)].slice(0, 30), updatedAt: Date.now() });
           await idbPut('kv', { key: CARD_TRASH_KEY, list: trashed.filter((x) => x.deck.id !== tr.deck.id), updatedAt: Date.now() });
           toast('✅ تمت استعادة البطاقة «' + tr.deck.title + '»!', 'ok');
@@ -631,6 +626,12 @@ function resolveCardExportPR(): { pr: number; label: string } {
       });
     }
   } catch (_) {}
+}
+
+function resolveCardExportPR(): { pr: number; label: string } {
+  const q = getPreferredExportQuality();
+  const { W, H } = cardDimsForRatio(activeDeck.ratio);
+  return { pr: resolveExportPixelRatio(W, H, q), label: q.toUpperCase() };
 }
 export async function shareCardPng(): Promise<void> {
   const { pr, label } = resolveCardExportPR();
