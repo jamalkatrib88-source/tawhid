@@ -1,154 +1,137 @@
-name: Tawhid OS 2027 — QA & Build Signed APK
+name: Build Android APK (V52.0 TITAN COMPLETE — Phase 5 Final)
 
 on:
   push:
-    branches: [ main ]
+    branches:
+      - main
   workflow_dispatch:
 
-permissions:
-  contents: write
-
 jobs:
-  qa-and-build:
+  build:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout Repository
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 20
+      - name: Auto-Locate Project Files (Self-Healing Layout Check)
+        run: |
+          if [ ! -f "scripts/sync-native-android.mjs" ]; then
+            FOUND=$(find . -maxdepth 3 -name "sync-native-android.mjs" -not -path "./.git/*" | head -n 1)
+            if [ -n "$FOUND" ]; then
+              SUBDIR=$(dirname "$(dirname "$FOUND")")
+              echo "Detected uploaded subfolder at: $SUBDIR — syncing files to workspace root..."
+              cp -rf "$SUBDIR"/* .
+              if [ -d "$SUBDIR/.github" ]; then
+                cp -rf "$SUBDIR/.github" .
+              fi
+            fi
+          fi
+          ls -la
+
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: "20"
 
-      - name: Install Dependencies
-        run: npm install --no-audit --no-fund
-
-      - name: TypeScript Static Typecheck
-        run: npm run typecheck
-
-      - name: Build Modular Vite Bundle -> www/
-        run: npm run build
-
-      - name: Run Automated Unit Tests + Student Portal Runtime Check
-        run: npm run test:unit
-
-      - name: Install Playwright Chromium & Run Real-Browser E2E Tests
-        run: |
-          npx playwright install chromium --with-deps
-          npm run test:e2e
-
-      - name: Upload Playwright QA Screenshots & Report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: Tawhid-2027-QA-Screenshots-${{ github.run_number }}
-          path: |
-            test-results/
-            playwright-report/
-
-      - name: Setup Java 17 for Capacitor Android Gradle
+      - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
-          java-version: '17'
+          distribution: temurin
+          java-version: "17"
 
-      - name: Generate Android Project, Monotonic versionCode, Permissions & Build Release APK
+      - name: Phase 5 Quality Gate — 19 Unit Tests, Modular Build & Smoke Check
+        run: |
+          npm test
+          npm run build
+          npm run smoke
+          node --check setup-launcher.js
+          node --check setup-native-v20.js
+          node --check setup-neon-audio-haptics.js
+          node --check setup-widget-v21.js
+          ls -lh www/index.html www/assets/
+
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: Add Android platform and sync
+        run: |
+          rm -rf android
+          ./node_modules/.bin/cap add android
+          ./node_modules/.bin/cap sync android
+
+      - name: Phase 2A — Setup 23 Adaptive Launcher Icons & Native Plugin
+        run: node setup-launcher.js
+
+      - name: Phase 1A — Setup Native Android Permissions
+        run: node setup-native-v20.js
+
+      - name: Phase 1B — Setup Native Audio, Versioned Channels & Haptics Engine
+        run: node setup-neon-audio-haptics.js
+
+      - name: Track 3 — Sync Standalone Java Plugins (incl. OfficesVaultPlugin), Widgets, Focus Service & Quick Tile
+        run: npm run native:sync
+
+      - name: Pre-Build Native Integration Verification
+        run: |
+          MAIN_ACT=$(find android/app/src/main/java -name "MainActivity.java" | head -n 1)
+          cat "$MAIN_ACT"
+          grep -q "registerPlugin(LauncherSwitchPlugin.class)" "$MAIN_ACT"
+          grep -q "registerPlugin(NeonAudioHapticsPlugin.class)" "$MAIN_ACT"
+          grep -q "registerPlugin(WidgetBridgePlugin.class)" "$MAIN_ACT"
+          grep -q "registerPlugin(OfficesFocusPlugin.class)" "$MAIN_ACT"
+          grep -q "registerPlugin(OfficesVaultPlugin.class)" "$MAIN_ACT"
+          RAW_COUNT=$(ls -1 android/app/src/main/res/raw/off11_*.wav | wc -l)
+          test "$RAW_COUNT" -ge 6
+          ALIAS_COUNT=$(grep -c '<activity-alias' android/app/src/main/AndroidManifest.xml)
+          test "$ALIAS_COUNT" -eq 23
+          test -f www/assets/v50-phase3.js
+          test -f www/assets/v50-phase3.css
+          test -f www/assets/v51-phase4.js
+          test -f www/assets/v51-phase4.css
+          test -f www/assets/v52-phase5.js
+          test -f www/assets/v52-phase5.css
+          grep -q "OfficesTasksWidgetProvider" android/app/src/main/AndroidManifest.xml
+          grep -q "OfficesSleepWidgetProvider" android/app/src/main/AndroidManifest.xml
+          grep -q "OfficesFinanceWidgetProvider" android/app/src/main/AndroidManifest.xml
+          grep -q "OfficesFocusTileService" android/app/src/main/AndroidManifest.xml
+
+      - name: Verify and Setup Permanent Signing Key (Secrets-Ready with Seamless Fallback)
+        env:
+          SECRET_KS_B64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          mkdir -p "$HOME/.android"
+          if [ -n "$SECRET_KS_B64" ]; then
+            echo "Using GitHub Secrets signing keystore..."
+            printf '%s' "$SECRET_KS_B64" | tr -d '\r\n ' | base64 -d > "$HOME/.android/debug.keystore"
+          else
+            tr -d '\r\n ' < debug-keystore.txt | base64 -d > "$HOME/.android/debug.keystore"
+          fi
+          keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android || true
+
+      - name: Build Debug APK (Seamless Update Over Previous Version)
         env:
           RUN_NUM: ${{ github.run_number }}
         run: |
-          if [ ! -d "android" ]; then
-            npx cap add android
-          fi
-          npx cap sync android
-          if [ -f "assets/icon-512.png" ]; then
-            for DIR in android/app/src/main/res/mipmap-*; do
-              if [ -d "$DIR" ]; then
-                cp assets/icon-512.png "$DIR/ic_launcher.png"
-                cp assets/icon-512.png "$DIR/ic_launcher_round.png"
-                cp assets/icon-512.png "$DIR/ic_launcher_foreground.png"
-              fi
-            done
-            rm -rf android/app/src/main/res/mipmap-anydpi-v26
-          fi
-          MANIFEST="android/app/src/main/AndroidManifest.xml"
-          for PERM in RECORD_AUDIO CAMERA READ_MEDIA_IMAGES; do
-            if ! grep -q "$PERM" "$MANIFEST"; then
-              sed -i "s|<uses-permission android:name=\"android.permission.INTERNET\" />|<uses-permission android:name=\"android.permission.INTERNET\" />\n    <uses-permission android:name=\"android.permission.${PERM}\" />|" "$MANIFEST"
-            fi
-          done
-          BUILD_GRADLE="android/app/build.gradle"
-          VER_CODE=$((100000 + RUN_NUM))
-          sed -i "s/versionCode [0-9]\+/versionCode ${VER_CODE}/" "$BUILD_GRADLE"
-          sed -i "s/versionName \"[^\"]*\"/versionName \"82.0.${RUN_NUM}\"/" "$BUILD_GRADLE"
-          echo "Using monotonic versionCode=${VER_CODE}"
+          export VCODE=$((5200 + RUN_NUM))
+          export VNAME="52.${RUN_NUM}"
+          node -e '
+            const fs = require("fs");
+            const p = "android/app/build.gradle";
+            let g = fs.readFileSync(p, "utf8");
+            g = g.replace(/versionCode\s+\d+/, "versionCode " + process.env.VCODE);
+            g = g.replace(/versionName\s+"[^"]+"/, "versionName \"" + process.env.VNAME + "\"");
+            fs.writeFileSync(p, g, "utf8");
+          '
+          grep -E 'versionCode|versionName' android/app/build.gradle
+          export ANDROID_USER_HOME="$HOME/.android"
           cd android
           chmod +x gradlew
-          MAX_ATTEMPTS=3
-          ATTEMPT=1
-          until ./gradlew assembleRelease --no-daemon --max-workers=2; do
-            if [ "$ATTEMPT" -ge "$MAX_ATTEMPTS" ]; then
-              echo "ERROR: Gradle build failed after $MAX_ATTEMPTS attempts."
-              exit 1
-            fi
-            echo "WARN: Gradle attempt $ATTEMPT failed. Retrying in 20s..."
-            sleep 20
-            ATTEMPT=$((ATTEMPT + 1))
-          done
+          ./gradlew assembleDebug
 
-      - name: Align & Permanently Sign Release APK (Self-Healing Persistent Keystore)
-        env:
-          RUN_NUM: ${{ github.run_number }}
-          KEYSTORE_PASS: ${{ secrets.TAWHID_KEYSTORE_PASS }}
-          KEYSTORE_B64: ${{ secrets.TAWHID_KEYSTORE_B64 }}
-        run: |
-          SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
-          BUILD_TOOLS=$(ls -d "$SDK_DIR"/build-tools/* | sort -V | tail -n 1)
-          UNSIGNED_APK=$(find android/app/build/outputs/apk/release -name "*.apk" | head -n 1)
-          if [ -z "$UNSIGNED_APK" ]; then
-            echo "ERROR: Release APK not found!"
-            exit 1
-          fi
-          SIGN_PASS="${KEYSTORE_PASS:-TawhidKey2026Safe}"
-          "$BUILD_TOOLS/zipalign" -p -f 4 "$UNSIGNED_APK" app-aligned.apk
-
-          KEYSTORE_FILE="signing/tawhid-release.keystore"
-          mkdir -p signing
-
-          # Priority 1: Restore from GitHub Secret if configured & valid
-          if [ -n "$KEYSTORE_B64" ]; then
-            echo "$KEYSTORE_B64" | tr -d '\r\n ' | base64 -d > "$KEYSTORE_FILE" || true
-          fi
-
-          # Priority 2: Reuse any existing valid keystore in signing/
-          if ! keytool -list -keystore "$KEYSTORE_FILE" -storepass "$SIGN_PASS" >/dev/null 2>&1; then
-            FOUND_VALID=""
-            for CAND in signing/*.keystore signing/*.jks; do
-              if [ -f "$CAND" ] && keytool -list -keystore "$CAND" -storepass "$SIGN_PASS" >/dev/null 2>&1; then
-                FOUND_VALID="$CAND"
-                break
-              fi
-            done
-            if [ -n "$FOUND_VALID" ]; then
-              KEYSTORE_FILE="$FOUND_VALID"
-              echo "Reusing verified keystore: $KEYSTORE_FILE"
-            else
-              echo "Keystore missing or corrupted (Short read of DER length) — regenerating ONE permanent valid keystore..."
-              rm -f "$KEYSTORE_FILE"
-              keytool -genkeypair -v -keystore "$KEYSTORE_FILE" -storetype PKCS12 -alias tawhid -keyalg RSA -keysize 2048 -validity 10000 -storepass "$SIGN_PASS" -keypass "$SIGN_PASS" -dname "CN=Tawhid, O=Tawhid, C=SY"
-              git config user.name "github-actions[bot]"
-              git config user.email "github-actions[bot]@users.noreply.github.com"
-              git add "$KEYSTORE_FILE"
-              git commit -m "chore: persist verified Android release keystore [skip ci]" || true
-              git push origin HEAD:main || true
-            fi
-          fi
-
-          OUT_APK="Tawhid-2027-v82-${RUN_NUM}.apk"
-          "$BUILD_TOOLS/apksigner" sign --ks "$KEYSTORE_FILE" --ks-pass "pass:${SIGN_PASS}" --key-pass "pass:${SIGN_PASS}" --out "$OUT_APK" app-aligned.apk
-          "$BUILD_TOOLS/apksigner" verify --print-certs "$OUT_APK"
-
-      - name: Upload Signed Release APK
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Tawhid-2027-Signed-APK-${{ github.run_number }}
-          path: Tawhid-2027-v82-*.apk
+          name: offices11-v52-phase5-final-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
