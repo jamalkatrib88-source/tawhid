@@ -65,3 +65,7 @@ export function formatErrorReportText(appVersion: string): string {
   }
   return lines.join('\n');
 }
+
+export function buildRedactedErrorLogBlob(appVersion: string): Blob {
+  return new Blob([formatErrorReportText(appVersion)], { type: 'text/plain;charset=utf-8' });
+}

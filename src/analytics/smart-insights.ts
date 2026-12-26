@@ -1,3 +1,4 @@
+import { normAr } from '../core/architecture';
 import type { ExamRecord, StudentResult } from '../core/types';
 
 export interface ScoreTierDistribution {
@@ -29,13 +30,7 @@ export interface NaturalQueryAnswer {
 }
 
 function normArQuery(s: string): string {
-  return String(s || '')
-    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
-    .replace(/[أإآ]/g, 'ا')
-    .replace(/ة/g, 'ه')
-    .replace(/ى/g, 'ي')
-    .toLowerCase()
-    .trim();
+  return normAr(s);
 }
 
 export function computeScoreTierDistribution(

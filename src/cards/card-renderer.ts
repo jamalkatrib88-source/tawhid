@@ -1,4 +1,5 @@
 import { appState, $, esc } from '../core/state';
+import { normArAlnum } from '../core/architecture';
 import { captureDomNodeCrisp } from '../core/safe-capture';
 import { ensureFontsLoaded } from '../studio/renderer';
 import {
@@ -111,15 +112,7 @@ function buildSignRightHtml(signMode: CardSignMode, sigText: string): string {
 }
 
 function normCardText(s: string): string {
-  return String(s || '')
-    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
-    .replace(/[أإآ]/g, 'ا')
-    .replace(/ة/g, 'ه')
-    .replace(/ى/g, 'ي')
-    .replace(/[^\u0600-\u06FFa-zA-Z0-9\s]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .toLowerCase();
+  return normArAlnum(s);
 }
 
 function isNearDuplicateText(a: string, b: string): boolean {

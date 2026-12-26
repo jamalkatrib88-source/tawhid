@@ -1,4 +1,5 @@
-import { appState, $, esc } from '../core/state';
+import { appState, $, esc, normAr } from '../core/state';
+import { STORAGE_KEYS } from '../core/architecture';
 import { acquireScreenWakeLock, toast } from '../core/native-bridge';
 import { captureOpticalCertificate } from '../awards/optical-certificate';
 import { interpretNaturalArabicQuery } from '../analytics/smart-insights';
@@ -16,13 +17,7 @@ export function renderHomeSkeleton(): void {
 }
 
 function normSearchAr(s: string): string {
-  return String(s || '')
-    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
-    .replace(/[أإآ]/g, 'ا')
-    .replace(/ة/g, 'ه')
-    .replace(/ى/g, 'ي')
-    .toLowerCase()
-    .trim();
+  return normAr(s);
 }
 
 export function bindKeyboardShortcuts(handlers: {

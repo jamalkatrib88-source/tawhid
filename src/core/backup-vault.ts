@@ -83,7 +83,7 @@ export function buildVerifiedBackupPayload(): VerifiedBackupPayload {
   return {
     schema: 'tawhid-vault-v1',
     mode: 'full',
-    version: '75.0',
+    version: '80.0',
     exportedAt: new Date().toISOString(),
     checksum,
     data
@@ -147,7 +147,7 @@ export async function buildVerifiedBackupPayloadAsync(mode: BackupExportMode = '
   return {
     schema: 'tawhid-vault-v2',
     mode,
-    version: '75.0',
+    version: '80.0',
     exportedAt: new Date().toISOString(),
     checksum,
     data
@@ -329,8 +329,9 @@ export async function downloadVerifiedBackupFile(payload?: VerifiedBackupPayload
   const p = payload || (await buildVerifiedBackupPayloadAsync(mode));
   const tag = mode === 'personal_data' ? 'PersonalData' : (mode === 'settings_only' ? 'SettingsOnly' : 'FullVault');
   const json = JSON.stringify(p, null, 2);
-  triggerBlobDownload(new Blob([json], { type: 'application/json;charset=utf-8;' }), 'Tawhid_' + tag + '_v75_' + Date.now() + '.json');
+  triggerBlobDownload(new Blob([json], { type: 'application/json;charset=utf-8;' }), 'Tawhid_' + tag + '_v80_' + Date.now() + '.json');
   const lbl = mode === 'personal_data' ? 'نسخة البيانات الشخصية فقط' : (mode === 'settings_only' ? 'نسخة الإعدادات والسمات فقط (بدون أسرار)' : 'النسخة الاحتياطية الكاملة');
+  await recordExternalBackupExport();
   toast('✅ تم تنزيل ' + lbl + ' موثّقة بالبصمة الرقمية!', 'ok');
 }
 
@@ -366,4 +367,197 @@ export async function runBackupIntegritySelfTest(): Promise<BackupSelfTestResult
   } catch (_) {
     return { ok: false, checksumVerified: false, tamperRejected: false, secretsStripped: false };
   }
+}
+
+const LAST_EXT_BACKUP_KEY = 'tawhid_last_ext_backup_v1';
+
+export interface EncryptedBackupEnvelope {
+  schema: 'tawhid-vault-enc-v1';
+  alg: 'AES-GCM-256';
+  kdf: 'PBKDF2-SHA256';
+  iterations: number;
+  saltB64: string;
+  ivB64: string;
+  cipherB64: string;
+  exportedAt: string;
+}
+
+function bytesToB64(bytes: Uint8Array): string {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+
+function b64ToBytes(b64: string): Uint8Array {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+async function deriveAesKey(passphrase: string, salt: Uint8Array, iterations: number): Promise<CryptoKey> {
+  const enc = new TextEncoder();
+  const baseKey = await crypto.subtle.importKey('raw', enc.encode(passphrase), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt: salt as unknown as BufferSource, iterations, hash: 'SHA-256' },
+    baseKey,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt']
+  );
+}
+
+export function isEncryptedBackupEnvelope(obj: unknown): obj is EncryptedBackupEnvelope {
+  return Boolean(
+    obj &&
+    typeof obj === 'object' &&
+    (obj as Record<string, unknown>).schema === 'tawhid-vault-enc-v1' &&
+    typeof (obj as Record<string, unknown>).cipherB64 === 'string'
+  );
+}
+
+export async function encryptBackupPayload(payload: VerifiedBackupPayload, passphrase: string): Promise<EncryptedBackupEnvelope> {
+  const pass = String(passphrase || '').trim();
+  if (pass.length < 4) throw new Error('كلمة مرور التشفير يجب أن تكون 4 أحرف على الأقل.');
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const iterations = 120000;
+  const key = await deriveAesKey(pass, salt, iterations);
+  const plain = new TextEncoder().encode(JSON.stringify(payload));
+  const cipherBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv as unknown as BufferSource }, key, plain);
+  return {
+    schema: 'tawhid-vault-enc-v1',
+    alg: 'AES-GCM-256',
+    kdf: 'PBKDF2-SHA256',
+    iterations,
+    saltB64: bytesToB64(salt),
+    ivB64: bytesToB64(iv),
+    cipherB64: bytesToB64(new Uint8Array(cipherBuf)),
+    exportedAt: new Date().toISOString()
+  };
+}
+
+export async function decryptBackupEnvelope(env: EncryptedBackupEnvelope, passphrase: string): Promise<VerifiedBackupPayload> {
+  const pass = String(passphrase || '').trim();
+  if (!pass) throw new Error('أدخل كلمة مرور فك التشفير.');
+  const salt = b64ToBytes(env.saltB64);
+  const iv = b64ToBytes(env.ivB64);
+  const cipher = b64ToBytes(env.cipherB64);
+  const key = await deriveAesKey(pass, salt, env.iterations || 120000);
+  try {
+    const plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv as unknown as BufferSource }, key, cipher as unknown as BufferSource);
+    return JSON.parse(new TextDecoder().decode(plainBuf)) as VerifiedBackupPayload;
+  } catch (_) {
+    throw new Error('كلمة مرور فك التشفير غير صحيحة أو الملف تالف.');
+  }
+}
+
+export async function recordExternalBackupExport(): Promise<void> {
+  await idbPut('kv', { key: LAST_EXT_BACKUP_KEY, ts: Date.now(), updatedAt: Date.now() }).catch(() => {});
+}
+
+export async function isMonthlyBackupReminderDue(): Promise<boolean> {
+  if (!appState.exams.length && !appState.results.length) return false;
+  try {
+    const rec = await idbGet<{ key: string; ts?: number }>('kv', LAST_EXT_BACKUP_KEY);
+    if (!rec?.ts) return false;
+    return Date.now() - rec.ts > 30 * 86400000;
+  } catch (_) {
+    return false;
+  }
+}
+
+export async function downloadEncryptedBackupFile(passphrase: string): Promise<void> {
+  const payload = await buildVerifiedBackupPayloadAsync('full');
+  const encEnv = await encryptBackupPayload(payload, passphrase);
+  triggerBlobDownload(
+    new Blob([JSON.stringify(encEnv, null, 2)], { type: 'application/json;charset=utf-8;' }),
+    'Tawhid_EncryptedVault_v80_' + Date.now() + '.json'
+  );
+  await recordExternalBackupExport();
+  toast('🔐 تم تنزيل النسخة الاحتياطية المشفّرة (AES-256-GCM) بنجاح!', 'ok');
+}
+
+export function computeBackupDiffSummary(parsed: Record<string, unknown>): {
+  newExams: number;
+  newResults: number;
+  newRosters: number;
+  incomingCards: number;
+} {
+  const isVault = parsed.schema === 'tawhid-vault-v1' || parsed.schema === 'tawhid-vault-v2';
+  const data = (isVault && parsed.data && typeof parsed.data === 'object')
+    ? (parsed.data as Record<string, unknown>)
+    : parsed;
+  const exIds = new Set(appState.exams.map((e) => e.examId));
+  const subIds = new Set(appState.results.map((r) => r.submissionId));
+  const rosIds = new Set(appState.rosters.map((r) => r.id));
+  const incExams = Array.isArray(data.exams) ? (data.exams as ExamRecord[]) : [];
+  const incRes = Array.isArray(data.results) ? (data.results as StudentResult[]) : [];
+  const incRos = Array.isArray(data.rosters) ? (data.rosters as Roster[]) : [];
+  const incCards = Array.isArray(data.cardGallery) ? data.cardGallery.length : 0;
+  return {
+    newExams: incExams.filter((e) => e?.examId && !exIds.has(e.examId)).length,
+    newResults: incRes.filter((r) => r?.submissionId && !subIds.has(r.submissionId)).length,
+    newRosters: incRos.filter((r) => r?.id && !rosIds.has(r.id)).length,
+    incomingCards: incCards
+  };
+}
+
+export async function applyMergeBackupRestore(parsed: Record<string, unknown>): Promise<{ addedExams: number; addedResults: number; addedRosters: number }> {
+  const isVault = parsed.schema === 'tawhid-vault-v1' || parsed.schema === 'tawhid-vault-v2';
+  const data = (isVault && parsed.data && typeof parsed.data === 'object')
+    ? (parsed.data as Record<string, unknown>)
+    : parsed;
+
+  let addedExams = 0;
+  let addedResults = 0;
+  let addedRosters = 0;
+
+  if (Array.isArray(data.exams)) {
+    const seen = new Set(appState.exams.map((e) => e.examId));
+    (data.exams as ExamRecord[]).forEach((e) => {
+      if (e?.examId && !seen.has(e.examId)) { appState.exams.push(e); seen.add(e.examId); addedExams++; }
+    });
+    if (addedExams) saveExamsCache();
+  }
+  if (Array.isArray(data.results)) {
+    const seen = new Set(appState.results.map((r) => r.submissionId));
+    (data.results as StudentResult[]).forEach((r) => {
+      if (r?.submissionId && !seen.has(r.submissionId)) { appState.results.push(r); seen.add(r.submissionId); addedResults++; }
+    });
+    if (addedResults) saveResultsCache();
+  }
+  if (Array.isArray(data.rosters)) {
+    const seen = new Set(appState.rosters.map((r) => r.id));
+    (data.rosters as Roster[]).forEach((r) => {
+      if (r?.id && !seen.has(r.id)) { appState.rosters.push(r); seen.add(r.id); addedRosters++; }
+    });
+    if (addedRosters) saveRostersOnly();
+  }
+  if (Array.isArray(data.qBank)) {
+    const seenQ = new Set(appState.qBank.map((q) => q.text));
+    let qAdded = false;
+    (data.qBank as typeof appState.qBank).forEach((q) => {
+      if (q?.text && !seenQ.has(q.text)) { appState.qBank.push(q); seenQ.add(q.text); qAdded = true; }
+    });
+    if (qAdded) saveQBankOnly();
+  }
+  if (data.studentProfiles && typeof data.studentProfiles === 'object') {
+    appState.studentProfiles = { ...(data.studentProfiles as Record<string, StudentProfileMeta>), ...appState.studentProfiles };
+    saveStudentProfilesOnly();
+  }
+  if (Array.isArray(data.cardGallery)) {
+    try {
+      const cur = await idbGet<{ key: string; list?: Array<{ id?: string }> }>('kv', 'edu_card_gallery_v1');
+      const existing = Array.isArray(cur?.list) ? cur.list : [];
+      const seenC = new Set(existing.map((c) => c?.id));
+      const merged = [...existing];
+      (data.cardGallery as Array<{ id?: string }>).forEach((c) => {
+        if (c?.id && !seenC.has(c.id)) { merged.push(c); seenC.add(c.id); }
+      });
+      await idbPut('kv', { key: 'edu_card_gallery_v1', list: merged.slice(0, 30), updatedAt: Date.now() });
+    } catch (_) {}
+  }
+
+  return { addedExams, addedResults, addedRosters };
 }

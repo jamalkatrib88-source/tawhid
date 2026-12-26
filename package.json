@@ -1,13 +1,37 @@
 {
-  "name": "al-mizan-ultimate-personal",
-  "version": "85.0.0",
+  "name": "tawhid-os-2027",
+  "version": "82.0.0",
   "private": true,
+  "type": "module",
+  "description": "مدرسة التوحيد — Tawhid OS 2027 v82.0 Phase 4 Visual Clarity & Mobile UI Edition (44px Touch Targets + Comfort 115% Reading Scale + Dark Border Contrast Polish + Live Dock Count Badges + Actionable Empty States + Dismissible Hints + Custom Start Tab + 120 Unit & 18 E2E Tests)",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "build": "vite build",
+    "preview": "vite preview --port 4173 --strictPort",
+    "test:unit": "node --test tests/unit/core.test.mjs",
+    "test:e2e": "playwright test",
+    "qa": "npm run typecheck && npm run build && npm run test:unit && npm run test:e2e",
+    "capacitor:sync:after": "node scripts/setup-neon-titan-android.mjs"
+  },
   "dependencies": {
-    "@capacitor/core": "6.2.0",
-    "@capacitor/cli": "6.2.0",
-    "@capacitor/android": "6.2.0",
-    "@capacitor/app": "6.0.2",
-    "@capacitor-community/text-to-speech": "5.1.0",
-    "pdfjs-dist": "3.11.174"
+    "@capacitor/android": "^6.1.0",
+    "@capacitor/app": "^6.0.0",
+    "@capacitor/clipboard": "^6.0.0",
+    "@capacitor/core": "^6.1.0",
+    "@capacitor/filesystem": "^6.0.0",
+    "@capacitor/haptics": "^6.0.0",
+    "@capacitor/share": "^6.0.0",
+    "@capacitor/status-bar": "^6.0.0",
+    "html-to-image": "^1.11.13",
+    "@fontsource/cairo": "^5.1.0",
+    "@fontsource/amiri": "^5.1.0",
+    "@fontsource/ibm-plex-sans-arabic": "^5.1.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.0",
+    "@playwright/test": "^1.49.0",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.7"
   }
 }

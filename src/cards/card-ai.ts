@@ -1,19 +1,12 @@
 import type { UploadedFile } from '../core/types';
+import { normArAlnum } from '../core/architecture';
 import { callGeminiSmart, generateImageWithGemini, safeParseAIJson, type GeminiPart } from '../ai/gemini-engine';
 import { getCachedDocExtract, setCachedDocExtract } from '../ai/doc-cache';
 import { CARD_AI_STYLES, type CardFormat, type EduCardItem, type EduCardSlide } from './card-types';
 import { applyCardScopeSlice, extractLocalSegmentsFromText, type CardScopeConfig, type ExtractedSegment } from './card-scope';
 
 function normalizeArForSim(raw: string): string {
-  return String(raw || '')
-    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
-    .replace(/[أإآ]/g, 'ا')
-    .replace(/ة/g, 'ه')
-    .replace(/ى/g, 'ي')
-    .replace(/[^\u0600-\u06FFa-zA-Z0-9\s]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .toLowerCase();
+  return normArAlnum(raw);
 }
 
 function tokenSetForSim(raw: string): Set<string> {

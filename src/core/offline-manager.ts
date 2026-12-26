@@ -3,10 +3,71 @@ import { appState, $ } from './state';
 import { idbGet, idbPut } from './idb';
 
 const LAST_SYNC_KEY = 'tawhid_last_sync_iso_v1';
+const EXPLICIT_OFFLINE_KEY = 'tawhid_explicit_offline_v1';
+
 let lastSyncIso = '';
+let explicitOffline = false;
+let totalBytesOut = 0;
+let totalBytesIn = 0;
+let lastLatencyMs = 0;
+let cloudCallsCount = 0;
 
 export function getLastSyncIso(): string {
   return lastSyncIso;
+}
+
+export function isExplicitOfflineMode(): boolean {
+  return explicitOffline;
+}
+
+export function isEffectivelyOffline(): boolean {
+  if (explicitOffline) return true;
+  return typeof navigator !== 'undefined' && navigator.onLine === false;
+}
+
+export async function setExplicitOfflineMode(on: boolean): Promise<void> {
+  explicitOffline = Boolean(on);
+  await idbPut('kv', { key: EXPLICIT_OFFLINE_KEY, enabled: explicitOffline, updatedAt: Date.now() }).catch(() => {});
+  const chk = $<HTMLInputElement>('set-explicit-offline');
+  if (chk) chk.checked = explicitOffline;
+  updateOfflineStatusBarUI();
+}
+
+export function recordCloudTransferStats(bytesOut: number, bytesIn: number, latencyMs: number): void {
+  totalBytesOut += Math.max(0, Number(bytesOut) || 0);
+  totalBytesIn += Math.max(0, Number(bytesIn) || 0);
+  lastLatencyMs = Math.max(0, Math.round(Number(latencyMs) || 0));
+  cloudCallsCount++;
+}
+
+export function getCloudTelemetrySummary(): {
+  sentKB: number;
+  receivedKB: number;
+  lastLatencyMs: number;
+  callsCount: number;
+  labelAr: string;
+} {
+  const sentKB = Math.round((totalBytesOut / 1024) * 10) / 10;
+  const receivedKB = Math.round((totalBytesIn / 1024) * 10) / 10;
+  return {
+    sentKB,
+    receivedKB,
+    lastLatencyMs,
+    callsCount: cloudCallsCount,
+    labelAr: cloudCallsCount
+      ? ('رفع ' + sentKB + ' KB • جلب ' + receivedKB + ' KB • آخر استجابة ' + lastLatencyMs + ' ms (' + cloudCallsCount + ' طلب)')
+      : 'لا توجد طلبات سحابية في هذه الجلسة (0 KB)'
+  };
+}
+
+export function checkConnectivityBeforeHeavyUpload(): { ok: boolean; reasonAr: string } {
+  if (explicitOffline) {
+    return { ok: false, reasonAr: 'وضع العمل الأوفلاين الصريح مفعّل — أطفئه من الإعدادات أو شريط الحالة للرفع السحابي.' };
+  }
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return { ok: false, reasonAr: 'الهاتف غير متصل بالإنترنت حالياً — يمكنك الحفظ محلياً والطباعة أوفلاين.' };
+  }
+  return { ok: true, reasonAr: '' };
 }
 
 export async function recordSuccessfulSyncTimestamp(): Promise<void> {
@@ -21,16 +82,22 @@ export function updateOfflineStatusBarUI(): void {
   const syncBtn = $('offline-sync-now-btn');
   const dot = $('net-dot');
 
-  const online = typeof navigator === 'undefined' ? true : navigator.onLine !== false;
+  const online = !isEffectivelyOffline();
   const pending = (appState.offlineQueue || []).length;
 
   if (dot) {
-    dot.style.background = online ? '#10B981' : '#F59E0B';
-    dot.title = online ? 'متصل بالإنترنت' : 'وضع العمل المحلي (أوفلاين)';
+    dot.style.background = explicitOffline ? '#64748B' : (online ? '#10B981' : '#F59E0B');
+    dot.title = explicitOffline ? 'وضع أوفلاين صريح (موفّر للبطارية)' : (online ? 'متصل بالإنترنت' : 'وضع العمل المحلي (أوفلاين)');
   }
 
   if (!bar || !txt) return;
-  if (!online) {
+  if (explicitOffline) {
+    txt.textContent =
+      '✈️ وضع الأوفلاين الصريح مفعّل (0 شبكة لتوفير البطارية)' +
+      (pending ? ' • ' + pending + ' عملية في الطابور' : '');
+    syncBtn?.classList.add('hidden');
+    bar.classList.remove('hidden');
+  } else if (!online) {
     txt.textContent =
       '✈️ الوضع المحلي (أوفلاين) — البطاقات والشهادات والتحرير والبحث والنسخ الاحتياطي تعمل 100% محلياً' +
       (pending ? ' • ' + pending + ' عملية بانتظار المزامنة' : '');
@@ -49,9 +116,12 @@ export async function initOfflineFirstManager(onReconnectSync?: () => void): Pro
   try {
     const rec = await idbGet<{ key: string; iso?: string }>('kv', LAST_SYNC_KEY);
     if (rec?.iso) lastSyncIso = rec.iso;
+    const eo = await idbGet<{ key: string; enabled?: boolean }>('kv', EXPLICIT_OFFLINE_KEY);
+    if (typeof eo?.enabled === 'boolean') explicitOffline = eo.enabled;
+    const chk = $<HTMLInputElement>('set-explicit-offline');
+    if (chk) chk.checked = explicitOffline;
   } catch (_) {}
 
-  // On native Capacitor Android APK, unregister any stale web Service Workers so APK upgrades NEVER serve old JS!
   if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
     try {
       if (Capacitor.isNativePlatform()) {
@@ -65,7 +135,7 @@ export async function initOfflineFirstManager(onReconnectSync?: () => void): Pro
 
   window.addEventListener('online', () => {
     updateOfflineStatusBarUI();
-    if ((appState.offlineQueue || []).length > 0) {
+    if (!explicitOffline && (appState.offlineQueue || []).length > 0) {
       onReconnectSync?.();
     }
   });

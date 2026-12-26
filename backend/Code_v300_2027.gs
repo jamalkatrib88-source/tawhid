@@ -403,7 +403,7 @@ function doPost(e) {
       case 'cleanupExpiredSessions': return handleCleanupExpiredSessions_();
       case 'liveMonitor': return handleLiveMonitor_(payload.examId);
       case 'importOfflineSubmission': return handleImportOfflineSubmission_(payload);
-      case 'syncDashboard': return handleSyncDashboard_();
+      case 'syncDashboard': return handleSyncDashboard_(payload);
       case 'aiListModels': return handleAiListModels_(payload);
       case 'aiGenerate': return handleAiGenerate_(payload);
       case 'uploadMedia': return handleUploadMedia_(payload);
@@ -433,11 +433,15 @@ function doPost(e) {
 /**
  * مزامنة سريعة في طلب واحد (الاختبارات + النتائج + عدد الجلسات النشطة)
  */
-function handleSyncDashboard_() {
+function handleSyncDashboard_(payload) {
+  const opts = payload || {};
+  const resultsOnly = opts.mode === 'results_only';
+  const sinceMs = opts.sinceTimestamp ? (Date.parse(String(opts.sinceTimestamp)) - 60000) : 0;
+  const useDelta = Number.isFinite(sinceMs) && sinceMs > 0;
   const { examsSheet, resultsSheet, sessionsSheet } = getSheets_();
-  const examsData = examsSheet.getDataRange().getValues();
+  const examsData = resultsOnly ? [] : examsSheet.getDataRange().getValues();
   const resultsData = resultsSheet.getDataRange().getValues();
-  const sessData = sessionsSheet.getDataRange().getValues();
+  const sessData = resultsOnly ? [] : sessionsSheet.getDataRange().getValues();
 
   const statsMap = {};
   const results = [];
@@ -446,6 +450,11 @@ function handleSyncDashboard_() {
     if (!statsMap[eId]) statsMap[eId] = { count: 0, sumPct: 0 };
     statsMap[eId].count += 1;
     statsMap[eId].sumPct += Number(resultsData[j][9]) || 0;
+
+    if (useDelta) {
+      const subMs = Date.parse(String(resultsData[j][14] || ''));
+      if (Number.isFinite(subMs) && subMs < sinceMs) continue;
+    }
 
     const codeCol = String(resultsData[j][5] || '');
     results.push({
@@ -498,6 +507,8 @@ function handleSyncDashboard_() {
     relayReady: true,
     serverTimerReady: true,
     activeSessionsCount: activeSessionsCount,
+    delta: useDelta,
+    resultsOnly: resultsOnly,
     exams: exams,
     results: results
   });

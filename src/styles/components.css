@@ -961,5 +961,93 @@ body[data-motion-speed="smooth"] .page.nt-enter-prev { animation-duration: 0.34s
   color: var(--muted);
 }
 
+
+/* ==================== v80.0 PHASE 2: PRIVACY BLUR MODE (#76) ==================== */
+body.privacy-blur .item-t,
+body.privacy-blur .podium-mini-name,
+body.privacy-blur .st-row strong,
+body.privacy-blur .res-exec-table tbody td:first-child,
+body.privacy-blur .res-tl-item > div > div:first-child {
+  filter: blur(5px);
+  user-select: none;
+}
+#btn-privacy-blur.active {
+  background: var(--primary);
+  color: var(--primary-txt);
+  border-color: var(--primary);
+}
+
+
+/* ==================== v82.0 PHASE 4: VISUAL CLARITY, 44px TOUCH TARGETS, PILL CARDS & CONTEXTUAL HINTS ==================== */
+.input, .select, .icon-btn, .set-tab-pill {
+  min-height: 44px;
+}
+.btn:not(.btn-xs):not(.btn-sm) {
+  min-height: 44px;
+}
+.pill-card-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 6px;
+}
+.pill-card-btn {
+  min-height: 44px;
+  padding: 6px 4px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+  text-align: center;
+}
+.pill-card-btn.active {
+  background: var(--primary);
+  color: var(--primary-txt);
+  border-color: var(--primary);
+}
+.dock-badge {
+  position: absolute;
+  top: 4px;
+  left: 14px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #090D16;
+  font-size: 0.65rem;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+.dock-btn { position: relative; }
+.hint-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 11px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  color: var(--text);
+  font-size: 0.73rem;
+  font-weight: 800;
+  margin-bottom: 8px;
+}
+.empty-act {
+  margin-top: 10px;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
 /* MUST ALWAYS REMAIN LAST RULE — GUARANTEED BY PLAYWRIGHT E2E TEST */
 .hidden { display: none !important; }

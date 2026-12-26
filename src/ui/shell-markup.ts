@@ -1,6 +1,6 @@
 import { ICONS } from './icons';
 
-export function buildShellMarkup(): string {
+function buildHeaderAndChrome(): string {
   return `
   <div id="top-progress" class="top-progress hidden"></div>
   <div id="smart-notif-banner" class="smart-notif-banner hidden" role="status" aria-live="polite"></div>
@@ -21,10 +21,12 @@ export function buildShellMarkup(): string {
         <div class="brand-emblem">${ICONS.shield}</div>
         <div class="brand-info">
           <h1 class="brand-title" id="hdr-school">مدرسة التوحيد</h1>
-          <p class="brand-sub"><span id="net-dot" class="status-dot"></span><span id="hdr-teacher">جمال خالد قطريب • v78.2</span></p>
+          <p class="brand-sub"><span id="net-dot" class="status-dot"></span><span id="hdr-teacher">جمال خالد قطريب • v82.0</span></p>
         </div>
       </div>
       <div class="top-actions">
+        <button id="btn-quick-lock" class="icon-btn hidden" type="button" onclick="App.lockAppNow()" title="قفل فوري للتطبيق" aria-label="قفل فوري للتطبيق">${ICONS.lock}</button>
+        <button id="btn-privacy-blur" class="icon-btn" type="button" onclick="App.togglePrivacyBlur()" title="إخفاء أسماء الطلاب للتصوير" aria-label="إخفاء أسماء الطلاب">👁️</button>
         <button id="btn-focus-top" class="icon-btn" type="button" onclick="App.toggleFocusMode()" title="وضع التركيز" aria-label="وضع التركيز">${ICONS.target}</button>
         <button id="btn-global-search" class="icon-btn" type="button" onclick="App.openGlobalSearch()" title="بحث شامل" aria-label="بحث شامل">${ICONS.search}</button>
         <button id="btn-sync" class="icon-btn" type="button" onclick="App.syncAll(true)" title="مزامنة سحابية" aria-label="مزامنة سحابية">${ICONS.sync}</button>
@@ -43,9 +45,13 @@ export function buildShellMarkup(): string {
     </div>
     <div id="offline-status-bar" class="bp-bar hidden" style="border-color:var(--accent);margin-bottom:10px;">
       <span id="offline-status-txt" style="font-size:0.76rem;font-weight:800;">✈️ الوضع المحلي (أوفلاين)</span>
-      <button id="offline-sync-now-btn" class="btn btn-primary btn-xs hidden" type="button" onclick="App.syncAll(true)">🔄 مزامنة الآن</button>
+      <div style="display:flex;gap:5px;flex-shrink:0;"><button id="btn-sync-queue-mgr" class="btn btn-outline btn-xs" type="button" onclick="App.openSyncQueueManagerModal()">📋 الطابور</button><button id="offline-sync-now-btn" class="btn btn-primary btn-xs hidden" type="button" onclick="App.syncAll(true)">🔄 مزامنة</button></div>
     </div>
-    <!-- ==================== 1. الرئيسية ==================== -->
+`;
+}
+
+function buildHomeSection(): string {
+  return `    <!-- ==================== 1. الرئيسية ==================== -->
     <section id="page-home" class="page active">
       <div id="judge-banner" class="alert alert-warn hidden">
         <div style="font-weight:900;margin-bottom:4px;">وضع العرض التحكيمي مُفعّل — بياناتك الحقيقية محفوظة بأمان.</div>
@@ -141,7 +147,7 @@ export function buildShellMarkup(): string {
       </div>
 
       <details id="home-tools-drawer" class="drawer">
-        <summary><span>أدوات سريعة (التشخيص، المستويات، واتساب، الإنقاذ)</span><span class="badge b-accent">v78.2</span></summary>
+        <summary><span>أدوات سريعة (التشخيص، المستويات، واتساب، الإنقاذ)</span><span class="badge b-accent">v82.0</span></summary>
         <div class="drawer-body">
           <div class="btn-row" style="margin-bottom:8px;">
             <button class="btn btn-gold btn-xs" type="button" onclick="App.openLevelPromotionRadar()">📊 رادار المستويات</button>
@@ -163,7 +169,11 @@ export function buildShellMarkup(): string {
       </details>
     </section>
 
-    <!-- ==================== 2. استوديو البطاقات التعليمية العالمي (v78.2) ==================== -->
+`;
+}
+
+function buildStudioSection(): string {
+  return `    <!-- ==================== 2. استوديو البطاقات التعليمية العالمي (v82.0) ==================== -->
     <section id="page-studio" class="page">
       <div class="split-pane">
         <div>
@@ -226,6 +236,7 @@ export function buildShellMarkup(): string {
               </select>
             </div>
             <div id="cs-files-chips" class="file-chips"></div>
+            <div id="hint-studio-scope" class="hint-banner"><span>💡 تلميح: يمكنك تحديد اسم درس أو أرقام صفحات أدناه لاستخراج بطاقات دقيقة دون حشو.</span><button class="btn btn-outline btn-xs" type="button" onclick="App.dismissFeatureHint('studio_scope')" aria-label="إخفاء التلميح">فهمت ✕</button></div>
             <div style="border:1.5px solid var(--border);border-radius:14px;padding:9px;margin-bottom:8px;background:var(--surface-2);">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;">
                 <strong style="font-size:0.78rem;">🎯 تحديد نطاق الاستخراج من الملف (دقة 100%)</strong>
@@ -354,7 +365,11 @@ export function buildShellMarkup(): string {
       </div>
     </section>
 
-    <!-- ==================== 3. الاختبارات (صانع كامل + المنشورة + البنك) ==================== -->
+`;
+}
+
+function buildExamsSection(): string {
+  return `    <!-- ==================== 3. الاختبارات (صانع كامل + المنشورة + البنك) ==================== -->
     <section id="page-exams" class="page">
       <div class="seg c3">
         <button id="ex-tab-create" class="seg-btn active" type="button" onclick="App.setExamsView('create')">صانع جديد</button>
@@ -680,7 +695,11 @@ export function buildShellMarkup(): string {
       </div>
     </section>
 
-    <!-- ==================== 4. النتائج والصف الموحّد والقياس السيكومتري ==================== -->
+`;
+}
+
+function buildResultsSection(): string {
+  return `    <!-- ==================== 4. النتائج والصف الموحّد والقياس السيكومتري ==================== -->
     <section id="page-results" class="page">
       <div class="seg c4">
         <button id="res-t-papers" class="seg-btn active" type="button" onclick="App.setResultsView('papers')">الأوراق</button>
@@ -837,7 +856,11 @@ export function buildShellMarkup(): string {
       </div>
     </section>
 
-    <!-- ==================== 5. الإعدادات الكاملة (3 تبويبات كاملة!) ==================== -->
+`;
+}
+
+function buildSettingsSection(): string {
+  return `    <!-- ==================== 5. الإعدادات الكاملة (3 تبويبات كاملة!) ==================== -->
     <section id="page-settings" class="page">
       <div class="set-search-wrap">
         <div style="display:flex;gap:6px;align-items:center;"><input id="set-search-in" class="input" type="search" placeholder="🔍 ابحث عن أي خيار أو إعداد (مثال: صوت، مستويات، رجوع، شهادة، خط، وقت)..." oninput="App.filterSettingsCards(this.value)" /><button id="set-search-clr" class="btn btn-outline btn-xs hidden" type="button" onclick="App.clearSettingsSearch()" aria-label="مسح البحث">✕</button></div>
@@ -1045,7 +1068,16 @@ export function buildShellMarkup(): string {
             </div>
             <div class="field">
               <label for="set-font-sz">حجم خط الواجهة</label>
-              <select id="set-font-sz" class="select" onchange="App.applyDisplayLive()"><option value="sm">صغير</option><option value="md" selected>متوسط</option><option value="lg">كبير</option></select>
+              <select id="set-font-sz" class="select" onchange="App.applyDisplayLive()"><option value="sm">صغير</option><option value="md" selected>متوسط</option><option value="lg">كبير</option><option value="comfort">مريح للقراءة (115%)</option></select>
+            </div>
+          </div>
+          <div class="field" style="margin-bottom:10px;">
+            <label>صفحة البداية المفضّلة عند فتح التطبيق</label>
+            <div id="set-start-tab-pills" class="pill-card-grid" role="group" aria-label="صفحة البداية المفضلة">
+              <button type="button" class="pill-card-btn active" data-start-tab="home" onclick="App.setStartTabPref('home')">الرئيسية</button>
+              <button type="button" class="pill-card-btn" data-start-tab="studio" onclick="App.setStartTabPref('studio')">البطاقات</button>
+              <button type="button" class="pill-card-btn" data-start-tab="exams" onclick="App.setStartTabPref('exams')">الاختبارات</button>
+              <button type="button" class="pill-card-btn" data-start-tab="results" onclick="App.setStartTabPref('results')">النتائج</button>
             </div>
           </div>
           <div id="theme-grid" class="theme-grid"></div>
@@ -1061,6 +1093,7 @@ export function buildShellMarkup(): string {
             <button id="btn-bk-personal" class="btn btn-outline btn-xs" type="button" onclick="App.exportBackupMode('personal_data')">📁 البيانات الشخصية فقط</button>
             <button id="btn-bk-settings" class="btn btn-outline btn-xs" type="button" onclick="App.exportBackupMode('settings_only')">⚙️ الإعدادات والسمات فقط</button>
           </div>
+          <button id="btn-bk-encrypted" class="btn btn-gold btn-block btn-xs" style="margin-bottom:8px;" type="button" onclick="App.exportEncryptedBackupUI()">🔐 حفظ نسخة مشفّرة بكلمة مرور (AES-256-GCM)</button>
           <div class="field" style="margin-bottom:8px;">
             <label for="set-auto-bk-freq">تكرار النسخ الاحتياطي التلقائي المحلي</label>
             <select id="set-auto-bk-freq" class="select" onchange="App.onChangeAutoBackupFreq(this.value)">
@@ -1071,8 +1104,16 @@ export function buildShellMarkup(): string {
           </div>
           <input id="restore-file" type="file" accept="application/json" class="hidden" />
           <button class="btn btn-outline btn-block btn-sm" type="button" onclick="document.getElementById('restore-file').click()">استعادة نسخة احتياطية JSON</button>
+          <div class="toggle-row" style="margin:8px 0;">
+            <div><span class="t-lbl">✈️ وضع العمل الأوفلاين الصريح (0 شبكة)</span><span class="t-sub">يوقف محاولات المزامنة لتوفير البطارية أثناء السفر</span></div>
+            <label class="switch"><input id="set-explicit-offline" type="checkbox" onchange="App.onToggleExplicitOffline(this.checked)" /><span class="slider"></span></label>
+          </div>
+          <div class="grid-2" style="margin-bottom:8px;">
+            <button id="btn-sync-results-only" class="btn btn-outline btn-xs" type="button" onclick="App.syncResultsOnly()">⚡ مزامنة النتائج فقط</button>
+            <button id="btn-open-queue-set" class="btn btn-outline btn-xs" type="button" onclick="App.openSyncQueueManagerModal()">📋 إدارة طابور المزامنة</button>
+          </div>
           <div class="grid-2" style="margin-top:8px;">
-            <button id="btn-backup-history" class="btn btn-gold btn-sm" type="button" onclick="App.openBackupHistoryModal()">🕒 نقاط الأمان المحلية (5)</button>
+            <button id="btn-backup-history"  class="btn btn-gold btn-sm" type="button" onclick="App.openBackupHistoryModal()">🕒 نقاط الأمان المحلية (5)</button>
             <button id="btn-data-health" class="btn btn-outline btn-sm" type="button" onclick="App.openDataIntegrityModal()">🩺 فحص سلامة البيانات</button>
           </div>
           <div id="set-storage-info" class="muted" style="margin:10px 0 8px;font-size:0.76rem;text-align:center;">مساحة التخزين المحلي: جارٍ الحساب...</div>
@@ -1254,11 +1295,15 @@ export function buildShellMarkup(): string {
   <nav class="bottom-dock">
     <button type="button" class="dock-btn active" data-tab="home" onclick="App.goTab('home')">${ICONS.home}<span>الرئيسية</span></button>
     <button type="button" class="dock-btn studio-hl" data-tab="studio" onclick="App.goTab('studio')">${ICONS.studio}<span>البطاقات</span></button>
-    <button type="button" class="dock-btn" data-tab="exams" onclick="App.goTab('exams')">${ICONS.exam}<span>الاختبارات</span></button>
-    <button type="button" class="dock-btn" data-tab="results" onclick="App.goTab('results')">${ICONS.award}<span>النتائج</span></button>
+    <button type="button" class="dock-btn" data-tab="exams" onclick="App.goTab('exams')">${ICONS.exam}<span>الاختبارات</span><span id="dock-cnt-exams" class="dock-badge hidden">0</span></button>
+    <button type="button" class="dock-btn" data-tab="results" onclick="App.goTab('results')">${ICONS.award}<span>النتائج</span><span id="dock-cnt-results" class="dock-badge hidden">0</span></button>
   </nav>
 
-  <!-- ==================== النوافذ المنبثقة الكاملة ==================== -->
+`;
+}
+
+function buildModalsMarkup(): string {
+  return `  <!-- ==================== النوافذ المنبثقة الكاملة ==================== -->
   <div id="modal-award" role="dialog" aria-modal="true" class="modal-bg hidden">
     <div class="modal-sheet">
       <div class="card-hd">
@@ -1442,4 +1487,16 @@ export function buildShellMarkup(): string {
   <button id="btn-exit-focus" class="focus-exit-fab hidden" type="button" onclick="App.toggleFocusMode()">✕ إنهاء وضع التركيز</button>
   <div id="toast" class="toast"></div>
 `;
+}
+
+export function buildShellMarkup(): string {
+  return [
+    buildHeaderAndChrome(),
+    buildHomeSection(),
+    buildStudioSection(),
+    buildExamsSection(),
+    buildResultsSection(),
+    buildSettingsSection(),
+    buildModalsMarkup()
+  ].join('');
 }

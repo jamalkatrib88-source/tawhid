@@ -2,6 +2,7 @@ import { appState, saveQueueOnly } from './state';
 import { toast } from './native-bridge';
 import { recordAppError, sanitizeDiagnosticText } from './error-log';
 import { idbGet, idbPut } from './idb';
+import { isExplicitOfflineMode, recordCloudTransferStats, updateOfflineStatusBarUI } from './offline-manager';
 
 export interface BackendResponse {
   ok: boolean;
@@ -76,6 +77,56 @@ function nextQueueId(): string {
   return 'Q_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
 }
 
+
+export function compactCloudPayload(obj: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  Object.keys(obj).forEach((k) => {
+    const v = obj[k];
+    if (v === undefined || v === null) return;
+    if (typeof v === 'string' && v === '' && k !== 'studentName') return;
+    out[k] = v;
+  });
+  return out;
+}
+
+export function explainSyncErrorAr(err: unknown): string {
+  const raw = String(err instanceof Error ? err.message : (err || '')).trim();
+  const low = raw.toLowerCase();
+  if (raw.includes('الأوفلاين الصريح')) return raw;
+  if (low.includes('failed to fetch') || low.includes('networkerror') || low.includes('load failed')) {
+    return 'انقطع الاتصال بالإنترنت أو تعذّر الوصول إلى خادم Google (تحقق من الشبكة).';
+  }
+  if (low.includes('abort') || raw.includes('انتهت مهلة')) {
+    return 'انتهت مهلة الاستجابة بسبب بطء الشبكة — حاول مجدداً بعد لحظات.';
+  }
+  if (raw.includes('كلمة مرور') || low.includes('unauthorized') || low.includes('forbidden')) {
+    return 'كلمة مرور المعلم السرية غير مطابقة لإعدادات Apps Script.';
+  }
+  if (raw.includes('غير JSON') || raw.includes('Deploy New version')) {
+    return 'رد الخادم ليس JSON — تأكد من نشر Apps Script كـ New version بصلاحية Anyone.';
+  }
+  return raw || 'تعذّر الاتصال بالخادم السحابي مؤقتاً.';
+}
+
+export function removeOfflineQueueItem(id: string): boolean {
+  const before = appState.offlineQueue.length;
+  appState.offlineQueue = appState.offlineQueue.filter((q) => q.id !== id);
+  if (appState.offlineQueue.length !== before) {
+    saveQueueOnly();
+    updateOfflineStatusBarUI();
+    return true;
+  }
+  return false;
+}
+
+export async function retrySingleOfflineQueueItem(id: string): Promise<boolean> {
+  const item = appState.offlineQueue.find((q) => q.id === id);
+  if (!item) return false;
+  await cloudPost(item.payload, 25000);
+  removeOfflineQueueItem(id);
+  return true;
+}
+
 export function isValidScriptUrl(rawUrl: string): boolean {
   const u = String(rawUrl || '').trim();
   return /^https:\/\/script\.google\.com\/macros\/s\/[^/\s]+\/exec(\?.*)?$/i.test(u);
@@ -108,6 +159,9 @@ export function parseJsonSafe(rawText: string, status: number): Record<string, u
 }
 
 export async function cloudPost(payload: Record<string, unknown>, timeoutMs = 30000): Promise<BackendResponse> {
+  if (isExplicitOfflineMode()) {
+    throw new Error('وضع العمل الأوفلاين الصريح مفعّل — أطفئه للمزامنة السحابية.');
+  }
   const url = String(appState.settings.scriptUrl || '').trim();
   const key = String(appState.settings.adminKey || '').trim();
   if (!url) throw new Error('رابط خادم Google Apps Script غير مضبوط.');
@@ -119,12 +173,16 @@ export async function cloudPost(payload: Record<string, unknown>, timeoutMs = 30
 
   for (let attempt = 0; attempt < maxTries; attempt++) {
     try {
+      const bodyStr = JSON.stringify(compactCloudPayload({ adminKey: key, auditEnabled: true, ...payload }));
+      const tStart = performance.now();
       const res = await fetchTimeout(url, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ adminKey: key, auditEnabled: true, ...payload })
+        body: bodyStr
       }, timeoutMs);
-      const data = parseJsonSafe(await res.text(), res.status) as BackendResponse;
+      const rawTxt = await res.text();
+      recordCloudTransferStats(bodyStr.length, rawTxt.length, performance.now() - tStart);
+      const data = parseJsonSafe(rawTxt, res.status) as BackendResponse;
       if (!data || !data.ok) throw new Error(String(data?.message || 'رفض الخادم الطلب.'));
       return data;
     } catch (err) {
@@ -136,7 +194,7 @@ export async function cloudPost(payload: Record<string, unknown>, timeoutMs = 30
     }
   }
   recordAppError('cloud:' + action, lastErr);
-  throw lastErr instanceof Error ? lastErr : new Error('تعذّر الاتصال بالخادم السحابي.');
+  throw new Error(explainSyncErrorAr(lastErr));
 }
 
 export async function pingCloudLatency(): Promise<{ ok: boolean; latencyMs: number; version: string }> {
@@ -166,11 +224,12 @@ export function enqueueOfflineMutation(payload: Record<string, unknown>): void {
     appState.offlineQueue = appState.offlineQueue.slice(-MAX_QUEUE_LEN);
   }
   saveQueueOnly();
+  updateOfflineStatusBarUI();
   toast('تم حفظ العملية في طابور المزامنة — ستُرفع تلقائياً عند عودة الإنترنت.');
 }
 
 export async function flushOfflineQueue(): Promise<number> {
-  if (isFlushingQueue || navigator.onLine === false || !appState.offlineQueue.length) return 0;
+  if (isFlushingQueue || isExplicitOfflineMode() || navigator.onLine === false || !appState.offlineQueue.length) return 0;
   isFlushingQueue = true;
   let flushed = 0;
   let droppedPoison = 0;

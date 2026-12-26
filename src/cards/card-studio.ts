@@ -1,4 +1,4 @@
-import { appState, $, esc, getPreferredExportQuality, resolveExportPixelRatio } from '../core/state';
+import { $, esc, getPreferredExportQuality, resolveExportPixelRatio } from '../core/state';
 import { idbGet, idbPut } from '../core/idb';
 import { buildPdfUint8FromJpegPages, buildZipUint8, dataUrlToUint8, uint8ToBase64Chunked } from '../core/crypto-qr';
 import { haptic, setBusy, shareBase64File, toast, triggerBlobDownload } from '../core/native-bridge';
@@ -21,6 +21,7 @@ import { applyCardScopeSlice, defaultCardScope, type CardScopeConfig, type Extra
 import cardsCssRaw from './cards.css?raw';
 
 const GALLERY_IDB_KEY = 'edu_card_gallery_v1';
+const CARD_TRASH_KEY = 'edu_card_trash_v1';
 const DRAFT_IDB_KEY = 'edu_card_draft_v1';
 
 let activeDeck: EduCardDeck = createDefaultShowcaseDeck('summary');
@@ -551,7 +552,6 @@ export async function openCardGalleryModal(): Promise<void> {
     emp.className = 'empty';
     emp.textContent = 'لا توجد بطاقات محفوظة بعد — صمّم بطاقة واضغط «حفظ بالمعرض».';
     b.appendChild(emp);
-    return;
   }
 
   list.forEach((dk, idx) => {
@@ -577,8 +577,18 @@ export async function openCardGalleryModal(): Promise<void> {
     const bDel = document.createElement('button');
     bDel.type = 'button'; bDel.className = 'btn btn-danger btn-xs'; bDel.textContent = 'حذف';
     bDel.onclick = async () => {
+      const removedDeck = list[idx];
       list.splice(idx, 1);
       await idbPut('kv', { key: GALLERY_IDB_KEY, list, updatedAt: Date.now() });
+      if (removedDeck) {
+        try {
+          const trRec = await idbGet<{ key: string; list?: Array<{ deletedAt: number; deck: EduCardDeck }> }>('kv', CARD_TRASH_KEY);
+          const cutoff = Date.now() - 30 * 86400000;
+          const curTr = (Array.isArray(trRec?.list) ? trRec.list : []).filter((x) => x.deletedAt > cutoff);
+          await idbPut('kv', { key: CARD_TRASH_KEY, list: [{ deletedAt: Date.now(), deck: removedDeck }, ...curTr].slice(0, 15), updatedAt: Date.now() });
+        } catch (_) {}
+      }
+      toast('تم نقل البطاقة إلى سلة محذوفات البطاقات (قابلة للاستعادة 30 يوماً).', 'info');
       void openCardGalleryModal();
       toast('تم حذف البطاقة من المعرض.');
     };
@@ -592,8 +602,36 @@ function resolveCardExportPR(): { pr: number; label: string } {
   const q = getPreferredExportQuality();
   const { W, H } = cardDimsForRatio(activeDeck.ratio);
   return { pr: resolveExportPixelRatio(W, H, q), label: q.toUpperCase() };
-}
 
+  try {
+    const trRec = await idbGet<{ key: string; list?: Array<{ deletedAt: number; deck: EduCardDeck }> }>('kv', CARD_TRASH_KEY);
+    const cutoff = Date.now() - 30 * 86400000;
+    const trashed = (Array.isArray(trRec?.list) ? trRec.list : []).filter((x) => x.deletedAt > cutoff);
+    if (trashed.length) {
+      const thd = document.createElement('div');
+      thd.style.cssText = 'font-weight:900;font-size:0.78rem;margin:12px 0 6px;';
+      thd.textContent = '🗑️ سلة محذوفات البطاقات (' + trashed.length + '):';
+      b.appendChild(thd);
+      trashed.forEach((tr) => {
+        const card = document.createElement('div'); card.className = 'snap-card';
+        card.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;';
+        card.innerHTML = '<div><strong>' + esc(tr.deck.title) + '</strong><div class="muted" style="font-size:0.7rem;">' + tr.deck.slides.length + ' شرائح</div></div>';
+        const rb = document.createElement('button');
+        rb.type = 'button'; rb.className = 'btn btn-success btn-xs'; rb.textContent = '↩ استعادة';
+        rb.onclick = async () => {
+          const curG = await idbGet<{ key: string; list?: EduCardDeck[] }>('kv', GALLERY_IDB_KEY);
+          const gList = Array.isArray(curG?.list) ? curG.list : [];
+          await idbPut('kv', { key: GALLERY_IDB_KEY, list: [tr.deck, ...gList.filter((x) => x.id !== tr.deck.id)].slice(0, 30), updatedAt: Date.now() });
+          await idbPut('kv', { key: CARD_TRASH_KEY, list: trashed.filter((x) => x.deck.id !== tr.deck.id), updatedAt: Date.now() });
+          toast('✅ تمت استعادة البطاقة «' + tr.deck.title + '»!', 'ok');
+          void openCardGalleryModal();
+        };
+        card.appendChild(rb);
+        b.appendChild(card);
+      });
+    }
+  } catch (_) {}
+}
 export async function shareCardPng(): Promise<void> {
   const { pr, label } = resolveCardExportPR();
   setBusy(true, 'جارٍ تصدير البطاقة بدقة ' + label + '...');

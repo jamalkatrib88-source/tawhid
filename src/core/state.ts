@@ -1,4 +1,6 @@
 import { loadCollectionWithMigration, persistCollectionAsync } from './storage-idb';
+import { normAr, STORAGE_KEYS } from './architecture';
+export { normAr };
 import type {
   AwardArchId,
   ExamRecord,
@@ -458,16 +460,7 @@ export const esc = (v: unknown): string =>
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 
-export function normAr(t: unknown): string {
-  return String(t || '')
-    .trim()
-    .replace(/[ً-ٰٟـ]/g, '')
-    .replace(/[أإآ]/g, 'ا')
-    .replace(/ة/g, 'ه')
-    .replace(/ى/g, 'ي')
-    .replace(/\s+/g, ' ')
-    .toLowerCase();
-}
+// normAr re-exported from ./architecture (single source of truth)
 
 export function debounce<T extends (...args: unknown[]) => void>(fn: T, ms: number): T {
   let t: ReturnType<typeof setTimeout> | null = null;
@@ -477,7 +470,7 @@ export function debounce<T extends (...args: unknown[]) => void>(fn: T, ms: numb
   } as T;
 }
 
-export function saveSettingsOnly(): void { try { localStorage.setItem('tawhid_settings_v1', JSON.stringify(appState.settings)); } catch (_) {} }
+export function saveSettingsOnly(): void { try { localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(appState.settings)); } catch (_) {} }
 export function saveExamsCache(): void   { persistCollectionAsync('exams', 'tawhid_cache_exams_v1', appState.exams); }
 export function saveResultsCache(): void { persistCollectionAsync('results', 'tawhid_cache_results_v1', appState.results); }
 export function saveRostersOnly(): void  { persistCollectionAsync('rosters', 'tawhid_rosters_v1', appState.rosters); }

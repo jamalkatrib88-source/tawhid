@@ -306,7 +306,7 @@ export interface Settings {
   imageModel: string;
   lastWorkingModel: string;
   theme: string;
-  fontSize: 'sm' | 'md' | 'lg';
+  fontSize: 'sm' | 'md' | 'lg' | 'comfort';
   appPinHash: string;
   schoolLogoDataUrl: string;
   signatureDataUrl: string;

@@ -384,4 +384,68 @@ test.describe('Tawhid OS 2027 v78.2 NEON TITAN v4.0 Final Audited Edition Experi
     await expect(page.locator('#res-vm-cards')).toHaveClass(/active/);
     expect(errors).toEqual([]);
   });
+
+  test('v80.0 Phase 2 Vault Security & Privacy: Privacy Blur toggle, Encrypted Backup button, & Redacted TXT Error Log export work with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+
+    await page.click('#btn-privacy-blur');
+    await expect(page.locator('body')).toHaveClass(/privacy-blur/);
+    await page.click('#btn-privacy-blur');
+    await expect(page.locator('body')).not.toHaveClass(/privacy-blur/);
+
+    await page.click('#btn-settings-top');
+    await page.click('#set-t-look');
+    await expect(page.locator('#btn-bk-encrypted')).toBeVisible();
+    await page.click('#btn-data-health');
+    await expect(page.locator('#ms-body')).toContainText('تصدير سجل الأخطاء TXT');
+    await page.keyboard.press('Escape');
+    expect(errors).toEqual([]);
+  });
+
+  test('v81.0 Phase 3 Offline-First & Delta Sync: Explicit Offline Mode toggle, Sync Queue Manager modal, & Selective Results Sync button work with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+
+    await page.click('#btn-settings-top');
+    await page.click('#set-t-look');
+    await expect(page.locator('#btn-sync-results-only')).toBeVisible();
+    await page.check('#set-explicit-offline');
+    await expect(page.locator('#offline-status-bar')).toBeVisible();
+    await expect(page.locator('#offline-status-txt')).toContainText('الأوفلاين الصريح');
+
+    await page.click('#btn-open-queue-set');
+    await expect(page.locator('#modal-sheet')).toBeVisible();
+    await expect(page.locator('#ms-body')).toContainText('طابور المزامنة فارغ');
+    await page.keyboard.press('Escape');
+
+    await page.uncheck('#set-explicit-offline');
+    await expect(page.locator('#offline-status-bar')).toBeHidden();
+    expect(errors).toEqual([]);
+  });
+
+  test('v82.0 Phase 4 Visual Clarity & Mobile UI: Comfort 115% font scale, Start-Tab pills, & Dismissible Studio Hint work with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+
+    await page.click('#btn-settings-top');
+    await page.click('#set-t-look');
+    await page.selectOption('#set-font-sz', 'comfort');
+    await expect(page.locator('html')).toHaveAttribute('data-font', 'comfort');
+
+    await expect(page.locator('#set-start-tab-pills .pill-card-btn')).toHaveCount(4);
+    await page.locator('#set-start-tab-pills .pill-card-btn[data-start-tab="studio"]').click();
+    await expect(page.locator('#set-start-tab-pills .pill-card-btn[data-start-tab="studio"]')).toHaveClass(/active/);
+    await page.locator('#set-start-tab-pills .pill-card-btn[data-start-tab="home"]').click();
+
+    await page.click('.dock-btn[data-tab="studio"]');
+    await page.click('#cs-btn-ai');
+    await expect(page.locator('#hint-studio-scope')).toBeVisible();
+    await page.click('#hint-studio-scope button');
+    await expect(page.locator('#hint-studio-scope')).toBeHidden();
+    expect(errors).toEqual([]);
+  });
 });
