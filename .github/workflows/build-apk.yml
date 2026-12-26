@@ -1,1 +1,119 @@
+name: Tawhid OS 2027 — QA & Build Signed APK
 
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  qa-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: TypeScript Static Typecheck
+        run: npm run typecheck
+
+      - name: Build Modular Vite Bundle -> www/
+        run: npm run build
+
+      - name: Run Automated Unit Tests + Student Portal Runtime Check
+        run: npm run test:unit
+
+      - name: Install Playwright Chromium & Run Real-Browser E2E Tests
+        run: |
+          npx playwright install chromium --with-deps
+          npm run test:e2e
+
+      - name: Upload Playwright QA Screenshots & Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tawhid-2027-QA-Screenshots-${{ github.run_number }}
+          path: |
+            test-results/
+            playwright-report/
+
+      - name: Setup Java 17 for Capacitor Android Gradle
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Generate Android Project, Auto-Bump versionCode, Permissions & Build Release APK
+        env:
+          RUN_NUM: ${{ github.run_number }}
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+          if [ -f "assets/icon-512.png" ]; then
+            for DIR in android/app/src/main/res/mipmap-*; do
+              if [ -d "$DIR" ]; then
+                cp assets/icon-512.png "$DIR/ic_launcher.png"
+                cp assets/icon-512.png "$DIR/ic_launcher_round.png"
+                cp assets/icon-512.png "$DIR/ic_launcher_foreground.png"
+              fi
+            done
+            rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          fi
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          for PERM in RECORD_AUDIO CAMERA READ_MEDIA_IMAGES; do
+            if ! grep -q "$PERM" "$MANIFEST"; then
+              sed -i "s|<uses-permission android:name=\"android.permission.INTERNET\" />|<uses-permission android:name=\"android.permission.INTERNET\" />\n    <uses-permission android:name=\"android.permission.${PERM}\" />|" "$MANIFEST"
+            fi
+          done
+          BUILD_GRADLE="android/app/build.gradle"
+          sed -i "s/versionCode [0-9]\+/versionCode ${RUN_NUM}/" "$BUILD_GRADLE"
+          sed -i "s/versionName \"[^\"]*\"/versionName \"4.1.${RUN_NUM}\"/" "$BUILD_GRADLE"
+          cd android
+          chmod +x gradlew
+          MAX_ATTEMPTS=3
+          ATTEMPT=1
+          until ./gradlew assembleRelease --no-daemon --max-workers=2; do
+            if [ "$ATTEMPT" -ge "$MAX_ATTEMPTS" ]; then
+              echo "ERROR: Gradle build failed after $MAX_ATTEMPTS attempts."
+              exit 1
+            fi
+            echo "WARN: Gradle attempt $ATTEMPT failed. Retrying in 20s..."
+            sleep 20
+            ATTEMPT=$((ATTEMPT + 1))
+          done
+
+      - name: Align & Permanently Sign Release APK
+        env:
+          RUN_NUM: ${{ github.run_number }}
+          KEYSTORE_PASS: ${{ secrets.TAWHID_KEYSTORE_PASS }}
+        run: |
+          SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          BUILD_TOOLS=$(ls -d "$SDK_DIR"/build-tools/* | sort -V | tail -n 1)
+          UNSIGNED_APK=$(find android/app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          if [ -z "$UNSIGNED_APK" ]; then
+            echo "ERROR: Release APK not found!"
+            exit 1
+          fi
+          SIGN_PASS="${KEYSTORE_PASS:-TawhidKey2026Safe}"
+          "$BUILD_TOOLS/zipalign" -p -f 4 "$UNSIGNED_APK" app-aligned.apk
+          KEYSTORE_FILE="signing/tawhid-release.keystore"
+          if [ ! -f "$KEYSTORE_FILE" ]; then
+            mkdir -p signing
+            keytool -genkeypair -v -keystore "$KEYSTORE_FILE" -alias tawhid -keyalg RSA -keysize 2048 -validity 10000 -storepass "$SIGN_PASS" -keypass "$SIGN_PASS" -dname "CN=Tawhid, O=Tawhid, C=SY"
+          fi
+          "$BUILD_TOOLS/apksigner" sign --ks "$KEYSTORE_FILE" --ks-pass "pass:${SIGN_PASS}" --key-pass "pass:${SIGN_PASS}" --out "Tawhid-2027-v82-${RUN_NUM}.apk" app-aligned.apk
+          "$BUILD_TOOLS/apksigner" verify "Tawhid-2027-v82-${RUN_NUM}.apk"
+
+      - name: Upload Signed Release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tawhid-2027-Signed-APK-${{ github.run_number }}
+          path: Tawhid-2027-v82-*.apk
