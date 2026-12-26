@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" id="metaThemeColor" content="#4A2C00">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>منظومة المكاتب الـ 11 — V52.0 TITAN COMPLETE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800;900&family=IBM+Plex+Sans+Arabic:wght@500;700&family=Noto+Kufi+Arabic:wght@500;700;800&family=Tajawal:wght@500;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/app-core.css">
+<link rel="stylesheet" href="assets/v48-tracks.css">
+<link rel="stylesheet" href="assets/v49-phase2.css">
+<link rel="stylesheet" href="assets/v50-phase3.css">
+<link rel="stylesheet" href="assets/v51-phase4.css">
+<link rel="stylesheet" href="assets/v52-phase5.css">
+</head>
+<body>
+
+<!-- HYBRID SECURITY LOCK OVERLAY (BIOMETRIC + 9-DOT PATTERN + PIN) -->
+<div class="pin-overlay" id="pinOverlay">
+  <div class="pin-box">
+    <div class="pin-logo-wrap" id="pinLogoWrap"></div>
+    <h2 class="pin-title" id="pinTitle">منظومة المكاتب الـ 11</h2>
+    <div class="pin-sub" id="lockSubtitle">تحقق من هويتك للمتابعة</div>
+
+    <button class="bio-unlock-btn" id="lockBioBtn" style="display:none;" onclick="triggerBiometricUnlock()">
+      <span style="font-size:20px;">👆</span>
+      <span>فتح ببصمة الشاشة / قفل الهاتف</span>
+    </button>
+
+    <!-- 9-Dot Pattern Section -->
+    <div id="lockPatternBox" style="display:none;">
+      <div class="pattern-wrap" id="lockPatternWrap">
+        <svg class="pattern-svg" id="lockPatternSvg" viewBox="0 0 244 244"></svg>
+        <div class="pattern-grid" id="lockPatternGrid"></div>
+      </div>
+    </div>
+
+    <!-- PIN Section -->
+    <div id="lockPinBox" style="display:none;">
+      <div class="pin-dots" id="pinDots"></div>
+      <div class="pin-pad">
+        <button class="pin-key" onclick="pinPress('1')">1</button>
+        <button class="pin-key" onclick="pinPress('2')">2</button>
+        <button class="pin-key" onclick="pinPress('3')">3</button>
+        <button class="pin-key" onclick="pinPress('4')">4</button>
+        <button class="pin-key" onclick="pinPress('5')">5</button>
+        <button class="pin-key" onclick="pinPress('6')">6</button>
+        <button class="pin-key" onclick="pinPress('7')">7</button>
+        <button class="pin-key" onclick="pinPress('8')">8</button>
+        <button class="pin-key" onclick="pinPress('9')">9</button>
+        <button class="pin-key fn" onclick="pinClear()">مسح</button>
+        <button class="pin-key" onclick="pinPress('0')">0</button>
+        <button class="pin-key fn" onclick="pinBack()">⌫</button>
+      </div>
+      <button class="btn full" style="margin-top:12px;background:#F59E0B;color:#2C1A04;" onclick="pinSubmit()">فتح التطبيق 🔓</button>
+    </div>
+
+    <div class="pin-err" id="pinErr" style="margin-top:8px;"></div>
+
+    <div id="lockSwitchWrap" style="display:none;margin-top:6px;">
+      <button class="btn sm secondary" style="background:rgba(255,253,247,0.12);color:#FFFDF7;border-color:rgba(255,253,247,0.28);" id="lockSwitchBtn" onclick="toggleLockAltMethod()">استخدام الطريقة البديلة</button>
+    </div>
+  </div>
+</div>
+
+<div class="app-shell">
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="topbar-row">
+      <div class="brand-wrap">
+        <div class="brand-logo" id="brandLogo" onclick="switchTab('today')" title="العودة إلى شاشة اليوم"></div>
+        <div class="brand">
+          <div class="brand-title-row">
+            <span class="brand-title" id="topTitle">منظومة المكاتب الـ 11</span>
+            <span class="ver-pill" id="verPill" onclick="openWhatsNewModal()" title="عرض جديد الإصدار">V52.0</span>
+          </div>
+          <span class="brand-sub" id="topSub">متابعة يومية • قيادة • انضباط</span>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn v46-svg-btn" id="btnFocusQuick" onclick="openFocusTimerModal()" title="مؤقت التركيز العميق" aria-label="مؤقت التركيز">
+          <svg class="v46-ico" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M9 2h6"/><path d="M12 2v3"/></svg>
+        </button>
+        <button class="icon-btn v46-svg-btn" onclick="openGlobalSearchModal()" title="البحث الهجين والأوامر الذكية (Ctrl+K)" aria-label="البحث الذكي والأوامر">
+          <svg class="v46-ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        </button>
+        <button class="icon-btn menu-btn v46-svg-btn" id="btnQuickMenu" onclick="openQuickMenuModal()" title="أوضاع الجلسة السريعة" aria-label="أوضاع الجلسة السريعة">
+          <svg class="v46-ico" viewBox="0 0 24 24"><path d="M13 2 3 14h8l-1 8 10-12h-8l1-8z"/></svg>
+          <span class="menu-alert-dot" id="menuAlertDot"></span>
+        </button>
+      </div>
+    </div>
+    <div class="v24-greet-row" id="v24GreetRow"><span id="v24GreetText">✨ أهلاً يا جمال</span><button type="button" class="v24-streak-pill" id="v24StreakPill" onclick="openStreakInspector3D()" title="اضغط لتفاصيل السلسلة" style="cursor:pointer;font-family:inherit;">🔥 0 يوم</button></div>
+    <div class="week-strip" id="v24WeekStrip"></div>
+    <div class="datebar">
+      <button onclick="shiftDate(-1)" title="اليوم السابق">▶</button>
+      <button class="quick-yest" id="btnQuickYest" onclick="toggleYesterdayQuick()" title="تبديل سريع بين اليوم وأمس">أمس</button>
+      <button class="quick-today-btn" id="btnQuickTodayBar" onclick="goToday()" style="display:none;" title="العودة السريعة لليوم">اليوم</button>
+      <div class="date-center">
+        <span class="date-day-badge" id="dateDayName">أربعاء</span>
+        <input type="date" id="datePicker" onchange="setSelectedDate(this.value)">
+      </div>
+      <button onclick="shiftDate(1)" title="اليوم التالي">◀</button>
+    </div>
+    <div id="hijriBar" class="hijri-bar" onclick="openHijriInfoModal()" title="اضغط لضبط التاريخ الهجري"></div>
+    <div id="histWarn" class="hist-warn" style="display:none;">
+      <span>⚠ وضع المراجعة التاريخية نشط</span>
+      <button onclick="goToday()">العودة لليوم</button>
+    </div>
+    <div id="offlineBar" class="offline-bar">
+      <span>📡 وضع عدم الاتصال — كل تعديلاتك محفوظة محلياً بأمان</span>
+      <span id="offlineDirtyBadge"></span>
+    </div>
+    <div id="miniTimerBar" class="mini-timer-bar">
+      <span id="miniTimerInfo" onclick="openFocusTimerModal()" style="cursor:pointer;flex:1;">⏱️ 25:00</span>
+      <div style="display:flex;gap:5px;">
+        <button id="miniTimerToggle" onclick="toggleFocusRunPause()">⏸</button>
+        <button onclick="openFocusTimerModal()">فتح</button>
+      </div>
+    </div>
+    <div class="top-prog-track"><div class="top-prog-fill" id="topProgFill"></div></div>
+  </header>
+
+  <!-- DYNAMIC CONTENT (V42 LIVE 1:1 RIBBON & 3D TRANSITION STAGE) -->
+  <div class="v42-stage" id="v42Stage">
+    <main class="content" id="mainView"></main>
+    <div class="content v42-neighbor-pane" id="v42NeighborPane" aria-hidden="true"></div>
+  </div>
+
+  <!-- BOTTOM NAVIGATION (V46 PRECISION VECTOR ICONOGRAPHY) -->
+  <nav class="bottom-nav" aria-label="التنقل الرئيسي">
+    <div class="bottom-nav-inner">
+      <button class="nav-item active" data-tab="today" onclick="switchTab('today')" aria-label="اليوم">
+        <span class="ni"><svg class="v46-nav-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg></span>
+        <span>اليوم</span>
+      </button>
+      <button class="nav-item" data-tab="habits" onclick="switchTab('habits')" aria-label="العادات">
+        <span class="ni"><svg class="v46-nav-ico" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
+        <span>العادات</span>
+      </button>
+      <button class="nav-item" data-tab="tasks" onclick="switchTab('tasks')" aria-label="المهام">
+        <span class="ni"><svg class="v46-nav-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg></span>
+        <span>المهام</span>
+      </button>
+      <button class="nav-item" data-tab="dashboard" onclick="switchTab('dashboard')" aria-label="القيادة">
+        <span class="ni"><svg class="v46-nav-ico" viewBox="0 0 24 24"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6" rx="1"/><rect x="12" y="8" width="3" height="10" rx="1"/><rect x="17" y="5" width="3" height="13" rx="1"/></svg></span>
+        <span>القيادة</span>
+      </button>
+      <button class="nav-item" data-tab="rules" onclick="switchTab('rules')" aria-label="الإدارة">
+        <span class="ni"><svg class="v46-nav-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+        <span>الإدارة</span>
+      </button>
+    </div>
+  </nav>
+</div>
+
+<!-- HABIT PICKER MODAL (FOR TASKS) -->
+<div class="modal-bg" id="pickerModal" onclick="if(event.target===this)closePicker()">
+  <div class="modal-sheet">
+    <div class="sheet-handle-zone" data-dismiss="picker"><span class="sheet-handle"></span></div>
+    <div class="card-head">
+      <h3 class="card-title">اختر مهمة من العادات (<span id="pickerCount">51</span>)</h3>
+      <button class="btn sm secondary" onclick="closePicker()">إغلاق</button>
+    </div>
+    <input type="text" id="pickerSearch" placeholder="🔍 ابحث باسم العادة أو المكتب..." oninput="renderPickerList()" style="margin-bottom:10px;">
+    <div id="pickerList"></div>
+  </div>
+</div>
+
+<!-- GENERIC CRUD / STUDIO MODAL -->
+<div class="modal-bg" id="editorModal" onclick="if(event.target===this)closeEditorModal()">
+  <div class="modal-sheet">
+    <div class="sheet-handle-zone" data-dismiss="editor"><span class="sheet-handle"></span></div>
+    <div class="card-head">
+      <h3 class="card-title" id="editorTitle">تعديل</h3>
+      <button class="btn sm secondary" onclick="closeEditorModal()">إغلاق</button>
+    </div>
+    <div id="editorBody"></div>
+  </div>
+</div>
+
+<!-- GLOBAL ERROR RECOVERY BANNER -->
+<div class="err-banner" id="globalErrBanner">
+  <div style="font-weight:900;font-size:13.5px;margin-bottom:4px;">⚠️ حدث خطأ غير متوقع — بياناتك محفوظة بأمان</div>
+  <div id="globalErrMsg" style="font-size:11.5px;opacity:0.9;margin-bottom:8px;direction:ltr;word-break:break-word;"></div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+    <button class="btn xs" style="background:#F59E0B;color:#2C1A04;" onclick="copyJSONToClipboard()">📋 نسخ بياناتي JSON</button>
+    <button class="btn xs green" onclick="location.reload()">🔄 إعادة تشغيل</button>
+    <button class="btn xs secondary" onclick="document.getElementById('globalErrBanner').classList.remove('show')">إغلاق</button>
+  </div>
+</div>
+
+<!-- SCROLL TO TOP FAB -->
+<button type="button" class="v24-top-fab" id="v24TopFab" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="العودة للأعلى">↑</button>
+
+<!-- CHART TOOLTIP PILL -->
+<div class="chart-tip-pill" id="chartTipPill"></div>
+
+<!-- V40 SINGLE-COLUMN A4 PRINT HOST -->
+<div id="v40PrintHost"></div>
+
+<!-- V47 IN-APP NOTIFICATION BANNER -->
+<div class="v47-banner-preview" id="v47NotifBanner" onclick="this.classList.remove('show')"></div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script src="assets/01-constants-db.js"></script>
+<script src="assets/02-security-sync.js"></script>
+<script src="assets/03-analytics-core.js"></script>
+<script src="assets/04-views-daily.js"></script>
+<script src="assets/05-admin-crud-studio.js"></script>
+<script src="assets/06-native-experience.js"></script>
+<script src="assets/v48-engine.js"></script>
+<script src="assets/v49-phase2.js"></script>
+<script src="assets/v50-phase3.js"></script>
+<script src="assets/v51-phase4.js"></script>
+<script src="assets/v52-phase5.js"></script>
+</body>
+</html>

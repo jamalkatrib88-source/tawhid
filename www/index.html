@@ -1,1497 +1,223 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0D1B2A" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob: https://cdnjs.cloudflare.com; connect-src 'self' https://generativelanguage.googleapis.com https://openrouter.ai https://api.openai.com https://api.anthropic.com https://google.serper.dev https://serpapi.com https://www.googleapis.com https://gmail.googleapis.com https://api.github.com https://raw.githubusercontent.com https://archive.org https://directory.doabooks.org https://search.worldbank.org https://api.semanticscholar.org https://api.archives-ouvertes.fr https://export.arxiv.org https://api.openaire.eu https://ar.wikisource.org https://api.openalex.org https://doaj.org https://api.crossref.org https://openlibrary.org https://gutendex.com https://www.gutenberg.org https://ar.wikipedia.org https://en.wikibooks.org https://r.jina.ai https://script.google.com https://script.googleusercontent.com http://127.0.0.1:* http://localhost:*;" />
-  <title>الميزان المعرفي | AL-MIZAN V85.0</title>
-  <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/png" href="./icons/icon-01.png" />
-  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
-  <link rel="stylesheet" href="./css/style.css?v=751" />
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" id="metaThemeColor" content="#4A2C00">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>منظومة المكاتب الـ 11 — V52.0 TITAN COMPLETE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800;900&family=IBM+Plex+Sans+Arabic:wght@500;700&family=Noto+Kufi+Arabic:wght@500;700;800&family=Tajawal:wght@500;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/app-core.css">
+<link rel="stylesheet" href="assets/v48-tracks.css">
+<link rel="stylesheet" href="assets/v49-phase2.css">
+<link rel="stylesheet" href="assets/v50-phase3.css">
+<link rel="stylesheet" href="assets/v51-phase4.css">
+<link rel="stylesheet" href="assets/v52-phase5.css">
 </head>
-<body class="font-naskh">
+<body>
 
-  <div id="bootErrorFallback" class="modal-backdrop hidden">
-    <div class="modal-card">
-      <h3 style="margin-bottom:8px;">تنبيه تقني</h3>
-      <p id="bootErrorText" class="muted" style="margin-bottom:12px;"></p>
-      <button type="button" id="bootRepairBtn" class="btn-gold full-w">إعادة تشغيل آمنة</button>
+<!-- HYBRID SECURITY LOCK OVERLAY (BIOMETRIC + 9-DOT PATTERN + PIN) -->
+<div class="pin-overlay" id="pinOverlay">
+  <div class="pin-box">
+    <div class="pin-logo-wrap" id="pinLogoWrap"></div>
+    <h2 class="pin-title" id="pinTitle">منظومة المكاتب الـ 11</h2>
+    <div class="pin-sub" id="lockSubtitle">تحقق من هويتك للمتابعة</div>
+
+    <button class="bio-unlock-btn" id="lockBioBtn" style="display:none;" onclick="triggerBiometricUnlock()">
+      <span style="font-size:20px;">👆</span>
+      <span>فتح ببصمة الشاشة / قفل الهاتف</span>
+    </button>
+
+    <!-- 9-Dot Pattern Section -->
+    <div id="lockPatternBox" style="display:none;">
+      <div class="pattern-wrap" id="lockPatternWrap">
+        <svg class="pattern-svg" id="lockPatternSvg" viewBox="0 0 244 244"></svg>
+        <div class="pattern-grid" id="lockPatternGrid"></div>
+      </div>
+    </div>
+
+    <!-- PIN Section -->
+    <div id="lockPinBox" style="display:none;">
+      <div class="pin-dots" id="pinDots"></div>
+      <div class="pin-pad">
+        <button class="pin-key" onclick="pinPress('1')">1</button>
+        <button class="pin-key" onclick="pinPress('2')">2</button>
+        <button class="pin-key" onclick="pinPress('3')">3</button>
+        <button class="pin-key" onclick="pinPress('4')">4</button>
+        <button class="pin-key" onclick="pinPress('5')">5</button>
+        <button class="pin-key" onclick="pinPress('6')">6</button>
+        <button class="pin-key" onclick="pinPress('7')">7</button>
+        <button class="pin-key" onclick="pinPress('8')">8</button>
+        <button class="pin-key" onclick="pinPress('9')">9</button>
+        <button class="pin-key fn" onclick="pinClear()">مسح</button>
+        <button class="pin-key" onclick="pinPress('0')">0</button>
+        <button class="pin-key fn" onclick="pinBack()">⌫</button>
+      </div>
+      <button class="btn full" style="margin-top:12px;background:#F59E0B;color:#2C1A04;" onclick="pinSubmit()">فتح التطبيق 🔓</button>
+    </div>
+
+    <div class="pin-err" id="pinErr" style="margin-top:8px;"></div>
+
+    <div id="lockSwitchWrap" style="display:none;margin-top:6px;">
+      <button class="btn sm secondary" style="background:rgba(255,253,247,0.12);color:#FFFDF7;border-color:rgba(255,253,247,0.28);" id="lockSwitchBtn" onclick="toggleLockAltMethod()">استخدام الطريقة البديلة</button>
     </div>
   </div>
+</div>
 
-  <!-- قفل PIN -->
-  <div id="pinLockOverlay" class="modal-backdrop hidden" style="background:#0D1B2A; z-index:3000;">
-    <div class="modal-card" style="max-width:340px; text-align:center;">
-      <div style="font-size:2rem; margin-bottom:6px;">🔐</div>
-      <h3>الميزان المحاسبي محمي</h3>
-      <p class="muted-sm" style="margin:6px 0 12px;">أدخل رمز PIN لفتح مكتبتك</p>
-      <input type="password" id="pinUnlockInput" inputmode="numeric" maxlength="6" placeholder="••••" class="inp" style="text-align:center; font-size:1.3rem; letter-spacing:6px; margin-bottom:10px;" />
-      <button type="button" id="pinUnlockBtn" class="btn-gold full-w">فتح التطبيق</button>
-      <p id="pinErrorMsg" class="err-text hidden" style="margin-top:8px;"></p>
-    </div>
-  </div>
-
-  <!-- الترويسة التنفيذية -->
-  <header class="app-header">
-    <div class="hdr-inner">
-      <div class="hdr-brand">
-        <img id="hdrIconImg" src="./icons/icon-01.png" alt="AL-MIZAN" class="hdr-icon" />
-        <div style="min-width:0;">
-          <div class="hdr-title-row">
-            <h1 class="hdr-title">الميزان المحاسبي</h1>
-            <button type="button" id="connStatusPill" class="conn-pill" title="حالة الاتصال والمزامنة"><span class="conn-dot"></span><span id="connStatusTxt">متصل</span></button>
+<div class="app-shell">
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="topbar-row">
+      <div class="brand-wrap">
+        <div class="brand-logo" id="brandLogo" onclick="switchTab('today')" title="العودة إلى شاشة اليوم"></div>
+        <div class="brand">
+          <div class="brand-title-row">
+            <span class="brand-title" id="topTitle">منظومة المكاتب الـ 11</span>
+            <span class="ver-pill" id="verPill" onclick="openWhatsNewModal()" title="عرض جديد الإصدار">V52.0</span>
           </div>
-          <span class="hdr-sub" id="hdrSubLine">كتب كاملة بفصولها • أبحاث محكّمة • ذكاء متعدد المزودين</span>
+          <span class="brand-sub" id="topSub">متابعة يومية • قيادة • انضباط</span>
         </div>
       </div>
-      <div class="hdr-acts">
-        <button type="button" id="openOfflineSearchBtn" class="hdr-btn" title="لوحة الأوامر والبحث الذكي (Ctrl+K)" aria-label="بحث وأوامر"><span class="ico-slot" data-ico="search" data-ico-size="18"></span></button>
-        <button type="button" id="openImportBtn" class="hdr-btn" title="استيراد كتاب أو ملف PDF/EPUB/Word" aria-label="استيراد ملف"><span class="ico-slot" data-ico="plus" data-ico-size="19"></span></button>
-        <button type="button" id="quickNightBtn" class="hdr-btn" title="تبديل الوضع الليلي والنهاري" aria-label="تبديل المظهر"><span class="ico-slot" data-ico="moon" data-ico-size="18"></span></button>
+      <div class="top-actions">
+        <button class="icon-btn v46-svg-btn" id="btnFocusQuick" onclick="openFocusTimerModal()" title="مؤقت التركيز العميق" aria-label="مؤقت التركيز">
+          <svg class="v46-ico" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M9 2h6"/><path d="M12 2v3"/></svg>
+        </button>
+        <button class="icon-btn v46-svg-btn" onclick="openGlobalSearchModal()" title="البحث الهجين والأوامر الذكية (Ctrl+K)" aria-label="البحث الذكي والأوامر">
+          <svg class="v46-ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        </button>
+        <button class="icon-btn menu-btn v46-svg-btn" id="btnQuickMenu" onclick="openQuickMenuModal()" title="أوضاع الجلسة السريعة" aria-label="أوضاع الجلسة السريعة">
+          <svg class="v46-ico" viewBox="0 0 24 24"><path d="M13 2 3 14h8l-1 8 10-12h-8l1-8z"/></svg>
+          <span class="menu-alert-dot" id="menuAlertDot"></span>
+        </button>
       </div>
     </div>
+    <div class="v24-greet-row" id="v24GreetRow"><span id="v24GreetText">✨ أهلاً يا جمال</span><button type="button" class="v24-streak-pill" id="v24StreakPill" onclick="openStreakInspector3D()" title="اضغط لتفاصيل السلسلة" style="cursor:pointer;font-family:inherit;">🔥 0 يوم</button></div>
+    <div class="week-strip" id="v24WeekStrip"></div>
+    <div class="datebar">
+      <button onclick="shiftDate(-1)" title="اليوم السابق">▶</button>
+      <button class="quick-yest" id="btnQuickYest" onclick="toggleYesterdayQuick()" title="تبديل سريع بين اليوم وأمس">أمس</button>
+      <button class="quick-today-btn" id="btnQuickTodayBar" onclick="goToday()" style="display:none;" title="العودة السريعة لليوم">اليوم</button>
+      <div class="date-center">
+        <span class="date-day-badge" id="dateDayName">أربعاء</span>
+        <input type="date" id="datePicker" onchange="setSelectedDate(this.value)">
+      </div>
+      <button onclick="shiftDate(1)" title="اليوم التالي">◀</button>
+    </div>
+    <div id="hijriBar" class="hijri-bar" onclick="openHijriInfoModal()" title="اضغط لضبط التاريخ الهجري"></div>
+    <div id="histWarn" class="hist-warn" style="display:none;">
+      <span>⚠ وضع المراجعة التاريخية نشط</span>
+      <button onclick="goToday()">العودة لليوم</button>
+    </div>
+    <div id="offlineBar" class="offline-bar">
+      <span>📡 وضع عدم الاتصال — كل تعديلاتك محفوظة محلياً بأمان</span>
+      <span id="offlineDirtyBadge"></span>
+    </div>
+    <div id="miniTimerBar" class="mini-timer-bar">
+      <span id="miniTimerInfo" onclick="openFocusTimerModal()" style="cursor:pointer;flex:1;">⏱️ 25:00</span>
+      <div style="display:flex;gap:5px;">
+        <button id="miniTimerToggle" onclick="toggleFocusRunPause()">⏸</button>
+        <button onclick="openFocusTimerModal()">فتح</button>
+      </div>
+    </div>
+    <div class="top-prog-track"><div class="top-prog-fill" id="topProgFill"></div></div>
   </header>
-  <div id="globalOpsBar" class="global-ops-bar hidden" role="status" aria-live="polite"><span class="global-ops-dot"></span><span id="globalOpsText"></span></div>
 
-  <div id="toast" class="top-toast toast-info hidden" role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="toastUndoBtn" class="toast-undo-btn hidden">تراجع ↩</button></div>
-
-  <main class="app-shell">
-
-    <!-- ================= تبويب 1: الأقسام العلمية (جلب حي للكتب والأبحاث داخل كل قسم بلمستين!) ================= -->
-    <section id="tab-sections" class="tab-page active">
-
-      <!-- شاشة الشبكة الرئيسية (8 تخصصات أكاديمية) -->
-      <div id="sectionsHomeView" class="sub-view active">
-        <!-- الموجز المعرفي التحريري (Editorial Hero Brief) -->
-        <div id="editorialHeroSlot"></div>
-
-        <!-- مؤشرات الجامعة والموسوعة الحية (المرحلة 11) -->
-        <div id="homeKpiStrip" class="grid-4" style="margin-bottom:11px;">
-          <div class="kpi-tile-sm"><strong id="homeTotalRefsVal" class="tnum">0</strong><span>مراجع المكتبة</span></div>
-          <div class="kpi-tile-sm"><strong id="homeRawFilesVal" class="tnum">0</strong><span>ملفات أصلية</span></div>
-          <div class="kpi-tile-sm"><strong id="homeDlIndexedVal" class="tnum">0</strong><span>تنزيلات موثّقة</span></div>
-          <div class="kpi-tile-sm"><strong id="homeFailedDlVal" class="tnum">0</strong><span>فشل/معلّق</span></div>
-        </div>
-
-        <!-- #26 رفّك المرجعي اليومي (المراجع المثبّتة/المفضّلة) -->
-        <div id="pinnedShelfBox" class="card hidden" style="padding:10px 12px; margin-bottom:10px;"></div>
-        <button type="button" id="dailySessionBtn" class="btn-gold full-w btn-xs" style="margin-bottom:10px;">✦ ابدأ جلسة المعرفة اليومية (10 دقائق • مراجعة FSRS + استكمال القراءة)</button>
-
-        <!-- شريط الاختصارات الشخصية -->
-        <div id="personalShortcutsBar" class="shortcuts-bar"></div>
-
-        <!-- تابع من حيث توقفت -->
-        <div id="continueCard" class="hidden" style="margin-bottom:12px;"></div>
-
-        <!-- مصفوفة التخصصات التفاعلية والتوصيات -->
-        <details class="acc-box" id="intelPanelDetails" style="margin-bottom:12px;">
-          <summary><span style="display:inline-flex; align-items:center; gap:7px;"><span class="ico-slot" data-ico="chart" data-ico-size="16"></span><span>خريطة الإتقان والتوصيات الذكية</span></span></summary>
-          <div class="acc-body">
-            <div id="masteryAnalyticsBox" style="margin-bottom:12px;"></div>
-            <strong style="display:block; font-size:0.84rem; margin-bottom:6px; color:var(--accent-ink);">توصيات ذكية حسب تقدمك الفعلي</strong>
-            <div id="smartRecsList" class="stack"></div>
-          </div>
-        </details>
-
-        <!-- شريط التخصصات مع مبدّل أنماط العرض (شبكة / فهرس / خط زمني) -->
-        <div class="row-between" style="margin-bottom:10px; flex-wrap:wrap; gap:8px;">
-          <strong style="font-size:0.98rem; display:inline-flex; align-items:center; gap:6px;"><span class="ico-slot" data-ico="sections" data-ico-size="17"></span><span>التخصصات العلمية الثمانية</span></strong>
-          <div class="view-switch" id="homeViewSwitch" role="tablist" aria-label="نمط عرض التخصصات">
-            <button type="button" class="vs-btn active" data-vm="grid" title="عرض الشبكة"><span class="ico-slot" data-ico="grid" data-ico-size="13"></span><span>شبكة</span></button>
-            <button type="button" class="vs-btn" data-vm="index" title="فهرس مضغوط"><span class="ico-slot" data-ico="list" data-ico-size="13"></span><span>فهرس</span></button>
-            <button type="button" class="vs-btn" data-vm="timeline" title="المسار الزمني"><span class="ico-slot" data-ico="timeline" data-ico-size="13"></span><span>المسار</span></button>
-          </div>
-        </div>
-        <div id="sectionsGrid" class="sections-grid"></div>
-      </div>
-
-      <!-- شاشة القسم المفتوح (عرض فوري للكتب الحية + الأبحاث الحية + المعايير داخل نفس القسم!) -->
-      <div id="sectionDetailView" class="sub-view">
-        <div class="row-between" style="margin-bottom:10px;">
-          <button type="button" id="backToSectionsBtn" class="btn-secondary btn-xs">→ جميع الأقسام</button>
-          <div style="display:flex; gap:6px; align-items:center;"><span class="pill" id="secLiveBadge">محتوى أكاديمي نقي</span><button type="button" id="secRefreshBtn" class="ico-btn" title="تحديث حي من المصادر">↻</button></div>
-        </div>
-
-        <div id="secBreadcrumb" class="sec-breadcrumb">الأقسام ← التخصص</div>
-        <div class="card accent" id="secDetailBanner" style="padding:13px 14px;">
-          <h2 id="secDetailTitle" style="font-size:1.12rem; margin-bottom:4px;"></h2>
-          <p id="secDetailDesc" class="muted-sm"></p>
-        </div>
-
-        <div class="seg-tabs" role="tablist" id="secDetailTabs">
-          <button type="button" class="seg-tab active" data-stab="books">الكتب الكاملة</button>
-          <button type="button" class="seg-tab" data-stab="papers">الأبحاث والمقالات</button>
-          <button type="button" class="seg-tab" data-stab="terms">المعايير والمصطلحات</button>
-        </div>
-
-        <!-- كتب القسم (المخزون العميق + جلب حي حتى 100+ كتاب + تنزيل جماعي) -->
-        <div id="stab-books" class="sub-view active">
-          <div id="secBooksBatchSlot"></div>
-          <div id="secBooksStatus" class="muted-sm" style="margin-bottom:8px; font-weight:700;"></div>
-          <div id="secBooksList" class="stack"></div>
-          <button type="button" id="secBooksMoreBtn" class="btn-primary full-w hidden" style="margin-top:12px;">تحميل كتب كاملة إضافية (Gutenberg) ↓</button>
-        </div>
-
-        <!-- أبحاث ومقالات القسم (المخزون العميق + جلب حي محكّم حتى 100+ بحث + تنزيل جماعي) -->
-        <div id="stab-papers" class="sub-view">
-          <div id="secPapersBatchSlot"></div>
-          <div id="secPapersStatus" class="muted-sm" style="margin-bottom:8px; font-weight:700;"></div>
-          <div id="secPapersList" class="stack"></div>
-          <button type="button" id="secPapersMoreBtn" class="btn-primary full-w hidden" style="margin-top:12px;">تحميل 25 بحثاً علمياً إضافياً في هذا القسم ↓</button>
-        </div>
-
-        <!-- مصطلحات ومعايير القسم -->
-        <div id="stab-terms" class="sub-view">
-          <div id="secTermsList" class="stack"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ================= تبويب 2: مكتبتي الأوفلاين ================= -->
-    <section id="tab-library" class="tab-page">
-      <div class="seg-tabs" role="tablist" id="libSubTabs" style="margin-bottom:10px;">
-        <button type="button" class="seg-tab active" data-lsub="refs">المراجع</button>
-        <button type="button" class="seg-tab" data-lsub="org">التنظيم والتقدّم</button>
-        <button type="button" class="seg-tab" data-lsub="sync">الاستيراد والربط</button>
-      </div>
-
-      <div id="lib-sub-refs" class="sub-view active">
-      <div class="card accent" style="padding:12px 13px;">
-        <div class="grid-2" style="margin-bottom:10px;">
-          <div style="background:var(--surface-2); padding:9px 11px; border-radius:12px; display:flex; justify-content:space-between;">
-            <span class="muted-sm">محفوظ أوفلاين</span><strong id="libSavedCnt">0</strong>
-          </div>
-          <div style="background:var(--surface-2); padding:9px 11px; border-radius:12px; display:flex; justify-content:space-between;">
-            <span class="muted-sm">قراءة واستماع</span><strong id="libHoursVal">0 دقيقة</strong>
-          </div>
-        </div>
-        <div class="search-row" style="margin-bottom:8px;">
-          <div class="search-inp-wrap"><input type="search" id="libFilterInp" class="inp" placeholder="ابحث في كتبك وأبحاثك المحفوظة..." /><button type="button" class="inp-clear-btn hidden" data-clear-for="libFilterInp" aria-label="مسح البحث">✕</button></div>
-          <select id="libSortSel" class="inp" style="width:auto; flex-shrink:0; padding:8px 10px; font-size:0.78rem;">
-            <option value="recent">الأحدث</option>
-            <option value="alpha">أبجدي</option>
-            <option value="progress">الإكمال %</option>
-          </select>
-        </div>
-        <div class="chips-row" id="libFilterChips" style="margin-bottom:9px;">
-          <button type="button" class="f-chip active" data-lf="all">الكل</button>
-          <button type="button" class="f-chip" data-lf="books">كتب كاملة</button>
-          <button type="button" class="f-chip" data-lf="papers">دراسات وأبحاث</button>
-          <button type="button" class="f-chip" data-lf="fav">★ المفضلة</button>
-          <button type="button" class="f-chip" data-lf="notes">بها ملاحظات</button>
-          <button type="button" class="f-chip" data-lf="unread">لم تُقرأ</button>
-          <button type="button" class="f-chip" data-lf="hl">بها تظليلات</button>
-          <button type="button" class="f-chip" data-lf="rawpdf">ملفات أصلية</button>
-          <button type="button" id="libExportHtmlBtn" class="f-chip" style="border-color:var(--accent); color:var(--accent-ink);">تصدير ملف دراسي</button>
-        </div>
-        <div class="btn-row-2 grid-2">
-          <button type="button" id="libImportBtn" class="btn-gold btn-xs">استيراد كتاب أو ملف</button>
-          <button type="button" id="libManualBtn" class="btn-secondary btn-xs">+ إضافة مرجع يدوي</button>
-        </div>
-      </div>
-
-      <div id="libSavedList" class="stack" style="margin-bottom:14px;"></div>
-
-      <details class="acc-box">
-        <summary>المراجعة المتباعدة واقتباساتي <span id="libSm2Cnt" class="cnt-badge">0</span></summary>
-        <div class="acc-body">
-          <div id="libSm2Stage" style="margin-bottom:10px;"></div>
-          <div class="grid-2" style="margin-bottom:8px;">
-            <button type="button" id="exportExcerptsMdBtn" class="btn-secondary btn-xs">تصدير Markdown ↓</button>
-            <button type="button" id="exportExcerptsAnkiBtn" class="btn-secondary btn-xs">تصدير Anki CSV ↓</button>
-          </div>
-          <div id="libExcerptsList" class="stack"></div>
-        </div>
-      </details>
-
-      <details class="acc-box" id="libQuizDetails">
-        <summary><span style="display:inline-flex; align-items:center; gap:7px;"><span class="ico-slot" data-ico="sparkles" data-ico-size="16"></span><span>حلبة الاختبارات التفاعلية (معايير و مصطلحات • أوفلاين)</span></span></summary>
-        <div class="acc-body"><div id="quizArenaHost"></div></div>
-      </details>
-
-      <details class="acc-box" id="libCompareDetails">
-        <summary><span style="display:inline-flex; align-items:center; gap:7px;"><span class="ico-slot" data-ico="compare" data-ico-size="16"></span><span>مقارنة مرجعين أو دراستين جنباً إلى جنب (أوفلاين)</span></span></summary>
-        <div class="acc-body">
-          <div class="grid-2" style="margin-bottom:8px;">
-            <div><label class="lbl-sm">المرجع الأول:</label><select id="cmpSelA" class="inp"></select></div>
-            <div><label class="lbl-sm">المرجع الثاني:</label><select id="cmpSelB" class="inp"></select></div>
-          </div>
-          <button type="button" id="runCompareBtn" class="btn-gold full-w btn-xs" style="margin-bottom:10px;">مقارنة هيكلية فورية</button>
-          <div id="compareOutBox"></div>
-        </div>
-      </details>
-
-      <details class="acc-box">
-        <summary>الإشارات المرجعية <span id="libBmCnt" class="cnt-badge">0</span></summary>
-        <div class="acc-body"><div id="libBookmarksList" class="stack"></div></div>
-      </details>
-
-      <details class="acc-box">
-        <summary>بطاقات المراجعة السريعة <span class="cnt-badge">24</span></summary>
-        <div class="acc-body">
-          <p class="muted-sm" style="margin-bottom:8px;">هذه ملخصات سريعة للمراجعة المركّزة (وليست كتباً كاملة — الكتب الكاملة بفصولها موجودة في تبويب «الأقسام»).</p>
-          <div id="libQuickSumsList" class="stack"></div>
-        </div>
-      </details>
-
-      <details class="acc-box">
-        <summary>قائمة الاستماع الصوتي <span id="libQueueCnt" class="cnt-badge">0</span></summary>
-        <div class="acc-body">
-          <div class="grid-2" style="margin-bottom:8px;">
-            <button type="button" id="playQueueBtn" class="btn-gold btn-xs">▶ تشغيل القائمة</button>
-            <button type="button" id="clearQueueBtn" class="btn-secondary btn-xs" style="color:var(--danger);">مسح القائمة</button>
-          </div>
-          <div id="libQueueList" class="stack"></div>
-        </div>
-      </details>
-      </div>
-
-      <div id="lib-sub-org" class="sub-view">
-      <!-- لوحة متابعة واستكمال القراءة وإحصائيات التقدم (البند 9) -->
-      <details class="acc-box" id="libProgressDetails">
-        <summary><span style="display:inline-flex; align-items:center; gap:7px;"><span class="ico-slot" data-ico="chart" data-ico-size="16"></span><span>لوحة متابعة واستكمال القراءة والتقدم</span></span></summary>
-        <div class="acc-body"><div id="libProgressDashboard" class="stack"></div></div>
-      </details>
-
-      <!-- شجرة الموسوعة القابلة للتعديل (3 مجالات • 32 تخصصاً — البندان 1 و 3) -->
-      <details class="acc-box" id="encycTaxonomyDetails">
-        <summary><span style="display:inline-flex; align-items:center; gap:7px;"><span class="ico-slot" data-ico="grid" data-ico-size="16"></span><span>شجرة الموسوعة المعرفية القابلة للتعديل (3 مجالات • 32 تخصصاً)</span></span> <button type="button" class="help-dot" data-help="أضف مجالات أو تخصصات جديدة وعدّلها ورتّبها من هنا دون تعديل الكود؛ وتُحفظ في النسخة الاحتياطية." aria-label="مساعدة">?</button></summary>
-        <div class="acc-body">
-          <div class="search-row" style="margin-bottom:6px;">
-            <input type="text" id="newDomainNameInp" class="inp" placeholder="إضافة مجال معرفي جديد (مثال: القانون التجاري)..." />
-            <button type="button" id="addDomainBtn" class="btn-gold btn-xs">+ مجال</button>
-          </div>
-          <div class="grid-3" style="margin-bottom:8px;">
-            <select id="newSpecDomSel" class="inp"></select>
-            <input type="text" id="newSpecNameInp" class="inp" placeholder="تخصص جديد..." />
-            <button type="button" id="addSpecBtn" class="btn-primary btn-xs">+ تخصص</button>
-          </div>
-          <div id="encycTreeHost" class="stack"></div>
-        </div>
-      </details>
-
-      <!-- إدارة المكتبة: حذف جماعي + نقل وتصنيف + تعديل بيانات + إزالة تكرار (البند 10) -->
-      <details class="acc-box" id="libManageDetails">
-        <summary><span style="display:inline-flex; align-items:center; gap:7px;"><span class="ico-slot" data-ico="settings" data-ico-size="16"></span><span>إدارة المكتبة (حذف جماعي • نقل تصنيف • تعديل بيانات • مكررات)</span></span> <button type="button" class="help-dot" data-help="تحديد عدة مستندات لنقل تصنيفها أو حذفها الآمن لسلة الـ 7 أيام أو فحص المكررات بـ SHA-256." aria-label="مساعدة">?</button></summary>
-        <div class="acc-body">
-          <div class="grid-2" style="margin-bottom:8px;">
-            <select id="libBatchTargetSpecSel" class="inp"></select>
-            <button type="button" id="libBatchMoveBtn" class="btn-gold btn-xs">نقل المحدد للتخصص</button>
-          </div>
-          <div class="grid-3" style="margin-bottom:8px;">
-            <button type="button" id="libBatchSelAllBtn" class="btn-secondary btn-xs">تحديد الكل</button>
-            <button type="button" id="libBatchDelBtn" class="btn-secondary btn-xs" style="color:var(--danger);">حذف المحدد</button>
-            <button type="button" id="libDedupeNowBtn" class="btn-primary btn-xs">فحص المكررات</button>
-          </div>
-          <div id="libManageList" class="stack"></div>
-        </div>
-      </details>
-
-      <!-- الجامعة المحاسبية الشخصية: المسارات التعليمية الثلاثة (18 مجالاً) -->
-      <details class="acc-box" id="libPathsDetails">
-        <summary><span style="display:inline-flex; align-items:center; gap:7px;"><span class="ico-slot" data-ico="book" data-ico-size="16"></span><span>مسارات الجامعة المحاسبية (مبتدئ • متوسط • متقدم)</span></span></summary>
-        <div class="acc-body"><div id="cats18ChipsBox" class="chips-row" style="margin-bottom:8px;"></div>
-          <div class="mt-card" style="margin-bottom:9px; border-right:3px solid var(--accent);">
-            <strong style="display:block; font-size:0.83rem; color:var(--accent-ink); margin-bottom:6px;">وضع «تعلّم من مكتبتي» (Learn From My Library)</strong>
-            <div class="search-row" style="margin-bottom:6px;">
-              <select id="learnBookSel" class="inp"></select>
-              <button type="button" id="buildLearnPlanBtn" class="btn-gold btn-xs">بناء خطة تعلم</button>
-            </div>
-            <div id="learnPlanOutBox" class="stack"></div>
-          </div>
-          <div id="learningPathsBox" class="stack"></div></div>
-      </details>
-
-      <details class="acc-box" id="libTrashDetails">
-        <summary>سلة المحذوفات المؤقتة (7 أيام) <span id="libTrashCnt" class="cnt-badge">0</span></summary>
-        <div class="acc-body">
-          <div class="row-between" style="margin-bottom:8px;">
-            <span class="muted-sm">تُحفظ العناصر المحذوفة هنا 7 أيام قبل مسحها نهائياً.</span>
-            <button type="button" id="emptyTrashBtn" class="btn-secondary btn-xs" style="color:var(--danger);">تفريغ السلة</button>
-          </div>
-          <div id="libTrashList" class="stack"></div>
-        </div>
-      </details>
-      </div>
-
-      <div id="lib-sub-sync" class="sub-view">
-      <!-- لوحة متابعة تنزيل الملفات الأصلية الثنائية (Binary + SHA-256) -->
-      <details class="acc-box" id="libDownloadsDetails">
-        <summary><span style="display:inline-flex; align-items:center; gap:7px;"><span class="ico-slot" data-ico="download" data-ico-size="16"></span><span>لوحة متابعة التنزيلات الأصلية (Binary + SHA-256)</span></span> <button type="button" class="help-dot" data-help="ينزّل الملفات الثنائية الأصلية (PDF/DOCX/XLSX) ويفحص توقيعها السحري وبصمة SHA-256 ويرفض صفحات HTML." aria-label="مساعدة">?</button></summary>
-        <div class="acc-body">
-          <div class="search-row" style="margin-bottom:6px;">
-            <input type="url" id="directBinUrlInp" class="inp" dir="ltr" placeholder="رابط ملف مباشر أو صفحة تحتوي PDF..." />
-            <button type="button" id="directBinDlBtn" class="btn-gold btn-xs">تنزيل أصلي</button>
-            <button type="button" id="scanPageDocsBtn" class="btn-secondary btn-xs">مسح صفحة</button>
-          </div>
-          <div id="pageFoundDocsBox" class="stack" style="margin-bottom:8px;"></div>
-          <div class="grid-3" style="margin-bottom:8px;">
-            <div><label class="lbl-sm">حد الحجم (MB):</label><input type="number" id="dlPolSizeInp" class="inp" value="35" min="5" max="80" dir="ltr" /></div>
-            <div><label class="lbl-sm">المهلة (ثانية):</label><input type="number" id="dlPolTimeInp" class="inp" value="24" min="8" max="60" dir="ltr" /></div>
-            <div><label class="lbl-sm">المحاولات:</label><input type="number" id="dlPolRetryInp" class="inp" value="2" min="0" max="5" dir="ltr" /></div>
-          </div>
-          <div class="row-between" style="margin-bottom:8px; gap:8px; flex-wrap:wrap;">
-            <label class="chk-row" style="margin:0; padding:6px 9px; font-size:0.75rem; flex:1;"><span>التنزيل عبر Wi-Fi فقط (حماية الباقة)</span><input type="checkbox" id="dlWifiOnlyChk" /></label>
-            <button type="button" id="resumePendingDlBtn" class="btn-secondary btn-xs">استكمال المعلّقة ↻</button>
-          </div>
-          <div id="downloadManagerList" class="stack"></div>
-        </div>
-      </details>
-
-      <!-- الربط الذكي عبر QR واستيراد مرفقات Gmail (OAuth 2.0 Read-Only) -->
-      <details class="acc-box" id="libQrGmailDetails">
-        <summary><span style="display:inline-flex; align-items:center; gap:7px;"><span class="ico-slot" data-ico="link" data-ico-size="16"></span><span>ربط QR الآمن وتكامل Gmail للمرفقات المحاسبية</span></span> <button type="button" class="help-dot" data-help="فحص روابط QR ضد SSRF، وسحب مرفقات Gmail بصلاحية قراءة فقط، واستيراد مستندات مستودعات GitHub." aria-label="مساعدة">?</button></summary>
-        <div class="acc-body">
-          <div class="form-blk">
-            <label class="lbl-sm">استيراد مستند من رابط QR (يُفحص مصدره وسلامته قبل الحفظ):</label>
-            <div class="search-row">
-              <input type="url" id="qrUrlInp" class="inp" dir="ltr" placeholder="الصق رابط المستند من QR..." />
-              <button type="button" id="qrImportBtn" class="btn-gold btn-xs">فحص وتنزيل</button>
-            </div>
-            <div class="row-between" style="margin-top:6px;"><label class="btn-secondary btn-xs file-lbl">مسح QR من صورة<input type="file" id="qrImageFileInp" accept="image/*" hidden /></label><span class="muted-sm">يتحقق من SSRF والمصدر قبل الحفظ</span></div>
-            <div id="qrPreviewBox" style="margin-top:8px;"></div>
-          </div>
-          <div class="mt-card" style="margin-top:8px;">
-            <strong style="font-size:0.82rem; display:block; margin-bottom:4px;">تكامل Gmail (OAuth 2.0 — صلاحية قراءة فقط)</strong>
-            <p class="muted-sm" style="margin-bottom:6px;">يستخدم أقل صلاحية (<bdi dir="ltr">gmail.readonly</bdi>) للبحث عن مرفقات PDF و Excel و Word المحاسبية دون طلب كلمة مرور أو تعديل/حذف أي رسالة.</p>
-            <div class="search-row" style="margin-bottom:6px;">
-              <input type="password" id="gmailOauthTokInp" class="inp" dir="ltr" placeholder="OAuth 2.0 Access Token (gmail.readonly)" autocomplete="off" />
-              <button type="button" id="gmailSearchBtn" class="btn-secondary btn-xs">بحث المرفقات</button>
-            </div>
-            <div id="gmailResultsBox" class="stack"></div>
-          </div>
-          <div class="mt-card" style="margin-top:8px;">
-            <strong style="font-size:0.82rem; display:block; margin-bottom:4px;">استيراد مستندات من GitHub (Integration Hub)</strong>
-            <div class="search-row" style="margin-bottom:6px;">
-              <input type="text" id="ghRepoSlugInp" class="inp" dir="ltr" placeholder="owner/repo (مثال: jamalkatrib88-source/Economic)" />
-              <button type="button" id="ghListDocsBtn" class="btn-secondary btn-xs">جلب الملفات</button>
-            </div>
-            <div id="ghDocsResultsBox" class="stack"></div>
-          </div>
-        </div>
-      </details>
-      </div>
-    </section>
-
-    <!-- ================= تبويب 3: البحث العلمي النقي والمعجم والـ RAG ================= -->
-    <section id="tab-search" class="tab-page">
-      <div class="seg-tabs" role="tablist" id="searchModeTabs">
-        <button type="button" class="seg-tab active" data-smode="academic">بحث علمي</button>
-        <button type="button" class="seg-tab" data-smode="rag">اسأل مكتبتك</button>
-        <button type="button" class="seg-tab" data-smode="glossary">المعجم و <bdi dir="ltr">IFRS</bdi></button>
-      </div>
-
-      <!-- بحث علمي موحد (مقفل على الاقتصاد والمحاسبة — صفر أغاني وصفر أخبار!) -->
-      <div id="smode-academic" class="sub-view active">
-        <div id="searchOfflineNotice" class="offline-notice hidden">
-          <span>تعمل أوفلاين حالياً — البحث يقتصر على مكتبتك المحلية الموثّقة حتى عودة الإنترنت.</span>
-          <button type="button" id="jumpOfflineSearchBtn" class="btn-secondary btn-xs">بحث محلي</button>
-        </div>
-
-        <div class="card accent" style="padding:12px;">
-          <div class="search-row" style="margin-bottom:8px;">
-            <div class="search-inp-wrap"><input type="search" id="acadSearchInp" class="inp" placeholder="ابحث في جوجل و 14 محرك كتب وأبحاث (مثال: المحاسب المالي، جمود التكاليف)..." /><button type="button" class="inp-clear-btn hidden" data-clear-for="acadSearchInp" aria-label="مسح البحث">✕</button></div>
-            <button type="button" id="runAcadSearchBtn" class="btn-gold">بحث</button>
-          </div>
-          <div class="grid-2" style="margin-bottom:8px;">
-            <select id="acadEngineSel" class="inp" aria-label="نطاق المحركات">
-              <option value="all">الكل — 15 محركاً (جوجل + أرشيف الكتب + الأكاديمية)</option>
-              <option value="books_mega">محركات الكتب الكاملة و PDF فقط (أرشيف + جوجل + DOAB)</option>
-              <option value="google_web">بحث جوجل ويب (Google)</option>
-              <option value="google_scholar">باحث جوجل (Google Scholar)</option>
-              <option value="google_books">كتب جوجل (مجاني بلا مفتاح)</option>
-              <option value="academic_open">الأكاديمية المفتوحة فقط (12 محركاً)</option>
-            </select>
-            <select id="acadKindSel" class="inp" aria-label="نوع المصادر">
-              <option value="all">كل المصادر (كتب + PDF + أبحاث)</option>
-              <option value="books">كتب كاملة ومراجع فقط</option>
-              <option value="pdf">ملفات PDF قابلة للتحميل فقط</option>
-              <option value="papers">أبحاث محكّمة ورسائل جامعية فقط</option>
-            </select>
-          </div>
-          <div class="grid-2" style="margin-bottom:8px;">
-            <select id="searchSortSel" class="inp" aria-label="ترتيب النتائج">
-              <option value="relevance">ترتيب: الأعلى صلة وأهمية</option>
-              <option value="downloadable">ترتيب: الكتب و PDF أولاً</option>
-              <option value="importance">ترتيب: الأكثر تحميلاً واستشهاداً</option>
-              <option value="newest">ترتيب: الأحدث نشراً</option>
-            </select>
-            <select id="searchVolumeSel" class="inp" aria-label="عدد النتائج المستهدف">
-              <option value="80">هدف الجلب: حتى 80 مصدراً</option>
-              <option value="150" selected>هدف الجلب: حتى 150 مصدراً (عميق)</option>
-              <option value="240">هدف الجلب: حتى 240 مصدراً (عملاق)</option>
-              <option value="320">هدف الجلب: حتى 320 مصدراً (شامل)</option>
-            </select>
-          </div>
-
-          <label class="chk-row" style="margin-bottom:6px; padding:7px 10px; font-size:0.76rem;">
-            <span>كتب كاملة وملفات PDF فقط (استبعاد الملخصات القصيرة ذات 10 أسطر)</span>
-            <input type="checkbox" id="noShortAbstractsChk" />
-          </label>
-          <label class="chk-row" style="margin-bottom:6px; padding:7px 10px; font-size:0.76rem;">
-            <span>حصر التخصص المحاسبي والمالي والاقتصادي (منع الطبخ والمواضيع الخارجة)</span>
-            <input type="checkbox" id="domainStrictChk" checked />
-          </label>
-          <label class="chk-row" style="margin-bottom:6px; padding:7px 10px; font-size:0.76rem;">
-            <span>فرز الموسوعة المرجعية (إبعاد دراسات «أثر/دور» الضيقة لتصنيف فرعي)</span>
-            <input type="checkbox" id="excludeNarrowStudiesChk" checked />
-          </label>
-          <label class="chk-row" style="margin-bottom:8px; padding:7px 10px; font-size:0.76rem;">
-            <span>مراجع عربية موثّقة فقط (يستبعد النصوص الأجنبية وغير الموثّقة)</span>
-            <input type="checkbox" id="strictArabicGateChk" />
-          </label>
-
-          <details class="acc-box" id="advSearchOptsDetails" style="box-shadow:none; margin-bottom:6px; padding:8px 10px;">
-            <summary style="min-height:36px; font-size:0.8rem;">خيارات البحث الفول أوبشن (اختيار المحركات الـ 15 • صيغة الملف • النطاق • السنة)</summary>
-            <div class="acc-body">
-              <div class="row-between" style="margin-bottom:6px;">
-                <strong style="font-size:0.78rem; color:var(--accent-ink);">اختيار المحركات النشطة (15 محركاً):</strong>
-                <div style="display:flex; gap:5px;">
-                  <button type="button" id="engPresetAllBtn" class="btn-secondary btn-xs" style="min-height:30px; padding:4px 8px;">الكل</button>
-                  <button type="button" id="engPresetBooksBtn" class="btn-secondary btn-xs" style="min-height:30px; padding:4px 8px;">الكتب</button>
-                </div>
-              </div>
-              <div id="megaEnginesChecklist" class="grid-2" style="margin-bottom:10px;"></div>
-
-              <div class="grid-2" style="margin-bottom:8px;">
-                <div>
-                  <label class="lbl-sm">صيغة الملف (filetype):</label>
-                  <select id="ggFileTypeSel" class="inp">
-                    <option value="all">كل الصيغ</option>
-                    <option value="pdf">ملفات PDF فقط</option>
-                    <option value="docx">ملفات Word (DOCX)</option>
-                    <option value="pptx">عروض PowerPoint</option>
-                    <option value="xlsx">ملفات Excel</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="lbl-sm">نطاق المواقع في جوجل:</label>
-                  <select id="ggDomainScopeSel" class="inp">
-                    <option value="all">الويب المفتوح</option>
-                    <option value="academic">الجامعات والمستودعات (.edu/.ac/ASJP)</option>
-                    <option value="standards">هيئات المعايير (IFRS/IFAC/SOCPA)</option>
-                    <option value="arabic_libs">مكتبات عربية (هنداوي/أرشيف/نور)</option>
-                  </select>
-                </div>
-              </div>
-              <div class="grid-3" style="margin-bottom:8px;">
-                <div>
-                  <label class="lbl-sm">اللغة:</label>
-                  <select id="ggLangSel" class="inp">
-                    <option value="ar">العربية</option>
-                    <option value="all">الكل</option>
-                    <option value="en">الإنجليزية</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="lbl-sm">الفترة الزمنية:</label>
-                  <select id="ggTimeRangeSel" class="inp">
-                    <option value="all">كل الأوقات</option>
-                    <option value="year">آخر سنة</option>
-                    <option value="month">آخر شهر</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="lbl-sm">من سنة:</label>
-                  <input type="number" id="ggYearFromInp" class="inp" placeholder="2020" min="1950" max="2027" dir="ltr" />
-                </div>
-              </div>
-              <div class="form-blk">
-                <label class="lbl-sm">موقع مخصص اختياري (مثال: ifrs.org أو archive.org):</label>
-                <input type="text" id="ggCustomSiteInp" class="inp" dir="ltr" placeholder="site:example.edu" />
-              </div>
-              <div class="grid-2" style="margin-bottom:8px;">
-                <label class="chk-row" style="margin:0; padding:6px 8px; font-size:0.74rem;"><span>عبارة مطابقة حرفياً</span><input type="checkbox" id="ggExactPhraseChk" /></label>
-                <label class="chk-row" style="margin:0; padding:6px 8px; font-size:0.74rem;"><span>في العنوان فقط</span><input type="checkbox" id="ggInTitleChk" /></label>
-              </div>
-              <div class="grid-2">
-                <button type="button" id="openDirectGoogleBtn" class="btn-secondary btn-xs">فتح نفس البحث في جوجل ↗</button>
-                <button type="button" id="summarizeBookByNameBtn" class="btn-secondary btn-xs">تلخيص كتاب بالاسم</button>
-              </div>
-            </div>
-          </details>
-
-          <div class="row-between" style="flex-wrap:wrap; gap:6px;">
-            <button type="button" id="resumeSearchBtn" class="btn-secondary btn-xs hidden">↩ استئناف آخر بحث متوقف</button>
-            <span class="muted-sm" id="acadGateInfoLbl">15 محرك بحث وكتب بالتوازي • تنزيل فردي وجماعي + تصدير روابط ADM</span>
-          </div>
-        </div>
-
-        <div id="searchExecBar" class="exec-bar hidden">
-          <div class="row-between" style="margin-bottom:6px;">
-            <strong id="searchExecLbl" style="font-size:0.8rem; color:var(--accent-ink);">جاري البحث العملاق في جوجل والمحركات العلمية...</strong>
-            <div style="display:flex; gap:5px;">
-              <button type="button" id="pauseResumeSearchBtn" class="btn-secondary btn-xs">إيقاف مؤقت</button>
-              <button type="button" id="cancelSearchBtn" class="btn-secondary btn-xs" style="color:var(--danger);">■ إيقاف</button>
-            </div>
-          </div>
-          <div class="prog-track"><div id="searchExecFill" class="prog-fill"></div></div>
-        </div>
-
-        <div id="googleSetupHint" class="offline-notice hidden" style="background:var(--accent-soft); border-color:var(--accent);">
-          <span id="googleSetupHintTxt">لإظهار نتائج Google Web و Google Scholar الكاملة، أضف مفتاح Serper المجاني (2,500 بحث مجاني) أو SerpApi من الإعدادات — وتعمل كتب جوجل و 12 محركاً آخر فوراً بلا مفتاح.</span>
-          <button type="button" id="jumpGoogleCfgBtn" class="btn-gold btn-xs">إعداد جوجل</button>
-        </div>
-
-        <div id="googleGroundingBox" class="card hidden" style="padding:11px 12px;"></div>
-        <div id="searchCatChips" class="chips-row hidden" style="margin-bottom:8px;"></div>
-        <div id="acadSearchBatchSlot"></div>
-        <div id="acadRecentChips" class="chips-row" style="margin-bottom:8px;"></div>
-        <div id="acadSearchStatus" class="muted-sm" style="margin-bottom:8px; font-weight:700;"></div>
-        <div id="acadSearchList" class="stack"></div>
-        <button type="button" id="acadSearchMoreBtn" class="btn-primary full-w hidden" style="margin-top:12px;">تحميل المزيد ↓</button>
-      </div>
-
-      <!-- اسأل مكتبتك (Hybrid RAG) -->
-      <div id="smode-rag" class="sub-view">
-        <div class="card accent">
-          <strong style="display:block; margin-bottom:6px; color:var(--accent-ink);">البحث الذكي الموثّق في مكتبتك</strong>
-          <p class="muted-sm" style="margin-bottom:10px;">يبحث داخل كتبك ومقالاتك المحفوظة والمدمجة ويجيب بتوثيق المرجع والفصل والفقرة بدون اختلاق.</p>
-          <div class="search-row">
-            <input type="text" id="ragQuestionInp" class="inp" placeholder="اكتب سؤالك المحاسبي أو الاقتصادي..." />
-            <button type="button" id="runRagBtn" class="btn-gold">اسأل</button>
-          </div>
-          <div id="ragOutBox" class="ai-out hidden"></div>
-          <div id="ragCitesBox" class="stack" style="margin-top:8px;"></div>
-        </div>
-      </div>
-
-      <!-- المعجم (170) ومعايير IFRS (26) -->
-      <div id="smode-glossary" class="sub-view">
-        <div class="search-row" style="margin-bottom:10px;">
-          <div class="search-inp-wrap"><input type="search" id="glossFilterInp" class="inp" placeholder="ابحث في 170 مصطلحاً باللغتين و 26 معياراً دولياً..." /><button type="button" class="inp-clear-btn hidden" data-clear-for="glossFilterInp" aria-label="مسح البحث">✕</button></div>
-          <button type="button" id="exportGlossCsvBtn" class="btn-secondary btn-xs" style="white-space:nowrap;">Excel ↓</button>
-        </div>
-        <div id="glossUnifiedList" class="stack"></div>
-      </div>
-    </section>
-
-    <!-- ================= تبويب 4: الإعدادات (20 سمة • 20 أيقونة • كل نماذج AI • سحابة غوغل • الفحص المنظومي) ================= -->
-    <section id="tab-settings" class="tab-page">
-      <div class="seg-tabs" role="tablist" id="settingsTabs">
-        <button type="button" class="seg-tab active" data-set="look">المظهر والتخصيص</button>
-        <button type="button" class="seg-tab" data-set="ai">الذكاء والصوت</button>
-        <button type="button" class="seg-tab" data-set="system">السحابة والنسخ</button>
-      </div>
-
-      <!-- 1. التخصيص: 20 سمة + 20 أيقونة + الخطوط -->
-      <div id="set-look" class="sub-view active">
-        <div class="card">
-          <strong style="display:flex; align-items:center; gap:7px; margin-bottom:10px;"><span class="ico-slot" data-ico="note" data-ico-size="16"></span><span>الخط والحجم وتباعد الأسطر</span></strong>
-          <div class="grid-2" style="margin-bottom:10px;">
-            <div><label class="lbl-sm">وضع الواجهة:</label><select id="uiModeSel" class="inp"><option value="advanced">متقدم للباحثين (كامل)</option><option value="simple">مبسّط للتركيز (هادئ)</option></select></div>
-            <div><label class="lbl-sm">كثافة البطاقات:</label><select id="uiDensitySel" class="inp"><option value="comfortable">مريح للقراءة</option><option value="compact">مضغوط للتصفح السريع</option></select></div>
-          </div>
-          <div class="grid-3" style="margin-bottom:12px;">
-            <button type="button" class="btn-secondary btn-xs" data-font="font-naskh" style="font-family:'NotoNaskhLocal',serif;">نسخ أدبي</button>
-            <button type="button" class="btn-secondary btn-xs" data-font="font-sans" style="font-family:'NotoSansLocal',sans-serif;">عصري واضح</button>
-            <button type="button" class="btn-secondary btn-xs" data-font="font-kufi" style="font-family:'NotoKufiLocal',sans-serif;">كوفي هندسي</button>
-          </div>
-          <div class="slider-row-v69">
-            <div class="row-between"><label class="lbl-sm" for="fontSizeSlider" style="margin:0;">حجم خط القراءة</label><strong id="fontSizeVal" class="cnt-badge">18</strong></div>
-            <div class="slider-ctrl-wrap">
-              <button type="button" id="fontSizeDecBtn" class="step-btn" aria-label="تصغير الخط">−</button>
-              <input type="range" id="fontSizeSlider" min="15" max="24" value="18" />
-              <button type="button" id="fontSizeIncBtn" class="step-btn" aria-label="تكبير الخط">+</button>
-            </div>
-          </div>
-          <div class="slider-row-v69" style="margin-bottom:4px;">
-            <div class="row-between"><label class="lbl-sm" for="lineHeightSlider" style="margin:0;">تباعد الأسطر</label><strong id="lineHeightVal" class="cnt-badge">1.95</strong></div>
-            <div class="slider-ctrl-wrap">
-              <button type="button" id="lineHeightDecBtn" class="step-btn" aria-label="تقليل تباعد الأسطر">−</button>
-              <input type="range" id="lineHeightSlider" min="1.6" max="2.3" step="0.05" value="1.95" />
-              <button type="button" id="lineHeightIncBtn" class="step-btn" aria-label="زيادة تباعد الأسطر">+</button>
-            </div>
-          </div>
-          <!-- معاينة حية للخط وتنسيق النص المختلط (البندان 20 و22) -->
-          <div id="fontPreviewBox" class="typo-preview-card">
-            <span class="typo-preview-lbl">معاينة حيّة للقراءة:</span>
-            يُقاس الاعتراف بالإيراد وفق معيار <bdi dir="ltr">IFRS 15</bdi> بناءً على نقل السيطرة، بينما تُختبر القيمة العادلة وفق <bdi dir="ltr">IFRS 13</bdi> بدقة ووضوح.
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="row-between" style="margin-bottom:9px;">
-            <strong style="display:inline-flex; align-items:center; gap:7px;"><span class="ico-slot" data-ico="palette" data-ico-size="16"></span><span>السمات الأساسية (4 أنماط مريحة)</span></strong>
-            <button type="button" id="resetLookBtn" class="btn-secondary btn-xs">↺ الافتراضي</button>
-          </div>
-          <div id="themesCoreGrid" class="themes-grid" style="margin-bottom:10px;"></div>
-          <details class="acc-box" style="box-shadow:none; margin-bottom:0;">
-            <summary>سمات لونية إضافية <span class="cnt-badge">16</span></summary>
-            <div class="acc-body"><div id="themes20Grid" class="themes-grid"></div></div>
-          </details>
-        </div>
-
-        <details class="acc-box">
-          <summary><span style="display:inline-flex; align-items:center; gap:7px;"><span class="ico-slot" data-ico="sparkles" data-ico-size="16"></span><span>تخصيص شريط الاختصارات الشخصية</span></span></summary>
-          <div class="acc-body">
-            <p class="muted-sm" style="margin-bottom:8px;">اختر الاختصارات التي تظهر في أعلى الشاشة الرئيسية:</p>
-            <div id="shortcutTogglesBox" class="grid-2"></div>
-          </div>
-        </details>
-
-        <!-- تخصيص الأنماط البصرية والألوان المخصصة والأشكال (NEON TITAN v4.0) -->
-        <details class="acc-box" id="studioColorsDetails">
-          <summary><span style="display:inline-flex; align-items:center; gap:7px;"><span class="ico-slot" data-ico="palette" data-ico-size="16"></span><span>استوديو الألوان والأنماط والأشكال والسمات المخصصة</span></span></summary>
-          <div class="acc-body">
-            <div class="form-blk">
-              <label class="lbl-sm">النمط التصميمي العام:</label>
-              <select id="studioVisualStyleSel" class="inp">
-                <option value="sovereign">تحريري فاخر (الافتراضي)</option>
-                <option value="minimal">عصري هادئ (Minimal)</option>
-                <option value="glass">زجاجي شفاف (Glass)</option>
-                <option value="neumorph">ناعم بارز (Neumorphism)</option>
-                <option value="material">ماتيريال عصري (Material You)</option>
-                <option value="exec3d">تنفيذي ثلاثي الأبعاد (3D)</option>
-              </select>
-            </div>
-            <label class="chk-row"><span>تفعيل لوحة الألوان المخصصة (فوق السمة الحالية)</span><input type="checkbox" id="studioCustomColorsChk" /></label>
-            <div class="color-swatch-row">
-              <label class="color-pick-cell"><input type="color" id="clrAccentInp" value="#C59B38" /><span>الرئيسي</span></label>
-              <label class="color-pick-cell"><input type="color" id="clrBgInp" value="#F6F3EC" /><span>الخلفية</span></label>
-              <label class="color-pick-cell"><input type="color" id="clrSurfaceInp" value="#FFFFFF" /><span>البطاقات</span></label>
-              <label class="color-pick-cell"><input type="color" id="clrTextInp" value="#0F1B29" /><span>النص</span></label>
-              <label class="color-pick-cell"><input type="color" id="clrBorderInp" value="#DDD4C2" /><span>الحدود</span></label>
-            </div>
-            <div class="grid-2" style="margin-bottom:8px;">
-              <div>
-                <label class="lbl-sm">انحناء الزوايا: <strong id="studioRadiusVal">16</strong></label>
-                <input type="range" id="studioRadiusSlider" min="6" max="26" value="16" style="width:100%;" />
-              </div>
-              <div>
-                <label class="lbl-sm">عمق الظلال:</label>
-                <select id="studioShadowSel" class="inp">
-                  <option value="none">بدون ظل</option>
-                  <option value="soft">خفيف</option>
-                  <option value="medium" selected>متوسط متوازن</option>
-                  <option value="deep">عميق ثلاثي الأبعاد</option>
-                </select>
-              </div>
-            </div>
-            <div class="grid-2" style="margin-bottom:8px;">
-              <button type="button" id="saveCustomPresetBtn" class="btn-gold btn-xs">حفظ كسمة مخصصة +</button>
-              <button type="button" id="resetStudioBtn" class="btn-secondary btn-xs">↺ استعادة الافتراضي</button>
-            </div>
-            <div id="customPresetsList" class="stack"></div>
-          </div>
-        </details>
-
-        <!-- محرك الأبعاد الثلاثية (3D) والحركة والانتقالات -->
-        <details class="acc-box" id="studio3dMotionDetails">
-          <summary><span style="display:inline-flex; align-items:center; gap:7px;"><span class="ico-slot" data-ico="sparkles" data-ico-size="16"></span><span>المؤثرات ثلاثية الأبعاد (3D) والحركة والانتقالات</span></span></summary>
-          <div class="acc-body">
-            <div class="grid-2" style="margin-bottom:8px;">
-              <div>
-                <label class="lbl-sm">مستوى العمق ثلاثي الأبعاد:</label>
-                <select id="studio3dModeSel" class="inp">
-                  <option value="off">متوقف (توفير بطارية)</option>
-                  <option value="subtle" selected>متوازن (Subtle 3D)</option>
-                  <option value="rich">غني عميق (Rich 3D)</option>
-                </select>
-              </div>
-              <div>
-                <label class="lbl-sm">نمط انتقال الصفحات:</label>
-                <select id="studioMotionStyleSel" class="inp">
-                  <option value="slide" selected>انزلاق أفقي (Slide)</option>
-                  <option value="fade">تلاشي ناعم (Fade)</option>
-                  <option value="scale">تكبير لطيف (Scale)</option>
-                  <option value="none">فوري بلا حركة</option>
-                </select>
-              </div>
-            </div>
-            <div class="form-blk">
-              <label class="lbl-sm">سرعة الحركات والانتقالات:</label>
-              <select id="studioMotionSpeedSel" class="inp">
-                <option value="fast">سريعة (140ms)</option>
-                <option value="normal" selected>متوازنة (240ms)</option>
-                <option value="smooth">انسيابية (360ms)</option>
-              </select>
-            </div>
-            <label class="chk-row"><span>تفعيل الحركات والانتقالات (يحترم تقليل الحركة بالنظام)</span><input type="checkbox" id="studioMotionOnChk" checked /></label>
-            <label class="chk-row"><span>تفعيل السحب الأفقي للتنقل بين التبويبات الـ 4</span><input type="checkbox" id="studioSwipeNavChk" checked /></label>
-            <label class="chk-row"><span>إمالة تفاعلية لطيفة للبطاقات (3D Tilt)</span><input type="checkbox" id="studioTiltChk" checked /></label>
-          </div>
-        </details>
-
-        <!-- محرك تغيير أيقونة التطبيق الخارجية في Android Launcher من داخل التطبيق! -->
-        <details class="acc-box" id="launcherIconDetails">
-          <summary><span style="display:inline-flex; align-items:center; gap:7px;"><span class="ico-slot" data-ico="sections" data-ico-size="16"></span><span>تغيير أيقونة التطبيق الخارجية (Android Launcher)</span></span></summary>
-          <div class="acc-body">
-            <p class="muted-sm" style="margin-bottom:8px;">بدّل الأيقونة الظاهرة على شاشة هاتفك الرئيسية مباشرةً عبر Android Activity Aliases دون حذف التطبيق (قد يستغرق اللانشر 2–5 ثوانٍ لتحديث الأيقونة).</p>
-            <div id="launcherIconsGrid" class="launcher-grid" style="margin-bottom:9px;"></div>
-            <div class="grid-2" style="margin-bottom:6px;">
-              <button type="button" id="restoreDefaultLauncherBtn" class="btn-secondary btn-xs">↺ استعادة الأيقونة الأصلية</button>
-              <label class="btn-primary btn-xs file-lbl">استيراد أيقونة داخلية<input type="file" id="customIconFileInp" accept="image/png,image/jpeg,image/webp" hidden /></label>
-            </div>
-            <div id="launcherIconStatus" class="muted-sm" style="font-weight:700;"></div>
-          </div>
-        </details>
-
-        <!-- مركز تخصيص ومزامنة ودجات أندرويد الـ 3 -->
-        <details class="acc-box" id="widgetsStudioDetails">
-          <summary><span style="display:inline-flex; align-items:center; gap:7px;"><span class="ico-slot" data-ico="grid" data-ico-size="16"></span><span>ودجات شاشة أندرويد (3 تصاميم تفاعلية)</span></span></summary>
-          <div class="acc-body">
-            <p class="muted-sm" style="margin-bottom:8px;">يتوفر في قائمة الودجات على هاتفك 3 أحجام: <strong>مضغوط (2×1)</strong>، <strong>متوسط (4×2)</strong>، و<strong>لوحة كاملة (4×3)</strong> مع أزرار فتح مباشر للأقسام والبحث والمراجعة.</p>
-            <div id="widgetLivePreviewBox"></div>
-            <div class="grid-2" style="margin-bottom:8px;">
-              <div>
-                <label class="lbl-sm">سمة الودجت:</label>
-                <select id="widgetThemeSel" class="inp">
-                  <option value="navy">كحلي ملكي داكن</option>
-                  <option value="light">ورقي فاتح أنيق</option>
-                  <option value="emerald">زمردي فاخر</option>
-                  <option value="transparent">شفاف زجاجي</option>
-                </select>
-              </div>
-              <div>
-                <label class="lbl-sm">الشفافية: <strong id="widgetAlphaVal">95%</strong></label>
-                <input type="range" id="widgetAlphaSlider" min="45" max="100" value="95" style="width:100%;" />
-              </div>
-            </div>
-            <label class="chk-row"><span>إظهار عدادات الإنجاز وبطاقات SM-2 على الودجت</span><input type="checkbox" id="widgetShowStatsChk" checked /></label>
-            <button type="button" id="syncWidgetsNowBtn" class="btn-gold full-w btn-xs">تحديث ومزامنة ودجات الشاشة الرئيسية الآن</button>
-            <div id="widgetSyncStatus" class="muted-sm" style="margin-top:6px; font-weight:700;"></div>
-          </div>
-        </details>
-
-        <details class="acc-box">
-          <summary><span style="display:inline-flex; align-items:center; gap:7px;"><span class="ico-slot" data-ico="sections" data-ico-size="16"></span><span>أيقونة التطبيق (20 تصميماً)</span></span></summary>
-          <div class="acc-body">
-            <p class="muted-sm" style="margin-bottom:10px;">تتغير الأيقونة الداخلية فوراً، ويمكنك اختيار أي تصميم منها كأيقونة خارجية للتطبيق عند البناء.</p>
-            <div id="icons20Grid" class="icons-grid"></div>
-          </div>
-        </details>
-      </div>
-
-      <!-- 2. الذكاء الاصطناعي (كل المزودين والنماذج) + الصوت المحلي -->
-      <div id="set-ai" class="sub-view">
-        <div class="card accent">
-          <strong style="display:block; margin-bottom:8px;">إعدادات الذكاء الاصطناعي (متعدد المزودين)</strong>
-          <label class="chk-row"><span>تفعيل الذكاء الاصطناعي والترجمة العلمية التلقائية</span><input type="checkbox" id="aiEnabledChk" checked /></label>
-          <div class="grid-2" style="margin-bottom:9px;">
-            <div>
-              <label class="lbl-sm">المزود الأساسي:</label>
-              <select id="aiPrimSel" class="inp">
-                <option value="gemini">Google Gemini 3.8 Flash / 3.5 Lite (مجاني 2026 ⚡)</option>
-                <option value="openai">OpenAI (GPT-4o / mini)</option>
-                <option value="claude">Anthropic Claude</option>
-                <option value="openrouter">OpenRouter المجاني (openrouter/free — بلا حظر جغرافي ⚡)</option>
-                <option value="ollama">Ollama محلي (خصوصية 100%)</option>
-              </select>
-            </div>
-            <div>
-              <label class="lbl-sm">المزود الاحتياطي:</label>
-              <select id="aiFallSel" class="inp">
-                <option value="none">بدون</option>
-                <option value="gemini">Google Gemini</option>
-                <option value="openai">OpenAI</option>
-                <option value="claude">Anthropic Claude</option>
-                <option value="openrouter">OpenRouter</option>
-                <option value="ollama">Ollama محلي</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="form-blk"><label class="lbl-sm">مفتاح Google Gemini (AI Studio):</label><input type="password" id="gemKeyInp" class="inp" dir="ltr" placeholder="AIzaSy..." autocomplete="off" /></div>
-          <div class="search-row" style="margin-bottom:10px;">
-            <select id="gemModelSel" class="inp"></select>
-            <button type="button" id="testGemBtn" class="btn-secondary btn-xs">فحص وجلب النماذج</button>
-          </div>
-
-          <details class="acc-box" style="box-shadow:none;">
-            <summary>مزودون بديلون والخصوصية</summary>
-            <div class="acc-body">
-              <div class="grid-2" style="margin-bottom:6px;"><input type="password" id="oaKeyInp" class="inp" dir="ltr" placeholder="OpenAI Key" /><input type="text" id="oaModInp" class="inp" dir="ltr" value="gpt-4o-mini" /></div>
-              <div class="grid-2" style="margin-bottom:6px;"><input type="password" id="clKeyInp" class="inp" dir="ltr" placeholder="Claude Key" /><input type="text" id="clModInp" class="inp" dir="ltr" value="claude-3-5-haiku-latest" /></div>
-              <div class="grid-2" style="margin-bottom:6px;"><input type="password" id="orKeyInp" class="inp" dir="ltr" placeholder="OpenRouter Key" /><input type="text" id="orModInp" class="inp" dir="ltr" value="openrouter/free" /></div>
-              <div class="grid-2" style="margin-bottom:8px;"><input type="url" id="olUrlInp" class="inp" dir="ltr" value="http://127.0.0.1:11434" /><input type="text" id="olModInp" class="inp" dir="ltr" value="qwen2.5:7b" /></div>
-              <label class="chk-row"><span>السماح بالإرسال الخارجي (إيقافه يحصر العمل في Ollama المحلي)</span><input type="checkbox" id="privExtChk" checked /></label>
-            </div>
-          </details>
-
-          <div class="grid-2">
-            <button type="button" id="saveAiBtn" class="btn-gold">حفظ الإعدادات ✓</button>
-            <button type="button" id="testPrimaryAiBtn" class="btn-secondary">اختبار المزود الأساسي</button>
-          </div>
-          <div id="aiFbLine" class="muted-sm" style="margin-top:7px; font-weight:700;"></div>
-        </div>
-
-        <div class="card accent" id="googleSearchCfgCard">
-          <div class="row-between" style="margin-bottom:7px;">
-            <strong>ربط محرك بحث جوجل (Google Web &amp; Scholar)</strong>
-            <span class="pill open">مجاني للبدء</span>
-          </div>
-          <p class="muted-sm" style="margin-bottom:8px;">تعمل «كتب جوجل» مجاناً بلا مفتاح، ولنتائج Google Web و Google Scholar الحقيقية أدخل مفتاح Serper المجاني (2,500 بحث من serper.dev بلا بطاقة) أو SerpApi (250 بحثاً شهرياً) أو استخدم مفتاح Gemini أعلاه.</p>
-          <div class="form-blk">
-            <label class="lbl-sm">محرك جوجل المفضّل:</label>
-            <select id="ggProvSel" class="inp">
-              <option value="auto">تلقائي ذكي (Serper ← SerpApi ← Gemini ← كتب جوجل)</option>
-              <option value="serper">Serper.dev (Google Web + Scholar الأسرع)</option>
-              <option value="serpapi">SerpApi (250 بحث مجاني شهرياً)</option>
-              <option value="gemini_grounding">Google Search عبر Gemini (بمفتاح Gemini أعلاه)</option>
-            </select>
-          </div>
-          <div class="form-blk"><label class="lbl-sm">مفتاح Serper.dev (من serper.dev):</label><input type="password" id="ggSerperKeyInp" class="inp" dir="ltr" placeholder="أدخل مفتاح Serper..." autocomplete="off" /></div>
-          <div class="form-blk"><label class="lbl-sm">مفتاح SerpApi (اختياري — من serpapi.com):</label><input type="password" id="ggSerpapiKeyInp" class="inp" dir="ltr" placeholder="أدخل مفتاح SerpApi..." autocomplete="off" /></div>
-          <div class="grid-2">
-            <button type="button" id="saveGoogleCfgBtn" class="btn-gold btn-xs">حفظ إعدادات جوجل ✓</button>
-            <button type="button" id="testGoogleSearchBtn" class="btn-secondary btn-xs">اختبار بحث جوجل الآن</button>
-          </div>
-          <div id="ggTestFbLine" class="muted-sm" style="margin-top:6px; font-weight:700;"></div>
-        </div>
-
-        <!-- لوحة التحكم الصوتي التفاعلي المتقدمة (NEON TITAN v4.0) -->
-        <div class="card accent" id="audioCenterCard">
-          <div class="row-between" style="margin-bottom:8px;">
-            <strong>مركز الأصوات التفاعلية والنغمات</strong>
-            <button type="button" id="checkAudioDiagBtn" class="btn-secondary btn-xs">فحص صوت الجهاز</button>
-          </div>
-          <div id="audioDiagBox" class="muted-sm" style="margin-bottom:8px; font-weight:700;"></div>
-          <label class="chk-row"><span>تفعيل أصوات التطبيق التفاعلية</span><input type="checkbox" id="expSoundMasterChk" checked /></label>
-          <div class="grid-2" style="margin-bottom:8px;">
-            <label class="chk-row" style="margin:0; padding:6px 8px; font-size:0.74rem;"><span>نقرات الأزرار</span><input type="checkbox" id="expSoundTapChk" /></label>
-            <label class="chk-row" style="margin:0; padding:6px 8px; font-size:0.74rem;"><span>تأكيد النجاح</span><input type="checkbox" id="expSoundSuccessChk" checked /></label>
-            <label class="chk-row" style="margin:0; padding:6px 8px; font-size:0.74rem;"><span>تنبيه الأخطاء</span><input type="checkbox" id="expSoundErrorChk" checked /></label>
-            <label class="chk-row" style="margin:0; padding:6px 8px; font-size:0.74rem;"><span>الإشعارات والتذكير</span><input type="checkbox" id="expSoundNotifChk" checked /></label>
-          </div>
-          <div class="grid-2" style="margin-bottom:8px;">
-            <div>
-              <label class="lbl-sm">نغمة التنبيه المدمجة:</label>
-              <select id="expSoundToneSel" class="inp">
-                <option value="golden">نغمة ذهبية</option>
-                <option value="crystal">كريستال ناعم</option>
-                <option value="wood">نقرة خشبية هادئة</option>
-                <option value="bell">جرس أكاديمي</option>
-                <option value="pulse">نبضة إلكترونية</option>
-                <option value="triumph">نغمة نجاح ثلاثية</option>
-              </select>
-            </div>
-            <div>
-              <label class="lbl-sm">تكرار النغمة:</label>
-              <select id="expSoundRepeatSel" class="inp">
-                <option value="1">مرة واحدة</option>
-                <option value="2">مرتان</option>
-                <option value="3">3 مرات</option>
-              </select>
-            </div>
-          </div>
-          <div class="form-blk">
-            <label class="lbl-sm">مستوى الصوت الداخلي: <strong id="expSoundVolVal">72%</strong></label>
-            <input type="range" id="expSoundVolSlider" min="10" max="100" value="72" style="width:100%;" />
-          </div>
-          <div class="grid-3" style="margin-bottom:8px;">
-            <button type="button" id="testUiSoundBtn" class="btn-gold btn-xs">اختبار النغمة</button>
-            <button type="button" id="testSysToneBtn" class="btn-secondary btn-xs">نغمة النظام</button>
-            <label class="btn-primary btn-xs file-lbl">نغمة من الجهاز<input type="file" id="customToneFileInp" accept="audio/*" hidden /></label>
-          </div>
-          <div id="customToneStatusLbl" class="muted-sm"></div>
-        </div>
-
-        <!-- مركز الإشعارات والقنوات والتذكير اليومي (Android 13+ Ready) -->
-        <div class="card" id="notifCenterCard">
-          <div class="row-between" style="margin-bottom:8px;">
-            <strong>مركز الإشعارات والتذكير اليومي</strong>
-            <button type="button" id="reqNotifPermBtn" class="btn-gold btn-xs">تفعيل الإذن</button>
-          </div>
-          <div id="notifPermStatus" class="muted-sm" style="margin-bottom:8px; font-weight:700;"></div>
-          <label class="chk-row"><span>تفعيل إشعارات التطبيق والتذكير بالخلفية</span><input type="checkbox" id="expNotifMasterChk" checked /></label>
-          <div class="grid-2" style="margin-bottom:8px;">
-            <label class="chk-row" style="margin:0; padding:6px 8px; font-size:0.74rem;"><span>تذكير الدراسة</span><input type="checkbox" id="expNotifStudyChk" checked /></label>
-            <label class="chk-row" style="margin:0; padding:6px 8px; font-size:0.74rem;"><span>بطاقات SM-2</span><input type="checkbox" id="expNotifSm2Chk" checked /></label>
-            <label class="chk-row" style="margin:0; padding:6px 8px; font-size:0.74rem;"><span>تنبيهات المكتبة</span><input type="checkbox" id="expNotifAlertsChk" checked /></label>
-            <label class="chk-row" style="margin:0; padding:6px 8px; font-size:0.74rem;"><span>اهتزاز الإشعار</span><input type="checkbox" id="expNotifVibChk" checked /></label>
-          </div>
-          <div class="search-row" style="margin-bottom:8px;">
-            <input type="time" id="expNotifTimeInp" class="inp" value="20:00" dir="ltr" />
-            <button type="button" id="saveNotifScheduleBtn" class="btn-primary btn-xs">حفظ الموعد اليومي</button>
-          </div>
-          <div class="grid-2">
-            <button type="button" id="sendTestNotifBtn" class="btn-gold btn-xs">إرسال إشعار تجريبي حي</button>
-            <button type="button" id="openSysNotifBtn" class="btn-secondary btn-xs">إعدادات إشعارات أندرويد</button>
-          </div>
-        </div>
-
-        <!-- محرك الاهتزاز والاستجابة اللمسية (7 أنماط) -->
-        <div class="card" id="vibCenterCard">
-          <div class="row-between" style="margin-bottom:8px;">
-            <strong>محرك الاهتزاز والاستجابة اللمسية</strong>
-            <span id="vibCapBadge" class="pill">فحص المحرك...</span>
-          </div>
-          <label class="chk-row"><span>تفعيل الاهتزاز والاستجابة اللمسية</span><input type="checkbox" id="expVibMasterChk" checked /></label>
-          <div class="grid-3" style="margin-bottom:8px;">
-            <label class="chk-row" style="margin:0; padding:6px 6px; font-size:0.72rem;"><span>اللمس</span><input type="checkbox" id="expVibTapChk" checked /></label>
-            <label class="chk-row" style="margin:0; padding:6px 6px; font-size:0.72rem;"><span>إشعارات</span><input type="checkbox" id="expVibNotifChk" checked /></label>
-            <label class="chk-row" style="margin:0; padding:6px 6px; font-size:0.72rem;"><span>تنبيهات</span><input type="checkbox" id="expVibAlertChk" checked /></label>
-          </div>
-          <div class="grid-2" style="margin-bottom:8px;">
-            <div>
-              <label class="lbl-sm">نمط الاهتزاز (7 أنماط):</label>
-              <select id="expVibPatternSel" class="inp">
-                <option value="short">نبضة قصيرة (Short)</option>
-                <option value="double">نبضتان (Double)</option>
-                <option value="triple">ثلاث نبضات (Triple)</option>
-                <option value="long">نبضة طويلة (Long)</option>
-                <option value="gentle">لمسة خفيفة (Gentle)</option>
-                <option value="strong">تنبيه قوي (Strong)</option>
-                <option value="custom">نمط مخصص (Custom)</option>
-              </select>
-            </div>
-            <div>
-              <label class="lbl-sm">الشدة: <strong id="expVibIntVal">80%</strong></label>
-              <input type="range" id="expVibIntSlider" min="20" max="100" value="80" style="width:100%;" />
-            </div>
-          </div>
-          <div class="grid-2">
-            <button type="button" id="testVibNowBtn" class="btn-gold btn-xs">اختبار الاهتزاز الآن</button>
-            <button type="button" id="resetExpAudioVibBtn" class="btn-secondary btn-xs">↺ الافتراضي</button>
-          </div>
-        </div>
-
-        <div class="card">
-          <strong style="display:block; margin-bottom:6px;">الصوت المحلي (بدون إنترنت)</strong>
-          <p id="audEngineLbl" class="muted-sm" style="margin-bottom:8px;"></p>
-          <div class="form-blk"><label class="lbl-sm">صوت الجهاز:</label><select id="voiceSel" class="inp"><option value="">الصوت العربي الافتراضي</option></select></div>
-          <label class="chk-row"><span>إبطاء تلقائي 10% للأرقام ومعايير IFRS</span><input type="checkbox" id="slowNumChk" checked /></label>
-          <button type="button" id="testVoiceBtn" class="btn-gold full-w btn-xs">اختبار الصوت المحلي</button>
-        </div>
-      </div>
-
-      <!-- 3. سحابة غوغل (نفس الرابط) + النسخ الاحتياطي + PIN + الفحص المنظومي الشامل -->
-      <div id="set-system" class="sub-view">
-        <div class="card accent">
-          <div class="row-between" style="margin-bottom:8px;">
-            <strong>مزامنة سحابة غوغل</strong>
-            <span class="pill green">متوافق 100%</span>
-          </div>
-          <div id="cloudStatusBox" class="muted-sm" style="background:var(--surface-2); border:1px dashed var(--accent); border-radius:11px; padding:8px; text-align:center; margin-bottom:9px;">لم تُجرَ مزامنة بعد</div>
-          <button type="button" id="cloudSmartSyncBtn" class="btn-gold full-w btn-xs" style="margin-bottom:8px;">مزامنة ذكية آمنة (دمج ورفع)</button>
-          <div class="grid-2" style="margin-bottom:8px;">
-            <button type="button" id="cloudPushBtn" class="btn-secondary btn-xs">رفع للسحابة</button>
-            <button type="button" id="cloudPullBtn" class="btn-secondary btn-xs">سحب ودمج</button>
-          </div>
-          <label class="chk-row" style="padding:7px 9px; font-size:0.76rem;"><span>مزامنة تلقائية آمنة عند عودة الإنترنت</span><input type="checkbox" id="autoSyncReconnectChk" /></label>
-          <button type="button" id="cloudTestBtn" class="btn-secondary full-w btn-xs" style="margin-bottom:10px;">اختبار الاتصال بسحابة غوغل</button>
-          <div class="form-blk"><label class="lbl-sm">بريد Gmail:</label><input type="email" id="cloudEmailInp" class="inp" dir="ltr" /></div>
-          <div class="form-blk"><label class="lbl-sm">رابط Google Apps Script (ينتهي بـ /exec):</label><input type="url" id="cloudUrlInp" class="inp" dir="ltr" /></div>
-          <button type="button" id="saveCloudBtn" class="btn-secondary full-w btn-xs">حفظ بيانات السحابة</button>
-        </div>
-
-        <div class="card">
-          <div class="row-between" style="margin-bottom:8px;">
-            <strong>فحص صحة النظام والبيانات</strong>
-            <button type="button" id="runSystemAuditBtn" class="btn-gold btn-xs">فحص الآن ✓</button>
-          </div>
-          <p class="muted-sm" style="margin-bottom:8px;">يختبر عملياً قاعدة البيانات، جدار الحماية ضد الأخبار والأغاني، منع التكرار، الصوت المحلي، الذكاء، السحابة، والتوقيع الثابت.</p>
-          <div id="diagPerfLine" class="muted-sm" style="margin-bottom:8px; font-weight:700; color:var(--accent-ink);"></div>
-          <div id="systemAuditBox" class="stack" style="margin-bottom:9px;"></div>
-          <div class="grid-2">
-            <button type="button" id="exportDiagBtn" class="btn-secondary btn-xs">تصدير تقرير تشخيصي</button>
-            <button type="button" id="clearErrLogBtn" class="btn-secondary btn-xs">مسح سجل الأخطاء</button>
-          </div>
-        </div>
-
-        <div class="card">
-          <strong style="display:block; margin-bottom:8px;">النسخ الاحتياطي ونقاط الاستعادة</strong>
-          <div class="grid-2" style="margin-bottom:8px;">
-            <div>
-              <label class="lbl-sm">نطاق التصدير:</label>
-              <select id="backupScopeSel" class="inp">
-                <option value="full">نسخة كاملة (بيانات + إعدادات)</option>
-                <option value="personal">بياناتي المعرفية فقط</option>
-                <option value="settings">الإعدادات فقط (بلا مفاتيح)</option>
-              </select>
-            </div>
-            <div>
-              <label class="lbl-sm">لقطة محلية تلقائية:</label>
-              <select id="autoBackupFreqSel" class="inp">
-                <option value="daily">يومياً</option>
-                <option value="weekly">أسبوعياً</option>
-                <option value="off">يدوي فقط</option>
-              </select>
-            </div>
-          </div>
-          <div class="form-blk">
-            <label class="lbl-sm">وضع الاستعادة عند استيراد نسخة احتياطية:</label>
-            <select id="restoreModeSel" class="inp">
-              <option value="merge">الدمج الذكي الآمن (يحفظ البيانات الحالية ويدمج الجديدة)</option>
-              <option value="replace">الاستبدال الكامل (مع حفظ لقطة أمان تلقائية أولاً)</option>
-            </select>
-          </div>
-          <div class="form-blk"><input type="password" id="backupPassInp" class="inp" placeholder="كلمة سر لتشفير النسخة بـ AES-GCM (اختياري)" autocomplete="off" /></div>
-          <div class="grid-3" style="margin-bottom:10px;">
-            <button type="button" id="exportJsonBtn" class="btn-gold btn-xs">تصدير ↓</button>
-            <label class="btn-primary btn-xs file-lbl">استعادة آمنة<input type="file" id="importJsonFile" accept=".json,application/json" hidden /></label>
-            <button type="button" id="createSnapshotBtn" class="btn-secondary btn-xs">+ لقطة الآن</button>
-          </div>
-
-          <details class="acc-box" style="box-shadow:none; margin-bottom:10px;">
-            <summary>سجل نقاط الاستعادة المحلية <span id="snapCountLbl" class="cnt-badge">0</span></summary>
-            <div class="acc-body"><div id="backupHistoryList" class="stack"></div></div>
-          </details>
-
-          <details class="acc-box" style="box-shadow:none; margin-bottom:10px;">
-            <summary>مساحة التخزين والكاش المؤقت</summary>
-            <div class="acc-body">
-              <div id="storageHealthBox" class="stack" style="margin-bottom:8px;"></div>
-              <div id="storageRawFilesBox" class="stack" style="margin-bottom:8px;"></div>
-              <button type="button" id="clearCacheSafeBtn" class="btn-secondary full-w btn-xs">تنظيف الكاش المؤقت بأمان</button>
-            </div>
-          </details>
-
-          <strong style="display:block; font-size:0.84rem; margin-bottom:6px;">قفل الخصوصية برمز سري</strong>
-          <div class="search-row">
-            <input type="password" id="newPinInp" class="inp" inputmode="numeric" maxlength="6" placeholder="رمز PIN (4–6 أرقام)" />
-            <button type="button" id="setPinBtn" class="btn-primary btn-xs">تفعيل</button>
-            <button type="button" id="disablePinBtn" class="btn-secondary btn-xs hidden">إلغاء</button>
-          </div>
-          <p id="pinStatusLbl" class="muted-sm" style="margin-top:6px;"></p>
-        </div>
-        <!-- أدوات التشخيص وضبط البحث المعزولة بأمان -->
-        <details class="acc-box" id="devDiagDetails">
-          <summary><span style="display:inline-flex; align-items:center; gap:7px;"><span class="ico-slot" data-ico="health" data-ico-size="16"></span><span>أدوات التشخيص المتقدم وضبط البحث</span></span></summary>
-          <div class="acc-body">
-        <details class="acc-box" id="searchBudgetDetails" style="margin-bottom:9px;">
-          <summary><span style="display:inline-flex; align-items:center; gap:7px;"><span class="ico-slot" data-ico="settings" data-ico-size="15"></span><span>حدود وضوابط البحث الشبكي</span></span></summary>
-          <div class="acc-body">
-            <div class="grid-2">
-              <div class="form-blk"><label class="lbl-sm">أقصى عدد مزودين (1–6):</label><input type="number" id="budMaxProvInp" class="inp" value="5" min="1" max="6" /></div>
-              <div class="form-blk"><label class="lbl-sm">صفحات لكل استعلام (1–3):</label><input type="number" id="budMaxPagesInp" class="inp" value="2" min="1" max="3" /></div>
-              <div class="form-blk"><label class="lbl-sm">مهلة المزود (ثانية):</label><input type="number" id="budTimeoutInp" class="inp" value="11" min="4" max="25" /></div>
-              <div class="form-blk"><label class="lbl-sm">الحد الأقصى للسجلات:</label><input type="number" id="budMaxRecsInp" class="inp" value="60" min="15" max="150" /></div>
-            </div>
-          </div>
-        </details>
-
-        <details class="acc-box" id="providerRegistryDetails" style="margin-bottom:9px;">
-          <summary><span style="display:inline-flex; align-items:center; gap:7px;"><span class="ico-slot" data-ico="health" data-ico-size="15"></span><span>حالة اتصال المصادر العلمية (10 مصادر)</span></span></summary>
-          <div class="acc-body">
-            <div class="row-between" style="margin-bottom:8px;">
-              <span class="muted-sm">يعرض فقط ما تم اختباره فعلياً برمز HTTP وزمن الاستجابة.</span>
-              <button type="button" id="probeAllProvidersBtn" class="btn-gold btn-xs">فحص الاتصال الفعلي الآن</button>
-            </div>
-            <div id="providerEvidenceList" class="stack"></div>
-          </div>
-        </details>
-
-
-          </div>
-        </details>
-
-        <!-- #100 دليل الاستقرار والتحديث المباشر المدمج -->
-        <details class="acc-box" id="stabilityGuideDetails" style="margin-bottom:10px;">
-          <summary><span style="display:inline-flex; align-items:center; gap:7px;"><span class="ico-slot" data-ico="health" data-ico-size="15"></span><span>دليل الاستقرار والتحديث المباشر بدون حذف</span></span></summary>
-          <div class="acc-body">
-            <ul style="margin:0 16px 0 0; font-size:0.78rem; color:var(--muted); line-height:1.8;">
-              <li><strong>التحديث المباشر فوق النسخة السابقة:</strong> يحافظ التطبيق دائماً على المعرّف الثابت <bdi dir="ltr">com.jamal.mizanaccounting</bdi> وبصمة التوقيع الثابتة <bdi dir="ltr">SHA-256</bdi> حتى لا تفقد بياناتك أبداً.</li>
-              <li><strong>لقطات الأمان التلقائية:</strong> عند الترقية لأي إصدار جديد، يُنشئ التطبيق لقطة استعادة تلقائية لمراجعك وملاحظاتك وشجرة تصنيفاتك.</li>
-              <li><strong>عارض PDF أوفلاين 100%:</strong> مكتبة <bdi dir="ltr">pdf.js</bdi> مدمجة محلياً داخل حزمة التطبيق في <bdi dir="ltr">www/vendor/</bdi> لتعمل بلا إنترنت منذ أول تشغيل.</li>
-              <li><strong>توصية أمان:</strong> احتفظ بنسخة احتياطية <bdi dir="ltr">JSON (SHA-256)</bdi> خارجية كل أسبوعين أو فعّل المزامنة الذكية مع سحابة غوغل.</li>
-            </ul>
-          </div>
-        </details>
-
-        <div class="about-footer">الميزان المعرفي • موسوعة بحثية شخصية صافية • الإصدار <bdi dir="ltr">85.0.0</bdi></div>
-      </div>
-    </section>
-
-  </main>
-
-  <!-- ================= القارئ الأكاديمي النظيف ================= -->
-  <section id="readerOverlay" class="reader-overlay hidden">
-    <button type="button" id="rdrExitZenBtn" class="zen-exit-pill hidden">إظهار القوائم ✕</button>
-    <div class="rdr-header">
-      <button type="button" id="rdrBackBtn" class="ico-btn" aria-label="عودة">→</button>
-      <div style="display:flex; gap:5px; align-items:center;">
-        <button type="button" id="rdrFontMinusBtn" class="ico-btn" title="تصغير الخط">أ-</button>
-        <button type="button" id="rdrFontPlusBtn" class="ico-btn" title="تكبير الخط">أ+</button>
-        <button type="button" id="rdrRepairPdfBtn" class="ico-btn" title="إصلاح عكس نص PDF">⇄</button>
-        <button type="button" id="rdrFindToggleBtn" class="ico-btn" title="بحث داخل النص"><span class="ico-slot" data-ico="search" data-ico-size="15"></span></button>
-        <button type="button" id="rdrTocBtn" class="ico-btn hidden" title="فهرس العناوين"><span class="ico-slot" data-ico="toc" data-ico-size="15"></span></button>
-        <button type="button" id="rdrZenBtn" class="ico-btn" title="وضع القراءة المركّزة (إخفاء الأشرطة)" aria-label="قراءة مركّزة"><span class="ico-slot" data-ico="book" data-ico-size="15"></span></button>
-        <button type="button" id="rdrFavBtn" class="ico-btn" title="حفظ في المفضلة" aria-label="المفضلة">☆</button>
-        <button type="button" id="rdrFocusLineBtn" class="ico-btn" title="مسطرة القراءة المركّزة" aria-label="مسطرة القراءة">≡</button>
-        <button type="button" id="rdrFullscreenBtn" class="ico-btn" title="ملء الشاشة" aria-label="ملء الشاشة">⛶</button>
-        <button type="button" id="rdrPdfToggleBtn" class="btn-secondary btn-xs hidden">📄 PDF</button>
-        <button type="button" id="rdrSplitBtn" class="btn-secondary btn-xs hidden" title="عرض مزدوج: الأصلي بجانب المستخرج">مزدوج</button>
-        <button type="button" id="rdrDownloadOrigBtn" class="ico-btn hidden" title="تنزيل الملف الأصلي الثنائي">↓</button>
-        <button type="button" id="rdrListenBtn" class="btn-primary btn-xs"><span class="ico-slot" data-ico="volume" data-ico-size="14"></span><span>استمع</span></button>
-        <button type="button" id="rdrSaveBtn" class="btn-gold btn-xs">حفظ</button>
-      </div>
-    </div>
-
-    <div class="rdr-prog-track"><div id="rdrProgFill" class="rdr-prog-fill"></div></div>
-    <div class="rdr-tabs-wrap">
-      <div class="seg-tabs" role="tablist" id="rdrTabsBar" style="margin-bottom:8px;">
-        <button type="button" class="seg-tab active" data-rsheet="0">القراءة</button>
-        <button type="button" class="seg-tab" data-rsheet="1">التحليل العلمي</button>
-        <button type="button" class="seg-tab" data-rsheet="2">الملاحظات والتوثيق</button>
-      </div>
-    </div>
-
-    <div class="rdr-host">
-      <!-- الورقة 0: القراءة + PDF البصري -->
-      <div id="rdrSheet-0" class="rdr-sheet active">
-        <div class="rdr-inner">
-          <div id="rdrFindBar" class="search-row hidden" style="margin-bottom:10px;">
-            <div class="search-inp-wrap"><input type="search" id="rdrFindInp" class="inp" placeholder="ابحث داخل الفصل..." /><button type="button" class="inp-clear-btn hidden" data-clear-for="rdrFindInp" aria-label="مسح البحث">✕</button></div>
-            <span id="rdrFindCntLbl" class="pill" style="flex-shrink:0;">0/0</span>
-            <button type="button" id="rdrFindPrevBtn" class="ico-btn" title="النتيجة السابقة">↑</button>
-            <button type="button" id="rdrFindNextBtn" class="ico-btn" title="النتيجة التالية">↓</button>
-            <button type="button" id="rdrFindCloseBtn" class="ico-btn" title="إغلاق البحث">✕</button>
-          </div>
-          <div id="rdrForeignBar" class="card hidden" style="padding:10px 12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-            <span class="muted-sm" style="font-weight:800;">🌐 مرجع أجنبي</span>
-            <div style="display:flex; gap:6px;">
-              <button type="button" id="rdrTranslateNowBtn" class="btn-gold btn-xs">🌐 ترجمة للعربية</button>
-              <button type="button" id="rdrToggleLangBtn" class="btn-secondary btn-xs hidden">الأصل EN</button>
-              <button type="button" id="rdrEditTransBtn" class="btn-secondary btn-xs hidden">تعديل الترجمة</button>
-            </div>
-          </div>
-          <div id="rdrForeignErrBox" class="card hidden" style="border-color:var(--danger); padding:10px 12px;">
-            <p id="rdrForeignErrText" class="err-text" style="margin-bottom:6px;"></p>
-            <button type="button" id="rdrJumpAiCfgBtn" class="btn-secondary btn-xs">⚙️ فتح إعدادات الذكاء (OpenRouter / Gemini)</button>
-          </div>
-
-          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:4px;">
-            <span id="rdrCatPill" class="pill"></span>
-            <span id="rdrReadTime" class="muted-sm"></span>
-          </div>
-          <h1 id="rdrTitle" class="rdr-h1"></h1>
-          <p id="rdrMetaLine" class="muted-sm" style="margin-bottom:12px;"></p>
-
-          <div id="rdrPdfWrap" class="hidden" style="margin-bottom:14px;">
-            <div class="pdf-bar">
-              <div style="display:flex; gap:5px; align-items:center;">
-                <button type="button" id="pdfPrevPageBtn" class="aud-btn">السابقة</button>
-                <span id="pdfPageInfoLbl" style="font-size:0.76rem; font-weight:800;">1 / 1</span>
-                <button type="button" id="pdfNextPageBtn" class="aud-btn">التالية</button>
-              </div>
-              <div style="display:flex; gap:4px; align-items:center;">
-                <input type="number" id="pdfJumpPageInp" min="1" value="1" style="width:48px; padding:4px; border-radius:7px; border:none; text-align:center;" />
-                <button type="button" id="pdfJumpGoBtn" class="aud-btn">انتقال</button>
-                <button type="button" id="pdfZoomOutBtn" class="aud-btn">-</button>
-                <button type="button" id="pdfZoomInBtn" class="aud-btn">+</button>
-              </div>
-            </div>
-            <div class="pdf-box"><canvas id="rdrPdfCanvas"></canvas></div>
-          </div>
-
-          <div id="rdrBody" class="rdr-prose"></div>
-
-          <div id="rdrChapNavBar" class="row-between hidden" style="margin-top:16px; padding:10px; background:var(--surface); border:1.5px solid var(--border); border-radius:14px;">
-            <button type="button" id="rdrPrevChapBtn" class="btn-secondary btn-xs">→ الفصل السابق</button>
-            <span id="rdrChapPosLbl" class="pill">1 / 1</span>
-            <button type="button" id="rdrNextChapBtn" class="btn-gold btn-xs">الفصل التالي ←</button>
-          </div>
-          <div class="row-between" style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
-            <a id="rdrExtLink" href="#" target="_blank" rel="noopener" class="btn-link hidden">فتح المصدر الأصلي ↗</a>
-            <button type="button" id="rdrAddBookmarkBtn" class="btn-secondary btn-xs">حفظ إشارة</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- الورقة 1: أدوات الذكاء الاصطناعي الأكاديمية الجادة -->
-      <div id="rdrSheet-1" class="rdr-sheet">
-        <div class="rdr-inner">
-          <div class="card accent">
-            <div class="row-between" style="margin-bottom:8px;">
-              <strong>التحليل العلمي للمرجع</strong>
-              <button type="button" id="rdrStopAiBtn" class="btn-secondary btn-xs hidden">■ إيقاف</button>
-            </div>
-            <button type="button" class="btn-gold full-w btn-xs" data-aitool="scaffold" style="margin-bottom:8px;">تدرّج معرفي 3 مستويات (مبسّط ← رقمي ← معياري)</button>
-            <div class="grid-2">
-              <button type="button" class="btn-secondary btn-xs" data-aitool="masters">شرح أكاديمي عميق</button>
-              <button type="button" class="btn-secondary btn-xs" data-aitool="case">مثال رقمي وقيد مزدوج</button>
-              <button type="button" class="btn-secondary btn-xs" data-aitool="critique">نقد علمي وحجة مضادة</button>
-              <button type="button" class="btn-secondary btn-xs" data-aitool="summary">تلخيص هيكلي ومنهجية</button>
-            </div>
-            <div id="rdrAiOutBox" class="ai-out hidden"></div>
-            <button type="button" id="rdrSaveAiNoteBtn" class="btn-secondary btn-xs full-w hidden" style="margin-top:8px;">+ أضف هذا التحليل إلى ملاحظاتي الشخصية أوفلاين ✓</button>
-          </div>
-
-          <div class="card">
-            <div class="row-between" style="margin-bottom:6px;"><strong>حوار مباشر حول المرجع</strong><button type="button" id="rdrClearChatBtn" class="btn-link hidden" style="color:var(--danger); font-size:0.74rem;">مسح السجل</button></div>
-            <div id="rdrChatLog" class="chat-log"></div>
-            <div class="search-row" style="margin-top:8px;">
-              <input type="text" id="rdrChatInput" class="inp" placeholder="اسأل عن فرضية أو معادلة أو معيار داخل المرجع..." />
-              <button type="button" id="rdrChatSendBtn" class="btn-gold">إرسال</button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- الورقة 2: الملاحظات، التوثيق APA/Harvard، والتصدير -->
-      <div id="rdrSheet-2" class="rdr-sheet">
-        <div class="rdr-inner">
-          <div class="card">
-            <strong style="display:block; margin-bottom:6px;">ملاحظتي الشخصية</strong>
-            <textarea id="rdrPersonalNoteInp" rows="3" class="inp" placeholder="دوّن خلاصتك أو ربطك بالماجستير أو العمل..." style="margin-bottom:8px;"></textarea>
-            <div class="grid-2" style="margin-bottom:8px;">
-              <button type="button" id="saveRdrNoteBtn" class="btn-gold btn-xs">حفظ الملاحظة ✓</button>
-              <button type="button" id="rdrEditCopyBtn" class="btn-secondary btn-xs">نسخة قابلة للتعديل</button>
-            </div>
-            <button type="button" id="rdrExportNotebookBtn" class="btn-primary full-w btn-xs" style="margin-bottom:8px;">تصدير دفتر دراسة المستند (التظليلات + الملاحظات) ↓</button>
-            <div class="grid-2">
-              <select id="rdrWidthSel" class="inp" aria-label="عرض الصفحة"><option value="normal">عرض: متوازن</option><option value="narrow">عرض: ضيق مريح</option><option value="wide">عرض: عريض</option></select>
-              <select id="rdrBgSel" class="inp" aria-label="لون خلفية القراءة"><option value="">خلفية: السمة</option><option value="paper">ورقي دافئ</option><option value="cream">كريمي هادئ</option><option value="night">ليلي مريح</option></select>
-            </div>
-          </div>
-
-          <div class="card">
-            <strong style="display:block; margin-bottom:8px;">التوثيق العلمي للمرجع</strong>
-            <div class="muted-sm" style="margin-bottom:6px;"><strong>APA:</strong> <span id="rdrCitationApa" dir="ltr"></span></div>
-            <div class="muted-sm" style="margin-bottom:10px;"><strong>Harvard:</strong> <span id="rdrCitationHarv" dir="ltr"></span></div>
-            <div id="rdrDocQrBox" style="margin-bottom:8px;"></div>
-            <div class="grid-2">
-              <button type="button" id="rdrCopyApaBtn" class="btn-secondary btn-xs">نسخ APA</button>
-              <button type="button" id="rdrCopyHarvBtn" class="btn-secondary btn-xs">نسخ Harvard</button>
-            </div>
-          </div>
-
-          <div class="card accent">
-            <strong style="display:flex; align-items:center; gap:6px; margin-bottom:8px;"><span class="ico-slot" data-ico="link" data-ico-size="16"></span><span>روابط معرفية ومعايير ذات صلة (أوفلاين)</span></strong>
-            <div id="rdrRelatedBox" class="stack"></div>
-          </div>
-
-          <div class="card">
-            <strong style="display:flex; align-items:center; gap:6px; margin-bottom:8px;"><span class="ico-slot" data-ico="download" data-ico-size="16"></span><span>تصدير وحفظ المرجع</span></strong>
-            <div class="grid-2">
-              <button type="button" id="rdrDlHtmlBtn" class="btn-secondary btn-xs">تنزيل HTML ↓</button>
-              <button type="button" id="rdrDlMdBtn" class="btn-secondary btn-xs">تنزيل Markdown ↓</button>
-              <button type="button" id="rdrCopyAllBtn" class="btn-secondary btn-xs">نسخ النص كاملاً</button>
-              <button type="button" id="rdrPrintBtn" class="btn-secondary btn-xs">طباعة / PDF ⎙</button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- شريط الإجراءات الذكي عند لمس أي فقرة -->
-    <div id="rdrParaBar" class="para-action-bar hidden">
-      <button type="button" id="paraReadHereBtn" class="gold">اقرأ من هنا</button>
-      <button type="button" id="paraSaveQuoteBtn">حفظ للمراجعة</button>
-      <button type="button" id="paraSmartBtn" class="gold">أدوات ذكية (17) ▾</button>
-      <button type="button" id="paraExplainBtn">شرح سريع</button>
-      <button type="button" id="paraCopyBtn">نسخ</button>
-      <button type="button" id="paraCloseBtn">✕</button>
-    </div>
-
-    <!-- شريط الصوت المحلي -->
-    <div id="rdrAudioBar" class="rdr-audio-bar hidden">
-      <div class="aud-row" style="margin-bottom:6px;">
-        <button type="button" id="audPlayPauseBtn" class="aud-btn gold">▶ تشغيل</button>
-        <button type="button" id="audPrevBtn" class="aud-btn">⏮</button>
-        <button type="button" id="audNextBtn" class="aud-btn">⏭</button>
-        <button type="button" id="audStopBtn" class="aud-btn">■</button>
-        <button type="button" id="audBookmarkBtn" class="aud-btn" title="إشارة سمعية للفقرة الحالية">🔖</button>
-        <select id="audSpeedSel" class="aud-btn" style="background:#1B3252;">
-          <option value="0.75">0.75x</option><option value="0.85">0.85x</option>
-          <option value="1" selected>1.0x</option><option value="1.15">1.15x</option>
-          <option value="1.3">1.3x</option><option value="1.5">1.5x</option>
-        </select>
-        <span id="audChunkProg" style="font-size:0.74rem; font-weight:800;">0/0</span>
-      </div>
-      <div class="aud-row">
-        <button type="button" id="audSyncMinusBtn" class="aud-btn">-تظليل</button>
-        <span id="audSyncOffsetBadge" style="font-size:0.72rem; color:#F5D993; font-weight:800;">0ms</span>
-        <button type="button" id="audSyncPlusBtn" class="aud-btn">+تظليل</button>
-        <button type="button" id="audBtToggleBtn" class="aud-btn">BT</button>
-        <button type="button" id="audSleepBtn" class="aud-btn">نوم</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- نافذة الاستيراد -->
-  <!-- نافذة التفاعل الذكي مع الفقرة المحددة (17 أداة + 4 ألوان تظليل — البند 6) -->
-  <div id="paraSmartModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-    <div class="modal-card">
-      <div class="row-between" style="margin-bottom:8px;">
-        <strong>التفاعل الذكي مع الفقرة المحددة</strong>
-        <button type="button" id="closeParaSmartBtn" class="ico-btn">✕</button>
-      </div>
-      <p id="paraSmartPreview" class="muted-sm" style="background:var(--surface-2); padding:7px 9px; border-radius:10px; margin-bottom:8px;"></p>
-      <div class="row-between" style="margin-bottom:9px; padding:6px 8px; background:var(--surface-2); border-radius:10px;">
-        <span class="muted-sm" style="font-weight:700;">تظليل الفقرة (طبقة منفصلة):</span>
-        <div style="display:flex; gap:7px; align-items:center;">
-          <button type="button" class="hl-dot" data-hlc="yellow" style="background:#FACC15;" title="أصفر" aria-label="تظليل أصفر"></button>
-          <button type="button" class="hl-dot" data-hlc="green" style="background:#22C55E;" title="أخضر" aria-label="تظليل أخضر"></button>
-          <button type="button" class="hl-dot" data-hlc="blue" style="background:#3B82F6;" title="أزرق" aria-label="تظليل أزرق"></button>
-          <button type="button" class="hl-dot" data-hlc="pink" style="background:#EC4899;" title="وردي" aria-label="تظليل وردي"></button>
-          <button type="button" class="hl-dot" data-hlc="none" style="background:var(--surface);" title="مسح" aria-label="مسح التظليل">✕</button>
-        </div>
-      </div>
-      <div class="para-smart-grid">
-        <button type="button" class="btn-gold btn-xs ps-act" data-psa="simple">1. شرح مبسّط بالعربية</button>
-        <button type="button" class="btn-primary btn-xs ps-act" data-psa="academic">2. شرح أكاديمي متقدم</button>
-        <button type="button" class="btn-secondary btn-xs ps-act" data-psa="terms">3. توضيح المصطلحات</button>
-        <button type="button" class="btn-secondary btn-xs ps-act" data-psa="examples">4. أمثلة عملية</button>
-        <button type="button" class="btn-gold btn-xs ps-act" data-psa="entry">5. مثال محاسبي وقيود</button>
-        <button type="button" class="btn-secondary btn-xs ps-act" data-psa="workplace">6. التطبيق بالعمل</button>
-        <button type="button" class="btn-secondary btn-xs ps-act" data-psa="retranslate">7. إعادة ترجمة الفقرة</button>
-        <button type="button" class="btn-secondary btn-xs ps-act" data-psa="summarize">8. تلخيص الفقرة فقط</button>
-        <button type="button" class="btn-secondary btn-xs ps-act" data-psa="bullets">9. نقاط تعليمية</button>
-        <button type="button" class="btn-secondary btn-xs ps-act" data-psa="qa">10. أسئلة وأجوبة</button>
-        <button type="button" class="btn-primary btn-xs ps-act" data-psa="flashcard">11. بطاقة مراجعة SM-2</button>
-        <button type="button" class="btn-secondary btn-xs ps-act" data-psa="search_lib">12. ذو صلة بمكتبتي</button>
-        <button type="button" class="btn-secondary btn-xs ps-act" data-psa="search_ext">13. مراجع خارجية</button>
-        <button type="button" class="btn-secondary btn-xs ps-act" data-psa="save_note">14. حفظ بالملاحظات</button>
-        <button type="button" class="btn-secondary btn-xs ps-act" data-psa="add_comment">15. تعليق شخصي</button>
-        <button type="button" class="btn-secondary btn-xs ps-act" data-psa="export_para">16. تصدير الفقرة ↓</button>
-        <button type="button" class="btn-gold btn-xs ps-act" data-psa="copy_cite" style="grid-column:1 / -1;">17. نسخ الفقرة مع توثيق APA 7 ✓</button>
-      </div>
-    </div>
+  <!-- DYNAMIC CONTENT (V42 LIVE 1:1 RIBBON & 3D TRANSITION STAGE) -->
+  <div class="v42-stage" id="v42Stage">
+    <main class="content" id="mainView"></main>
+    <div class="content v42-neighbor-pane" id="v42NeighborPane" aria-hidden="true"></div>
   </div>
 
-  <div id="importModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-    <div class="modal-card">
-      <div class="row-between" style="margin-bottom:10px;">
-        <strong>استيراد كتاب أو ملف أو رابط</strong>
-        <button type="button" id="closeImportBtn" class="ico-btn">✕</button>
-      </div>
-      <div class="seg-tabs" role="tablist" id="impModeTabs">
-        <button type="button" class="seg-tab active" data-im="file">ملف PDF/EPUB</button>
-        <button type="button" class="seg-tab" data-im="url">رابط علمي</button>
-        <button type="button" class="seg-tab" data-im="paste">لصق نص</button>
-      </div>
-      <div id="im-file" class="sub-view active">
-        <div id="impDropZone" style="border:2px dashed var(--accent); border-radius:14px; padding:12px; text-align:center; margin-bottom:9px; background:var(--surface-2);">
-          <strong style="display:block; font-size:0.82rem; margin-bottom:6px;">اسحب الملفات هنا (Drag &amp; Drop) أو اختر دفعة / مجلداً كاملاً</strong>
-          <div class="grid-2">
-            <label class="btn-gold btn-xs file-lbl">ملفات متعددة<input type="file" id="importFileInp" multiple accept=".pdf,.epub,.docx,.doc,.xlsx,.xls,.pptx,.ppt,.txt,.md,.csv,.html,.rtf,.xml,.json,.zip" hidden /></label>
-            <label class="btn-primary btn-xs file-lbl">استيراد مجلد كامل<input type="file" id="importFolderInp" webkitdirectory multiple hidden /></label>
-          </div>
-        </div>
-        <label class="chk-row"><span>حفظ ملف PDF الأصلي للعرض البصري</span><input type="checkbox" id="keepRawPdfChk" checked /></label>
-        <label class="chk-row"><span>استخراج بطاقات مراجعة تلقائياً من الملف</span><input type="checkbox" id="impAutoCardsChk" checked /></label>
-        <div id="impProgLbl" class="muted-sm" style="margin-top:6px; font-weight:700;"></div>
-      </div>
-      <div id="im-url" class="sub-view">
-        <input type="url" id="impUrlInp" class="inp" dir="ltr" placeholder="https://..." style="margin-bottom:8px;" />
-        <button type="button" id="runImpUrlBtn" class="btn-gold full-w">سحب وحفظ أوفلاين</button>
-        <div id="impUrlLbl" class="muted-sm" style="margin-top:6px;"></div>
-      </div>
-      <div id="im-paste" class="sub-view">
-        <input type="text" id="impTitleInp" class="inp" placeholder="عنوان المرجع *" style="margin-bottom:6px;" />
-        <textarea id="impBodyInp" rows="5" class="inp" placeholder="الصق النص الكامل هنا..." style="margin-bottom:8px;"></textarea>
-        <button type="button" id="saveImpPasteBtn" class="btn-gold full-w">حفظ وفتح ✓</button>
-      </div>
+  <!-- BOTTOM NAVIGATION (V46 PRECISION VECTOR ICONOGRAPHY) -->
+  <nav class="bottom-nav" aria-label="التنقل الرئيسي">
+    <div class="bottom-nav-inner">
+      <button class="nav-item active" data-tab="today" onclick="switchTab('today')" aria-label="اليوم">
+        <span class="ni"><svg class="v46-nav-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg></span>
+        <span>اليوم</span>
+      </button>
+      <button class="nav-item" data-tab="habits" onclick="switchTab('habits')" aria-label="العادات">
+        <span class="ni"><svg class="v46-nav-ico" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
+        <span>العادات</span>
+      </button>
+      <button class="nav-item" data-tab="tasks" onclick="switchTab('tasks')" aria-label="المهام">
+        <span class="ni"><svg class="v46-nav-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg></span>
+        <span>المهام</span>
+      </button>
+      <button class="nav-item" data-tab="dashboard" onclick="switchTab('dashboard')" aria-label="القيادة">
+        <span class="ni"><svg class="v46-nav-ico" viewBox="0 0 24 24"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6" rx="1"/><rect x="12" y="8" width="3" height="10" rx="1"/><rect x="17" y="5" width="3" height="13" rx="1"/></svg></span>
+        <span>القيادة</span>
+      </button>
+      <button class="nav-item" data-tab="rules" onclick="switchTab('rules')" aria-label="الإدارة">
+        <span class="ni"><svg class="v46-nav-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+        <span>الإدارة</span>
+      </button>
     </div>
-  </div>
-
-  <!-- نافذة المصطلح المنبثقة -->
-  <div id="glossModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-    <div class="modal-card">
-      <div class="row-between" style="margin-bottom:6px;"><strong id="glossPopTitle" style="color:var(--accent-ink);"></strong><button type="button" id="closeGlossModalBtn" class="ico-btn">✕</button></div>
-      <div id="glossPopBody" style="font-size:0.9rem; line-height:1.75;"></div>
-    </div>
-  </div>
-
-  <!-- نافذة فهرس فصول الكتاب الكامل (OpenStax / Project Gutenberg / Wikibooks) -->
-  <div id="bookChaptersModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-    <div class="modal-card">
-      <div class="row-between" style="margin-bottom:8px;">
-        <div style="min-width:0;">
-          <strong id="bkChapTitle" style="font-size:0.98rem; display:block;"></strong>
-          <span id="bkChapMeta" class="muted-sm"></span>
-        </div>
-        <button type="button" id="closeBkChapBtn" class="ico-btn">✕</button>
-      </div>
-      <div id="bkChapStatus" class="muted-sm" style="margin-bottom:8px; font-weight:700; color:var(--accent-ink);"></div>
-      <div id="bkChapList" class="stack" style="max-height:58vh; overflow-y:auto;"></div>
-    </div>
-  </div>
-
-  <!-- لوحة الأوامر والبحث الذكي الفوري (Spotlight Command & Knowledge Palette) -->
-  <div id="offlineSearchModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-    <div class="modal-card" style="max-width:520px;">
-      <div class="row-between" style="margin-bottom:10px;">
-        <strong style="display:inline-flex; align-items:center; gap:7px;"><span class="ico-slot" data-ico="command" data-ico-size="17"></span><span>لوحة الأوامر والبحث المعرفي</span></strong>
-        <button type="button" id="closeOfflineSearchBtn" class="ico-btn" aria-label="إغلاق"><span class="ico-slot" data-ico="close" data-ico-size="15"></span></button>
-      </div>
-      <div class="search-inp-wrap" style="margin-bottom:8px;"><input type="search" id="offlineSearchInp" class="inp" placeholder="ابحث في المكتبة أو اكتب أمراً (احسب التعادل، مقارنة، مزامنة)..." /><button type="button" class="inp-clear-btn hidden" data-clear-for="offlineSearchInp" aria-label="مسح البحث">✕</button></div>
-      <div id="recentSearchChips" class="chips-row" style="margin-bottom:8px;"></div>
-      <div id="offlineSearchResults" class="stack" style="max-height:54vh; overflow-y:auto;"></div>
-      <div class="kbd-bar">
-        <span><span class="kbd-key">↑</span> <span class="kbd-key">↓</span> تنقل • <span class="kbd-key">Enter</span> تنفيذ • <span class="kbd-key">Esc</span> إغلاق</span>
-        <span>أوفلاين 100%</span>
-      </div>
-    </div>
-  </div>
-
-  <!-- نافذة فهرس عناوين الفصل (TOC) -->
-  <div id="tocModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-    <div class="modal-card">
-      <div class="row-between" style="margin-bottom:10px;">
-        <strong>فهرس عناوين النص</strong>
-        <button type="button" id="closeTocBtn" class="ico-btn">✕</button>
-      </div>
-      <div id="tocListBox" class="stack" style="max-height:56vh; overflow-y:auto;"></div>
-    </div>
-  </div>
-
-  <!-- نافذة حوار وتأكيد وإدخال مخصصة (بديل احترافي عن prompt/confirm النظامية) -->
-  <div id="appDialogModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" style="z-index:2500;">
-    <div class="modal-card" style="max-width:400px;">
-      <strong id="dlgTitle" style="display:block; font-size:1rem; margin-bottom:6px;"></strong>
-      <p id="dlgMessage" class="muted-sm" style="margin-bottom:10px;"></p>
-      <div id="dlgInputsWrap" class="hidden" style="margin-bottom:10px;">
-        <input type="text" id="dlgInput1" class="inp" style="margin-bottom:7px;" />
-        <input type="text" id="dlgInput2" class="inp hidden" style="margin-bottom:7px;" />
-        <input type="text" id="dlgInput3" class="inp hidden" />
-      </div>
-      <div class="grid-2">
-        <button type="button" id="dlgCancelBtn" class="btn-secondary btn-xs">إلغاء</button>
-        <button type="button" id="dlgOkBtn" class="btn-gold btn-xs">تأكيد ✓</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- زر الصعود السريع للأعلى -->
-  <button type="button" id="scrollTopFab" class="scroll-top-fab hidden" title="العودة للأعلى" aria-label="العودة للأعلى"><span class="ico-slot" data-ico="arrowUp" data-ico-size="18"></span></button>
-
-  <!-- التنقل الرئيسي المتكيف (شريط سفلي للجوال / شريط جانبي تنفيذي للحاسوب) -->
-  <nav class="bottom-dock" aria-label="التنقل الرئيسي">
-    <button type="button" class="dock-btn active" data-tab="sections"><div class="dock-ico"><span class="ico-slot" data-ico="sections" data-ico-size="19"></span></div><span>الأقسام</span></button>
-    <button type="button" class="dock-btn" data-tab="library"><div class="dock-ico"><span class="ico-slot" data-ico="library" data-ico-size="19"></span></div><span>مكتبتي</span></button>
-    <button type="button" class="dock-btn" data-tab="search"><div class="dock-ico"><span class="ico-slot" data-ico="search" data-ico-size="19"></span></div><span>بحث علمي</span></button>
-    <button type="button" class="dock-btn" data-tab="settings"><div class="dock-ico"><span class="ico-slot" data-ico="settings" data-ico-size="19"></span></div><span>الإعدادات</span></button>
   </nav>
+</div>
 
-  <script src="./js/boot-guard.js?v=751"></script>
-  <script src="./js/glossary-offline.js?v=751"></script>
-  <script src="./js/taxonomy-data.js?v=751"></script>
-  <script src="./js/book-summaries.js?v=751"></script>
-  <script src="./js/core.js?v=751"></script>
-  <script src="./js/icons-svg.js?v=751"></script>
-  <script src="./js/rag-engine.js?v=751"></script>
-  <script src="./js/importers.js?v=751"></script>
-  <script src="./js/arabic-speech-prep.js?v=751"></script>
-  <script src="./js/ai-providers.js?v=751"></script>
-  <script src="./js/gemini-studio.js?v=751"></script>
-  <script src="./js/audio-engine.js?v=751"></script>
-  <script src="./js/encyclopedia-core.js?v=850"></script>
-  <script src="./js/research-protocol.js?v=751"></script>
-  <script src="./js/mega-search-engines.js?v=751"></script>
-  <script src="./js/academic-engine.js?v=751"></script>
-  <script src="./js/google-search-engine.js?v=751"></script>
-  <script src="./js/quiz-arena.js?v=751"></script>
-  <script src="./js/reader-clean.js?v=751"></script>
-  <script src="./js/vault-backup.js?v=751"></script>
-  <script src="./js/sync-offline.js?v=751"></script>
-  <script src="./js/intel-dashboard.js?v=751"></script>
-  <script src="./js/system-health.js?v=751"></script>
-  <script src="./js/look-catalog.js?v=751"></script>
-  <script src="./js/experience-audio-haptics.js?v=751"></script>
-  <script src="./js/customization-motion-3d.js?v=751"></script>
-  <script src="./js/binary-downloader.js?v=850"></script>
-  <script src="./js/accounting-university.js?v=850"></script>
-  <script src="./js/ui-studio.js?v=850"></script>
-  <script src="./js/ui-library.js?v=850"></script>
-  <script src="./js/ui-search.js?v=850"></script>
-  <script src="./js/ui-sections.js?v=850"></script>
-  <script src="./js/ui-settings.js?v=850"></script>
-  <script src="./js/app.js?v=751"></script>
+<!-- HABIT PICKER MODAL (FOR TASKS) -->
+<div class="modal-bg" id="pickerModal" onclick="if(event.target===this)closePicker()">
+  <div class="modal-sheet">
+    <div class="sheet-handle-zone" data-dismiss="picker"><span class="sheet-handle"></span></div>
+    <div class="card-head">
+      <h3 class="card-title">اختر مهمة من العادات (<span id="pickerCount">51</span>)</h3>
+      <button class="btn sm secondary" onclick="closePicker()">إغلاق</button>
+    </div>
+    <input type="text" id="pickerSearch" placeholder="🔍 ابحث باسم العادة أو المكتب..." oninput="renderPickerList()" style="margin-bottom:10px;">
+    <div id="pickerList"></div>
+  </div>
+</div>
+
+<!-- GENERIC CRUD / STUDIO MODAL -->
+<div class="modal-bg" id="editorModal" onclick="if(event.target===this)closeEditorModal()">
+  <div class="modal-sheet">
+    <div class="sheet-handle-zone" data-dismiss="editor"><span class="sheet-handle"></span></div>
+    <div class="card-head">
+      <h3 class="card-title" id="editorTitle">تعديل</h3>
+      <button class="btn sm secondary" onclick="closeEditorModal()">إغلاق</button>
+    </div>
+    <div id="editorBody"></div>
+  </div>
+</div>
+
+<!-- GLOBAL ERROR RECOVERY BANNER -->
+<div class="err-banner" id="globalErrBanner">
+  <div style="font-weight:900;font-size:13.5px;margin-bottom:4px;">⚠️ حدث خطأ غير متوقع — بياناتك محفوظة بأمان</div>
+  <div id="globalErrMsg" style="font-size:11.5px;opacity:0.9;margin-bottom:8px;direction:ltr;word-break:break-word;"></div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+    <button class="btn xs" style="background:#F59E0B;color:#2C1A04;" onclick="copyJSONToClipboard()">📋 نسخ بياناتي JSON</button>
+    <button class="btn xs green" onclick="location.reload()">🔄 إعادة تشغيل</button>
+    <button class="btn xs secondary" onclick="document.getElementById('globalErrBanner').classList.remove('show')">إغلاق</button>
+  </div>
+</div>
+
+<!-- SCROLL TO TOP FAB -->
+<button type="button" class="v24-top-fab" id="v24TopFab" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="العودة للأعلى">↑</button>
+
+<!-- CHART TOOLTIP PILL -->
+<div class="chart-tip-pill" id="chartTipPill"></div>
+
+<!-- V40 SINGLE-COLUMN A4 PRINT HOST -->
+<div id="v40PrintHost"></div>
+
+<!-- V47 IN-APP NOTIFICATION BANNER -->
+<div class="v47-banner-preview" id="v47NotifBanner" onclick="this.classList.remove('show')"></div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script src="assets/01-constants-db.js"></script>
+<script src="assets/02-security-sync.js"></script>
+<script src="assets/03-analytics-core.js"></script>
+<script src="assets/04-views-daily.js"></script>
+<script src="assets/05-admin-crud-studio.js"></script>
+<script src="assets/06-native-experience.js"></script>
+<script src="assets/v48-engine.js"></script>
+<script src="assets/v49-phase2.js"></script>
+<script src="assets/v50-phase3.js"></script>
+<script src="assets/v51-phase4.js"></script>
+<script src="assets/v52-phase5.js"></script>
 </body>
 </html>

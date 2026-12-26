@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/wc_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:layoutDirection="rtl"
+    android:background="@drawable/off11_widget_bg_emerald"
+    android:padding="10dp">
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+        <TextView android:id="@+id/wc_pct" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="—" android:textColor="#4ADE80" android:textSize="22sp" android:textStyle="bold" />
+        <TextView android:id="@+id/wc_sub" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0/11 • 🔥 0ي" android:textColor="#E2E8F0" android:textSize="10.5sp" android:maxLines="1" android:ellipsize="end" />
+    </LinearLayout>
+    <TextView android:id="@+id/wc_btn_quick_done" android:layout_width="36dp" android:layout_height="36dp" android:gravity="center" android:text="✓" android:textColor="#FFFFFF" android:textSize="17sp" android:textStyle="bold" android:background="@drawable/off11_widget_btn_green" />
+    <TextView android:id="@+id/wc_btn_speed" android:layout_width="36dp" android:layout_height="36dp" android:layout_marginStart="5dp" android:gravity="center" android:text="⚡" android:textColor="#FFFFFF" android:textSize="16sp" android:background="@drawable/off11_widget_btn_amber" />
+</LinearLayout>

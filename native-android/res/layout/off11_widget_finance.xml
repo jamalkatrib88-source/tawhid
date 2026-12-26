@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/wf_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:layoutDirection="rtl"
+    android:background="@drawable/off11_widget_bg_emerald"
+    android:padding="11dp">
+    <TextView android:id="@+id/wf_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="💰 بيت المال الشهري" android:textColor="#FFFDF7" android:textSize="12.5sp" android:textStyle="bold" android:maxLines="1" />
+    <TextView android:id="@+id/wf_spent" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="0 / 500$" android:textColor="#4ADE80" android:textSize="18sp" android:textStyle="bold" android:maxLines="1" />
+    <ProgressBar android:id="@+id/wf_progress" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="8dp" android:layout_marginTop="5dp" android:max="100" android:progress="0" android:progressDrawable="@drawable/off11_widget_progress" />
+    <TextView android:id="@+id/wf_btn_add" android:layout_width="match_parent" android:layout_height="28dp" android:layout_marginTop="7dp" android:gravity="center" android:text="+ تسجيل إنفاق" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" android:background="@drawable/off11_widget_btn_amber" />
+</LinearLayout>

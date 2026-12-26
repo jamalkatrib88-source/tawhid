@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/wl_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:layoutDirection="rtl"
+    android:background="@drawable/off11_widget_bg"
+    android:padding="13dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+            <TextView android:id="@+id/wl_title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="منظومة المكاتب الـ 11" android:textColor="#FFFDF7" android:textSize="14sp" android:textStyle="bold" android:maxLines="1" />
+            <TextView android:id="@+id/wl_hijri" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="" android:textColor="#D6C7B2" android:textSize="11sp" android:maxLines="1" />
+        </LinearLayout>
+        <TextView android:id="@+id/wl_streak" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🔥 0ي" android:textColor="#FEF3C7" android:textSize="12sp" android:textStyle="bold" android:paddingStart="9dp" android:paddingEnd="9dp" android:paddingTop="4dp" android:paddingBottom="4dp" android:background="@drawable/off11_widget_btn_amber" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="8dp">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="العادات" android:textColor="#CBD5E1" android:textSize="10sp" />
+            <TextView android:id="@+id/wl_pct" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="—" android:textColor="#4ADE80" android:textSize="22sp" android:textStyle="bold" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="المهام" android:textColor="#CBD5E1" android:textSize="10sp" />
+            <TextView android:id="@+id/wl_tasks" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="—" android:textColor="#60A5FA" android:textSize="20sp" android:textStyle="bold" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="التركيز" android:textColor="#CBD5E1" android:textSize="10sp" />
+            <TextView android:id="@+id/wl_focus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0د" android:textColor="#FBBF24" android:textSize="20sp" android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+    <ProgressBar android:id="@+id/wl_progress" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="9dp" android:layout_marginTop="6dp" android:max="100" android:progress="0" android:progressDrawable="@drawable/off11_widget_progress" />
+    <TextView android:id="@+id/wl_entered" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:text="0/11 مكتب مسجّل" android:textColor="#E2E8F0" android:textSize="11sp" />
+    <TextView android:id="@+id/wl_top_office" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="🎯 الأولوية: —" android:textColor="#FEF3C7" android:textSize="11.5sp" android:maxLines="2" android:ellipsize="end" />
+    <LinearLayout android:id="@+id/wl_actions_row" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="9dp">
+        <TextView android:id="@+id/wl_btn_quick_done" android:layout_width="0dp" android:layout_height="34dp" android:layout_weight="1" android:gravity="center" android:text="✓ +1" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" android:background="@drawable/off11_widget_btn_green" />
+        <TextView android:id="@+id/wl_btn_shield" android:layout_width="0dp" android:layout_height="34dp" android:layout_weight="1" android:layout_marginStart="5dp" android:gravity="center" android:text="🛡️ درع" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" android:background="@drawable/off11_widget_btn_teal" />
+        <TextView android:id="@+id/wl_btn_focus" android:layout_width="0dp" android:layout_height="34dp" android:layout_weight="1" android:layout_marginStart="5dp" android:gravity="center" android:text="⏱️ تركيز" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" android:background="@drawable/off11_widget_btn_amber" />
+        <TextView android:id="@+id/wl_btn_tasks" android:layout_width="0dp" android:layout_height="34dp" android:layout_weight="1" android:layout_marginStart="5dp" android:gravity="center" android:text="🎯 مهام" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" android:background="@drawable/off11_widget_btn_blue" />
+    </LinearLayout>
+</LinearLayout>

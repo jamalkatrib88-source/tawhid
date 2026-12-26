@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/ws_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:layoutDirection="rtl"
+    android:background="@drawable/off11_widget_bg_navy"
+    android:padding="9dp">
+    <TextView android:id="@+id/ws_title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🌙 موعد النوم 11:00" android:textColor="#CBD5E1" android:textSize="10.5sp" android:textStyle="bold" android:maxLines="1" />
+    <TextView android:id="@+id/ws_countdown" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="انضباط المساء" android:textColor="#FBBF24" android:textSize="16sp" android:textStyle="bold" android:maxLines="1" />
+</LinearLayout>

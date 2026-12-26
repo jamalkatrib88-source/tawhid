@@ -1,0 +1,109 @@
+/* =========================================================================
+   V49.0 PHASE 2 — 60FPS GPU CONTAINMENT, SWIPE-TO-MARK, CUSTOM FAB & SAVER
+   ========================================================================= */
+/* #20 GPU scroll containment — prevents full-page reflow storms during 120Hz scroll */
+.card, .office-card {
+  contain: layout style;
+}
+body.v49-scrolling .card,
+body.v49-scrolling .office-card {
+  transition: none !important;
+}
+
+/* #18 Pause all decorative CSS animations when app is backgrounded */
+html[data-bg-paused="on"] *,
+html[data-bg-paused="on"] *::before,
+html[data-bg-paused="on"] *::after {
+  animation-play-state: paused !important;
+}
+
+/* #19 Automatic Low-Battery Power Saver (<20%) */
+html[data-low-battery="on"] .card,
+html[data-low-battery="on"] .office-card,
+html[data-low-battery="on"] .bottom-nav,
+html[data-low-battery="on"] .modal-sheet {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.10) !important;
+}
+html[data-low-battery="on"] *,
+html[data-low-battery="on"] *::before,
+html[data-low-battery="on"] *::after {
+  animation-duration: 0.01ms !important;
+}
+
+/* #46 Swipe-to-Mark horizontal tactile indicator on habit rows */
+.habit-row {
+  position: relative;
+  touch-action: pan-y;
+  will-change: transform;
+}
+.habit-row.v49-swiping {
+  transition: none !important;
+}
+.habit-row.v49-swipe-right {
+  border-color: var(--green) !important;
+  background: var(--green-bg) !important;
+}
+.habit-row.v49-swipe-left {
+  border-color: var(--gold) !important;
+  background: var(--amber-bg) !important;
+}
+
+/* #47 Customizable Floating Action Button (+ FAB) — symmetric bottom-right */
+.v49-fab {
+  position: fixed !important;
+  bottom: calc(86px + env(safe-area-inset-bottom, 0px)) !important;
+  right: 14px;
+  z-index: 96 !important;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.42);
+  background: linear-gradient(135deg, var(--accent), var(--gold));
+  color: #FFFDF7;
+  font-size: 20px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow:
+    0 4px 0 rgba(0, 0, 0, 0.22),
+    0 10px 24px rgba(0, 0, 0, 0.28),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.45);
+  transition: transform 0.14s ease, opacity 0.18s ease;
+}
+.v49-fab:active {
+  transform: translateY(2px) scale(0.93);
+}
+.v49-fab.hidden {
+  display: none !important;
+}
+body.v43-modal-open .v49-fab {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* #50 Subtle Saved / Saving status pill for textareas & notes */
+.v49-save-pill {
+  position: fixed;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%) translateY(-20px);
+  z-index: 620;
+  background: var(--primary);
+  color: #FFFDF7;
+  padding: 4px 12px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 800;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+}
+.v49-save-pill.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
