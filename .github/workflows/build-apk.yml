@@ -5,6 +5,9 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   qa-and-build:
     runs-on: ubuntu-latest
@@ -49,7 +52,7 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Generate Android Project, Auto-Bump versionCode, Permissions & Build Release APK
+      - name: Generate Android Project, Monotonic versionCode, Permissions & Build Release APK
         env:
           RUN_NUM: ${{ github.run_number }}
         run: |
@@ -74,8 +77,10 @@ jobs:
             fi
           done
           BUILD_GRADLE="android/app/build.gradle"
-          sed -i "s/versionCode [0-9]\+/versionCode ${RUN_NUM}/" "$BUILD_GRADLE"
-          sed -i "s/versionName \"[^\"]*\"/versionName \"4.1.${RUN_NUM}\"/" "$BUILD_GRADLE"
+          VER_CODE=$((100000 + RUN_NUM))
+          sed -i "s/versionCode [0-9]\+/versionCode ${VER_CODE}/" "$BUILD_GRADLE"
+          sed -i "s/versionName \"[^\"]*\"/versionName \"82.0.${RUN_NUM}\"/" "$BUILD_GRADLE"
+          echo "Using monotonic versionCode=${VER_CODE}"
           cd android
           chmod +x gradlew
           MAX_ATTEMPTS=3
@@ -90,10 +95,11 @@ jobs:
             ATTEMPT=$((ATTEMPT + 1))
           done
 
-      - name: Align & Permanently Sign Release APK
+      - name: Align & Permanently Sign Release APK (Self-Healing Persistent Keystore)
         env:
           RUN_NUM: ${{ github.run_number }}
           KEYSTORE_PASS: ${{ secrets.TAWHID_KEYSTORE_PASS }}
+          KEYSTORE_B64: ${{ secrets.TAWHID_KEYSTORE_B64 }}
         run: |
           SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           BUILD_TOOLS=$(ls -d "$SDK_DIR"/build-tools/* | sort -V | tail -n 1)
@@ -104,13 +110,42 @@ jobs:
           fi
           SIGN_PASS="${KEYSTORE_PASS:-TawhidKey2026Safe}"
           "$BUILD_TOOLS/zipalign" -p -f 4 "$UNSIGNED_APK" app-aligned.apk
+
           KEYSTORE_FILE="signing/tawhid-release.keystore"
-          if [ ! -f "$KEYSTORE_FILE" ]; then
-            mkdir -p signing
-            keytool -genkeypair -v -keystore "$KEYSTORE_FILE" -alias tawhid -keyalg RSA -keysize 2048 -validity 10000 -storepass "$SIGN_PASS" -keypass "$SIGN_PASS" -dname "CN=Tawhid, O=Tawhid, C=SY"
+          mkdir -p signing
+
+          # Priority 1: Restore from GitHub Secret if configured & valid
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | tr -d '\r\n ' | base64 -d > "$KEYSTORE_FILE" || true
           fi
-          "$BUILD_TOOLS/apksigner" sign --ks "$KEYSTORE_FILE" --ks-pass "pass:${SIGN_PASS}" --key-pass "pass:${SIGN_PASS}" --out "Tawhid-2027-v82-${RUN_NUM}.apk" app-aligned.apk
-          "$BUILD_TOOLS/apksigner" verify "Tawhid-2027-v82-${RUN_NUM}.apk"
+
+          # Priority 2: Reuse any existing valid keystore in signing/
+          if ! keytool -list -keystore "$KEYSTORE_FILE" -storepass "$SIGN_PASS" >/dev/null 2>&1; then
+            FOUND_VALID=""
+            for CAND in signing/*.keystore signing/*.jks; do
+              if [ -f "$CAND" ] && keytool -list -keystore "$CAND" -storepass "$SIGN_PASS" >/dev/null 2>&1; then
+                FOUND_VALID="$CAND"
+                break
+              fi
+            done
+            if [ -n "$FOUND_VALID" ]; then
+              KEYSTORE_FILE="$FOUND_VALID"
+              echo "Reusing verified keystore: $KEYSTORE_FILE"
+            else
+              echo "Keystore missing or corrupted (Short read of DER length) — regenerating ONE permanent valid keystore..."
+              rm -f "$KEYSTORE_FILE"
+              keytool -genkeypair -v -keystore "$KEYSTORE_FILE" -storetype PKCS12 -alias tawhid -keyalg RSA -keysize 2048 -validity 10000 -storepass "$SIGN_PASS" -keypass "$SIGN_PASS" -dname "CN=Tawhid, O=Tawhid, C=SY"
+              git config user.name "github-actions[bot]"
+              git config user.email "github-actions[bot]@users.noreply.github.com"
+              git add "$KEYSTORE_FILE"
+              git commit -m "chore: persist verified Android release keystore [skip ci]" || true
+              git push origin HEAD:main || true
+            fi
+          fi
+
+          OUT_APK="Tawhid-2027-v82-${RUN_NUM}.apk"
+          "$BUILD_TOOLS/apksigner" sign --ks "$KEYSTORE_FILE" --ks-pass "pass:${SIGN_PASS}" --key-pass "pass:${SIGN_PASS}" --out "$OUT_APK" app-aligned.apk
+          "$BUILD_TOOLS/apksigner" verify --print-certs "$OUT_APK"
 
       - name: Upload Signed Release APK
         uses: actions/upload-artifact@v4
