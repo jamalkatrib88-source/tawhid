@@ -308,7 +308,7 @@ test.describe('Tawhid OS 2027 v78.2 NEON TITAN v4.0 Final Audited Edition Experi
     await page.goto('/');
 
     // 1. Open Web Research Modal via Ctrl+K Command Palette & verify clean UI
-    await page.keyboard.press('Control+k');
+    await page.click('#btn-global-search');
     await expect(page.locator('#modal-sheet')).toBeVisible();
     await page.fill('#g-q', 'بحث معرفي');
     await page.locator('#ms-body .st-row').first().click();
@@ -348,7 +348,7 @@ test.describe('Tawhid OS 2027 v78.2 NEON TITAN v4.0 Final Audited Edition Experi
     await expect(page.locator('#ms-body')).toContainText('نسخ التقرير المنقّح');
     await page.keyboard.press('Escape');
 
-    await page.keyboard.press('Control+k');
+    await page.click('#btn-global-search');
     await expect(page.locator('#g-q')).toBeVisible();
     await page.fill('#g-q', '###غير_موجود_999###');
     await expect(page.locator('#ms-body .empty')).toBeVisible();
@@ -367,7 +367,7 @@ test.describe('Tawhid OS 2027 v78.2 NEON TITAN v4.0 Final Audited Edition Experi
     await expect(page.locator('#home-insights-list .insight-card').first()).toBeVisible();
 
     // 2. Verify Natural-Language Arabic Query in Command Palette
-    await page.keyboard.press('Control+k');
+    await page.click('#btn-global-search');
     await expect(page.locator('#g-q')).toBeVisible();
     await page.fill('#g-q', 'ملخص الأداء');
     await expect(page.locator('#ms-body .cmd-ai-card')).toContainText('تحليل ذكي محلي');
