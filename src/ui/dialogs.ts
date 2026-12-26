@@ -51,7 +51,7 @@ export function askPrompt(opts: {
   message: string;
   defaultValue?: string;
   placeholder?: string;
-  inputType?: 'text' | 'number';
+  inputType?: 'text' | 'number' | 'password';
   okText?: string;
 }): Promise<string | null> {
   return new Promise((resolve) => {
