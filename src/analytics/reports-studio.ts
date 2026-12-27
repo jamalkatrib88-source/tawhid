@@ -572,7 +572,7 @@ export async function renderStudentFullDossierCard(studentName: string, opts: Re
     {
       icon: '👨‍🏫',
       title: 'ملاحظة المعلم وولي الأمر',
-      detail: (opts.customNote && opts.customNote.trim()) || prof.teacherNote || (avg >= 85 ? 'طالب متميّز ومنضبط؛ نشكر متابعة الأسرة الكريمة.' : 'يُنصح بمراجعة الدروس السابقة وتخصيص وقت تدريب منزلي.'),
+      detail: (opts.customNote && opts.customNote.trim()) || prof.note || (avg >= 85 ? 'طالب متميّز ومنضبط؛ نشكر متابعة الأسرة الكريمة.' : 'يُنصح بمراجعة الدروس السابقة وتخصيص وقت تدريب منزلي.'),
       col: '#C084FC'
     }
   ];
@@ -935,7 +935,7 @@ export async function renderExamAbsenteesCard(examId: string, opts: ReportRender
   const participants = new Set(appState.results.filter((r) => r.examId === examId).map((r) => normAr(r.studentName)));
 
   const knownMap = new Map<string, string>();
-  (appState.rosters || []).forEach((ros) => (ros.students || []).forEach((nm) => { const n = normAr(nm); if (n) knownMap.set(n, nm); }));
+  (appState.rosters || []).forEach((ros) => (ros.names || []).forEach((nm) => { const n = normAr(nm); if (n) knownMap.set(n, nm); }));
   buildCumulativeDirectory(appState.results, 'name', '').forEach((s) => { if (!knownMap.has(s.norm)) knownMap.set(s.norm, s.displayName); });
 
   const absentees = Array.from(knownMap.entries())
