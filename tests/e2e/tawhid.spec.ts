@@ -46,6 +46,7 @@ test.describe('Tawhid OS 2027 v78.2 NEON TITAN v4.0 Final Audited Edition Experi
     await page.click('#res-t-classes');
     await expect(page.locator('#res-view-classes')).toBeVisible();
     await expect(page.locator('#cls-search')).toBeVisible();
+    await page.click('#cls-tools-drawer summary');
     await page.click('button:has-text("دمج الأسماء المتشابهة")');
     await expect(page.locator('#modal-sheet')).toBeVisible();
     await page.keyboard.press('Escape');
