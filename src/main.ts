@@ -4903,7 +4903,7 @@ const AppFacade = {
       $('set-t-' + k)?.classList.toggle('active', k === v);
       $('set-v-' + k)?.classList.toggle('hidden', k !== v);
     });
-    if (v === 'look') { void refreshStorageMeter(); void renderBackupSnapshotsInline(); }
+    if (v === 'look') { void refreshStorageMeter(); }
     if (v === 'rosters') { dirtyTabs.settings_rosters = false; renderRosters(); }
   },
   saveSettings: async () => {
