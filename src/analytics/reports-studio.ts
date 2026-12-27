@@ -516,8 +516,13 @@ export async function renderLevelsComparisonReportCard(): Promise<RenderedReport
   const W = 1080, H = 1350;
   const { cv, ctx } = makeHdCanvas(W, H, 2);
   const allDir = buildCumulativeDirectory(appState.results, 'avg', '');
-  const stats = computeLevelComparisonStats(allDir);
-  const totalStu = stats.reduce((s, x) => s + x.count, 0);
+  const stats = computeLevelComparisonStats(appState.results);
+  const passMark = Number(appState.settings.defaultPassMark || 60);
+  const topByLevel: Record<LevelId, number> = { L1: 0, L2: 0, L3: 0 };
+  allDir.forEach((s) => {
+    if (s.avgPct >= 85) topByLevel[s.levelId] = (topByLevel[s.levelId] || 0) + 1;
+  });
+  const totalStu = stats.reduce((s, x) => s + x.uniqueStudents, 0);
   const bestLv = stats.slice().sort((a, b) => b.avgPct - a.avgPct)[0];
 
   drawReportShell(
@@ -526,7 +531,7 @@ export async function renderLevelsComparisonReportCard(): Promise<RenderedReport
     H,
     'مقارنة المستويات الثلاثة',
     'التقرير المقارن الشامل بين المستويات',
-    'إجمالي الطلاب: ' + totalStu + '  •  الأعلى أداءً: ' + (bestLv && bestLv.count > 0 ? (bestLv.label + ' (' + bestLv.avgPct + '%)') : '—'),
+    'إجمالي الطلاب: ' + totalStu + '  •  الأعلى أداءً: ' + (bestLv && bestLv.uniqueStudents > 0 ? (bestLv.label + ' (' + bestLv.avgPct + '%)') : '—'),
     '#7C3AED',
     '#2563EB'
   );
@@ -567,9 +572,9 @@ export async function renderLevelsComparisonReportCard(): Promise<RenderedReport
     // 3 sub-metrics
     const subY = cy + 150;
     const subItems = [
-      { l: 'عدد الطلاب', v: String(st.count) },
+      { l: 'عدد الطلاب', v: String(st.uniqueStudents) },
       { l: 'نسبة النجاح', v: st.passRate + '%' },
-      { l: 'المتفوّقون 85%+', v: String(st.topCount) }
+      { l: 'المتفوّقون 85%+', v: String(topByLevel[st.levelId] || 0) }
     ];
     subItems.forEach((it, j) => {
       const sx = W - 180 - j * 310;
