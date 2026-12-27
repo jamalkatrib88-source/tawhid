@@ -1,7 +1,7 @@
 import { $, esc, getPreferredExportQuality, resolveExportPixelRatio } from '../core/state';
 import { idbGet, idbPut } from '../core/idb';
 import { buildPdfUint8FromJpegPages, buildZipUint8, dataUrlToUint8, uint8ToBase64Chunked } from '../core/crypto-qr';
-import { haptic, setBusy, shareBase64File, toast, triggerBlobDownload } from '../core/native-bridge';
+import { haptic, setBusy, shareBase64File, streamBatchShareCards, toast, triggerBlobDownload } from '../core/native-bridge';
 import type { UploadedFile } from '../core/types';
 import {
   CARD_AI_STYLES,
@@ -645,8 +645,11 @@ export async function shareCardPng(): Promise<void> {
   try {
     const out = await captureEduCardToDataUrl(activeDeck, activeSlideIdx, 'image/png', pr);
     setBusy(false);
-    const fname = 'Tawhid_Card_' + label + '_' + out.W + 'x' + out.H + '.png';
-    await shareBase64File(fname, (out.dataUrl.split(',')[1] || ''), 'image/png', activeDeck.title, activeDeck.slides[activeSlideIdx]?.heading || activeDeck.title);
+    const isJpg = out.dataUrl.startsWith('data:image/jpeg');
+    const mime = isJpg ? 'image/jpeg' : 'image/png';
+    const ext = isJpg ? 'jpg' : 'png';
+    const fname = 'Tawhid_Card_' + label + '_' + out.W + 'x' + out.H + '.' + ext;
+    await shareBase64File(fname, (out.dataUrl.split(',')[1] || ''), mime, activeDeck.title, activeDeck.slides[activeSlideIdx]?.heading || activeDeck.title);
   } catch (err) {
     setBusy(false);
     toast('تعذّرت المشاركة: ' + (err as Error).message);
@@ -658,11 +661,42 @@ export async function downloadCardPng(): Promise<void> {
   setBusy(true, 'جارٍ حفظ البطاقة بدقة ' + label + '...');
   try {
     const out = await captureEduCardToDataUrl(activeDeck, activeSlideIdx, 'image/png', pr);
-    const fname = 'Tawhid_Card_' + label + '_' + out.W + 'x' + out.H + '.png';
-    triggerBlobDownload(new Blob([dataUrlToUint8(out.dataUrl) as BlobPart], { type: 'image/png' }), fname);
+    const isJpg = out.dataUrl.startsWith('data:image/jpeg');
+    const mime = isJpg ? 'image/jpeg' : 'image/png';
+    const ext = isJpg ? 'jpg' : 'png';
+    const fname = 'Tawhid_Card_' + label + '_' + out.W + 'x' + out.H + '.' + ext;
+    triggerBlobDownload(new Blob([dataUrlToUint8(out.dataUrl) as BlobPart], { type: mime }), fname);
     toast('✅ تم حفظ البطاقة بدقة ' + out.W + '×' + out.H + ' بنجاح!');
   } catch (err) {
     toast('تعذّر الحفظ: ' + (err as Error).message);
+  } finally {
+    setBusy(false);
+  }
+}
+
+export async function shareCardDeckBatchImages(): Promise<void> {
+  const total = activeDeck.slides.length;
+  if (!total) { toast('لا توجد شرائح للمشاركة.', 'warn'); return; }
+  setBusy(true, 'جارٍ تجهيز ' + total + ' بطاقات تعليمية للمشاركة دفعة واحدة...');
+  try {
+    await streamBatchShareCards(
+      total,
+      async (idx) => {
+        const out = await captureEduCardToDataUrl(activeDeck, idx, 'image/jpeg', 1.6);
+        const isJpg = out.dataUrl.startsWith('data:image/jpeg');
+        return {
+          filename: 'card_' + String(idx + 1).padStart(2, '0') + '.' + (isJpg ? 'jpg' : 'png'),
+          b64Data: out.dataUrl.split(',')[1] || '',
+          mime: isJpg ? 'image/jpeg' : 'image/png'
+        };
+      },
+      {
+        title: activeDeck.title || 'بطاقات تعليمية',
+        caption: (activeDeck.title || 'بطاقات مدرسة التوحيد') + ' (' + total + ' بطاقات)',
+        zipFallbackName: 'Tawhid_Cards_' + total + '.zip',
+        onProgress: (d, tot) => setBusy(true, 'جارٍ تصدير البطاقة ' + d + ' من ' + tot + '...')
+      }
+    );
   } finally {
     setBusy(false);
   }

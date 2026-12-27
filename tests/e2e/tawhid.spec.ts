@@ -719,4 +719,28 @@ test.describe('Tawhid OS 2027 v78.2 NEON TITAN v4.0 Final Audited Edition Experi
     await page.keyboard.press('Escape');
     expect(errors).toEqual([]);
   });
+
+  test('v96.0 Batch 3 Final 10-Track Master: Executive 4-Card Admin Hub, Live Cloud Sync Card & Card Studio Batch Share Button work with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+
+    // 1. Settings -> Executive 4-Card Admin Hub + Live Cloud Sync Card
+    await page.click('#btn-settings-top');
+    await expect(page.locator('#set-admin-cards .set-admin-card')).toHaveCount(4);
+    await expect(page.locator('#set-sync-live-card')).toBeVisible();
+    await expect(page.locator('#btn-quick-sync-ping')).toBeVisible();
+    await page.click('#set-ac-exams');
+    await expect(page.locator('#set-ac-exams')).toHaveClass(/active/);
+    await expect(page.locator('#set-v-exams')).toBeVisible();
+    await page.click('#set-ac-exp');
+    await expect(page.locator('#set-ac-exp')).toHaveClass(/active/);
+    await expect(page.locator('#set-v-exp')).toBeVisible();
+
+    // 2. Card Studio -> Export Panel -> Streaming Multi-Slide Image Share Button visible
+    await page.click('.dock-btn[data-tab="studio"]');
+    await page.click('#cs-btn-export');
+    await expect(page.locator('#cs-btn-share-deck-imgs')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
 });

@@ -1,7 +1,7 @@
 import { appState, $, esc } from '../core/state';
 import { normArAlnum } from '../core/architecture';
-import { captureDomNodeCrisp } from '../core/safe-capture';
-import { ensureFontsLoaded } from '../studio/renderer';
+import { captureDomNodeCrisp, isMobileWebView } from '../core/safe-capture';
+import { ensureFontsLoaded, roundRect } from '../studio/renderer';
 import {
   cardDimsForRatio,
   type CardSignMode,
@@ -527,6 +527,231 @@ export function mountLiveEduCard(
   });
 }
 
+
+function wrapCanvasArabicLines(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxW: number,
+  maxLines = 4
+): string[] {
+  const words = String(text || '').replace(/\*/g, '').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+  if (!words.length) return [];
+  const lines: string[] = [];
+  let cur = '';
+  for (let i = 0; i < words.length; i++) {
+    const test = cur ? (cur + ' ' + words[i]) : words[i];
+    if (ctx.measureText(test).width > maxW && cur) {
+      lines.push(cur);
+      cur = words[i];
+      if (lines.length >= maxLines - 1) {
+        const rest = words.slice(i).join(' ');
+        lines.push(rest.slice(0, 64));
+        return lines;
+      }
+    } else {
+      cur = test;
+    }
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+
+/**
+ * v96.0 Zero-Corruption Pure Canvas 2D Educational Card Renderer:
+ * Bypasses Android WebView html-to-image GPU static & OOM crashes with crisp warm/dark Arabic typography!
+ */
+export function drawEduCardCanvasDirect(
+  deck: EduCardDeck,
+  slideIdx: number,
+  pixelRatio = 1.5,
+  mime: 'image/png' | 'image/jpeg' = 'image/jpeg'
+): { dataUrl: string; W: number; H: number } {
+  const { W, H } = cardDimsForRatio(deck.ratio || '4:5');
+  const safePr = Math.max(1.25, Math.min(2, pixelRatio));
+  const cv = document.createElement('canvas');
+  cv.width = Math.round(W * safePr);
+  cv.height = Math.round(H * safePr);
+  const ctx = cv.getContext('2d')!;
+  ctx.scale(safePr, safePr);
+
+  const darkThemes: CardThemeId[] = ['obsidian_gold', 'emerald_andalus', 'crimson_gold', 'slate_chalk', 'royal_night', 'violet_scholar', 'ocean_science'];
+  const isDark = darkThemes.includes(deck.theme);
+  const accentMap: Partial<Record<CardThemeId, string>> = {
+    swiss_ivory: '#C81E1E', obsidian_gold: '#F5C451', emerald_andalus: '#10B981', cobalt_apple: '#1D4ED8',
+    crimson_gold: '#F5C451', kids_sunshine: '#D97706', slate_chalk: '#38BDF8', royal_night: '#F5C451',
+    royal_marble: '#B45309', andalus_mint: '#0F766E', damascus_blush: '#BE185D', violet_scholar: '#A855F7',
+    warm_parchment: '#9A4A0F', ocean_science: '#38BDF8', forest_calm: '#15803D', sunset_coral: '#EA580C'
+  };
+  const accent = accentMap[deck.theme] || '#B85A14';
+  const bgA = isDark ? '#081226' : '#FBF6EE';
+  const bgB = isDark ? '#101F3E' : '#F2E7D5';
+  const cardBg = isDark ? 'rgba(255,255,255,0.06)' : '#FFFDF9';
+  const cardBd = isDark ? 'rgba(255,255,255,0.16)' : 'rgba(180,114,42,0.28)';
+  const ink = isDark ? '#F8FAFC' : '#26170A';
+  const muted = isDark ? '#CBD5E1' : '#705338';
+  const fam = (deck.font || 'Cairo') + ', Cairo, Tahoma, sans-serif';
+
+  const sl = deck.slides[slideIdx] || deck.slides[0] || { badge: '', heading: deck.title, subtitle: '', items: [], takeaway: '' };
+
+  const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+  bgGrad.addColorStop(0, bgA);
+  bgGrad.addColorStop(1, bgB);
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Outer card frame + top accent bar
+  ctx.fillStyle = isDark ? '#0D1933' : '#FFFDF9';
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 3;
+  roundRect(ctx, 32, 32, W - 64, H - 64, 30);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = accent;
+  roundRect(ctx, 56, 48, W - 112, 10, 5);
+  ctx.fill();
+
+  ctx.direction = 'rtl';
+  ctx.textBaseline = 'middle';
+
+  // Top metadata row (School + Slide Counter)
+  ctx.textAlign = 'right';
+  ctx.fillStyle = accent;
+  ctx.font = '800 22px ' + fam;
+  ctx.fillText('● ' + (appState.settings.schoolName || 'مدرسة التوحيد') + (deck.subject ? (' • ' + deck.subject) : ''), W - 64, 92, W - 260);
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = muted;
+  ctx.font = '800 20px ' + fam;
+  ctx.fillText('بطاقة ' + (slideIdx + 1) + ' / ' + Math.max(1, deck.slides.length), 64, 92);
+
+  // Badge pill
+  let y = 140;
+  if (sl.badge) {
+    ctx.fillStyle = isDark ? 'rgba(245,196,81,0.16)' : 'rgba(184,90,20,0.12)';
+    roundRect(ctx, W - 390, y - 18, 326, 38, 19);
+    ctx.fill();
+    ctx.textAlign = 'right';
+    ctx.fillStyle = accent;
+    ctx.font = '800 19px ' + fam;
+    ctx.fillText(sl.badge.replace(/\*/g, '').slice(0, 32), W - 82, y + 1, 290);
+    y += 44;
+  }
+
+  // Heading
+  const fScale = Math.max(0.82, Math.min(1.18, Number(deck.fontScale) || 1));
+  const hPx = Math.round(44 * fScale);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = ink;
+  ctx.font = '900 ' + hPx + 'px Amiri, ' + fam;
+  const hLines = wrapCanvasArabicLines(ctx, sl.heading || deck.title || 'بطاقة تعليمية', W - 128, 2);
+  hLines.forEach((ln) => {
+    ctx.fillText(ln, W - 64, y + hPx * 0.5, W - 128);
+    y += Math.round(hPx * 1.28);
+  });
+
+  // Subtitle
+  if (sl.subtitle) {
+    const sPx = Math.round(23 * fScale);
+    ctx.fillStyle = muted;
+    ctx.font = '700 ' + sPx + 'px ' + fam;
+    const sLines = wrapCanvasArabicLines(ctx, sl.subtitle, W - 128, 3);
+    sLines.forEach((ln) => {
+      ctx.fillText(ln, W - 64, y + sPx * 0.5, W - 128);
+      y += Math.round(sPx * 1.38);
+    });
+    y += 12;
+  }
+
+  // Items cards
+  const footerTop = H - 118;
+  const takeawayH = sl.takeaway ? 94 : 0;
+  const availH = Math.max(180, footerTop - takeawayH - y - 16);
+  const items = (sl.items || []).slice(0, 6);
+  if (items.length) {
+    const gap = 14;
+    const boxH = Math.max(76, Math.min(168, Math.floor((availH - gap * (items.length - 1)) / items.length)));
+    items.forEach((it, idx) => {
+      const cy = y + idx * (boxH + gap);
+      if (cy + boxH > footerTop - takeawayH) return;
+      ctx.fillStyle = cardBg;
+      ctx.strokeStyle = cardBd;
+      ctx.lineWidth = 1.5;
+      roundRect(ctx, 64, cy, W - 128, boxH, 18);
+      ctx.fill();
+      ctx.stroke();
+
+      // Number circle
+      ctx.fillStyle = accent;
+      ctx.beginPath();
+      ctx.arc(W - 96, cy + 32, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '900 18px ' + fam;
+      ctx.fillText(String(idx + 1), W - 96, cy + 33);
+
+      // Title
+      ctx.textAlign = 'right';
+      ctx.fillStyle = ink;
+      ctx.font = '900 ' + Math.round(22 * fScale) + 'px ' + fam;
+      ctx.fillText(String(it.title || '').replace(/\*/g, '').slice(0, 56), W - 128, cy + 32, W - 210);
+
+      // Body text
+      if (it.text) {
+        ctx.fillStyle = muted;
+        ctx.font = '700 ' + Math.round(19 * fScale) + 'px ' + fam;
+        const bLines = wrapCanvasArabicLines(ctx, it.text, W - 170, boxH >= 120 ? 3 : 2);
+        bLines.forEach((bl, bi) => {
+          ctx.fillText(bl, W - 90, cy + 68 + bi * 28, W - 170);
+        });
+      }
+    });
+  }
+
+  // Takeaway Banner
+  if (sl.takeaway) {
+    const ty = footerTop - takeawayH + 6;
+    ctx.fillStyle = isDark ? 'rgba(245,196,81,0.14)' : 'rgba(184,90,20,0.11)';
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 1.5;
+    roundRect(ctx, 64, ty, W - 128, 78, 16);
+    ctx.fill();
+    ctx.stroke();
+    ctx.textAlign = 'right';
+    ctx.fillStyle = ink;
+    ctx.font = '800 20px ' + fam;
+    ctx.fillText('💡 الخلاصة: ' + sl.takeaway.replace(/\*/g, '').slice(0, 74), W - 86, ty + 40, W - 172);
+  }
+
+  // Footer Signature
+  ctx.strokeStyle = cardBd;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(64, H - 102);
+  ctx.lineTo(W - 64, H - 102);
+  ctx.stroke();
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = muted;
+  ctx.font = '700 18px ' + fam;
+  ctx.fillText(deck.subject || appState.settings.schoolName || 'مدرسة التوحيد', W - 68, H - 68);
+
+  if (deck.signMode !== 'none') {
+    ctx.textAlign = 'left';
+    ctx.fillStyle = accent;
+    ctx.font = '700 26px Amiri, ' + fam;
+    ctx.fillText(appState.settings.signature || 'جمال خالد قطريب', 68, H - 68);
+  }
+
+  const outUrl = cv.toDataURL(mime, 0.92);
+  const outW = cv.width;
+  const outH = cv.height;
+  cv.width = 0;
+  cv.height = 0;
+  return { dataUrl: outUrl, W: outW, H: outH };
+}
+
 export async function captureEduCardToDataUrl(
   deck: EduCardDeck,
   slideIdx: number,
@@ -534,6 +759,10 @@ export async function captureEduCardToDataUrl(
   pixelRatio = 2
 ): Promise<{ dataUrl: string; W: number; H: number }> {
   await ensureFontsLoaded();
+  // v96.0 ROOT CURE: Bypass Android WebView html-to-image GPU static corruption cleanly!
+  if (isMobileWebView()) {
+    return drawEduCardCanvasDirect(deck, slideIdx, Math.min(2, pixelRatio), 'image/jpeg');
+  }
   const { html, W, H } = buildEduCardHtml(deck, slideIdx, false);
   document.querySelectorAll('.ec-cap-sandbox').forEach((n) => n.remove());
   const sandbox = document.createElement('div');
@@ -546,6 +775,8 @@ export async function captureEduCardToDataUrl(
     if (!node) throw new Error('Missing educational card root');
     autoFitEduCard(node);
     return await captureDomNodeCrisp(node, W, H, pixelRatio, mime);
+  } catch (_) {
+    return drawEduCardCanvasDirect(deck, slideIdx, Math.min(2, pixelRatio), mime);
   } finally {
     sandbox.remove();
   }

@@ -37,7 +37,7 @@ export function buildShellMarkup(): string {
     </div>
     <div id="hdr-date-strip" class="hdr-date-strip">
       <span id="hdr-dual-date">📅 مدرسة التوحيد • لوحة اليوم</span>
-      <span id="hdr-live-pill" class="hdr-date-pill">0 اختبار • 0 ورقة • v95.0</span>
+      <span id="hdr-live-pill" class="hdr-date-pill">0 اختبار • 0 ورقة • v96.0</span>
     </div>
   </header>
 
@@ -54,7 +54,7 @@ export function buildShellMarkup(): string {
       <span id="offline-status-txt" style="font-size:0.76rem;font-weight:800;">✈️ الوضع المحلي (أوفلاين)</span>
       <div style="display:flex;gap:5px;flex-shrink:0;"><button id="btn-sync-queue-mgr" class="btn btn-outline btn-xs" type="button" onclick="App.openSyncQueueManagerModal()">📋 الطابور</button><button id="offline-sync-now-btn" class="btn btn-primary btn-xs hidden" type="button" onclick="App.syncAll(true)">🔄 مزامنة</button></div>
     </div>
-    <!-- ==================== 1. الرئيسية (ملخص اليوم ونبض المدرسة — v95.0) ==================== -->
+    <!-- ==================== 1. الرئيسية (ملخص اليوم ونبض المدرسة — v96.0) ==================== -->
     <section id="page-home" class="page active">
       <div id="judge-banner" class="alert alert-warn hidden">
         <div style="font-weight:900;margin-bottom:4px;">وضع العرض التحكيمي مُفعّل — بياناتك الحقيقية محفوظة بأمان.</div>
@@ -176,7 +176,7 @@ export function buildShellMarkup(): string {
       </div>
 
       <details id="home-tools-drawer" class="drawer">
-        <summary><span>أدوات سريعة (التشخيص، المستويات، واتساب، الإنقاذ)</span><span class="badge b-accent">v95.0</span></summary>
+        <summary><span>أدوات سريعة (التشخيص، المستويات، واتساب، الإنقاذ)</span><span class="badge b-accent">v96.0</span></summary>
         <div class="drawer-body">
           <div class="btn-row" style="margin-bottom:8px;">
             <button class="btn btn-gold btn-xs" type="button" onclick="App.openLevelPromotionRadar()">📊 رادار المستويات</button>
@@ -198,7 +198,7 @@ export function buildShellMarkup(): string {
       </details>
     </section>
 
-    <!-- ==================== 2. استوديو البطاقات التعليمية العالمي (v95.0) ==================== -->
+    <!-- ==================== 2. استوديو البطاقات التعليمية العالمي (v96.0) ==================== -->
     <section id="page-studio" class="page">
       <div class="split-pane">
         <div>
@@ -375,13 +375,14 @@ export function buildShellMarkup(): string {
               <button class="btn btn-outline btn-xs" type="button" onclick="App.toggleCardPanel('')">إغلاق</button>
             </div>
             <div class="grid-2" style="margin-bottom:8px;">
-              <button class="btn btn-success btn-sm" type="button" onclick="App.shareCardPng()">📲 مشاركة صورة PNG</button>
+              <button class="btn btn-success btn-sm" type="button" onclick="App.shareCardPng()">📲 مشاركة البطاقة</button>
               <button class="btn btn-primary btn-sm" type="button" onclick="App.downloadCardPng()">💾 حفظ صورة PNG</button>
             </div>
             <div class="grid-2" style="margin-bottom:8px;">
               <button class="btn btn-gold btn-sm" type="button" onclick="App.exportCardVectorPdf(false)">🖨️ PDF متجه ∞</button>
               <button class="btn btn-outline btn-sm" type="button" onclick="App.shareCardDeckPdf()">📄 كتيّب PDF لكل الشرائح</button>
             </div>
+            <button id="cs-btn-share-deck-imgs" class="btn btn-success btn-block btn-sm" style="margin-bottom:8px;" type="button" onclick="App.shareCardDeckBatchImages()">🚀 مشاركة كل الشرائح صوراً دفعة واحدة</button>
             <div class="grid-2" style="margin-bottom:8px;">
               <button class="btn btn-outline btn-sm" type="button" onclick="App.exportCard4UpA4Print()">✂️ 4 بطاقات/ورقة A4</button>
               <button id="cs-btn-to-quiz" class="btn btn-gold btn-sm" type="button" onclick="App.convertCardsToExam()">📝 تحويل لاختبار</button>
@@ -965,6 +966,25 @@ export function buildShellMarkup(): string {
 
     <!-- ==================== 5. الإعدادات الكاملة (3 تبويبات كاملة!) ==================== -->
     <section id="page-settings" class="page">
+      <!-- Executive 4-Card Admin Hub (203916 Style!) -->
+      <div id="set-admin-cards" class="set-admin-grid">
+        <button id="set-ac-exams" class="set-admin-card" data-ac-group="exams" type="button" onclick="App.setSettingsView('exams')">
+          <strong>🏛️ البنية والاختبارات</strong>
+          <span>المستويات، الصفوف، القوالب</span>
+        </button>
+        <button id="set-ac-exp" class="set-admin-card" data-ac-group="exp" type="button" onclick="App.setSettingsView('exp')">
+          <strong>🎨 المظهر والصوت</strong>
+          <span>24 سمة، الأيقونات الـ 23، الودجات</span>
+        </button>
+        <button id="set-ac-look" class="set-admin-card" data-ac-group="look" type="button" onclick="App.setSettingsView('look')">
+          <strong>☁️ المزامنة والنسخ</strong>
+          <span>JSON، التشفير، السحابة، التخزين</span>
+        </button>
+        <button id="set-ac-ai" class="set-admin-card active" data-ac-group="ai" type="button" onclick="App.setSettingsView('ai')">
+          <strong>🔐 الذكاء والأمان</strong>
+          <span>Gemini API، القفل، التشخيص، الفحص</span>
+        </button>
+      </div>
       <div class="set-search-wrap">
         <div style="display:flex;gap:6px;align-items:center;"><input id="set-search-in" class="input" type="search" placeholder="🔍 ابحث عن أي خيار أو إعداد (مثال: صوت، مستويات، رجوع، شهادة، خط، وقت)..." oninput="App.filterSettingsCards(this.value)" /><button id="set-search-clr" class="btn btn-outline btn-xs hidden" type="button" onclick="App.clearSettingsSearch()" aria-label="مسح البحث">✕</button></div>
       </div>
@@ -979,6 +999,18 @@ export function buildShellMarkup(): string {
 
       <!-- TAB 1: الذكاء والربط السحابي -->
       <div id="set-v-ai" class="set-pane">
+        <div id="set-sync-live-card" class="card set-card">
+          <div class="card-hd" style="margin-bottom:6px;">
+            <h3 class="card-ttl">⚡ رادار المزامنة وسرعة السحابة</h3>
+            <span id="sync-live-badge" class="badge b-ok">جاهز</span>
+          </div>
+          <div id="sync-live-meta" class="muted" style="font-size:0.75rem;font-weight:700;margin-bottom:8px;">بانتظار فحص الاتصال أو أول مزامنة...</div>
+          <div class="exec-export-bar" style="margin-bottom:0;">
+            <button id="btn-quick-sync-ping" class="btn btn-gold btn-xs" type="button" onclick="App.runQuickSyncPing()">⚡ فحص السرعة</button>
+            <button class="btn btn-primary btn-xs" type="button" onclick="App.syncAll(true)">🔄 مزامنة كاملة</button>
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.syncResultsOnly()">📥 النتائج فقط</button>
+          </div>
+        </div>
         <div class="card set-card">
           <div class="card-hd"><h3 class="card-ttl">محرك الذكاء الاصطناعي (Gemini)</h3><span id="autosave-pill" class="autosave-pill">تم الحفظ تلقائياً ✓</span></div>
           <div id="ai-diag" class="alert hidden"></div>

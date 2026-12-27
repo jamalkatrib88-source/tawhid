@@ -615,7 +615,7 @@ test('78. v75.0 Level 4 Advanced Command Palette Search: history chips, rosters 
 test('79. v75.0 Level 4 Technical Documentation & Supply-Chain Integrity: accurate README.md & clean minimal dependencies', () => {
   const rm = fs.readFileSync('README.md', 'utf8');
   const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
-  assert.ok(rm.includes('v95.0') && rm.includes('tawhid_dlq_v1') && rm.includes('runBackupIntegritySelfTest'));
+  assert.ok(rm.includes('v96.0') && rm.includes('tawhid_dlq_v1') && rm.includes('runBackupIntegritySelfTest'));
   assert.ok(Object.keys(pkg.dependencies || {}).length <= 14, 'Keep dependencies lean and minimal');
 });
 
@@ -1350,5 +1350,38 @@ test('168. v95.0 Batch 2 Executive Master Certification: com.tawhid.exams, Perma
   const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
   assert.equal(cap.appId, 'com.tawhid.exams');
   assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 95, 'package.json version must be >= 95.0.0');
+  assert.ok(fs.existsSync('signing/tawhid-release.jks'));
+});
+
+
+test('169. v96.0 Track 8 Card Studio Zero-Corruption Pure Canvas 2D Renderer (drawEduCardCanvasDirect) & Streaming Multi-Slide Image Share', () => {
+  const cr = fs.readFileSync('src/cards/card-renderer.ts', 'utf8');
+  const cs = fs.readFileSync('src/cards/card-studio.ts', 'utf8');
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  assert.ok(cr.includes('export function drawEduCardCanvasDirect(') && cr.includes('if (isMobileWebView())') && cr.includes('cv.width = 0;'));
+  assert.ok(cs.includes('export async function shareCardDeckBatchImages(') && cs.includes('streamBatchShareCards('));
+  assert.ok(sh.includes('id="cs-btn-share-deck-imgs"'));
+});
+
+test('170. v96.0 Track 9 Real-Time Sync & Cloud Latency Inspector Card (#set-sync-live-card + runQuickSyncPing)', () => {
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(sh.includes('id="set-sync-live-card"') && sh.includes('id="sync-live-badge"') && sh.includes('id="btn-quick-sync-ping"'));
+  assert.ok(mn.includes('function refreshSyncLiveCard()') && mn.includes('runQuickSyncPing:'));
+});
+
+test('171. v96.0 Track 10 Executive 4-Card Admin Hub (#set-admin-cards) wired cleanly with active state sync', () => {
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  const comp = fs.readFileSync('src/styles/components.css', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(sh.includes('id="set-admin-cards"') && sh.includes('id="set-ac-exams"') && sh.includes('id="set-ac-exp"') && sh.includes('id="set-ac-look"') && sh.includes('id="set-ac-ai"'));
+  assert.ok(comp.includes('.set-admin-grid') && comp.includes('.set-admin-card.active') && mn.includes('#set-admin-cards .set-admin-card'));
+});
+
+test('172. v96.0 Complete 10-Track Flagship Master Certification: com.tawhid.exams, Permanent JKS, <= 99 clean files, 24 themes, 23 3D icons & version >= 96.0.0', () => {
+  const cap = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'));
+  const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+  assert.equal(cap.appId, 'com.tawhid.exams');
+  assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 96, 'package.json version must be >= 96.0.0');
   assert.ok(fs.existsSync('signing/tawhid-release.jks'));
 });

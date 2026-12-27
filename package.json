@@ -1,9 +1,9 @@
 {
   "name": "tawhid-os-2027",
-  "version": "95.0.0",
+  "version": "96.0.0",
   "private": true,
   "type": "module",
-  "description": "مدرسة التوحيد — Tawhid OS 2027 v95.0 Batch 2 Executive Leadership, Student Rings & Warm Light Reports Edition (Unclipped School Title Header + Live SVG Circular Progress Rings & Colored Exam Dots on Every Student Card + In-Page Executive Leadership Dashboard with Level Pills, Warm Cream Line/Bar Charts, 85% Target Line & 1-Tap Chart Image Share + Warm Cream Light Executive Report Cards with Light/Dark Toggle + Native Java FileProvider Share + 168 Unit & 26 E2E Tests)",
+  "description": "مدرسة التوحيد — Tawhid OS 2027 v96.0 Complete 10-Track Flagship Master Certified Edition (Zero-Corruption Pure Canvas 2D Card Studio Mobile Export + Streaming Multi-Slide Card Batch Image Share + Real-Time Cloud Sync & Latency Inspector Card + Executive 4-Card Admin Hub + Native Java FileProvider ClipData Share + Student SVG Rings + In-Page Executive Charts + Warm Light Reports + 24 Themes + 23 3D Icons + 172 Unit & 27 E2E Tests)",
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",

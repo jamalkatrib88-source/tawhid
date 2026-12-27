@@ -90,7 +90,7 @@ import {
   downloadCardDeckZip, downloadCardPng, exportCardVectorPdf, generateCardHeroAI, generateCardsFromAI,
   getCardFilesRef, initCardStudio, loadCardDemoPreset, onCardDesignChange, onCardFieldEdit,
   openCardGalleryModal, renderCardStudioUI, saveCurrentCardDeck, setCardFiles, setCardHeroImageDataUrl,
-  shareCardDeckPdf, shareCardPng, stepCardSlide, toggleCardPanel, undoCardEdit
+  shareCardDeckBatchImages, shareCardDeckPdf, shareCardPng, stepCardSlide, toggleCardPanel, undoCardEdit
 } from './cards/card-studio';
 
 import { bindKeyboardShortcuts, openClassroomProjector, openCommandPalette, openOnboardingWizard, renderHomeSkeleton, setTopProgress } from './ui/modals';
@@ -182,6 +182,21 @@ function sortResultsNewestFirst(list: StudentResult[]): StudentResult[] {
 function updateSyncFreshnessBadge(): void {
   const el = $('res-sync-age');
   if (el) el.textContent = formatSyncFreshnessAr(getLastSyncIso(), isEffectivelyOffline());
+  refreshSyncLiveCard();
+}
+
+function refreshSyncLiveCard(): void {
+  const bdg = $('sync-live-badge');
+  const meta = $('sync-live-meta');
+  const off = isEffectivelyOffline();
+  const qLen = (appState.offlineQueue || []).length;
+  if (bdg) {
+    bdg.className = 'badge ' + (off ? 'b-warn' : (qLen > 0 ? 'b-accent' : 'b-ok'));
+    bdg.textContent = off ? 'أوفلاين' : (qLen > 0 ? (qLen + ' معلّق') : 'متصل ✓');
+  }
+  if (meta) {
+    meta.textContent = formatSyncFreshnessAr(getLastSyncIso(), off) + ' • ' + getCloudTelemetrySummary().labelAr;
+  }
 }
 
 function installPullToRefresh(): void {
@@ -2045,7 +2060,7 @@ function renderAllData(): void {
   setT('bank-cnt', String(appState.exams.length));
   setT('qb-cnt', String(appState.qBank.length));
   setT('kpi-subs', String(appState.results.length));
-  setT('hdr-live-pill', appState.exams.length + ' اختبار • ' + appState.results.length + ' ورقة • v95.0');
+  setT('hdr-live-pill', appState.exams.length + ' اختبار • ' + appState.results.length + ' ورقة • v96.0');
   const dEx = $('dock-cnt-exams');
   if (dEx) { dEx.textContent = String(appState.exams.length); dEx.classList.toggle('hidden', appState.exams.length === 0); }
   const dRs = $('dock-cnt-results');
@@ -2278,9 +2293,9 @@ function renderAwardArchStrip(): void {
 }
 
 
-// ==================== v95.0 STAGES 2-6 HELPERS: FOCUS, SCROLL-TOP, SAFE SWIPE, AWARD PICKER, EXAM<->CARDS, VAULT & HEALTH ====================
+// ==================== v96.0 STAGES 2-6 HELPERS: FOCUS, SCROLL-TOP, SAFE SWIPE, AWARD PICKER, EXAM<->CARDS, VAULT & HEALTH ====================
 
-// ==================== v95.0 50-PHASE ENGINEERING: AWARD STUDIO 100-STANDARDS, PRIVACY, LOCK, START TAB ====================
+// ==================== v96.0 50-PHASE ENGINEERING: AWARD STUDIO 100-STANDARDS, PRIVACY, LOCK, START TAB ====================
 type StartTabId = 'home' | 'studio' | 'exams' | 'results';
 
 function populateAwardPraiseLibrarySelect(studentName = ''): void {
@@ -2834,7 +2849,7 @@ async function openDataIntegrityModal(): Promise<void> {
   actBar.className = 'btn-row';
   actBar.style.marginTop = '10px';
   actBar.appendChild(makeBtn('📋 نسخ التقرير المنقّح', 'btn-outline btn-xs', () => {
-    void copyText(formatErrorReportText('95.0'), '✅ تم نسخ التقرير التشخيصي المنقّح (خالٍ من المفاتيح).');
+    void copyText(formatErrorReportText('96.0'), '✅ تم نسخ التقرير التشخيصي المنقّح (خالٍ من المفاتيح).');
   }));
   actBar.appendChild(makeBtn('📄 تصدير سجل الأخطاء TXT', 'btn-outline btn-xs', () => {
     triggerBlobDownload(buildRedactedErrorLogBlob('83.0'), 'Tawhid_Diagnostics_v83_' + Date.now() + '.txt');
@@ -2864,7 +2879,7 @@ async function openDataIntegrityModal(): Promise<void> {
 }
 
 
-// ==================== v95.0 NEON TITAN v4.0 EXPERIENCE CENTER UI CONTROLLERS ====================
+// ==================== v96.0 NEON TITAN v4.0 EXPERIENCE CENTER UI CONTROLLERS ====================
 function renderExperienceCenterUI(): void {
   const cfg = getExperienceSettings();
   const setC = (id: string, v: boolean) => { const el = $<HTMLInputElement>(id); if (el) el.checked = v; };
@@ -3218,7 +3233,7 @@ async function resetExperienceUI(): Promise<void> {
 }
 
 
-// ==================== v95.0 ULTIMATE PERSONAL OPTIMIZATIONS: CLEAN BATCH AWARDS, SMART DAILY BRIEF & QUICK CLEAR ====================
+// ==================== v96.0 ULTIMATE PERSONAL OPTIMIZATIONS: CLEAN BATCH AWARDS, SMART DAILY BRIEF & QUICK CLEAR ====================
 async function runWithCleanAwardInputs<T>(fn: () => Promise<T>): Promise<T> {
   const ids = ['aw-note', 'aw-custom-title', 'aw-custom-sub'];
   const saved: Record<string, string> = {};
@@ -3282,7 +3297,7 @@ function clearSettingsSearch(): void {
 }
 
 
-// ==================== v95.0 LEVEL 3 CONTROLLERS: GROUNDED WEB RESEARCH, CUSTOMIZABLE DASHBOARD & 3-MODE BACKUP ====================
+// ==================== v96.0 LEVEL 3 CONTROLLERS: GROUNDED WEB RESEARCH, CUSTOMIZABLE DASHBOARD & 3-MODE BACKUP ====================
 const DASH_PREFS_KEY = 'tawhid_dash_prefs_v1';
 type DashSectionKey = 'brief' | 'bento' | 'widgets' | 'pulse' | 'recent';
 let dashPrefs: Record<DashSectionKey, boolean> = { brief: true, bento: true, widgets: true, pulse: true, recent: true };
@@ -4189,14 +4204,14 @@ const AppFacade = {
       box.innerHTML = errs.slice(0, 6).map((e) => '<div class="muted" style="font-size:0.72rem;direction:ltr;text-align:left;">[' + esc(e.ts) + '] ' + esc(e.source) + ': ' + esc(e.message) + '</div>').join('');
       b.appendChild(box);
     }
-    const copyDiag = makeBtn('📋 نسخ تقرير التشخيص كاملاً', 'btn-outline btn-block btn-xs', () => void copyText(formatErrorReportText('95.0'), 'تم نسخ تقرير التشخيص.'));
+    const copyDiag = makeBtn('📋 نسخ تقرير التشخيص كاملاً', 'btn-outline btn-block btn-xs', () => void copyText(formatErrorReportText('96.0'), 'تم نسخ تقرير التشخيص.'));
     copyDiag.style.marginTop = '10px';
     b.appendChild(copyDiag);
   },
   addCardItem, addCardSlide, buildCardInstantOffline, clearCardHeroImage, deleteCardSlide,
   downloadCardDeckZip, downloadCardPng, exportCardVectorPdf, generateCardHeroAI, generateCardsFromAI,
   loadCardDemoPreset, onCardDesignChange, onCardFieldEdit, openCardGalleryModal, saveCurrentCardDeck,
-  shareCardDeckPdf, shareCardPng, stepCardSlide, toggleCardPanel, undoCardEdit, redoCardEdit, duplicateCardSlide, openCardStudyFlipModal, exportCard4UpA4Print, extractCardFileOutline, hideStickySourceBar, rewriteActiveCardAI, updateCardScopeField, toggleFocusMode, scrollToTopSmooth, onAwardStudentPick, stepAwardStudent, onAwardDataInput, convertExamToReviewCards, convertCardsToExam, openBackupHistoryModal, openDataIntegrityModal, onExpControlChange, testExperienceSound, testExperienceVibration, previewExperienceNotification, requestNotifPermissionUI, openOsNotifSettingsUI, openNotifInboxModal, scheduleAppReminder, onUploadCustomAudio, clearCustomAudio, selectAppIconUI, onUploadCustomAppIcon, saveCustomThemeUI, exportExperienceJsonUI, importExperienceJsonUI, resetExperienceUI, clearSettingsSearch, openWebResearchModal, openDashboardCustomizerModal, toggleDashboardSection, exportBackupMode, onChangeAutoBackupFreq, setResultsDisplayMode, togglePrivacyBlur, lockAppNow, exportEncryptedBackupUI, exportPortableSettingsUI, importPortableSettingsUI, openSyncQueueManagerModal, onToggleExplicitOffline, syncResultsOnly, setStartTabPref, toggleAwardEcoPrint, toggleAwardHideMeta, applyAwardQuickTemplate, runAwardLongNameStressTest, openBatchPastedAwardsModal, openAwardArchiveModal, openFreeAwardStudio, exportAwardDirectCanvas,
+  shareCardDeckBatchImages, shareCardDeckPdf, shareCardPng, stepCardSlide, toggleCardPanel, undoCardEdit, redoCardEdit, duplicateCardSlide, openCardStudyFlipModal, exportCard4UpA4Print, extractCardFileOutline, hideStickySourceBar, rewriteActiveCardAI, updateCardScopeField, toggleFocusMode, scrollToTopSmooth, onAwardStudentPick, stepAwardStudent, onAwardDataInput, convertExamToReviewCards, convertCardsToExam, openBackupHistoryModal, openDataIntegrityModal, onExpControlChange, testExperienceSound, testExperienceVibration, previewExperienceNotification, requestNotifPermissionUI, openOsNotifSettingsUI, openNotifInboxModal, scheduleAppReminder, onUploadCustomAudio, clearCustomAudio, selectAppIconUI, onUploadCustomAppIcon, saveCustomThemeUI, exportExperienceJsonUI, importExperienceJsonUI, resetExperienceUI, clearSettingsSearch, openWebResearchModal, openDashboardCustomizerModal, toggleDashboardSection, exportBackupMode, onChangeAutoBackupFreq, setResultsDisplayMode, togglePrivacyBlur, lockAppNow, exportEncryptedBackupUI, exportPortableSettingsUI, importPortableSettingsUI, openSyncQueueManagerModal, onToggleExplicitOffline, syncResultsOnly, setStartTabPref, toggleAwardEcoPrint, toggleAwardHideMeta, applyAwardQuickTemplate, runAwardLongNameStressTest, openBatchPastedAwardsModal, openAwardArchiveModal, openFreeAwardStudio, exportAwardDirectCanvas,
   quickLaunchExam: () => {
     const topic = ($<HTMLInputElement>('home-topic')?.value || '').trim();
     goTab('exams'); AppFacade.setExamsView('create'); AppFacade.setExamStep(1);
@@ -5012,6 +5027,11 @@ const AppFacade = {
       $('set-t-' + k)?.classList.toggle('active', k === v);
       $('set-v-' + k)?.classList.toggle('hidden', k !== v);
     });
+    const grp = v === 'rosters' ? 'exams' : (v === 'studio' ? 'ai' : v);
+    document.querySelectorAll<HTMLButtonElement>('#set-admin-cards .set-admin-card').forEach((b) => {
+      b.classList.toggle('active', b.getAttribute('data-ac-group') === grp);
+    });
+    if (v === 'ai' || v === 'look') refreshSyncLiveCard();
     if (v === 'look') { void refreshStorageMeter(); }
     if (v === 'rosters') { dirtyTabs.settings_rosters = false; renderRosters(); }
   },
@@ -5231,6 +5251,26 @@ const AppFacade = {
       toast('تعذّرت مشاركة الرسم البياني.', 'err');
     }
   },
+  runQuickSyncPing: async () => {
+    const bdg = $('sync-live-badge');
+    const meta = $('sync-live-meta');
+    if (bdg) { bdg.className = 'badge b-primary'; bdg.textContent = 'جارٍ القياس...'; }
+    try {
+      const p = await pingCloudLatency();
+      if (p.ok) {
+        if (bdg) { bdg.className = 'badge b-ok'; bdg.textContent = p.latencyMs + ' ms ✓'; }
+        if (meta) meta.textContent = '✅ السحابة مستجيبة (' + p.latencyMs + ' ms • خادم v' + p.version + ') • ' + formatSyncFreshnessAr(getLastSyncIso(), false);
+        toast('✅ سرعة اتصال السحابة ممتازة: ' + p.latencyMs + ' ms', 'ok');
+      } else {
+        if (bdg) { bdg.className = 'badge b-bad'; bdg.textContent = 'غير متصل'; }
+        if (meta) meta.textContent = '⚠️ تعذّر الوصول إلى خادم Google Apps Script — تحقق من الرابط والإنترنت.';
+        toast('⚠️ تعذّر الاتصال بالخادم السحابي.', 'warn');
+      }
+    } catch (err) {
+      if (bdg) { bdg.className = 'badge b-bad'; bdg.textContent = 'خطأ'; }
+      toast('❌ ' + explainSyncErrorAr(err), 'err');
+    }
+  },
   openQuickBoltMenu: () => {
     haptic();
     const t = $('ms-title'), b = $('ms-body');
@@ -5384,6 +5424,7 @@ async function boot(): Promise<void> {
 
   initSignaturePad();
   renderAllData();
+  refreshSyncLiveCard();
   void initCardStudio();
   installSafeMobileNavigation();
   bindPersistentCollapsibles([
@@ -5403,7 +5444,7 @@ async function boot(): Promise<void> {
     else if (tone === 'warn') { playAppSound('warn'); triggerHapticPattern('double', 'alerts'); }
     else if (tone === 'err') { playAppSound('error'); triggerHapticPattern('strong', 'alerts'); }
   });
-  logPersonalActivity('تشغيل التطبيق بنجاح (v95.0)');
+  logPersonalActivity('تشغيل التطبيق بنجاح (v96.0)');
   void initOfflineFirstManager(() => void syncAll(false));
   void initDashboardPrefs();
   void initExperienceEngine().then(() => { renderHomeLiveWidgets(); renderHomeSmartBrief(); renderExperienceCenterUI(); void maybeRunDailyAutoSnapshot(); });
