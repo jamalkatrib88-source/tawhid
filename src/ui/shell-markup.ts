@@ -21,7 +21,7 @@ export function buildShellMarkup(): string {
         <div class="brand-emblem">${ICONS.shield}</div>
         <div class="brand-info">
           <h1 class="brand-title" id="hdr-school">مدرسة التوحيد</h1>
-          <p class="brand-sub"><span id="net-dot" class="status-dot"></span><span id="hdr-teacher">جمال خالد قطريب • v91.0</span></p>
+          <p class="brand-sub"><span id="net-dot" class="status-dot"></span><span id="hdr-teacher">جمال خالد قطريب • v92.0</span></p>
         </div>
       </div>
       <div class="top-actions">
@@ -145,7 +145,7 @@ export function buildShellMarkup(): string {
       </div>
 
       <details id="home-tools-drawer" class="drawer">
-        <summary><span>أدوات سريعة (التشخيص، المستويات، واتساب، الإنقاذ)</span><span class="badge b-accent">v91.0</span></summary>
+        <summary><span>أدوات سريعة (التشخيص، المستويات، واتساب، الإنقاذ)</span><span class="badge b-accent">v92.0</span></summary>
         <div class="drawer-body">
           <div class="btn-row" style="margin-bottom:8px;">
             <button class="btn btn-gold btn-xs" type="button" onclick="App.openLevelPromotionRadar()">📊 رادار المستويات</button>
@@ -167,7 +167,7 @@ export function buildShellMarkup(): string {
       </details>
     </section>
 
-    <!-- ==================== 2. استوديو البطاقات التعليمية العالمي (v91.0) ==================== -->
+    <!-- ==================== 2. استوديو البطاقات التعليمية العالمي (v92.0) ==================== -->
     <section id="page-studio" class="page">
       <div class="split-pane">
         <div>
@@ -657,6 +657,11 @@ export function buildShellMarkup(): string {
 
       <div id="ex-view-bank" class="hidden">
         <div class="card">
+          <div id="bank-kpi-strip" class="res-kpi-strip" style="margin-bottom:8px;">
+            <button id="bank-kpi-all-btn" class="res-kpi-pill" type="button" onclick="App.quickFilterBank('all')"><span>كل الاختبارات</span><strong id="bank-kpi-all">0</strong></button>
+            <button id="bank-kpi-act-btn" class="res-kpi-pill" type="button" onclick="App.quickFilterBank('active')"><span>نشطة الآن</span><strong id="bank-kpi-act">0</strong></button>
+            <button id="bank-kpi-subs-btn" class="res-kpi-pill" type="button" onclick="App.quickFilterBank('closed')"><span>مغلقة / تسليمات</span><strong id="bank-kpi-subs">0</strong></button>
+          </div>
           <div class="grid-2" style="margin-bottom:0;">
             <input id="bank-search" class="input" type="text" placeholder="بحث بعنوان الاختبار..." oninput="App.renderBankDebounced()" />
             <select id="bank-filter" class="select" onchange="App.renderBank()">
@@ -863,6 +868,7 @@ export function buildShellMarkup(): string {
             <button id="rep-hub-all" class="rep-hub-btn" type="button" onclick="App.openVisualReportsStudio('all')"><strong>📚 ألبوم جميع الطلاب</strong><span>صفحات 1، 2، 3... دفعة واحدة</span></button>
             <button id="rep-hub-compare" class="rep-hub-btn" type="button" onclick="App.openVisualReportsStudio('compare')"><strong>⚖️ مقارنات والأكثر تطوّراً</strong><span>طلاب / قبلي ⇄ بعدي</span></button>
             <button id="rep-hub-csv" class="rep-hub-btn" type="button" onclick="App.exportReportsExcelCsv()"><strong>📑 جدول Excel عربي (CSV)</strong><span>تصدير نظيف بلا طلاسم</span></button>
+            <button id="rep-hub-booklet" class="rep-hub-btn" type="button" onclick="App.exportFullReportsBooklet()"><strong>🖨️ كتيّب تقارير A4 كامل</strong><span>تقرير طباعة شامل لكل شيء</span></button>
             <button id="rep-hub-sync" class="rep-hub-btn" type="button" onclick="App.syncAll(true)"><strong>🔄 تحديث فوري كامل</strong><span>جلب أحدث النتائج الآن</span></button>
           </div>
         </div>

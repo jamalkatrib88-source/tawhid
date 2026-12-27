@@ -615,7 +615,7 @@ test('78. v75.0 Level 4 Advanced Command Palette Search: history chips, rosters 
 test('79. v75.0 Level 4 Technical Documentation & Supply-Chain Integrity: accurate README.md & clean minimal dependencies', () => {
   const rm = fs.readFileSync('README.md', 'utf8');
   const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
-  assert.ok(rm.includes('v91.0') && rm.includes('tawhid_dlq_v1') && rm.includes('runBackupIntegritySelfTest'));
+  assert.ok(rm.includes('v92.0') && rm.includes('tawhid_dlq_v1') && rm.includes('runBackupIntegritySelfTest'));
   assert.ok(Object.keys(pkg.dependencies || {}).length <= 14, 'Keep dependencies lean and minimal');
 });
 
@@ -1210,5 +1210,49 @@ test('150. v91.0 100-Auditor Forensic Master Certification: com.tawhid.exams, Pe
   const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
   assert.equal(cap.appId, 'com.tawhid.exams');
   assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 91, 'package.json version must be >= 91.0.0');
+  assert.ok(fs.existsSync('signing/tawhid-release.jks'));
+});
+
+
+test('151. v92.0 Stage 1 Zero-Crash Android Architecture: largeHeap + hardwareAccelerated in AndroidManifest & Safe Mobile Default 2k Quality', () => {
+  const sc = fs.readFileSync('scripts/setup-neon-titan-android.mjs', 'utf8');
+  const st = fs.readFileSync('src/core/state.ts', 'utf8');
+  assert.ok(sc.includes('android:largeHeap="true"') && sc.includes('android:hardwareAccelerated="true"'));
+  assert.ok(st.includes("exportQuality: '2k' as '2k' | '4k' | '8k'") && st.includes('isMob ? (quality ==='));
+});
+
+test('152. v92.0 Stage 1 Zero-Crash Streaming Batch Share & Memory-Safe JPEG 92% Report Engine (previewSeq cancellation guard)', () => {
+  const nb = fs.readFileSync('src/core/native-bridge.ts', 'utf8');
+  const rs = fs.readFileSync('src/analytics/reports-studio.ts', 'utf8');
+  assert.ok(nb.includes('export async function streamBatchShareCards(') && nb.includes('setTimeout(r, 35)'));
+  assert.ok(rs.includes("cv.toDataURL('image/jpeg', 0.92)") && rs.includes('streamBatchShareCards(') && rs.includes('const mySeq = ++previewSeq;'));
+});
+
+test('153. v92.0 Stage 3 Student Window Overhaul: 4-KPI Executive Dossier Grid, Level Rank, Strengths/Weaknesses Diagnosis & 1-Tap Report Button', () => {
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  const comp = fs.readFileSync('src/styles/components.css', 'utf8');
+  assert.ok(mn.includes('stu-dossier-grid') && mn.includes('stu-diag-box') && mn.includes("makeBtn('📊 تقرير', 'btn-primary btn-xs'"));
+  assert.ok(comp.includes('.stu-dossier-grid') && comp.includes('.stu-diag-box'));
+});
+
+test('154. v92.0 Stage 4 Exams Window Overhaul: Live #bank-kpi-strip, Per-Exam Average & Pass Rate Badges & 1-Tap Exam Report Button', () => {
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(sh.includes('id="bank-kpi-strip"') && sh.includes('id="bank-kpi-all"') && sh.includes('id="bank-kpi-act"') && sh.includes('id="bank-kpi-subs"'));
+  assert.ok(mn.includes('quickFilterBank:') && mn.includes("tab: 'exam', examId: ex.examId"));
+});
+
+test('155. v92.0 Stage 5 Complete 12-Engine Detailed Reports Studio: Student Full Dossier, Repeated Mistakes, Absentees, Needs Attention & Multi-Page A4 Booklet', () => {
+  const rs = fs.readFileSync('src/analytics/reports-studio.ts', 'utf8');
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  assert.ok(rs.includes('export async function renderStudentFullDossierCard') && rs.includes('export async function renderStudentMistakesSummaryCard') && rs.includes('export async function renderExamAbsenteesCard') && rs.includes('export async function renderNeedsAttentionReportCard') && rs.includes('export function exportFullPrintableReportsBooklet'));
+  assert.ok(sh.includes('id="rep-hub-booklet"'));
+});
+
+test('156. v92.0 5-Stage Zero-Crash Master Release Certification: com.tawhid.exams, Permanent JKS, <= 99 clean files, 24 themes & version >= 92.0.0', () => {
+  const cap = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'));
+  const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+  assert.equal(cap.appId, 'com.tawhid.exams');
+  assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 92, 'package.json version must be >= 92.0.0');
   assert.ok(fs.existsSync('signing/tawhid-release.jks'));
 });

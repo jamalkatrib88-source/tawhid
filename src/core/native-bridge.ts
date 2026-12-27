@@ -391,3 +391,100 @@ export async function purgeOldShareCacheFiles(): Promise<number> {
   } catch (_) {}
   return removed;
 }
+
+/**
+ * ZERO-CRASH STREAMING BATCH SHARE (v92.0):
+ * Renders ONE card at a time, writes it immediately to Android Directory.Cache,
+ * discards Base64 bytes from JS RAM immediately, pauses for WebView GC,
+ * and opens ONE native ACTION_SEND_MULTIPLE share sheet with lightweight file:// URIs!
+ * Eliminates OutOfMemoryError / LMK crashes on Android when sharing 2..25 cards!
+ */
+export async function streamBatchShareCards(
+  totalCount: number,
+  renderAtIndex: (idx: number) => Promise<{ filename: string; b64Data: string; mime: string } | null>,
+  opts: {
+    title: string;
+    caption: string;
+    zipFallbackName?: string;
+    forceZip?: boolean;
+    onProgress?: (done: number, total: number) => void;
+  }
+): Promise<{ shared: boolean; method: 'native' | 'web' | 'zip' | 'none'; count: number }> {
+  const n = Math.max(0, Math.floor(totalCount));
+  if (n === 0) {
+    toast('⚠️ لا توجد بطاقات جاهزة للمشاركة.', 'warn');
+    return { shared: false, method: 'none', count: 0 };
+  }
+
+  // Native Android Streaming Path (<= 25 files -> zero RAM accumulation!)
+  if (isNativeCap() && !opts.forceZip && n <= 25) {
+    const uris: string[] = [];
+    try {
+      for (let i = 0; i < n; i++) {
+        if (opts.onProgress) opts.onProgress(i + 1, n);
+        const item = await renderAtIndex(i);
+        if (!item) continue;
+        const clean = stripBase64Prefix(item.b64Data);
+        if (clean.length < 20) continue;
+        const ext = item.mime.includes('jpeg') || item.mime.includes('jpg') ? 'jpg' : (item.mime.includes('pdf') ? 'pdf' : 'png');
+        const safePath = makeAsciiSafeCacheName(item.filename, ext, i + 1);
+        const written = await Filesystem.writeFile({
+          path: safePath,
+          data: clean,
+          directory: Directory.Cache
+        });
+        const uri = written?.uri || (await Filesystem.getUri({ path: safePath, directory: Directory.Cache })).uri;
+        if (uri) uris.push(uri);
+        // Yield to WebView GC so previous Canvas & Base64 memory is reclaimed immediately!
+        await new Promise((r) => setTimeout(r, 35));
+      }
+      if (!uris.length) {
+        toast('⚠️ لم تتولّد بطاقات صالحة للمشاركة.', 'warn');
+        return { shared: false, method: 'none', count: 0 };
+      }
+      await Share.share({
+        title: opts.title || 'تقارير وبطاقات مدرسة التوحيد',
+        text: opts.caption || '',
+        files: uris,
+        dialogTitle: uris.length === 1 ? 'مشاركة البطاقة' : ('مشاركة ' + uris.length + ' بطاقات دفعة واحدة')
+      });
+      return { shared: true, method: 'native', count: uris.length };
+    } catch (err) {
+      if (String(err).toLowerCase().includes('cancel')) {
+        return { shared: false, method: 'none', count: 0 };
+      }
+      toast('⚠️ تعذّر فتح نافذة المشاركة الجماعية — جارٍ الحفظ كملف ZIP مضغوط...', 'warn');
+    }
+  }
+
+  // Web / Desktop / >25 / ZIP Fallback Path (collects compact JPEG bytes)
+  try {
+    const items: BatchShareFileItem[] = [];
+    for (let i = 0; i < n; i++) {
+      if (opts.onProgress) opts.onProgress(i + 1, n);
+      const item = await renderAtIndex(i);
+      if (item && stripBase64Prefix(item.b64Data).length > 20) {
+        items.push({ filename: item.filename, b64Data: item.b64Data, mime: item.mime });
+      }
+      await new Promise((r) => setTimeout(r, 16));
+    }
+    if (!items.length) {
+      toast('⚠️ لا توجد بطاقات جاهزة.', 'warn');
+      return { shared: false, method: 'none', count: 0 };
+    }
+    if (opts.forceZip) {
+      const zipEntries = items.map((it, idx) => ({
+        name: String(idx + 1).padStart(2, '0') + '_' + it.filename.replace(/[\\/:*?"<>|]+/g, '_'),
+        bytes: base64ToUint8Safe(it.b64Data)
+      }));
+      const zipBytes = buildZipUint8(zipEntries);
+      triggerBlobDownload(new Blob([zipBytes as BlobPart], { type: 'application/zip' }), opts.zipFallbackName || 'Tawhid_Reports_HD.zip');
+      toast('✅ تم حفظ ' + items.length + ' بطاقة عالية الدقة في ملف ZIP!', 'ok');
+      return { shared: true, method: 'zip', count: items.length };
+    }
+    return await shareMultipleBase64Files(items, opts.title, opts.caption, opts.zipFallbackName || 'Tawhid_Reports_HD.zip');
+  } catch (_) {
+    toast('❌ تعذّر إكمال المشاركة الجماعية — جرّب عدداً أقل أو تنزيل ZIP.', 'err');
+    return { shared: false, method: 'none', count: 0 };
+  }
+}

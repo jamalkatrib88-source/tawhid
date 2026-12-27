@@ -1613,6 +1613,14 @@ public class TawhidRemindersWidget extends AppWidgetProvider {
 if (fs.existsSync(MANIFEST_PATH)) {
   let xml = fs.readFileSync(MANIFEST_PATH, 'utf8');
 
+  // 6a-0. Enable largeHeap & hardwareAccelerated on <application> to prevent Android OOM/LMK crashes during HD image share!
+  if (!xml.includes('android:largeHeap=')) {
+    xml = xml.replace(/<application\b/, '<application\n        android:largeHeap="true"');
+  }
+  if (!xml.includes('android:hardwareAccelerated=')) {
+    xml = xml.replace(/<application\b/, '<application\n        android:hardwareAccelerated="true"');
+  }
+
   // 6a. Add required native permissions cleanly right after INTERNET (leaving INTERNET line intact for build-apk.yml!)
   for (const perm of ['POST_NOTIFICATIONS', 'VIBRATE', 'RECEIVE_BOOT_COMPLETED']) {
     if (!xml.includes('android.permission.' + perm)) {

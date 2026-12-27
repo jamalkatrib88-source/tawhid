@@ -19,7 +19,7 @@ import { buildRedactedErrorLogBlob, formatErrorReportText, getRecentErrors, inst
 import { clearAllAiDocCache } from './ai/doc-cache';
 import { askConfirm, askConfirmAsync, askPrompt } from './ui/dialogs';
 import { cleanWhatsAppPhone, openCustomWhatsAppReportModal, openWhatsAppDispatchQueue, shareParentReport, shareParentVisualReport, shareStudentMistakesCard } from './analytics/parent-report';
-import { exportReportsExcelCsv, openVisualReportsStudioModal, type ReportStudioTab } from './analytics/reports-studio';
+import { exportFullPrintableReportsBooklet, exportReportsExcelCsv, openVisualReportsStudioModal, type ReportStudioTab } from './analytics/reports-studio';
 import { openCsvImportModal } from './exams/csv-importer';
 import { exportVectorAwardPrintPdf } from './studio/vector-pdf-exporter';
 import {
@@ -280,7 +280,7 @@ function applyThemeAndHeader(): void {
   document.body.setAttribute('data-font', appState.settings.fontSize || 'md');
 
   const hs = $('hdr-school'); if (hs) hs.textContent = appState.settings.schoolName || DEFAULTS.schoolName;
-  const ht = $('hdr-teacher'); if (ht) ht.textContent = (appState.settings.signature || DEFAULTS.signature) + ' • v91.0';
+  const ht = $('hdr-teacher'); if (ht) ht.textContent = (appState.settings.signature || DEFAULTS.signature) + ' • v92.0';
   const hm = $('home-model-badge'); if (hm) hm.textContent = appState.settings.lastWorkingModel || appState.settings.geminiModel;
   const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.setAttribute('content', th.status);
   syncStatusBar(th.status, ['harvard-ivory', 'daylight-pure', 'sage-academic', 'warm-sand', 'royal-sand-3d', 'andalus-emerald', 'damascus-rose', 'azure-clarity', 'silk-alabaster', 'desert-ivory', 'nordic-mint', 'royal-burgundy', 'olive-parchment'].includes(th.id));
@@ -1017,12 +1017,34 @@ function openStudentProfile(studentName: string): void {
     Object.entries(rec.merits || {}).forEach(([k, v]) => { if (normAr(k) === norm) meritPts += Number(v) || 0; });
   });
 
-  const sumBox = document.createElement('div');
-  sumBox.className = 'alert alert-ok';
-  sumBox.innerHTML =
-    'الاختبارات: <strong>' + hist.length + '</strong> • المعدل: <strong>' + avg + '%</strong> • الأعلى: ' + best + '% • الأدنى: ' + low + '%<br>' +
-    'الحضور: <strong>' + presDays + '</strong> يوم • الغياب: ' + absDays + ' • نجوم التميّز: <strong>' + meritPts + ' ⭐</strong>';
-  b.appendChild(sumBox);
+  const allDirProf = buildCumulativeDirectory(appState.results, 'avg', '');
+  const gRank = allDirProf.findIndex((x) => x.norm === norm);
+  const myLvId = (gRank >= 0 ? allDirProf[gRank].levelId : (appState.levelOverrides[norm] || 'L2')) as LevelId;
+  const lvPeers = allDirProf.filter((x) => x.levelId === myLvId);
+  const lvRank = lvPeers.findIndex((x) => x.norm === norm);
+  const sortedHist = hist.slice().sort((a, c) => (Number(c.percentage) || 0) - (Number(a.percentage) || 0));
+  const bestEx = sortedHist[0];
+  const worstEx = sortedHist[sortedHist.length - 1];
+  let wrongCountProf = 0;
+  hist.forEach((h) => (h.review || []).forEach((it) => { if (!it.isCorrect) wrongCountProf++; }));
+  const trProf = computeStudentTrend(studentName, appState.results);
+
+  const kpiGrid = document.createElement('div');
+  kpiGrid.className = 'stu-dossier-grid';
+  kpiGrid.innerHTML =
+    '<div class="stu-dossier-kpi"><span>المعدل التراكمي</span><strong><bdi dir="ltr">' + avg + '%</bdi> (' + esc(resolveGradeLabel(avg)) + ')</strong></div>' +
+    '<div class="stu-dossier-kpi"><span>الترتيب العام / المستوى</span><strong>' + (gRank >= 0 ? ('#' + (gRank + 1)) : '—') + ' / ' + (lvRank >= 0 ? (myLvId + ' #' + (lvRank + 1)) : myLvId) + '</strong></div>' +
+    '<div class="stu-dossier-kpi"><span>الاختبارات والاتجاه</span><strong>' + hist.length + ' • ' + trProf.symbol + ' ' + esc(trProf.label) + '</strong></div>' +
+    '<div class="stu-dossier-kpi"><span>الحضور / الغياب / النجوم</span><strong>' + presDays + ' / ' + absDays + ' • ' + meritPts + ' ⭐</strong></div>';
+  b.appendChild(kpiGrid);
+
+  const diagBox = document.createElement('div');
+  diagBox.className = 'stu-diag-box';
+  diagBox.innerHTML =
+    '<div><strong>💪 أقوى اختبار:</strong> ' + (bestEx ? (esc(bestEx.examTitle) + ' (<bdi dir="ltr">' + Math.round(bestEx.percentage) + '%</bdi>)') : '—') + '</div>' +
+    '<div><strong>🎯 يحتاج مراجعة:</strong> ' + (worstEx ? (esc(worstEx.examTitle) + ' (<bdi dir="ltr">' + Math.round(worstEx.percentage) + '%</bdi>)') : '—') + '</div>' +
+    '<div><strong>📌 الأخطاء المسجّلة:</strong> ' + wrongCountProf + ' سؤال • الأعلى: <bdi dir="ltr">' + best + '%</bdi> • الأدنى: <bdi dir="ltr">' + low + '%</bdi></div>';
+  b.appendChild(diagBox);
 
   if (pcts.length >= 2) {
     const spDiv = document.createElement('div');
@@ -1358,6 +1380,7 @@ function renderAutoClasses(): void {
       right.appendChild(sel);
     }
 
+    right.appendChild(makeBtn('📊 تقرير', 'btn-primary btn-xs', () => openVisualReportsStudioModal({ tab: 'student', studentName: s.displayName })));
     right.appendChild(makeBtn('تعديل / دمج', 'btn-outline btn-xs', () => openRenameStudentModal(s.displayName)));
     r.append(left, right);
     return r;
@@ -1458,20 +1481,32 @@ function renderAnalyticsView(): void {
 
 // ================= Bank, QBank, Live Radar & QR =================
 function renderBank(): void {
+  const bkAll = $('bank-kpi-all');
+  const bkAct = $('bank-kpi-act');
+  const bkSubs = $('bank-kpi-subs');
+  const nonArch = appState.exams.filter((e) => e.status !== 'archived');
+  if (bkAll) bkAll.textContent = String(nonArch.length);
+  if (bkAct) bkAct.textContent = String(nonArch.filter((e) => e.status === 'active').length);
+  if (bkSubs) bkSubs.textContent = String(appState.results.length);
   const q = ($<HTMLInputElement>('bank-search')?.value || '').trim().toLowerCase();
   const flt = $<HTMLSelectElement>('bank-filter')?.value || 'all';
   const wrap = $('bank-list'); if (!wrap) return; wrap.innerHTML = '';
   const list = appState.exams.filter((ex) => (flt === 'all' ? ex.status !== 'archived' : ex.status === flt) && (!q || String(ex.title).toLowerCase().includes(q)));
+  const pmBank = Number(appState.settings.defaultPassMark || 60);
   if (!list.length) { wrap.innerHTML = '<div class="card empty">لا توجد اختبارات منشورة مطابقة.</div>'; return; }
   list.forEach((ex) => {
     const card = document.createElement('div'); card.className = 'item-card';
     const isAct = ex.status === 'active', url = buildExamLink(ex.examId);
+    const exRes = appState.results.filter((r) => r.examId === ex.examId);
+    const exAvg = exRes.length ? Math.round(exRes.reduce((s, r) => s + (Number(r.percentage) || 0), 0) / exRes.length) : 0;
+    const exPass = exRes.length ? Math.round((exRes.filter((r) => (Number(r.percentage) || 0) >= pmBank).length / exRes.length) * 100) : 0;
+    const statsPill = exRes.length ? ('<span class="meta-pill">المتوسط <bdi dir="ltr">' + exAvg + '%</bdi> • نجاح <bdi dir="ltr">' + exPass + '%</bdi></span>') : '';
     card.innerHTML = '<div class="item-top"><h4 class="item-t">' + esc(ex.title) + '</h4><span class="badge ' + (isAct ? 'b-ok' : 'b-bad') + '">' + (isAct ? 'نشط' : (ex.status === 'archived' ? 'مؤرشف' : 'مغلق')) + '</span></div>' +
-      '<div class="meta-row"><span class="meta-pill">' + (ex.isMultiLevel ? '3 مستويات' : (ex.questionCount + ' سؤال')) + '</span><span class="meta-pill">' + esc(ex.subject || 'عام') + '</span><span class="meta-pill">' + (ex.durationMin || 15) + ' د</span><span class="meta-pill">' + (ex.submissionsCount || 0) + ' طالب</span></div>';
+      '<div class="meta-row"><span class="meta-pill">' + (ex.isMultiLevel ? '3 مستويات' : (ex.questionCount + ' سؤال')) + '</span><span class="meta-pill">' + esc(ex.subject || 'عام') + '</span><span class="meta-pill">' + (ex.durationMin || 15) + ' د</span><span class="meta-pill">' + Math.max(exRes.length, ex.submissionsCount || 0) + ' طالب</span>' + statsPill + '</div>';
     const row = document.createElement('div'); row.className = 'btn-row';
     row.append(
       makeBtn('دعوة واتساب', 'btn-success btn-xs', () => void sharePlainText(ex.title, buildInviteMsg(ex))),
-      makeBtn('تجربة كطالب', 'btn-primary btn-xs', () => window.open(url + '&preview=teacher', '_blank', 'noopener,noreferrer')),
+      makeBtn('📊 تقرير', 'btn-primary btn-xs', () => openVisualReportsStudioModal({ tab: 'exam', examId: ex.examId })),
       makeBtn('النتائج', 'btn-gold btn-xs', () => { const s = $<HTMLSelectElement>('res-exam-sel'); if (s) s.value = ex.examId; goTab('results'); renderResults(); }),
       makeBtn('تعديل', 'btn-outline btn-xs', () => loadExamForEdit(ex, false))
     );
@@ -1479,6 +1514,7 @@ function renderBank(): void {
     det.innerHTML = '<summary><span>المزيد من أدوات الإدارة (معاينة، QR، رادار، نسخ، حذف)</span><span>▾</span></summary>';
     const rowMore = document.createElement('div'); rowMore.className = 'btn-row';
     rowMore.append(
+      makeBtn('تجربة كطالب', 'btn-primary btn-xs', () => window.open(url + '&preview=teacher', '_blank', 'noopener,noreferrer')),
       makeBtn('معاينة الأسئلة', 'btn-outline btn-xs', () => {
         const secs = ex.isMultiLevel && Array.isArray(ex.levels) && ex.levels.length
           ? ex.levels.map((lv) => ({ heading: lv.label + (lv.ageRange ? ' (' + lv.ageRange + ')' : ''), list: lv.questions || [] }))
@@ -2127,9 +2163,9 @@ function renderAwardArchStrip(): void {
 }
 
 
-// ==================== v91.0 STAGES 2-6 HELPERS: FOCUS, SCROLL-TOP, SAFE SWIPE, AWARD PICKER, EXAM<->CARDS, VAULT & HEALTH ====================
+// ==================== v92.0 STAGES 2-6 HELPERS: FOCUS, SCROLL-TOP, SAFE SWIPE, AWARD PICKER, EXAM<->CARDS, VAULT & HEALTH ====================
 
-// ==================== v91.0 50-PHASE ENGINEERING: AWARD STUDIO 100-STANDARDS, PRIVACY, LOCK, START TAB ====================
+// ==================== v92.0 50-PHASE ENGINEERING: AWARD STUDIO 100-STANDARDS, PRIVACY, LOCK, START TAB ====================
 type StartTabId = 'home' | 'studio' | 'exams' | 'results';
 
 function populateAwardPraiseLibrarySelect(studentName = ''): void {
@@ -2683,7 +2719,7 @@ async function openDataIntegrityModal(): Promise<void> {
   actBar.className = 'btn-row';
   actBar.style.marginTop = '10px';
   actBar.appendChild(makeBtn('📋 نسخ التقرير المنقّح', 'btn-outline btn-xs', () => {
-    void copyText(formatErrorReportText('91.0'), '✅ تم نسخ التقرير التشخيصي المنقّح (خالٍ من المفاتيح).');
+    void copyText(formatErrorReportText('92.0'), '✅ تم نسخ التقرير التشخيصي المنقّح (خالٍ من المفاتيح).');
   }));
   actBar.appendChild(makeBtn('📄 تصدير سجل الأخطاء TXT', 'btn-outline btn-xs', () => {
     triggerBlobDownload(buildRedactedErrorLogBlob('83.0'), 'Tawhid_Diagnostics_v83_' + Date.now() + '.txt');
@@ -2713,7 +2749,7 @@ async function openDataIntegrityModal(): Promise<void> {
 }
 
 
-// ==================== v91.0 NEON TITAN v4.0 EXPERIENCE CENTER UI CONTROLLERS ====================
+// ==================== v92.0 NEON TITAN v4.0 EXPERIENCE CENTER UI CONTROLLERS ====================
 function renderExperienceCenterUI(): void {
   const cfg = getExperienceSettings();
   const setC = (id: string, v: boolean) => { const el = $<HTMLInputElement>(id); if (el) el.checked = v; };
@@ -3067,7 +3103,7 @@ async function resetExperienceUI(): Promise<void> {
 }
 
 
-// ==================== v91.0 ULTIMATE PERSONAL OPTIMIZATIONS: CLEAN BATCH AWARDS, SMART DAILY BRIEF & QUICK CLEAR ====================
+// ==================== v92.0 ULTIMATE PERSONAL OPTIMIZATIONS: CLEAN BATCH AWARDS, SMART DAILY BRIEF & QUICK CLEAR ====================
 async function runWithCleanAwardInputs<T>(fn: () => Promise<T>): Promise<T> {
   const ids = ['aw-note', 'aw-custom-title', 'aw-custom-sub'];
   const saved: Record<string, string> = {};
@@ -3131,7 +3167,7 @@ function clearSettingsSearch(): void {
 }
 
 
-// ==================== v91.0 LEVEL 3 CONTROLLERS: GROUNDED WEB RESEARCH, CUSTOMIZABLE DASHBOARD & 3-MODE BACKUP ====================
+// ==================== v92.0 LEVEL 3 CONTROLLERS: GROUNDED WEB RESEARCH, CUSTOMIZABLE DASHBOARD & 3-MODE BACKUP ====================
 const DASH_PREFS_KEY = 'tawhid_dash_prefs_v1';
 type DashSectionKey = 'brief' | 'bento' | 'widgets' | 'pulse' | 'recent';
 let dashPrefs: Record<DashSectionKey, boolean> = { brief: true, bento: true, widgets: true, pulse: true, recent: true };
@@ -4038,7 +4074,7 @@ const AppFacade = {
       box.innerHTML = errs.slice(0, 6).map((e) => '<div class="muted" style="font-size:0.72rem;direction:ltr;text-align:left;">[' + esc(e.ts) + '] ' + esc(e.source) + ': ' + esc(e.message) + '</div>').join('');
       b.appendChild(box);
     }
-    const copyDiag = makeBtn('📋 نسخ تقرير التشخيص كاملاً', 'btn-outline btn-block btn-xs', () => void copyText(formatErrorReportText('91.0'), 'تم نسخ تقرير التشخيص.'));
+    const copyDiag = makeBtn('📋 نسخ تقرير التشخيص كاملاً', 'btn-outline btn-block btn-xs', () => void copyText(formatErrorReportText('92.0'), 'تم نسخ تقرير التشخيص.'));
     copyDiag.style.marginTop = '10px';
     b.appendChild(copyDiag);
   },
@@ -5056,6 +5092,12 @@ const AppFacade = {
     openVisualReportsStudioModal({ tab, studentName, levelId, examId });
   },
   exportReportsExcelCsv: (lv?: LevelId | 'all') => exportReportsExcelCsv(lv || 'all'),
+  exportFullReportsBooklet: () => exportFullPrintableReportsBooklet(),
+  quickFilterBank: (statusVal: 'all' | 'active' | 'closed' | 'archived') => {
+    const sel = $<HTMLSelectElement>('bank-filter');
+    if (sel) sel.value = statusVal;
+    renderBank();
+  },
   pinCurrentAwardTemplate: () => {
     if (appState.awardMode !== 'single') { toast('افتح بطاقة فردية لاعتماد قالبها كافتراضي.', 'info'); return; }
     pinDefaultAwardArch(appState.awardArch);
@@ -5189,7 +5231,7 @@ async function boot(): Promise<void> {
     else if (tone === 'warn') { playAppSound('warn'); triggerHapticPattern('double', 'alerts'); }
     else if (tone === 'err') { playAppSound('error'); triggerHapticPattern('strong', 'alerts'); }
   });
-  logPersonalActivity('تشغيل التطبيق بنجاح (v91.0)');
+  logPersonalActivity('تشغيل التطبيق بنجاح (v92.0)');
   void initOfflineFirstManager(() => void syncAll(false));
   void initDashboardPrefs();
   void initExperienceEngine().then(() => { renderHomeLiveWidgets(); renderHomeSmartBrief(); renderExperienceCenterUI(); void maybeRunDailyAutoSnapshot(); });

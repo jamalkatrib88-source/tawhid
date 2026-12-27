@@ -576,9 +576,9 @@ test.describe('Tawhid OS 2027 v78.2 NEON TITAN v4.0 Final Audited Edition Experi
     expect(await page.locator('#rep-studio-tabs .chip-btn').count()).toBeGreaterThanOrEqual(6);
     await expect(page.locator('#rep-preview-wrap')).toBeVisible();
     await page.click('#rep-studio-tabs .chip-btn[data-rep-tab="level"]');
-    await expect(page.locator('#rep-preview-img')).toHaveAttribute('src', /data:image\/png/);
+    await expect(page.locator('#rep-preview-img')).toHaveAttribute('src', /data:image\/(png|jpeg)/);
     await page.click('#rep-studio-tabs .chip-btn[data-rep-tab="exam"]');
-    await expect(page.locator('#rep-preview-img')).toHaveAttribute('src', /data:image\/png/);
+    await expect(page.locator('#rep-preview-img')).toHaveAttribute('src', /data:image\/(png|jpeg)/);
     await page.keyboard.press('Escape');
 
     // 2. Verify Results -> Reports Hub visible & interactive
@@ -606,9 +606,9 @@ test.describe('Tawhid OS 2027 v78.2 NEON TITAN v4.0 Final Audited Edition Experi
     await page.selectOption('#rep-ratio-sel', '1:1');
     await page.check('#rep-privacy-chk');
     await page.click('#rep-studio-tabs .chip-btn[data-rep-tab="compare"]');
-    await expect(page.locator('#rep-preview-img')).toHaveAttribute('src', /data:image\/png/);
+    await expect(page.locator('#rep-preview-img')).toHaveAttribute('src', /data:image\/(png|jpeg)/);
     await page.click('[data-cmp-mode="exams"]');
-    await expect(page.locator('#rep-preview-img')).toHaveAttribute('src', /data:image\/png/);
+    await expect(page.locator('#rep-preview-img')).toHaveAttribute('src', /data:image\/(png|jpeg)/);
     await page.keyboard.press('Escape');
 
     // 2. Verify Sync Freshness Pill on Results tab
@@ -621,6 +621,31 @@ test.describe('Tawhid OS 2027 v78.2 NEON TITAN v4.0 Final Audited Edition Experi
     await page.check('#exp-lite-perf');
     await expect(page.locator('body')).toHaveClass(/lite-perf-mode/);
     await page.uncheck('#exp-lite-perf');
+    expect(errors).toEqual([]);
+  });
+
+  test('v92.0 5-Stage Zero-Crash Master: Exams Live KPI Strip, A4 Reports Booklet Hub, Needs Attention & Absentees Reports render cleanly with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+
+    // 1. Exams Bank Live KPI Strip
+    await page.click('.dock-btn[data-tab="exams"]');
+    await page.click('#ex-tab-bank');
+    await expect(page.locator('#bank-kpi-strip')).toBeVisible();
+    await page.click('#bank-kpi-act-btn');
+    await page.click('#bank-kpi-all-btn');
+
+    // 2. Results -> Reports Hub A4 Booklet button & New Report Sub-Modes
+    await page.click('.dock-btn[data-tab="results"]');
+    await page.click('#res-t-analytics');
+    await expect(page.locator('#rep-hub-booklet')).toBeVisible();
+    await page.click('#rep-hub-compare');
+    await page.click('[data-cmp-mode="attention"]');
+    await expect(page.locator('#rep-preview-img')).toHaveAttribute('src', /data:image\/(png|jpeg)/);
+    await page.click('#rep-studio-tabs .chip-btn[data-rep-tab="exam"]');
+    await expect(page.locator('#rep-preview-img')).toHaveAttribute('src', /data:image\/(png|jpeg)/);
+    await page.keyboard.press('Escape');
     expect(errors).toEqual([]);
   });
 });

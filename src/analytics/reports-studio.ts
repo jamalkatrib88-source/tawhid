@@ -5,21 +5,21 @@ import {
   haptic,
   setBusy,
   shareBase64File,
-  shareMultipleBase64Files,
+  streamBatchShareCards,
   toast,
-  triggerBlobDownload,
-  type BatchShareFileItem
+  triggerBlobDownload
 } from '../core/native-bridge';
-import { buildZipUint8, csvSafeCell, dataUrlToUint8 } from '../core/crypto-qr';
+import { csvSafeCell, dataUrlToUint8 } from '../core/crypto-qr';
 import { ensureFontsLoaded, roundRect } from '../studio/renderer';
 import { formatDualDate } from '../awards/certificate-engine';
 import { buildCumulativeDirectory, computeLevelComparisonStats } from './student-directory';
-import { computePsychometrics } from './psychometrics';
+import { computePsychometrics, detectAtRiskStudents } from './psychometrics';
 import type { LevelId, StudentResult } from '../core/types';
 
-export type ReportStudioTab = 'student' | 'batch' | 'level' | 'exam' | 'all' | 'compare';
+export type ReportStudioTab = 'student' | 'batch' | 'compare' | 'level' | 'exam' | 'all';
 export type ReportRatioMode = '4:5' | '1:1';
-export type ReportQualityScale = 2 | 3;
+export type ReportQualityScale = 1.5 | 2 | 3;
+
 export interface ReportRenderOpts {
   scale?: ReportQualityScale;
   ratio?: ReportRatioMode;
@@ -30,27 +30,42 @@ export interface ReportRenderOpts {
 export interface RenderedReportCard {
   filename: string;
   title: string;
+  mime: string;
   dataUrl: string;
   b64Data: string;
   W: number;
   H: number;
 }
 
-function makeHdCanvas(W = 1080, H = 1350, scale = 2): { cv: HTMLCanvasElement; ctx: CanvasRenderingContext2D } {
-  const cv = document.createElement('canvas');
-  cv.width = W * scale;
-  cv.height = H * scale;
-  const ctx = cv.getContext('2d')!;
-  ctx.scale(scale, scale);
-  return { cv, ctx };
+function resolveSafeMobileScale(requested?: ReportQualityScale): number {
+  const isMob = typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod|Mobile|wv/i.test(navigator.userAgent || '');
+  const s = requested || (isMob ? 1.5 : 2);
+  // Clamp mobile scale <= 2.0 (2160x2700 max) so Android WebView NEVER hits OutOfMemoryError!
+  return isMob ? Math.min(2, Math.max(1.25, s)) : Math.min(3, Math.max(1.5, s));
 }
 
-function finalizeCanvasCard(cv: HTMLCanvasElement, filename: string, title: string, W: number, H: number): RenderedReportCard {
-  const dataUrl = cv.toDataURL('image/png');
+function makeHdCanvas(W = 1080, H = 1350, scale?: ReportQualityScale): { cv: HTMLCanvasElement; ctx: CanvasRenderingContext2D; actualScale: number } {
+  const actualScale = resolveSafeMobileScale(scale);
+  const cv = document.createElement('canvas');
+  cv.width = Math.round(W * actualScale);
+  cv.height = Math.round(H * actualScale);
+  const ctx = cv.getContext('2d')!;
+  ctx.scale(actualScale, actualScale);
+  return { cv, ctx, actualScale };
+}
+
+/**
+ * Memory-Safe JPEG 92% Finalizer (v92.0):
+ * ~220-380 KB per HD card instead of 4-8 MB uncompressed PNG!
+ * 15x lower RAM & bridge pressure -> eliminates Android crash/disconnect on share!
+ */
+function finalizeCanvasCard(cv: HTMLCanvasElement, baseFilename: string, title: string, W: number, H: number): RenderedReportCard {
+  const safeName = baseFilename.replace(/\.(png|jpe?g)$/i, '') + '.jpg';
+  const dataUrl = cv.toDataURL('image/jpeg', 0.92);
   const b64Data = dataUrl.split(',')[1] || '';
   cv.width = 0;
   cv.height = 0;
-  return { filename, title, dataUrl, b64Data, W, H };
+  return { filename: safeName, title, mime: 'image/jpeg', dataUrl, b64Data, W, H };
 }
 
 function drawReportShell(
@@ -63,7 +78,6 @@ function drawReportShell(
   accentA: string,
   accentB: string
 ): void {
-  // Rich deep navy executive backdrop
   const bg = ctx.createLinearGradient(0, 0, W, H);
   bg.addColorStop(0, '#071124');
   bg.addColorStop(0.55, '#0C1B38');
@@ -71,7 +85,6 @@ function drawReportShell(
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
-  // Subtle decorative glow arcs (zero visual noise)
   ctx.save();
   ctx.globalAlpha = 0.14;
   ctx.fillStyle = accentA;
@@ -84,7 +97,6 @@ function drawReportShell(
   ctx.fill();
   ctx.restore();
 
-  // Outer executive frame
   ctx.fillStyle = '#0B162C';
   ctx.strokeStyle = accentA;
   ctx.lineWidth = 3;
@@ -92,7 +104,6 @@ function drawReportShell(
   ctx.fill();
   ctx.stroke();
 
-  // Top Header Strip
   const hdrGrad = ctx.createLinearGradient(54, 54, W - 54, 210);
   hdrGrad.addColorStop(0, accentA);
   hdrGrad.addColorStop(1, accentB);
@@ -104,25 +115,21 @@ function drawReportShell(
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
-  // School & Badge pill
   ctx.fillStyle = 'rgba(6, 11, 22, 0.34)';
-  roundRect(ctx, W / 2 - 230, 70, 460, 36, 18);
+  roundRect(ctx, W / 2 - 240, 70, 480, 36, 18);
   ctx.fill();
   ctx.fillStyle = '#FFFFFF';
   ctx.font = '800 18px Cairo, sans-serif';
-  ctx.fillText((appState.settings.schoolName || 'مدرسة التوحيد') + '  •  ' + badgeText, W / 2, 88, 430);
+  ctx.fillText((appState.settings.schoolName || 'مدرسة التوحيد') + '  •  ' + badgeText, W / 2, 88, 450);
 
-  // Main Title
   ctx.fillStyle = '#FFFFFF';
   ctx.font = '900 34px Amiri, Cairo, serif';
   ctx.fillText(headingText.slice(0, 42), W / 2, 144, W - 150);
 
-  // Subtitle
   ctx.fillStyle = 'rgba(255,255,255,0.92)';
   ctx.font = '700 20px Cairo, sans-serif';
-  ctx.fillText(subText.slice(0, 62), W / 2, 190, W - 150);
+  ctx.fillText(subText.slice(0, 68), W / 2, 190, W - 150);
 
-  // Footer
   ctx.strokeStyle = 'rgba(255,255,255,0.14)';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
@@ -167,11 +174,11 @@ function drawKpiRow(
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = k.color;
-    ctx.font = '900 34px Cairo, sans-serif';
+    ctx.font = '900 32px Cairo, sans-serif';
     ctx.fillText(k.value, x + boxW / 2, y + 42, boxW - 16);
 
     ctx.fillStyle = '#CBD5E1';
-    ctx.font = '700 17px Cairo, sans-serif';
+    ctx.font = '700 16px Cairo, sans-serif';
     ctx.fillText(k.label, x + boxW / 2, y + 82, boxW - 16);
   });
 }
@@ -218,7 +225,8 @@ function drawTierBars(
     ctx.fill();
     if (pct > 0) {
       ctx.fillStyle = t.col;
-      roundRect(ctx, barX + barW - Math.max(16, Math.round((barW * pct) / 100)), ry - 9, Math.max(16, Math.round((barW * pct) / 100)), 18, 9);
+      const fillW = Math.max(16, Math.round((barW * pct) / 100));
+      roundRect(ctx, barX + barW - fillW, ry - 9, fillW, 18, 9);
       ctx.fill();
     }
 
@@ -233,52 +241,61 @@ function cleanFileSlug(raw: string): string {
   return String(raw || 'report').trim().replace(/\s+/g, '_').replace(/[\\/:*?"<>|]+/g, '').slice(0, 28) || 'report';
 }
 
+function maskStudentLabel(name: string, idx: number, privacyMask?: boolean): string {
+  if (!privacyMask) return name;
+  return 'طالب #' + (idx + 1);
+}
+
+function getStudentAttendanceStats(studentName: string): { present: number; absent: number; merits: number } {
+  const norm = normAr(studentName);
+  let present = 0, absent = 0, merits = 0;
+  (appState.attendance || []).forEach((rec) => {
+    if (rec.present?.some((x) => normAr(x) === norm)) present++;
+    if (rec.absent?.some((x) => normAr(x) === norm)) absent++;
+    Object.entries(rec.merits || {}).forEach(([k, v]) => {
+      if (normAr(k) === norm) merits += Number(v) || 0;
+    });
+  });
+  return { present, absent, merits };
+}
+
 /**
- * 1. INDIVIDUAL STUDENT PROGRESS HD CARD (Exams 1, 2, 3, 4... Progression Chart + KPIs + Trend + Attendance)
+ * 1. INDIVIDUAL STUDENT PROGRESS HD CARD (Curve 1->2->3->4 + Class Average Reference + Table + Advice)
  */
 export async function renderStudentProgressReportCard(studentName: string, serialNo?: number, opts: ReportRenderOpts = {}): Promise<RenderedReportCard> {
   await ensureFontsLoaded();
-  const W = 1080, H = 1350;
-  const { cv, ctx } = makeHdCanvas(W, H, opts.scale || 2);
+  const W = 1080, H = opts.ratio === '1:1' ? 1080 : 1350;
+  const { cv, ctx } = makeHdCanvas(W, H, opts.scale);
   const norm = normAr(studentName);
   const allDir = buildCumulativeDirectory(appState.results, 'avg', '');
   const rankIdx = allDir.findIndex((x) => x.norm === norm);
   const dirEntry = rankIdx >= 0 ? allDir[rankIdx] : null;
   const histDesc = (appState.results || []).filter((r) => normAr(r.studentName) === norm);
-  const histChrono = histDesc.slice().reverse(); // oldest -> newest (Exam 1, 2, 3, 4...)
+  const histChrono = histDesc.slice().reverse();
   const pcts = histChrono.map((r) => Math.max(0, Math.min(100, Math.round(Number(r.percentage) || 0))));
   const avg = pcts.length ? Math.round(pcts.reduce((s, v) => s + v, 0) / pcts.length) : 0;
   const best = pcts.length ? Math.max(...pcts) : 0;
+  const classAvg = allDir.length ? Math.round(allDir.reduce((s, x) => s + x.avgPct, 0) / allDir.length) : 0;
   const trend = computeStudentTrend(studentName, appState.results);
-
-  let presDays = 0, meritPts = 0;
-  (appState.attendance || []).forEach((rec) => {
-    if (rec.present?.some((x) => normAr(x) === norm)) presDays++;
-    Object.entries(rec.merits || {}).forEach(([k, v]) => { if (normAr(k) === norm) meritPts += Number(v) || 0; });
-  });
+  const att = getStudentAttendanceStats(studentName);
 
   const lvMeta = getActiveLevelMeta().find((m) => m.id === (dirEntry?.levelId || 'L2'));
-  const badgePrefix = serialNo ? ('تقرير طالب #' + serialNo) : 'بطاقة تطور مستوى الطالب';
+  const badgePrefix = serialNo ? ('تقرير طالب #' + serialNo) : 'بطاقة مسار تطور الطالب';
   drawReportShell(
-    ctx,
-    W,
-    H,
-    badgePrefix,
+    ctx, W, H, badgePrefix,
     opts.privacyMask ? ('طالب #' + (serialNo || (rankIdx >= 0 ? rankIdx + 1 : 1))) : studentName,
     (lvMeta ? lvMeta.label : 'طالب مدرسة التوحيد') + '  •  ' + resolveGradeLabel(avg) + '  •  الاتجاه: ' + trend.symbol + ' ' + trend.label,
-    '#0284C7',
-    '#1D4ED8'
+    '#0284C7', '#1D4ED8'
   );
 
   drawKpiRow(ctx, 242, W, [
     { label: 'المعدل التراكمي', value: avg + '%', color: avg >= 85 ? '#34D399' : (avg >= 60 ? '#F5C451' : '#FB7185') },
     { label: 'الترتيب العام', value: rankIdx >= 0 ? ('#' + (rankIdx + 1)) : '—', color: '#FDE68A' },
-    { label: 'عدد الاختبارات', value: String(histChrono.length), color: '#38BDF8' },
-    { label: 'أعلى درجة / النجوم', value: best + '% • ' + meritPts + '⭐', color: '#C084FC' }
+    { label: 'الاختبارات / متوسط الصف', value: histChrono.length + ' • ' + classAvg + '%', color: '#38BDF8' },
+    { label: 'أعلى درجة / النجوم', value: best + '% • ' + att.merits + '⭐', color: '#C084FC' }
   ]);
 
-  // Multi-Exam Progression Curve Box (Exams 1, 2, 3, 4...)
-  const chX = 56, chY = 374, chW = W - 112, chH = 340;
+  const chX = 56, chY = 372, chW = W - 112, chH = H === 1080 ? 290 : 340;
   ctx.fillStyle = 'rgba(255,255,255,0.04)';
   ctx.strokeStyle = 'rgba(56,189,248,0.28)';
   ctx.lineWidth = 2;
@@ -289,13 +306,12 @@ export async function renderStudentProgressReportCard(studentName: string, seria
   ctx.direction = 'rtl';
   ctx.textAlign = 'right';
   ctx.fillStyle = '#F8FAFC';
-  ctx.font = '900 22px Cairo, sans-serif';
-  ctx.fillText('📈 منحنى تطور الأداء عبر الاختبارات (من الأقدم إلى الأحدث)', chX + chW - 26, chY + 34);
+  ctx.font = '900 21px Cairo, sans-serif';
+  ctx.fillText('📈 منحنى تطور الأداء عبر الاختبارات (والخط المتقطّع = متوسط الصف ' + classAvg + '%)', chX + chW - 24, chY + 34);
 
   const plotPts = histChrono.slice(-8);
-  const gx1 = chX + 68, gx2 = chX + chW - 68, gy1 = chY + 76, gy2 = chY + chH - 58;
+  const gx1 = chX + 68, gx2 = chX + chW - 68, gy1 = chY + 74, gy2 = chY + chH - 54;
 
-  // Grid lines (100%, 75%, 50%, 25%)
   [100, 75, 50, 25].forEach((val) => {
     const yy = gy2 - ((val / 100) * (gy2 - gy1));
     ctx.strokeStyle = 'rgba(148,163,184,0.16)';
@@ -310,6 +326,20 @@ export async function renderStudentProgressReportCard(studentName: string, seria
     ctx.fillText(val + '%', gx1 - 18, yy + 4);
   });
 
+  // Class average dashed benchmark line
+  if (classAvg > 0) {
+    const avgY = gy2 - (classAvg / 100) * (gy2 - gy1);
+    ctx.save();
+    ctx.setLineDash([8, 6]);
+    ctx.strokeStyle = 'rgba(245, 196, 81, 0.65)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(gx1, avgY);
+    ctx.lineTo(gx2, avgY);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   if (plotPts.length > 0) {
     const coords = plotPts.map((item, i) => {
       const x = plotPts.length === 1 ? (gx1 + gx2) / 2 : gx1 + (i * (gx2 - gx1)) / (plotPts.length - 1);
@@ -318,7 +348,6 @@ export async function renderStudentProgressReportCard(studentName: string, seria
       return { x, y, pct, label: 'ت ' + (i + 1) };
     });
 
-    // Shaded area under curve
     if (coords.length >= 2) {
       const areaGrad = ctx.createLinearGradient(0, gy1, 0, gy2);
       areaGrad.addColorStop(0, 'rgba(56,189,248,0.34)');
@@ -365,45 +394,45 @@ export async function renderStudentProgressReportCard(studentName: string, seria
     ctx.fillText('لا توجد اختبارات مسجّلة لهذا الطالب بعد.', W / 2, (gy1 + gy2) / 2);
   }
 
-  // Recent Exams Breakdown Table (up to 6 latest exams)
-  const tblY = 738;
+  const tblY = chY + chH + 20;
+  const maxRecent = H === 1080 ? 4 : 6;
+  const tblH = H === 1080 ? 220 : 366;
   ctx.fillStyle = 'rgba(255,255,255,0.04)';
   ctx.strokeStyle = 'rgba(255,255,255,0.12)';
   ctx.lineWidth = 1.5;
-  roundRect(ctx, 56, tblY, W - 112, 366, 22);
+  roundRect(ctx, 56, tblY, W - 112, tblH, 22);
   ctx.fill();
   ctx.stroke();
 
   ctx.textAlign = 'right';
   ctx.fillStyle = '#FDE68A';
-  ctx.font = '900 21px Cairo, sans-serif';
-  ctx.fillText('📋 سجل آخر الاختبارات التفصيلي', W - 82, tblY + 34);
+  ctx.font = '900 20px Cairo, sans-serif';
+  ctx.fillText('📋 سجل آخر الاختبارات التفصيلي', W - 82, tblY + 32);
 
-  const recent6 = histDesc.slice(0, 6);
-  recent6.forEach((r, idx) => {
-    const ry = tblY + 76 + idx * 46;
+  histDesc.slice(0, maxRecent).forEach((r, idx) => {
+    const ry = tblY + 72 + idx * (H === 1080 ? 38 : 46);
     ctx.fillStyle = idx % 2 === 0 ? 'rgba(255,255,255,0.04)' : 'transparent';
-    roundRect(ctx, 72, ry - 18, W - 144, 38, 10);
+    roundRect(ctx, 72, ry - 16, W - 144, H === 1080 ? 32 : 38, 10);
     ctx.fill();
 
     const pct = Math.round(Number(r.percentage) || 0);
     ctx.textAlign = 'right';
     ctx.fillStyle = '#F8FAFC';
-    ctx.font = '700 18px Cairo, sans-serif';
-    ctx.fillText((idx + 1) + '. ' + String(r.examTitle || 'اختبار').slice(0, 34), W - 88, ry);
+    ctx.font = '700 17px Cairo, sans-serif';
+    ctx.fillText((idx + 1) + '. ' + String(r.examTitle || 'اختبار').slice(0, 36), W - 88, ry);
 
     ctx.textAlign = 'left';
     ctx.fillStyle = pct >= 85 ? '#34D399' : (pct >= 60 ? '#F5C451' : '#FB7185');
-    ctx.font = '900 19px Cairo, sans-serif';
+    ctx.font = '900 18px Cairo, sans-serif';
     ctx.fillText(pct + '%  (' + r.score + '/' + r.totalPoints + ')', 88, ry);
   });
 
-  // Educational Summary & Attendance Banner
-  const sumY = 1124;
+  const sumY = tblY + tblH + 16;
+  const sumH = Math.max(76, H - 122 - sumY);
   ctx.fillStyle = 'rgba(16, 185, 129, 0.12)';
   ctx.strokeStyle = 'rgba(52, 211, 153, 0.35)';
   ctx.lineWidth = 1.5;
-  roundRect(ctx, 56, sumY, W - 112, 96, 20);
+  roundRect(ctx, 56, sumY, W - 112, sumH, 20);
   ctx.fill();
   ctx.stroke();
 
@@ -415,23 +444,242 @@ export async function renderStudentProgressReportCard(studentName: string, seria
 
   ctx.textAlign = 'right';
   ctx.fillStyle = '#A7F3D0';
-  ctx.font = '800 18px Cairo, sans-serif';
-  ctx.fillText('التوصية التربوية • الحضور: ' + presDays + ' يوم • نجوم التميّز: ' + meritPts + ' ⭐', W - 82, sumY + 32);
+  ctx.font = '800 17px Cairo, sans-serif';
+  ctx.fillText('الحضور: ' + att.present + ' يوم • الغياب: ' + att.absent + ' • النجوم: ' + att.merits + ' ⭐', W - 82, sumY + 28);
   ctx.fillStyle = '#FFFFFF';
-  ctx.font = '700 18px Cairo, sans-serif';
-  ctx.fillText((opts.customNote && opts.customNote.trim()) ? opts.customNote.trim().slice(0, 88) : advice, W - 82, sumY + 66, W - 164);
+  ctx.font = '700 17px Cairo, sans-serif';
+  ctx.fillText((opts.customNote && opts.customNote.trim()) ? opts.customNote.trim().slice(0, 88) : advice, W - 82, sumY + 58, W - 164);
 
   const prefix = serialNo ? (String(serialNo).padStart(2, '0') + '_') : '';
-  return finalizeCanvasCard(cv, prefix + 'تطور_' + cleanFileSlug(studentName) + '.png', 'تقرير تطور الطالب: ' + studentName, W, H);
+  return finalizeCanvasCard(cv, prefix + 'تطور_' + cleanFileSlug(studentName), 'تقرير تطور الطالب: ' + studentName, W, H);
 }
 
 /**
- * 2. STANDALONE PER-LEVEL REPORT CARD (L1 alone / L2 alone / L3 alone)
+ * 1B. FULL STUDENT EXECUTIVE DOSSIER CARD (Everything about ONE Student: Level Rank, Benchmark, Strengths/Weaknesses, Attendance, Mistakes Count, Notes!)
  */
-export async function renderLevelStandaloneReportCard(levelId: LevelId): Promise<RenderedReportCard> {
+export async function renderStudentFullDossierCard(studentName: string, opts: ReportRenderOpts = {}): Promise<RenderedReportCard> {
   await ensureFontsLoaded();
-  const W = 1080, H = 1350;
-  const { cv, ctx } = makeHdCanvas(W, H, 2);
+  const W = 1080, H = opts.ratio === '1:1' ? 1080 : 1350;
+  const { cv, ctx } = makeHdCanvas(W, H, opts.scale);
+  const norm = normAr(studentName);
+  const allDir = buildCumulativeDirectory(appState.results, 'avg', '');
+  const globalRank = allDir.findIndex((s) => s.norm === norm);
+  const row = globalRank >= 0 ? allDir[globalRank] : null;
+  const lvId: LevelId = (row?.levelId || 'L2') as LevelId;
+  const lvDir = allDir.filter((s) => s.levelId === lvId);
+  const lvRank = lvDir.findIndex((s) => s.norm === norm);
+  const lvAvg = lvDir.length ? Math.round(lvDir.reduce((s, x) => s + x.avgPct, 0) / lvDir.length) : 0;
+  const hist = appState.results.filter((r) => normAr(r.studentName) === norm);
+  const sortedByPct = hist.slice().sort((a, b) => (Number(b.percentage) || 0) - (Number(a.percentage) || 0));
+  const bestExam = sortedByPct[0];
+  const worstExam = sortedByPct[sortedByPct.length - 1];
+  const att = getStudentAttendanceStats(studentName);
+  const prof = appState.studentProfiles[norm] || {};
+  const trend = computeStudentTrend(studentName, appState.results);
+  const lvLabel = getActiveLevelMeta().find((m) => m.id === lvId)?.label || lvId;
+
+  let wrongTotal = 0;
+  let totalQAns = 0;
+  hist.forEach((r) => {
+    (r.review || []).forEach((it) => {
+      totalQAns++;
+      if (!it.isCorrect) wrongTotal++;
+    });
+  });
+  const accPct = totalQAns > 0 ? Math.round(((totalQAns - wrongTotal) / totalQAns) * 100) : (row?.avgPct || 0);
+  const avg = row?.avgPct || 0;
+  const diffFromLv = avg - lvAvg;
+
+  drawReportShell(
+    ctx, W, H, 'الملف التفصيلي الشامل للطالب',
+    opts.privacyMask ? ('طالب #' + (globalRank >= 0 ? globalRank + 1 : 1)) : studentName,
+    lvLabel + '  •  الترتيب العام #' + (globalRank >= 0 ? globalRank + 1 : '—') + '  •  ترتيب المستوى #' + (lvRank >= 0 ? lvRank + 1 : '—'),
+    '#0F766E', '#0284C7'
+  );
+
+  drawKpiRow(ctx, 242, W, [
+    { label: 'المعدل التراكمي', value: avg + '%', color: avg >= 85 ? '#34D399' : (avg >= 60 ? '#F5C451' : '#FB7185') },
+    { label: 'الفرق عن متوسط المستوى', value: (diffFromLv >= 0 ? '+' : '') + diffFromLv + '%', color: diffFromLv >= 0 ? '#34D399' : '#FB7185' },
+    { label: 'دقة الإجابات', value: accPct + '%', color: '#38BDF8' },
+    { label: 'الاتجاه / النجوم', value: trend.symbol + ' • ' + att.merits + '⭐', color: '#FDE68A' }
+  ]);
+
+  // Benchmark Visual Bar (Student vs Level Avg)
+  const bmY = 374;
+  ctx.fillStyle = 'rgba(255,255,255,0.04)';
+  ctx.strokeStyle = 'rgba(56,189,248,0.28)';
+  ctx.lineWidth = 1.5;
+  roundRect(ctx, 56, bmY, W - 112, 178, 22);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.direction = 'rtl';
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#F8FAFC';
+  ctx.font = '900 20px Cairo, sans-serif';
+  ctx.fillText('⚖️ موقع الطالب مقارنةً بمتوسط ' + lvLabel, W - 82, bmY + 34);
+
+  const drawBar = (lbl: string, val: number, col: string, ry: number) => {
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#E2E8F0';
+    ctx.font = '800 18px Cairo, sans-serif';
+    ctx.fillText(lbl, W - 82, ry);
+    const bx = 170, bw = W - 430;
+    ctx.fillStyle = 'rgba(255,255,255,0.08)';
+    roundRect(ctx, bx, ry - 11, bw, 22, 11);
+    ctx.fill();
+    if (val > 0) {
+      ctx.fillStyle = col;
+      const fw = Math.max(20, Math.round((bw * Math.min(100, val)) / 100));
+      roundRect(ctx, bx + bw - fw, ry - 11, fw, 22, 11);
+      ctx.fill();
+    }
+    ctx.textAlign = 'left';
+    ctx.fillStyle = col;
+    ctx.font = '900 20px Cairo, sans-serif';
+    ctx.fillText(val + '%', 82, ry);
+  };
+  drawBar('معدل الطالب', avg, '#38BDF8', bmY + 88);
+  drawBar('متوسط المستوى', lvAvg, '#F5C451', bmY + 138);
+
+  // Detailed Diagnosis Grid (Strengths, Weaknesses, Attendance, Integrity, Teacher Notes)
+  const diagY = 574;
+  const diagItems: Array<{ icon: string; title: string; detail: string; col: string }> = [
+    {
+      icon: '💪',
+      title: 'أقوى أداء (نقطة القوة)',
+      detail: bestExam ? (bestExam.examTitle.slice(0, 38) + ' — ' + Math.round(bestExam.percentage) + '% (' + bestExam.score + '/' + bestExam.totalPoints + ')') : 'لا توجد اختبارات بعد',
+      col: '#34D399'
+    },
+    {
+      icon: '🎯',
+      title: 'أضعف أداء (نقطة تحتاج مراجعة)',
+      detail: worstExam ? (worstExam.examTitle.slice(0, 38) + ' — ' + Math.round(worstExam.percentage) + '% (' + worstExam.score + '/' + worstExam.totalPoints + ')') : 'لا توجد اختبارات بعد',
+      col: '#FB7185'
+    },
+    {
+      icon: '📅',
+      title: 'الحضور والانضباط والنجوم',
+      detail: 'الحضور: ' + att.present + ' يوم  •  الغياب: ' + att.absent + ' يوم  •  نجوم التميّز: ' + att.merits + ' ⭐  •  المخالفات: ' + (row?.totalViolations || 0),
+      col: '#F5C451'
+    },
+    {
+      icon: '📝',
+      title: 'تحليل الأخطاء وسرعة الإجابة',
+      detail: 'إجمالي الأسئلة المجابة: ' + totalQAns + '  •  الأخطاء المسجّلة: ' + wrongTotal + '  •  متوسط زمن الورقة: ' + Math.round((row?.avgTimeSec || 0) / 60) + ' دقيقة',
+      col: '#38BDF8'
+    },
+    {
+      icon: '👨‍🏫',
+      title: 'ملاحظة المعلم وولي الأمر',
+      detail: (opts.customNote && opts.customNote.trim()) || prof.teacherNote || (avg >= 85 ? 'طالب متميّز ومنضبط؛ نشكر متابعة الأسرة الكريمة.' : 'يُنصح بمراجعة الدروس السابقة وتخصيص وقت تدريب منزلي.'),
+      col: '#C084FC'
+    }
+  ];
+
+  const rowStep = H === 1080 ? 78 : 114;
+  diagItems.forEach((d, idx) => {
+    const ry = diagY + idx * rowStep;
+    if (ry + rowStep - 12 > H - 115) return;
+    ctx.fillStyle = 'rgba(255,255,255,0.045)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.lineWidth = 1.5;
+    roundRect(ctx, 56, ry, W - 112, rowStep - 14, 18);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = d.col;
+    ctx.font = '900 19px Cairo, sans-serif';
+    ctx.fillText(d.icon + '  ' + d.title, W - 82, ry + 28);
+    ctx.fillStyle = '#F8FAFC';
+    ctx.font = '700 17px Cairo, sans-serif';
+    ctx.fillText(d.detail.slice(0, 74), W - 82, ry + (H === 1080 ? 52 : 66), W - 164);
+  });
+
+  return finalizeCanvasCard(cv, 'ملف_شامل_' + cleanFileSlug(studentName), 'الملف التفصيلي الشامل: ' + studentName, W, H);
+}
+
+/**
+ * 1C. STUDENT REPEATED MISTAKES REVIEW CARD (Aggregates Wrong Questions Across ALL Student Exams!)
+ */
+export async function renderStudentMistakesSummaryCard(studentName: string, opts: ReportRenderOpts = {}): Promise<RenderedReportCard> {
+  await ensureFontsLoaded();
+  const W = 1080, H = opts.ratio === '1:1' ? 1080 : 1350;
+  const { cv, ctx } = makeHdCanvas(W, H, opts.scale);
+  const norm = normAr(studentName);
+  const hist = appState.results.filter((r) => normAr(r.studentName) === norm);
+
+  const mistakes: Array<{ q: string; yours: string; right: string; exam: string }> = [];
+  hist.forEach((r) => {
+    (r.review || []).forEach((it) => {
+      if (!it.isCorrect) {
+        mistakes.push({
+          q: String(it.text || 'سؤال').trim(),
+          yours: String(it.studentAnswer || 'بلا إجابة').trim(),
+          right: String(it.correctAnswer || '—').trim(),
+          exam: String(r.examTitle || '').trim()
+        });
+      }
+    });
+  });
+
+  drawReportShell(
+    ctx, W, H, 'خطة مراجعة الأخطاء المركّزة',
+    opts.privacyMask ? 'بطاقة مراجعة الأخطاء' : ('أخطاء الطالب: ' + studentName),
+    'إجمالي الأخطاء المرصودة عبر ' + hist.length + ' اختبار: ' + mistakes.length + ' نقطة للمراجعة',
+    '#E11D48', '#9F1239'
+  );
+
+  const boxY = 248, boxH = H - 376;
+  ctx.fillStyle = 'rgba(255,255,255,0.04)';
+  ctx.strokeStyle = 'rgba(244,63,94,0.28)';
+  ctx.lineWidth = 2;
+  roundRect(ctx, 56, boxY, W - 112, boxH, 24);
+  ctx.fill();
+  ctx.stroke();
+
+  if (!mistakes.length) {
+    ctx.direction = 'rtl';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#34D399';
+    ctx.font = '900 28px Cairo, sans-serif';
+    ctx.fillText('🎉 ما شاء الله! لا توجد أخطاء مسجّلة لهذا الطالب!', W / 2, boxY + boxH / 2);
+  } else {
+    const maxItems = H === 1080 ? 5 : 7;
+    const step = Math.floor((boxH - 40) / maxItems);
+    mistakes.slice(0, maxItems).forEach((m, i) => {
+      const ry = boxY + 22 + i * step;
+      ctx.fillStyle = 'rgba(255,255,255,0.045)';
+      roundRect(ctx, 74, ry, W - 148, step - 12, 16);
+      ctx.fill();
+
+      ctx.direction = 'rtl';
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '900 18px Cairo, sans-serif';
+      ctx.fillText((i + 1) + '. ' + m.q.slice(0, 66), W - 92, ry + 26, W - 184);
+
+      ctx.fillStyle = '#FDA4AF';
+      ctx.font = '700 15px Cairo, sans-serif';
+      ctx.fillText('✗ إجابته: ' + m.yours.slice(0, 34) + '   •   (' + m.exam.slice(0, 22) + ')', W - 92, ry + 58, W - 184);
+
+      ctx.fillStyle = '#34D399';
+      ctx.font = '800 16px Cairo, sans-serif';
+      ctx.fillText('✓ الإجابة الصحيحة: ' + m.right.slice(0, 56), W - 92, ry + 86, W - 184);
+    });
+  }
+
+  return finalizeCanvasCard(cv, 'أخطاء_' + cleanFileSlug(studentName), 'سجل أخطاء ومراجعة: ' + studentName, W, H);
+}
+
+/**
+ * 2. STANDALONE PER-LEVEL DETAILED REPORT CARD (L1 alone / L2 alone / L3 alone)
+ */
+export async function renderLevelStandaloneReportCard(levelId: LevelId, opts: ReportRenderOpts = {}): Promise<RenderedReportCard> {
+  await ensureFontsLoaded();
+  const W = 1080, H = opts.ratio === '1:1' ? 1080 : 1350;
+  const { cv, ctx } = makeHdCanvas(W, H, opts.scale);
   const meta = getActiveLevelMeta().find((m) => m.id === levelId) || { id: levelId, label: levelId, ageRange: '' };
   const dir = buildCumulativeDirectory(appState.results, 'avg', '').filter((s) => s.levelId === levelId);
   const normSet = new Set(dir.map((s) => s.norm));
@@ -440,34 +688,31 @@ export async function renderLevelStandaloneReportCard(levelId: LevelId): Promise
   const avg = dir.length ? Math.round(dir.reduce((s, x) => s + x.avgPct, 0) / dir.length) : 0;
   const passRate = dir.length ? Math.round((dir.filter((x) => x.avgPct >= passMark).length / dir.length) * 100) : 0;
   const top85 = dir.filter((x) => x.avgPct >= 85).length;
+  const lowCnt = dir.filter((x) => x.avgPct < passMark).length;
 
   const pal = levelId === 'L1' ? ['#059669', '#0F766E'] : (levelId === 'L2' ? ['#0284C7', '#1D4ED8'] : ['#B45309', '#92400E']);
   drawReportShell(
-    ctx,
-    W,
-    H,
-    'تقرير مستوى مستقل (' + levelId + ')',
+    ctx, W, H, 'تقرير مستوى تفصيلي (' + levelId + ')',
     meta.label,
-    (meta.ageRange ? (meta.ageRange + '  •  ') : '') + dir.length + ' طالب  •  ' + levelResults.length + ' ورقة اختبار',
-    pal[0],
-    pal[1]
+    (meta.ageRange ? (meta.ageRange + '  •  ') : '') + dir.length + ' طالب  •  متابعة عاجلة: ' + lowCnt,
+    pal[0], pal[1]
   );
 
   drawKpiRow(ctx, 242, W, [
     { label: 'عدد الطلاب', value: String(dir.length), color: '#38BDF8' },
     { label: 'متوسط المستوى', value: avg + '%', color: '#F5C451' },
     { label: 'نسبة النجاح', value: passRate + '%', color: '#34D399' },
-    { label: 'المتفوّقون 85%+', value: String(top85), color: '#C084FC' }
+    { label: 'متفوّق / متابعة', value: top85 + ' / ' + lowCnt, color: '#C084FC' }
   ]);
 
   drawTierBars(ctx, 372, W, levelResults);
 
-  // Top Ranked Students Table inside this Level (up to 10)
   const listY = 574;
+  const listH = H - 126 - listY;
   ctx.fillStyle = 'rgba(255,255,255,0.04)';
   ctx.strokeStyle = 'rgba(255,255,255,0.12)';
   ctx.lineWidth = 1.5;
-  roundRect(ctx, 56, listY, W - 112, 640, 24);
+  roundRect(ctx, 56, listY, W - 112, listH, 24);
   ctx.fill();
   ctx.stroke();
 
@@ -475,18 +720,20 @@ export async function renderLevelStandaloneReportCard(levelId: LevelId): Promise
   ctx.textAlign = 'right';
   ctx.fillStyle = '#FDE68A';
   ctx.font = '900 22px Cairo, sans-serif';
-  ctx.fillText('🏆 ترتيب طلاب ' + meta.label + ' (أعلى 10 طلاب)', W - 82, listY + 36);
+  const maxShow = H === 1080 ? 6 : 10;
+  ctx.fillText('🏆 ترتيب طلاب ' + meta.label + ' (أعلى ' + Math.min(maxShow, dir.length) + ' طلاب)', W - 82, listY + 34);
 
   const medals = ['🥇', '🥈', '🥉'];
-  const shown = dir.slice(0, 10);
+  const shown = dir.slice(0, maxShow);
   if (!shown.length) {
     ctx.textAlign = 'center';
     ctx.fillStyle = '#94A3B8';
     ctx.font = '700 22px Cairo, sans-serif';
-    ctx.fillText('لا توجد نتائج مسجّلة لهذا المستوى بعد.', W / 2, listY + 310);
+    ctx.fillText('لا توجد نتائج مسجّلة لهذا المستوى بعد.', W / 2, listY + listH / 2);
   } else {
     shown.forEach((s, idx) => {
-      const ry = listY + 86 + idx * 54;
+      const ry = listY + 82 + idx * 54;
+      if (ry > listY + listH - 22) return;
       ctx.fillStyle = idx < 3 ? 'rgba(245,196,81,0.10)' : (idx % 2 === 0 ? 'rgba(255,255,255,0.035)' : 'transparent');
       roundRect(ctx, 72, ry - 20, W - 144, 44, 12);
       ctx.fill();
@@ -496,7 +743,7 @@ export async function renderLevelStandaloneReportCard(levelId: LevelId): Promise
       ctx.fillStyle = '#FFFFFF';
       ctx.font = (idx < 3 ? '900' : '700') + ' 19px Cairo, sans-serif';
       const rk = idx < 3 ? medals[idx] : ((idx + 1) + '.');
-      ctx.fillText(rk + '  ' + s.displayName.slice(0, 32), W - 88, ry);
+      ctx.fillText(rk + '  ' + maskStudentLabel(s.displayName, idx, opts.privacyMask).slice(0, 32), W - 88, ry);
 
       ctx.textAlign = 'left';
       ctx.fillStyle = s.avgPct >= 85 ? '#34D399' : (s.avgPct >= passMark ? '#F5C451' : '#FB7185');
@@ -506,16 +753,16 @@ export async function renderLevelStandaloneReportCard(levelId: LevelId): Promise
     });
   }
 
-  return finalizeCanvasCard(cv, 'تقرير_مستوى_' + levelId + '.png', 'تقرير ' + meta.label, W, H);
+  return finalizeCanvasCard(cv, 'تقرير_مستوى_' + levelId, 'تقرير ' + meta.label, W, H);
 }
 
 /**
  * 3. LEVELS COMPARISON EXECUTIVE HD CARD (L1 vs L2 vs L3)
  */
-export async function renderLevelsComparisonReportCard(): Promise<RenderedReportCard> {
+export async function renderLevelsComparisonReportCard(opts: ReportRenderOpts = {}): Promise<RenderedReportCard> {
   await ensureFontsLoaded();
   const W = 1080, H = 1350;
-  const { cv, ctx } = makeHdCanvas(W, H, 2);
+  const { cv, ctx } = makeHdCanvas(W, H, opts.scale);
   const allDir = buildCumulativeDirectory(appState.results, 'avg', '');
   const stats = computeLevelComparisonStats(appState.results);
   const topByLevel: Record<LevelId, number> = { L1: 0, L2: 0, L3: 0 };
@@ -526,14 +773,10 @@ export async function renderLevelsComparisonReportCard(): Promise<RenderedReport
   const bestLv = stats.slice().sort((a, b) => b.avgPct - a.avgPct)[0];
 
   drawReportShell(
-    ctx,
-    W,
-    H,
-    'مقارنة المستويات الثلاثة',
+    ctx, W, H, 'مقارنة المستويات الثلاثة',
     'التقرير المقارن الشامل بين المستويات',
     'إجمالي الطلاب: ' + totalStu + '  •  الأعلى أداءً: ' + (bestLv && bestLv.uniqueStudents > 0 ? (bestLv.label + ' (' + bestLv.avgPct + '%)') : '—'),
-    '#7C3AED',
-    '#2563EB'
+    '#7C3AED', '#2563EB'
   );
 
   const colors = ['#10B981', '#38BDF8', '#F5C451'];
@@ -557,7 +800,6 @@ export async function renderLevelsComparisonReportCard(): Promise<RenderedReport
     ctx.font = '900 34px Cairo, sans-serif';
     ctx.fillText(st.avgPct + '%', 86, cy + 42);
 
-    // Visual horizontal progress bar
     const bx = 82, bw = W - 164, by = cy + 80;
     ctx.fillStyle = 'rgba(255,255,255,0.09)';
     roundRect(ctx, bx, by, bw, 22, 11);
@@ -569,7 +811,6 @@ export async function renderLevelsComparisonReportCard(): Promise<RenderedReport
       ctx.fill();
     }
 
-    // 3 sub-metrics
     const subY = cy + 150;
     const subItems = [
       { l: 'عدد الطلاب', v: String(st.uniqueStudents) },
@@ -588,19 +829,17 @@ export async function renderLevelsComparisonReportCard(): Promise<RenderedReport
     });
   });
 
-  // Overall Tier Distribution Footer Card
   drawTierBars(ctx, 1020, W, appState.results);
-
-  return finalizeCanvasCard(cv, 'مقارنة_المستويات_الثلاثة.png', 'تقرير مقارنة المستويات الثلاثة', W, H);
+  return finalizeCanvasCard(cv, 'مقارنة_المستويات_الثلاثة', 'تقرير مقارنة المستويات الثلاثة', W, H);
 }
 
 /**
  * 4. FULL SINGLE-EXAM EXECUTIVE REPORT HD CARD
  */
-export async function renderExamFullReportCard(examId: string): Promise<RenderedReportCard> {
+export async function renderExamFullReportCard(examId: string, opts: ReportRenderOpts = {}): Promise<RenderedReportCard> {
   await ensureFontsLoaded();
   const W = 1080, H = 1350;
-  const { cv, ctx } = makeHdCanvas(W, H, 2);
+  const { cv, ctx } = makeHdCanvas(W, H, opts.scale);
   const ex = appState.exams.find((e) => e.examId === examId);
   const list = appState.results.filter((r) => !examId || r.examId === examId);
   const sorted = list.slice().sort((a, b) => (Number(b.percentage) || 0) - (Number(a.percentage) || 0));
@@ -611,14 +850,10 @@ export async function renderExamFullReportCard(examId: string): Promise<Rendered
   const titleStr = ex?.title || sorted[0]?.examTitle || 'تقرير جميع الاختبارات';
 
   drawReportShell(
-    ctx,
-    W,
-    H,
-    'تقرير اختبار شامل',
+    ctx, W, H, 'تقرير اختبار تفصيلي شامل',
     titleStr,
     (ex?.subject ? ('المادة: ' + ex.subject + '  •  ') : '') + 'المشاركون: ' + list.length + ' طالب',
-    '#B45309',
-    '#9A3412'
+    '#B45309', '#9A3412'
   );
 
   drawKpiRow(ctx, 242, W, [
@@ -630,12 +865,11 @@ export async function renderExamFullReportCard(examId: string): Promise<Rendered
 
   drawTierBars(ctx, 372, W, list);
 
-  // Top 8 students in this exam
   const boxY = 574;
   ctx.fillStyle = 'rgba(255,255,255,0.04)';
   ctx.strokeStyle = 'rgba(255,255,255,0.12)';
   ctx.lineWidth = 1.5;
-  roundRect(ctx, 56, boxY, W - 112, 500, 24);
+  roundRect(ctx, 56, boxY, W - 112, 460, 24);
   ctx.fill();
   ctx.stroke();
 
@@ -646,15 +880,15 @@ export async function renderExamFullReportCard(examId: string): Promise<Rendered
   ctx.fillText('🥇 أوائل هذا الاختبار', W - 82, boxY + 34);
 
   const medals = ['🥇', '🥈', '🥉'];
-  sorted.slice(0, 8).forEach((r, i) => {
-    const ry = boxY + 80 + i * 50;
+  sorted.slice(0, 7).forEach((r, i) => {
+    const ry = boxY + 82 + i * 52;
     ctx.fillStyle = i < 3 ? 'rgba(245,196,81,0.10)' : (i % 2 === 0 ? 'rgba(255,255,255,0.035)' : 'transparent');
-    roundRect(ctx, 72, ry - 18, W - 144, 40, 10);
+    roundRect(ctx, 72, ry - 18, W - 144, 42, 10);
     ctx.fill();
     ctx.textAlign = 'right';
     ctx.fillStyle = '#FFFFFF';
     ctx.font = (i < 3 ? '900' : '700') + ' 19px Cairo, sans-serif';
-    ctx.fillText((i < 3 ? medals[i] : ((i + 1) + '.')) + '  ' + String(r.studentName || '').slice(0, 34), W - 88, ry);
+    ctx.fillText((i < 3 ? medals[i] : ((i + 1) + '.')) + '  ' + maskStudentLabel(String(r.studentName || ''), i, opts.privacyMask).slice(0, 34), W - 88, ry);
     ctx.textAlign = 'left';
     const pct = Math.round(Number(r.percentage) || 0);
     ctx.fillStyle = pct >= 85 ? '#34D399' : (pct >= passMark ? '#F5C451' : '#FB7185');
@@ -662,39 +896,100 @@ export async function renderExamFullReportCard(examId: string): Promise<Rendered
     ctx.fillText(pct + '% (' + r.score + '/' + r.totalPoints + ')', 88, ry);
   });
 
-  // Hardest Question Pedagogical Note
-  const psycho = computePsychometrics(list);
-  const hardest = psycho.slice().sort((a, b) => a.difficultyP - b.difficultyP)[0];
-  const noteY = 1094;
+  // Top 2 Hardest Questions Pedagogical Analysis
+  const psycho = computePsychometrics(list).slice().sort((a, b) => a.difficultyP - b.difficultyP);
+  const noteY = 1054;
   ctx.fillStyle = 'rgba(245, 158, 11, 0.12)';
   ctx.strokeStyle = 'rgba(245, 196, 81, 0.35)';
   ctx.lineWidth = 1.5;
-  roundRect(ctx, 56, noteY, W - 112, 120, 20);
+  roundRect(ctx, 56, noteY, W - 112, 160, 20);
   ctx.fill();
   ctx.stroke();
 
   ctx.textAlign = 'right';
   ctx.fillStyle = '#FDE68A';
   ctx.font = '900 19px Cairo, sans-serif';
-  ctx.fillText('🎯 أبرز نقطة للمراجعة الصفّية:', W - 82, noteY + 36);
+  ctx.fillText('🎯 أصعب الأسئلة للمراجعة الصفّية:', W - 82, noteY + 34);
   ctx.fillStyle = '#FFFFFF';
-  ctx.font = '700 18px Cairo, sans-serif';
-  ctx.fillText(
-    hardest
-      ? ('أصعب سؤال: «' + hardest.text.slice(0, 52) + '» — نسبة الإتقان ' + Math.round(hardest.difficultyP * 100) + '%')
-      : 'أداء متوازن ومستقر عبر جميع أسئلة الاختبار.',
-    W - 82,
-    noteY + 78,
-    W - 164
-  );
+  ctx.font = '700 17px Cairo, sans-serif';
+  if (!psycho.length) {
+    ctx.fillText('أداء متوازن ومستقر عبر جميع أسئلة الاختبار.', W - 82, noteY + 80, W - 164);
+  } else {
+    psycho.slice(0, 2).forEach((q, idx) => {
+      ctx.fillText((idx + 1) + '. «' + q.text.slice(0, 50) + '» — إتقان ' + Math.round(q.difficultyP * 100) + '%', W - 82, noteY + 74 + idx * 42, W - 164);
+    });
+  }
 
-  return finalizeCanvasCard(cv, 'تقرير_اختبار_' + cleanFileSlug(titleStr) + '.png', 'تقرير اختبار: ' + titleStr, W, H);
+  return finalizeCanvasCard(cv, 'تقرير_اختبار_' + cleanFileSlug(titleStr), 'تقرير اختبار: ' + titleStr, W, H);
 }
 
 /**
- * 5. ALL-STUDENTS PAGINATED MULTI-CARD ALBUM (10 students per HD card -> Pages 1, 2, 3, 4... shareable ALL AT ONCE!)
+ * 4B. EXAM ABSENTEES REPORT CARD (Matches All Known Students/Rosters against Exam Participants!)
  */
-export async function renderAllStudentsAlbumCards(levelFilter: LevelId | 'all' = 'all'): Promise<RenderedReportCard[]> {
+export async function renderExamAbsenteesCard(examId: string, opts: ReportRenderOpts = {}): Promise<RenderedReportCard> {
+  await ensureFontsLoaded();
+  const W = 1080, H = 1350;
+  const { cv, ctx } = makeHdCanvas(W, H, opts.scale);
+  const ex = appState.exams.find((e) => e.examId === examId);
+  const titleStr = ex?.title || 'الاختبار المحدّد';
+  const participants = new Set(appState.results.filter((r) => r.examId === examId).map((r) => normAr(r.studentName)));
+
+  const knownMap = new Map<string, string>();
+  (appState.rosters || []).forEach((ros) => (ros.students || []).forEach((nm) => { const n = normAr(nm); if (n) knownMap.set(n, nm); }));
+  buildCumulativeDirectory(appState.results, 'name', '').forEach((s) => { if (!knownMap.has(s.norm)) knownMap.set(s.norm, s.displayName); });
+
+  const absentees = Array.from(knownMap.entries())
+    .filter(([norm]) => !participants.has(norm))
+    .map(([, display]) => display)
+    .sort((a, b) => a.localeCompare(b, 'ar'));
+
+  drawReportShell(
+    ctx, W, H, 'تقرير المتغيّبين عن الاختبار',
+    titleStr,
+    'الممتحنون: ' + participants.size + '  •  المتغيّبون المرصودون: ' + absentees.length + ' طالب',
+    '#DC2626', '#991B1B'
+  );
+
+  const boxY = 248, boxH = H - 376;
+  ctx.fillStyle = 'rgba(255,255,255,0.04)';
+  ctx.strokeStyle = 'rgba(248,113,113,0.32)';
+  ctx.lineWidth = 2;
+  roundRect(ctx, 56, boxY, W - 112, boxH, 24);
+  ctx.fill();
+  ctx.stroke();
+
+  if (!absentees.length) {
+    ctx.direction = 'rtl';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#34D399';
+    ctx.font = '900 26px Cairo, sans-serif';
+    ctx.fillText('✅ رائع! جميع الطلاب المسجّلين قدّموا هذا الاختبار.', W / 2, boxY + boxH / 2);
+  } else {
+    const shown = absentees.slice(0, 24);
+    const colW = (W - 156) / 2;
+    shown.forEach((nm, i) => {
+      const col = i < 12 ? 0 : 1;
+      const rowIdx = i % 12;
+      const rx = col === 0 ? (W - 82 - colW) : 74;
+      const ry = boxY + 42 + rowIdx * 76;
+      ctx.fillStyle = 'rgba(255,255,255,0.045)';
+      roundRect(ctx, rx, ry - 22, colW, 56, 12);
+      ctx.fill();
+      ctx.direction = 'rtl';
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '800 19px Cairo, sans-serif';
+      ctx.fillText((i + 1) + '. ' + nm.slice(0, 24), rx + colW - 16, ry + 6);
+    });
+  }
+
+  return finalizeCanvasCard(cv, 'متغيبو_' + cleanFileSlug(titleStr), 'المتغيّبون عن: ' + titleStr, W, H);
+}
+
+/**
+ * 5. ALL-STUDENTS PAGINATED MULTI-CARD ALBUM (10 students per HD card -> Pages 1, 2, 3, 4...!)
+ */
+export async function renderAllStudentsAlbumCards(levelFilter: LevelId | 'all' = 'all', opts: ReportRenderOpts = {}): Promise<RenderedReportCard[]> {
   await ensureFontsLoaded();
   const full = buildCumulativeDirectory(appState.results, 'avg', '');
   const list = levelFilter === 'all' ? full : full.filter((s) => s.levelId === levelFilter);
@@ -710,154 +1005,113 @@ export async function renderAllStudentsAlbumCards(levelFilter: LevelId | 'all' =
   const cards: RenderedReportCard[] = [];
 
   for (let p = 0; p < totalPages; p++) {
-    const W = 1080, H = 1350;
-    const { cv, ctx } = makeHdCanvas(W, H, 2);
-    const slice = list.slice(p * pageSize, (p + 1) * pageSize);
-
-    drawReportShell(
-      ctx,
-      W,
-      H,
-      'كشف ' + lvLabel + ' • بطاقة ' + (p + 1) + ' من ' + totalPages,
-      'التقرير التراكمي الشامل للطلاب',
-      'الإجمالي: ' + list.length + ' طالب  •  المتوسط العام: ' + overallAvg + '%  •  صفحة ' + (p + 1) + '/' + totalPages,
-      '#0F766E',
-      '#064E3B'
-    );
-
-    const tblY = 248;
-    ctx.fillStyle = 'rgba(255,255,255,0.04)';
-    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-    ctx.lineWidth = 1.5;
-    roundRect(ctx, 56, tblY, W - 112, 960, 24);
-    ctx.fill();
-    ctx.stroke();
-
-    // Header bar
-    ctx.fillStyle = 'rgba(255,255,255,0.08)';
-    roundRect(ctx, 72, tblY + 18, W - 144, 52, 12);
-    ctx.fill();
-    ctx.direction = 'rtl';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#FDE68A';
-    ctx.font = '900 18px Cairo, sans-serif';
-    ctx.textAlign = 'right';
-    ctx.fillText('الترتيب واسم الطالب', W - 92, tblY + 44);
-    ctx.textAlign = 'center';
-    ctx.fillText('الاختبارات', 390, tblY + 44);
-    ctx.fillText('الاتجاه', 260, tblY + 44);
-    ctx.textAlign = 'left';
-    ctx.fillText('المعدل', 92, tblY + 44);
-
-    const medals = ['🥇', '🥈', '🥉'];
-    slice.forEach((s, i) => {
-      const globalRank = p * pageSize + i;
-      const ry = tblY + 114 + i * 84;
-      ctx.fillStyle = globalRank < 3 ? 'rgba(245,196,81,0.11)' : (i % 2 === 0 ? 'rgba(255,255,255,0.03)' : 'transparent');
-      roundRect(ctx, 72, ry - 30, W - 144, 68, 14);
-      ctx.fill();
-
-      const tr = computeStudentTrend(s.displayName, appState.results);
-      ctx.textAlign = 'right';
-      ctx.fillStyle = '#FFFFFF';
-      ctx.font = (globalRank < 3 ? '900' : '800') + ' 20px Cairo, sans-serif';
-      const rk = globalRank < 3 ? medals[globalRank] : ((globalRank + 1) + '.');
-      ctx.fillText(rk + '  ' + s.displayName.slice(0, 30), W - 92, ry - 6);
-      ctx.fillStyle = '#94A3B8';
-      ctx.font = '700 14px Cairo, sans-serif';
-      ctx.fillText(s.levelId + ' • المحصلة: ' + s.totalScore + '/' + s.totalMax, W - 92, ry + 19);
-
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#CBD5E1';
-      ctx.font = '800 19px Cairo, sans-serif';
-      ctx.fillText(String(s.examCount), 390, ry);
-
-      ctx.fillStyle = tr.direction === 'up' ? '#34D399' : (tr.direction === 'down' ? '#FB7185' : '#94A3B8');
-      ctx.font = '900 18px Cairo, sans-serif';
-      ctx.fillText(tr.direction === 'single' ? '•' : (tr.symbol + ' ' + tr.label), 260, ry);
-
-      ctx.textAlign = 'left';
-      ctx.fillStyle = s.avgPct >= 85 ? '#34D399' : (s.avgPct >= passMark ? '#F5C451' : '#FB7185');
-      ctx.font = '900 24px Cairo, sans-serif';
-      ctx.fillText(s.avgPct + '%', 92, ry);
-    });
-
-    cards.push(
-      finalizeCanvasCard(
-        cv,
-        'كشف_' + cleanFileSlug(lvLabel) + '_صفحة_' + (p + 1) + '.png',
-        'كشف ' + lvLabel + ' (' + (p + 1) + '/' + totalPages + ')',
-        W,
-        H
-      )
-    );
+    cards.push(await renderAllStudentsAlbumSinglePage(list, p, totalPages, pageSize, passMark, overallAvg, lvLabel, opts));
   }
   return cards;
 }
 
-/**
- * 6. UNIFIED VISUAL REPORTS, COMPARISONS & BATCH HD SHARE STUDIO MODAL
- */
+async function renderAllStudentsAlbumSinglePage(
+  list: ReturnType<typeof buildCumulativeDirectory>,
+  p: number,
+  totalPages: number,
+  pageSize: number,
+  passMark: number,
+  overallAvg: number,
+  lvLabel: string,
+  opts: ReportRenderOpts = {}
+): Promise<RenderedReportCard> {
+  await ensureFontsLoaded();
+  const W = 1080, H = 1350;
+  const { cv, ctx } = makeHdCanvas(W, H, opts.scale);
+  const slice = list.slice(p * pageSize, (p + 1) * pageSize);
 
-function maskStudentLabel(name: string, idx: number, privacyMask?: boolean): string {
-  if (!privacyMask) return name;
-  return 'طالب #' + (idx + 1);
-}
+  drawReportShell(
+    ctx, W, H,
+    'كشف ' + lvLabel + ' • بطاقة ' + (p + 1) + ' من ' + totalPages,
+    'التقرير التراكمي الشامل للطلاب',
+    'الإجمالي: ' + list.length + ' طالب  •  المتوسط العام: ' + overallAvg + '%  •  صفحة ' + (p + 1) + '/' + totalPages,
+    '#0F766E', '#064E3B'
+  );
 
-/**
- * Arabic Excel-Ready CSV Export (UTF-8 BOM + Formula-Injection Safe via csvSafeCell).
- */
-export function exportReportsExcelCsv(levelFilter: LevelId | 'all' = 'all'): void {
-  const full = buildCumulativeDirectory(appState.results, 'avg', '');
-  const list = levelFilter === 'all' ? full : full.filter((s) => s.levelId === levelFilter);
-  if (!list.length) {
-    toast('لا توجد بيانات طلاب للتصدير بعد.', 'warn');
-    return;
-  }
-  const header = ['الترتيب', 'اسم الطالب', 'المستوى', 'عدد الاختبارات', 'المعدل %', 'المحصلة', 'الحد الأقصى', 'الاتجاه', 'التقدير', 'المخالفات'];
-  const rows = list.map((s, idx) => {
+  const tblY = 248;
+  ctx.fillStyle = 'rgba(255,255,255,0.04)';
+  ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+  ctx.lineWidth = 1.5;
+  roundRect(ctx, 56, tblY, W - 112, 960, 24);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = 'rgba(255,255,255,0.08)';
+  roundRect(ctx, 72, tblY + 18, W - 144, 52, 12);
+  ctx.fill();
+  ctx.direction = 'rtl';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#FDE68A';
+  ctx.font = '900 18px Cairo, sans-serif';
+  ctx.textAlign = 'right';
+  ctx.fillText('الترتيب واسم الطالب', W - 92, tblY + 44);
+  ctx.textAlign = 'center';
+  ctx.fillText('الاختبارات', 390, tblY + 44);
+  ctx.fillText('الاتجاه', 260, tblY + 44);
+  ctx.textAlign = 'left';
+  ctx.fillText('المعدل', 92, tblY + 44);
+
+  const medals = ['🥇', '🥈', '🥉'];
+  slice.forEach((s, i) => {
+    const globalRank = p * pageSize + i;
+    const ry = tblY + 114 + i * 84;
+    ctx.fillStyle = globalRank < 3 ? 'rgba(245,196,81,0.11)' : (i % 2 === 0 ? 'rgba(255,255,255,0.03)' : 'transparent');
+    roundRect(ctx, 72, ry - 30, W - 144, 68, 14);
+    ctx.fill();
+
     const tr = computeStudentTrend(s.displayName, appState.results);
-    return [
-      String(idx + 1),
-      s.displayName,
-      s.levelId,
-      String(s.examCount),
-      String(s.avgPct),
-      String(s.totalScore),
-      String(s.totalMax),
-      tr.direction === 'single' ? 'اختبار واحد' : (tr.symbol + ' ' + tr.label),
-      resolveGradeLabel(s.avgPct),
-      String(s.totalViolations)
-    ].map((c) => csvSafeCell(c)).join(',');
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = (globalRank < 3 ? '900' : '800') + ' 20px Cairo, sans-serif';
+    const rk = globalRank < 3 ? medals[globalRank] : ((globalRank + 1) + '.');
+    ctx.fillText(rk + '  ' + maskStudentLabel(s.displayName, globalRank, opts.privacyMask).slice(0, 30), W - 92, ry - 6);
+    ctx.fillStyle = '#94A3B8';
+    ctx.font = '700 14px Cairo, sans-serif';
+    ctx.fillText(s.levelId + ' • المحصلة: ' + s.totalScore + '/' + s.totalMax, W - 92, ry + 19);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#CBD5E1';
+    ctx.font = '800 19px Cairo, sans-serif';
+    ctx.fillText(String(s.examCount), 390, ry);
+
+    ctx.fillStyle = tr.direction === 'up' ? '#34D399' : (tr.direction === 'down' ? '#FB7185' : '#94A3B8');
+    ctx.font = '900 18px Cairo, sans-serif';
+    ctx.fillText(tr.direction === 'single' ? '•' : (tr.symbol + ' ' + tr.label), 260, ry);
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = s.avgPct >= 85 ? '#34D399' : (s.avgPct >= passMark ? '#F5C451' : '#FB7185');
+    ctx.font = '900 24px Cairo, sans-serif';
+    ctx.fillText(s.avgPct + '%', 92, ry);
   });
-  const csv = '\uFEFF' + [header.map((c) => csvSafeCell(c)).join(','), ...rows].join('\r\n');
-  triggerBlobDownload(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), 'تقرير_طلاب_التوحيد_' + levelFilter + '_' + Date.now() + '.csv');
-  toast('✅ تم تصدير جدول التقارير لـ Excel (عربي UTF-8 BOM) بنجاح!', 'ok');
+
+  return finalizeCanvasCard(
+    cv,
+    'كشف_' + cleanFileSlug(lvLabel) + '_صفحة_' + (p + 1),
+    'كشف ' + lvLabel + ' (' + (p + 1) + '/' + totalPages + ')',
+    W, H
+  );
 }
 
 /**
  * 6. COMPARE 2–4 STUDENTS SIDE-BY-SIDE HD CARD
  */
-export async function renderStudentsComparisonCard(
-  studentNames: string[],
-  opts: ReportRenderOpts = {}
-): Promise<RenderedReportCard> {
+export async function renderStudentsComparisonCard(studentNames: string[], opts: ReportRenderOpts = {}): Promise<RenderedReportCard> {
   await ensureFontsLoaded();
-  const scale = opts.scale || 2;
   const W = 1080, H = opts.ratio === '1:1' ? 1080 : 1350;
-  const { cv, ctx } = makeHdCanvas(W, H, scale);
+  const { cv, ctx } = makeHdCanvas(W, H, opts.scale);
   const picked = studentNames.slice(0, 4);
   const palette = ['#38BDF8', '#34D399', '#F5C451', '#C084FC'];
 
   drawReportShell(
-    ctx,
-    W,
-    H,
-    'مقارنة طلاب جنباً إلى جنب',
+    ctx, W, H, 'مقارنة طلاب جنباً إلى جنب',
     'مقارنة الأداء والتطور (' + picked.length + ' طلاب)',
     'مقارنة مباشرة للمعدلات ومنحنى التطور عبر الاختبارات',
-    '#6366F1',
-    '#1D4ED8'
+    '#6366F1', '#1D4ED8'
   );
 
   const series = picked.map((nm, idx) => {
@@ -876,19 +1130,8 @@ export async function renderStudentsComparisonCard(
     };
   });
 
-  // Top KPI Comparison Cards (up to 4)
-  drawKpiRow(
-    ctx,
-    240,
-    W,
-    series.map((s) => ({
-      label: s.name.slice(0, 14) + ' (' + s.count + ')',
-      value: s.avg + '%',
-      color: s.color
-    }))
-  );
+  drawKpiRow(ctx, 240, W, series.map((s) => ({ label: s.name.slice(0, 14) + ' (' + s.count + ')', value: s.avg + '%', color: s.color })));
 
-  // Multi-Line Comparison Chart
   const chX = 56, chY = 370, chW = W - 112, chH = H === 1080 ? 340 : 420;
   ctx.fillStyle = 'rgba(255,255,255,0.04)';
   ctx.strokeStyle = 'rgba(99,102,241,0.34)';
@@ -953,13 +1196,12 @@ export async function renderStudentsComparisonCard(
     ctx.fillText('ت ' + (i + 1), lx, gy2 + 24);
   }
 
-  // Comparison Summary Rows
   const boxY = chY + chH + 22;
-  const boxH = H - 126 - boxY;
+  const boxH = Math.max(140, H - 126 - boxY);
   ctx.fillStyle = 'rgba(255,255,255,0.04)';
   ctx.strokeStyle = 'rgba(255,255,255,0.12)';
   ctx.lineWidth = 1.5;
-  roundRect(ctx, 56, boxY, W - 112, Math.max(140, boxH), 22);
+  roundRect(ctx, 56, boxY, W - 112, boxH, 22);
   ctx.fill();
   ctx.stroke();
 
@@ -987,21 +1229,16 @@ export async function renderStudentsComparisonCard(
     ctx.fillText('المعدل ' + s.avg + '% (' + s.count + ' اختبارات)' + trStr, 92, ry);
   });
 
-  return finalizeCanvasCard(cv, 'مقارنة_' + picked.length + '_طلاب.png', 'مقارنة طلاب جنباً إلى جنب', W, H);
+  return finalizeCanvasCard(cv, 'مقارنة_' + picked.length + '_طلاب', 'مقارنة طلاب جنباً إلى جنب', W, H);
 }
 
 /**
- * 7. BEFORE vs AFTER EXAM COMPARISON HD CARD (Measures Teaching Impact!)
+ * 7. BEFORE vs AFTER EXAM COMPARISON HD CARD
  */
-export async function renderBeforeAfterExamCard(
-  examBeforeId: string,
-  examAfterId: string,
-  opts: ReportRenderOpts = {}
-): Promise<RenderedReportCard> {
+export async function renderBeforeAfterExamCard(examBeforeId: string, examAfterId: string, opts: ReportRenderOpts = {}): Promise<RenderedReportCard> {
   await ensureFontsLoaded();
-  const scale = opts.scale || 2;
   const W = 1080, H = opts.ratio === '1:1' ? 1080 : 1350;
-  const { cv, ctx } = makeHdCanvas(W, H, scale);
+  const { cv, ctx } = makeHdCanvas(W, H, opts.scale);
   const exA = appState.exams.find((e) => e.examId === examBeforeId);
   const exB = appState.exams.find((e) => e.examId === examAfterId);
   const resA = appState.results.filter((r) => r.examId === examBeforeId);
@@ -1015,14 +1252,10 @@ export async function renderBeforeAfterExamCard(
   const passB = resB.length ? Math.round((resB.filter((r) => (Number(r.percentage) || 0) >= passMark).length / resB.length) * 100) : 0;
 
   drawReportShell(
-    ctx,
-    W,
-    H,
-    'مقارنة قبلي ⇄ بعدي',
+    ctx, W, H, 'مقارنة قبلي ⇄ بعدي',
     'تقرير أثر الشرح والمراجعة بين اختبارَين',
     (exA?.title || 'الاختبار الأول').slice(0, 24) + '  ⇄  ' + (exB?.title || 'الاختبار الثاني').slice(0, 24),
-    '#0D9488',
-    '#0369A1'
+    '#0D9488', '#0369A1'
   );
 
   drawKpiRow(ctx, 242, W, [
@@ -1032,7 +1265,6 @@ export async function renderBeforeAfterExamCard(
     { label: 'تغيّر النجاح', value: passA + '% → ' + passB + '%', color: '#F5C451' }
   ]);
 
-  // Matched students growth list
   const mapA = new Map<string, { name: string; pct: number }>();
   resA.forEach((r) => mapA.set(normAr(r.studentName), { name: r.studentName, pct: Math.round(Number(r.percentage) || 0) }));
   const matched: Array<{ name: string; a: number; b: number; delta: number }> = [];
@@ -1085,17 +1317,16 @@ export async function renderBeforeAfterExamCard(
     });
   }
 
-  return finalizeCanvasCard(cv, 'مقارنة_قبلي_بعدي.png', 'مقارنة اختبار قبلي ⇄ بعدي', W, H);
+  return finalizeCanvasCard(cv, 'مقارنة_قبلي_بعدي', 'مقارنة اختبار قبلي ⇄ بعدي', W, H);
 }
 
 /**
- * 8. MOST IMPROVED STUDENTS HONOR CARD (`الأكثر تطوّراً وتحسّناً`)
+ * 8. MOST IMPROVED STUDENTS HONOR CARD
  */
 export async function renderMostImprovedCard(opts: ReportRenderOpts = {}): Promise<RenderedReportCard> {
   await ensureFontsLoaded();
-  const scale = opts.scale || 2;
   const W = 1080, H = opts.ratio === '1:1' ? 1080 : 1350;
-  const { cv, ctx } = makeHdCanvas(W, H, scale);
+  const { cv, ctx } = makeHdCanvas(W, H, opts.scale);
   const allDir = buildCumulativeDirectory(appState.results, 'avg', '');
 
   const improvers = allDir
@@ -1107,14 +1338,10 @@ export async function renderMostImprovedCard(opts: ReportRenderOpts = {}): Promi
     .sort((a, b) => (b.delta - a.delta) || (b.avg - a.avg));
 
   drawReportShell(
-    ctx,
-    W,
-    H,
-    'لوحة شرف الأكثر تطوّراً',
+    ctx, W, H, 'لوحة شرف الأكثر تطوّراً',
     'نجوم التحسّن والقفزة الأكاديمية',
     'تشجيع الطلاب الذين حققوا أعلى قفزة بين آخر اختبارين (' + improvers.length + ' متطوّر)',
-    '#059669',
-    '#B45309'
+    '#059669', '#B45309'
   );
 
   const boxY = 248, boxH = H - 382;
@@ -1158,9 +1385,166 @@ export async function renderMostImprovedCard(opts: ReportRenderOpts = {}): Promi
     });
   }
 
-  return finalizeCanvasCard(cv, 'لوحة_الأكثر_تطورا.png', 'لوحة شرف الأكثر تطوّراً وتحسّناً', W, H);
+  return finalizeCanvasCard(cv, 'لوحة_الأكثر_تطورا', 'لوحة شرف الأكثر تطوّراً وتحسّناً', W, H);
 }
 
+/**
+ * 9. NEEDS ATTENTION & EARLY INTERVENTION REPORT CARD
+ */
+export async function renderNeedsAttentionReportCard(opts: ReportRenderOpts = {}): Promise<RenderedReportCard> {
+  await ensureFontsLoaded();
+  const W = 1080, H = opts.ratio === '1:1' ? 1080 : 1350;
+  const { cv, ctx } = makeHdCanvas(W, H, opts.scale);
+  const passMark = Number(appState.settings.defaultPassMark || 60);
+  const allDir = buildCumulativeDirectory(appState.results, 'avg', '');
+  const risks = detectAtRiskStudents(appState.results);
+  const riskMap = new Map(risks.map((r) => [normAr(r.studentName), r]));
+
+  const list = allDir
+    .filter((s) => s.avgPct < passMark || riskMap.has(s.norm))
+    .sort((a, b) => a.avgPct - b.avgPct);
+
+  drawReportShell(
+    ctx, W, H, 'قائمة المتابعة العاجلة والإنذار المبكر',
+    'الطلاب المحتاجون للمراجعة والدعم (' + list.length + ')',
+    'تحديد تلقائي لكل طالب دون ' + passMark + '% أو متراجع في آخر اختبار',
+    '#E11D48', '#B45309'
+  );
+
+  const boxY = 248, boxH = H - 382;
+  ctx.fillStyle = 'rgba(255,255,255,0.04)';
+  ctx.strokeStyle = 'rgba(251,113,133,0.34)';
+  ctx.lineWidth = 2;
+  roundRect(ctx, 56, boxY, W - 112, boxH, 26);
+  ctx.fill();
+  ctx.stroke();
+
+  const maxRows = H === 1080 ? 8 : 11;
+  if (!list.length) {
+    ctx.direction = 'rtl';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#34D399';
+    ctx.font = '900 24px Cairo, sans-serif';
+    ctx.fillText('✅ ممتاز! جميع الطلاب فوق درجة النجاح وبأداء مستقر.', W / 2, boxY + boxH / 2);
+  } else {
+    list.slice(0, maxRows).forEach((s, idx) => {
+      const ry = boxY + 58 + idx * 72;
+      if (ry > boxY + boxH - 30) return;
+      ctx.fillStyle = 'rgba(244,63,94,0.10)';
+      roundRect(ctx, 74, ry - 26, W - 148, 56, 14);
+      ctx.fill();
+
+      const rk = riskMap.get(s.norm);
+      const reason = rk
+        ? ('تراجع من ' + rk.prevPct + '% إلى ' + rk.latestPct + '% (' + s.levelId + ')')
+        : ('دون درجة النجاح (' + s.examCount + ' اختبارات • ' + s.levelId + ')');
+
+      ctx.direction = 'rtl';
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '800 20px Cairo, sans-serif';
+      ctx.fillText((idx + 1) + '. ' + maskStudentLabel(s.displayName, idx, opts.privacyMask).slice(0, 30), W - 92, ry - 4);
+      ctx.fillStyle = '#FDA4AF';
+      ctx.font = '700 14px Cairo, sans-serif';
+      ctx.fillText(reason, W - 92, ry + 19);
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#FB7185';
+      ctx.font = '900 24px Cairo, sans-serif';
+      ctx.fillText(s.avgPct + '%', 92, ry + 4);
+    });
+  }
+
+  return finalizeCanvasCard(cv, 'قائمة_المتابعة_العاجلة', 'تقرير قائمة المتابعة العاجلة', W, H);
+}
+
+/**
+ * 10. ARABIC EXCEL-READY CSV EXPORT (UTF-8 BOM + Formula-Injection Safe)
+ */
+export function exportReportsExcelCsv(levelFilter: LevelId | 'all' = 'all'): void {
+  const full = buildCumulativeDirectory(appState.results, 'avg', '');
+  const list = levelFilter === 'all' ? full : full.filter((s) => s.levelId === levelFilter);
+  if (!list.length) {
+    toast('لا توجد بيانات طلاب للتصدير بعد.', 'warn');
+    return;
+  }
+  const header = ['الترتيب', 'اسم الطالب', 'المستوى', 'عدد الاختبارات', 'المعدل %', 'المحصلة', 'الحد الأقصى', 'الاتجاه', 'الحضور', 'النجوم', 'التقدير', 'المخالفات'];
+  const rows = list.map((s, idx) => {
+    const tr = computeStudentTrend(s.displayName, appState.results);
+    const att = getStudentAttendanceStats(s.displayName);
+    return [
+      String(idx + 1),
+      s.displayName,
+      s.levelId,
+      String(s.examCount),
+      String(s.avgPct),
+      String(s.totalScore),
+      String(s.totalMax),
+      tr.direction === 'single' ? 'اختبار واحد' : (tr.symbol + ' ' + tr.label),
+      String(att.present),
+      String(att.merits),
+      resolveGradeLabel(s.avgPct),
+      String(s.totalViolations)
+    ].map((c) => csvSafeCell(c)).join(',');
+  });
+  const csv = '\uFEFF' + [header.map((c) => csvSafeCell(c)).join(','), ...rows].join('\r\n');
+  triggerBlobDownload(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), 'تقرير_طلاب_التوحيد_' + levelFilter + '_' + Date.now() + '.csv');
+  toast('✅ تم تصدير جدول التقارير لـ Excel (عربي UTF-8 BOM) بنجاح!', 'ok');
+}
+
+/**
+ * 11. MULTI-PAGE PRINTABLE A4 EXECUTIVE BOOKLET (All Students + Level Comparison + Intervention List)
+ */
+export function exportFullPrintableReportsBooklet(): void {
+  const allDir = buildCumulativeDirectory(appState.results, 'avg', '');
+  if (!allDir.length) {
+    toast('لا توجد نتائج طلاب لتصدير الكتيّب بعد.', 'warn');
+    return;
+  }
+  const passMark = Number(appState.settings.defaultPassMark || 60);
+  const lvStats = computeLevelComparisonStats(appState.results);
+  const overallAvg = Math.round(allDir.reduce((s, x) => s + x.avgPct, 0) / allDir.length);
+  const needHelp = allDir.filter((s) => s.avgPct < passMark);
+
+  const html =
+    '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>كتيّب التقارير الشامل — ' + esc(appState.settings.schoolName) + '</title>' +
+    '<style>@page{size:A4;margin:14mm;}body{font-family:Cairo,Tahoma,sans-serif;color:#0F172A;margin:0;padding:12px;}' +
+    '.page{page-break-after:always;border:1.5px solid #CBD5E1;border-radius:12px;padding:18px 20px;margin-bottom:18px;}' +
+    'h1{margin:0 0 6px;font-size:21px;color:#0B1F3A;}h2{margin:14px 0 8px;font-size:16px;color:#0F766E;}' +
+    '.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0;}' +
+    '.kpi div{border:1px solid #CBD5E1;border-radius:8px;padding:10px;text-align:center;}' +
+    '.kpi strong{display:block;font-size:20px;color:#0284C7;}' +
+    'table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px;}' +
+    'th,td{border:1px solid #CBD5E1;padding:6px 8px;text-align:right;}th{background:#F1F5F9;font-weight:900;}' +
+    '.ok{color:#059669;font-weight:900;}.bad{color:#DC2626;font-weight:900;}</style></head><body>' +
+    '<section class="page"><h1>📊 كتيّب التقارير التنفيذي الشامل — ' + esc(appState.settings.schoolName) + '</h1>' +
+    '<p>إشراف: <strong>' + esc(appState.settings.signature) + '</strong> • التاريخ: ' + esc(formatDualDate()) + '</p>' +
+    '<div class="kpi"><div><strong>' + allDir.length + '</strong>إجمالي الطلاب</div><div><strong>' + appState.exams.length + '</strong>الاختبارات</div><div><strong>' + overallAvg + '%</strong>المتوسط العام</div><div><strong>' + needHelp.length + '</strong>للمتابعة</div></div>' +
+    '<h2>1. مقارنة المستويات الثلاثة</h2><table><thead><tr><th>المستوى</th><th>الطلاب</th><th>الأوراق</th><th>المتوسط</th><th>نسبة النجاح</th></tr></thead><tbody>' +
+    lvStats.map((lv) => '<tr><td><strong>' + esc(lv.label) + '</strong> (' + lv.levelId + ')</td><td>' + lv.uniqueStudents + '</td><td>' + lv.submissions + '</td><td class="ok">' + lv.avgPct + '%</td><td>' + lv.passRate + '%</td></tr>').join('') +
+    '</tbody></table>' +
+    '<h2>2. قائمة المتابعة العاجلة (دون ' + passMark + '%)</h2>' +
+    (needHelp.length
+      ? '<table><thead><tr><th>#</th><th>الطالب</th><th>المستوى</th><th>الاختبارات</th><th>المعدل</th></tr></thead><tbody>' +
+        needHelp.map((s, i) => '<tr><td>' + (i + 1) + '</td><td>' + esc(s.displayName) + '</td><td>' + s.levelId + '</td><td>' + s.examCount + '</td><td class="bad">' + s.avgPct + '%</td></tr>').join('') +
+        '</tbody></table>'
+      : '<p class="ok">✅ جميع الطلاب فوق درجة النجاح.</p>') +
+    '</section>' +
+    '<section class="page"><h1>📚 الكشف التراكمي الكامل لجميع الطلاب (' + allDir.length + ')</h1>' +
+    '<table><thead><tr><th>#</th><th>اسم الطالب</th><th>المستوى</th><th>الاختبارات</th><th>المحصلة</th><th>المعدل</th><th>الحضور / النجوم</th><th>التقدير</th></tr></thead><tbody>' +
+    allDir.map((s, i) => {
+      const att = getStudentAttendanceStats(s.displayName);
+      return '<tr><td>' + (i + 1) + '</td><td><strong>' + esc(s.displayName) + '</strong></td><td>' + s.levelId + '</td><td>' + s.examCount + '</td><td>' + s.totalScore + '/' + s.totalMax + '</td><td class="' + (s.avgPct >= passMark ? 'ok' : 'bad') + '">' + s.avgPct + '%</td><td>' + att.present + ' يوم / ' + att.merits + ' ⭐</td><td>' + esc(resolveGradeLabel(s.avgPct)) + '</td></tr>';
+    }).join('') +
+    '</tbody></table></section></body></html>';
+
+  triggerBlobDownload(new Blob([html], { type: 'text/html;charset=utf-8;' }), 'كتيب_التقارير_الشامل_A4_' + Date.now() + '.html');
+  toast('✅ تم تصدير كتيّب التقارير الشامل A4 للطباعة بنجاح!', 'ok');
+}
+
+/**
+ * 12. UNIFIED ZERO-CRASH VISUAL REPORTS, COMPARISONS & STREAMING BATCH SHARE STUDIO MODAL
+ */
 export function openVisualReportsStudioModal(initial: {
   tab?: ReportStudioTab;
   studentName?: string;
@@ -1170,45 +1554,48 @@ export function openVisualReportsStudioModal(initial: {
   const t = $('ms-title'), b = $('ms-body');
   if (!t || !b) return;
 
-  t.textContent = '📊 استوديو التقارير والمقارنات والمشاركة الجماعية (HD)';
+  t.textContent = '📊 استوديو التقارير التفصيلية والمشاركة الآمنة';
   b.innerHTML = '';
 
   const allDir = buildCumulativeDirectory(appState.results, 'avg', '');
   const metas = getActiveLevelMeta();
 
   const wsSaved = loadWorkspacePrefs();
-  const validTabs: ReportStudioTab[] = ['student', 'batch', 'level', 'exam', 'all', 'compare'];
+  const validTabs: ReportStudioTab[] = ['student', 'batch', 'compare', 'level', 'exam', 'all'];
   const savedTab = validTabs.includes(wsSaved.lastReportTab as ReportStudioTab) ? (wsSaved.lastReportTab as ReportStudioTab) : 'student';
   let activeTab: ReportStudioTab = initial.tab || savedTab;
   let selStudent = initial.studentName || allDir[0]?.displayName || '';
+  let selStudentSubMode: 'progress' | 'dossier' | 'mistakes' = 'progress';
   let selLevel: LevelId | 'compare' = initial.levelId || 'L1';
   let selExamId = initial.examId || appState.exams[0]?.examId || '';
+  let selExamSubMode: 'full' | 'absentees' = 'full';
   let selExamBeforeId = appState.exams[1]?.examId || appState.exams[0]?.examId || '';
   let selExamAfterId = appState.exams[0]?.examId || '';
-  let selCompareMode: 'students' | 'exams' | 'improved' = 'improved';
+  let selCompareMode: 'improved' | 'attention' | 'students' | 'exams' = 'improved';
   let selAllLevel: LevelId | 'all' = 'all';
-  let repScale: ReportQualityScale = 2;
+  let repScale: ReportQualityScale = 1.5;
   let repRatio: ReportRatioMode = '4:5';
   let repPrivacyMask = false;
   let repCustomNote = '';
   const batchSelected = new Set<string>(allDir.slice(0, 6).map((s) => s.displayName));
   let lastPreviewCard: RenderedReportCard | null = null;
+  let previewSeq = 0;
 
-  // Mode Tabs Strip (6 Comprehensive Modes!)
+  // Mode Tabs Strip (6 Complete Modes)
   const tabStrip = document.createElement('div');
   tabStrip.id = 'rep-studio-tabs';
   tabStrip.className = 'h-strip';
   tabStrip.style.marginBottom = '8px';
   const tabs: Array<{ id: ReportStudioTab; label: string }> = [
-    { id: 'student', label: '👤 تطور طالب' },
+    { id: 'student', label: '👤 كل شيء عن طالب' },
     { id: 'batch',   label: '📦 عدة طلاب (دفعة)' },
-    { id: 'compare', label: '⚖️ مقارنات وتطوّر' },
-    { id: 'level',   label: '🎯 مستوى / مقارنة' },
-    { id: 'exam',    label: '📝 تقرير اختبار' },
+    { id: 'compare', label: '⚖️ مقارنات ومتابعة' },
+    { id: 'level',   label: '🎯 مستوى مستقل' },
+    { id: 'exam',    label: '📝 اختبار وغياب' },
     { id: 'all',     label: '📚 جميع الطلاب' }
   ];
 
-  // Compact Export Options Strip (HD 2x / 4K 3x + 4:5 / 1:1 + Privacy Mask + Excel CSV)
+  // Compact Export Options Strip
   const optBar = document.createElement('div');
   optBar.id = 'rep-opt-bar';
   optBar.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px;';
@@ -1216,7 +1603,7 @@ export function openVisualReportsStudioModal(initial: {
   qSel.id = 'rep-quality-sel';
   qSel.className = 'select';
   qSel.style.cssText = 'width:auto;padding:5px 8px;font-size:0.72rem;';
-  qSel.innerHTML = '<option value="2">دقة HD 2x (سريع واتساب)</option><option value="3">دقة 4K 3x (طباعة فائقة)</option>';
+  qSel.innerHTML = '<option value="1.5" selected>HD خفيف وآمن للجوال (موصى به)</option><option value="2">HD فائق 2x</option>';
   const rSel = document.createElement('select');
   rSel.id = 'rep-ratio-sel';
   rSel.className = 'select';
@@ -1230,17 +1617,18 @@ export function openVisualReportsStudioModal(initial: {
   const privTxt = document.createElement('span');
   privTxt.textContent = '🔒 إخفاء الأسماء';
   privLbl.append(privChk, privTxt);
-  const excelBtn = makeBtn('📑 Excel CSV', 'btn-outline btn-xs', () => exportReportsExcelCsv(selAllLevel));
-  optBar.append(qSel, rSel, privLbl, excelBtn);
+  const excelBtn = makeBtn('📑 Excel', 'btn-outline btn-xs', () => exportReportsExcelCsv(selAllLevel));
+  const bookBtn = makeBtn('🖨️ كتيّب A4', 'btn-outline btn-xs', () => exportFullPrintableReportsBooklet());
+  optBar.append(qSel, rSel, privLbl, excelBtn, bookBtn);
 
-  // Live HD Preview Stage
+  // Live Preview Stage
   const prevWrap = document.createElement('div');
   prevWrap.id = 'rep-preview-wrap';
   prevWrap.style.cssText = 'border-radius:16px;overflow:hidden;border:1.5px solid var(--border);background:#071124;margin-bottom:10px;text-align:center;';
   const prevImg = document.createElement('img');
   prevImg.id = 'rep-preview-img';
   prevImg.alt = 'معاينة التقرير';
-  prevImg.style.cssText = 'width:100%;max-height:360px;object-fit:contain;display:block;margin:0 auto;';
+  prevImg.style.cssText = 'width:100%;max-height:330px;object-fit:contain;display:block;margin:0 auto;';
   const prevStatus = document.createElement('div');
   prevStatus.className = 'muted';
   prevStatus.style.cssText = 'padding:8px;font-size:0.74rem;font-weight:800;';
@@ -1252,14 +1640,26 @@ export function openVisualReportsStudioModal(initial: {
   b.append(tabStrip, optBar, prevWrap, controlsHost);
   $('modal-sheet')?.classList.remove('hidden');
 
+  const getOpts = (): ReportRenderOpts => ({
+    scale: repScale,
+    ratio: repRatio,
+    privacyMask: repPrivacyMask,
+    customNote: repCustomNote
+  });
+
   const updatePreview = async () => {
-    prevStatus.textContent = 'جارٍ رسم البطاقة عالية الدقة (2160×2700)...';
+    const mySeq = ++previewSeq;
+    prevStatus.textContent = 'جارٍ تجهيز المعاينة عالية الدقة...';
     try {
       let card: RenderedReportCard | null = null;
-      const rOpts: ReportRenderOpts = { scale: repScale, ratio: repRatio, privacyMask: repPrivacyMask, customNote: repCustomNote };
+      const rOpts = getOpts();
       if (activeTab === 'student') {
         if (!selStudent) { prevImg.src = ''; prevStatus.textContent = 'لا توجد نتائج طلاب بعد لعرض المعاينة.'; lastPreviewCard = null; return; }
-        card = await renderStudentProgressReportCard(selStudent, undefined, rOpts);
+        card = selStudentSubMode === 'dossier'
+          ? await renderStudentFullDossierCard(selStudent, rOpts)
+          : selStudentSubMode === 'mistakes'
+            ? await renderStudentMistakesSummaryCard(selStudent, rOpts)
+            : await renderStudentProgressReportCard(selStudent, undefined, rOpts);
       } else if (activeTab === 'batch') {
         const first = Array.from(batchSelected)[0] || allDir[0]?.displayName || '';
         if (!first) { prevImg.src = ''; prevStatus.textContent = 'اختر طالباً واحداً على الأقل للمعاينة.'; lastPreviewCard = null; return; }
@@ -1270,25 +1670,34 @@ export function openVisualReportsStudioModal(initial: {
           card = await renderStudentsComparisonCard(picked.length ? picked : allDir.slice(0, 4).map((s) => s.displayName), rOpts);
         } else if (selCompareMode === 'exams') {
           card = await renderBeforeAfterExamCard(selExamBeforeId, selExamAfterId, rOpts);
+        } else if (selCompareMode === 'attention') {
+          card = await renderNeedsAttentionReportCard(rOpts);
         } else {
           card = await renderMostImprovedCard(rOpts);
         }
       } else if (activeTab === 'level') {
         card = selLevel === 'compare'
-          ? await renderLevelsComparisonReportCard()
-          : await renderLevelStandaloneReportCard(selLevel);
+          ? await renderLevelsComparisonReportCard(rOpts)
+          : await renderLevelStandaloneReportCard(selLevel, rOpts);
       } else if (activeTab === 'exam') {
-        card = await renderExamFullReportCard(selExamId);
+        card = selExamSubMode === 'absentees'
+          ? await renderExamAbsenteesCard(selExamId, rOpts)
+          : await renderExamFullReportCard(selExamId, rOpts);
       } else {
-        const album = await renderAllStudentsAlbumCards(selAllLevel);
-        card = album[0] || null;
-        if (!card) { prevImg.src = ''; prevStatus.textContent = 'لا توجد بيانات طلاب في هذا النطاق بعد.'; lastPreviewCard = null; return; }
+        const list = selAllLevel === 'all' ? allDir : allDir.filter((s) => s.levelId === selAllLevel);
+        if (!list.length) { prevImg.src = ''; prevStatus.textContent = 'لا توجد بيانات طلاب في هذا النطاق بعد.'; lastPreviewCard = null; return; }
+        const passMark = Number(appState.settings.defaultPassMark || 60);
+        const overallAvg = Math.round(list.reduce((s, x) => s + x.avgPct, 0) / list.length);
+        const lvLabel = selAllLevel === 'all' ? 'جميع الطلاب' : (metas.find((m) => m.id === selAllLevel)?.label || selAllLevel);
+        card = await renderAllStudentsAlbumSinglePage(list, 0, Math.max(1, Math.ceil(list.length / 10)), 10, passMark, overallAvg, lvLabel, rOpts);
       }
+      if (mySeq !== previewSeq) return; // Discard stale preview!
       lastPreviewCard = card;
       prevImg.src = card.dataUrl;
-      prevStatus.textContent = '✅ ' + card.title + ' • دقة فائقة (' + (card.W * repScale) + '×' + (card.H * repScale) + ')';
+      const kb = Math.max(1, Math.round((card.b64Data.length * 0.75) / 1024));
+      prevStatus.textContent = '✅ ' + card.title + ' • خفيف وآمن (' + kb + ' KB • JPEG HD)';
     } catch (_) {
-      prevStatus.textContent = 'تعذّر توليد المعاينة حالياً.';
+      if (mySeq === previewSeq) prevStatus.textContent = 'تعذّر توليد المعاينة حالياً.';
     }
   };
 
@@ -1307,6 +1716,23 @@ export function openVisualReportsStudioModal(initial: {
     controlsHost.innerHTML = '';
 
     if (activeTab === 'student') {
+      const subStrip = document.createElement('div');
+      subStrip.className = 'h-strip';
+      subStrip.style.marginBottom = '8px';
+      ([
+        { id: 'progress' as const, label: '📈 مسار التطور 1-4' },
+        { id: 'dossier' as const, label: '📋 الملف الشامل' },
+        { id: 'mistakes' as const, label: '📌 أخطاؤه المتكررة' }
+      ]).forEach((sm) => {
+        const b2 = document.createElement('button');
+        b2.type = 'button';
+        b2.className = 'chip-btn' + (selStudentSubMode === sm.id ? ' active' : '');
+        b2.textContent = sm.label;
+        b2.onclick = () => { selStudentSubMode = sm.id; renderControls(); void updatePreview(); };
+        subStrip.appendChild(b2);
+      });
+      controlsHost.appendChild(subStrip);
+
       const sel = document.createElement('select');
       sel.id = 'rep-stu-sel';
       sel.className = 'select mb-10';
@@ -1316,6 +1742,7 @@ export function openVisualReportsStudioModal(initial: {
       if (selStudent) sel.value = selStudent;
       sel.onchange = () => { selStudent = sel.value; void updatePreview(); };
       controlsHost.appendChild(sel);
+
       const noteIn = document.createElement('input');
       noteIn.id = 'rep-custom-note';
       noteIn.className = 'input mb-10';
@@ -1327,20 +1754,47 @@ export function openVisualReportsStudioModal(initial: {
 
       const row = document.createElement('div');
       row.className = 'grid-2';
+      row.style.marginBottom = '8px';
       row.append(
-        makeBtn('📲 مشاركة البطاقة HD', 'btn-success btn-sm', async () => {
+        makeBtn('📲 مشاركة هذه البطاقة', 'btn-success btn-sm', async () => {
           if (!lastPreviewCard) await updatePreview();
           if (!lastPreviewCard) return;
-          await shareBase64File(lastPreviewCard.filename, lastPreviewCard.b64Data, 'image/png', lastPreviewCard.title, 'تقرير تطور الطالب: ' + selStudent);
+          await shareBase64File(lastPreviewCard.filename, lastPreviewCard.b64Data, lastPreviewCard.mime, lastPreviewCard.title, lastPreviewCard.title);
         }),
-        makeBtn('💾 حفظ الصورة HD', 'btn-primary btn-sm', async () => {
+        makeBtn('💾 حفظ البطاقة', 'btn-primary btn-sm', async () => {
           if (!lastPreviewCard) await updatePreview();
           if (!lastPreviewCard) return;
-          triggerBlobDownload(new Blob([dataUrlToUint8(lastPreviewCard.dataUrl) as BlobPart], { type: 'image/png' }), lastPreviewCard.filename);
-          toast('✅ تم حفظ بطاقة تطور الطالب بدقة HD!', 'ok');
+          triggerBlobDownload(new Blob([dataUrlToUint8(lastPreviewCard.dataUrl) as BlobPart], { type: lastPreviewCard.mime }), lastPreviewCard.filename);
+          toast('✅ تم حفظ البطاقة بنجاح!', 'ok');
         })
       );
       controlsHost.appendChild(row);
+      controlsHost.appendChild(makeBtn('🚀 مشاركة حزمة الطالب الكاملة (3 بطاقات: التطور + الشامل + الأخطاء)', 'btn-gold btn-block btn-xs', async () => {
+        if (!selStudent) { toast('اختر طالباً أولاً.', 'warn'); return; }
+        setBusy(true, 'جارٍ تجهيز حزمة الطالب الكاملة (3 بطاقات)...');
+        try {
+          const rOpts = getOpts();
+          await streamBatchShareCards(
+            3,
+            async (idx) => {
+              const c = idx === 0
+                ? await renderStudentProgressReportCard(selStudent, 1, rOpts)
+                : idx === 1
+                  ? await renderStudentFullDossierCard(selStudent, rOpts)
+                  : await renderStudentMistakesSummaryCard(selStudent, rOpts);
+              return { filename: c.filename, b64Data: c.b64Data, mime: c.mime };
+            },
+            {
+              title: 'الحزمة الشاملة للطالب: ' + selStudent,
+              caption: 'تقرير التطور والملف الشامل والأخطاء للطالب: ' + selStudent,
+              zipFallbackName: 'حزمة_' + cleanFileSlug(selStudent) + '.zip',
+              onProgress: (d, tot) => setBusy(true, 'جارٍ تجهيز البطاقة ' + d + ' من ' + tot + '...')
+            }
+          );
+        } finally {
+          setBusy(false);
+        }
+      }));
       return;
     }
 
@@ -1366,7 +1820,7 @@ export function openVisualReportsStudioModal(initial: {
 
       const listBox = document.createElement('div');
       listBox.id = 'rep-batch-list';
-      listBox.style.cssText = 'max-height:190px;overflow-y:auto;border:1px solid var(--border);border-radius:14px;padding:6px;margin-bottom:10px;background:var(--surface-2);';
+      listBox.style.cssText = 'max-height:180px;overflow-y:auto;border:1px solid var(--border);border-radius:14px;padding:6px;margin-bottom:8px;background:var(--surface-2);';
       if (!allDir.length) {
         listBox.innerHTML = '<div class="muted" style="text-align:center;padding:10px;">لا توجد نتائج طلاب بعد.</div>';
       } else {
@@ -1381,7 +1835,7 @@ export function openVisualReportsStudioModal(initial: {
           chk.onchange = () => {
             if (chk.checked) batchSelected.add(s.displayName);
             else batchSelected.delete(s.displayName);
-            cntEl.textContent = 'المحدّد للمشاركة الجماعية: ' + batchSelected.size + ' طالب';
+            cntEl.textContent = 'المحدّد للمشاركة الآمنة: ' + batchSelected.size + ' طالب';
           };
           left.append(chk, document.createTextNode((i + 1) + '. ' + s.displayName));
           const bdg = document.createElement('span');
@@ -1394,29 +1848,29 @@ export function openVisualReportsStudioModal(initial: {
       const cntEl = document.createElement('div');
       cntEl.className = 'muted';
       cntEl.style.cssText = 'font-size:0.76rem;font-weight:900;margin-bottom:8px;text-align:center;';
-      cntEl.textContent = 'المحدّد للمشاركة الجماعية: ' + batchSelected.size + ' طالب';
+      cntEl.textContent = 'المحدّد للمشاركة الآمنة: ' + batchSelected.size + ' طالب';
       controlsHost.append(listBox, cntEl);
 
-      const runBatch = async (mode: 'share' | 'zip') => {
+      const runBatchStream = async (forceZip: boolean) => {
         const names = Array.from(batchSelected);
         if (!names.length) { toast('اختر طالباً واحداً على الأقل.', 'warn'); return; }
-        setBusy(true, 'جارٍ توليد ' + names.length + ' بطاقة تطور عالية الدقة (1/' + names.length + ')...');
+        const rOpts = getOpts();
+        setBusy(true, 'جارٍ التجهيز المتدفّق الآمن (1/' + names.length + ')...');
         try {
-          const batchItems: BatchShareFileItem[] = [];
-          for (let i = 0; i < names.length; i++) {
-            setBusy(true, 'جارٍ توليد بطاقة الطالب ' + (i + 1) + ' من ' + names.length + ': ' + names[i]);
-            const card = await renderStudentProgressReportCard(names[i], i + 1, { scale: repScale, ratio: repRatio, privacyMask: repPrivacyMask, customNote: repCustomNote });
-            batchItems.push({ filename: card.filename, b64Data: card.b64Data, mime: 'image/png' });
-            await new Promise((res) => setTimeout(res, 12));
-          }
-          setBusy(false);
-          if (mode === 'zip') {
-            const zipBytes = buildZipUint8(batchItems.map((it) => ({ name: it.filename, bytes: dataUrlToUint8('data:image/png;base64,' + it.b64Data) })));
-            triggerBlobDownload(new Blob([zipBytes as BlobPart], { type: 'application/zip' }), 'بطاقات_تطور_الطلاب_' + names.length + '_HD.zip');
-            toast('✅ تم حفظ ' + names.length + ' بطاقة تطور عالية الدقة في ملف ZIP!', 'ok');
-          } else {
-            await shareMultipleBase64Files(batchItems, 'تطور مستوى الطلاب (' + names.length + ')', 'بطاقات تطور مستوى الطلاب 1..' + names.length + ' — ' + appState.settings.schoolName, 'تطور_الطلاب_HD.zip');
-          }
+          await streamBatchShareCards(
+            names.length,
+            async (idx) => {
+              const card = await renderStudentProgressReportCard(names[idx], idx + 1, rOpts);
+              return { filename: card.filename, b64Data: card.b64Data, mime: card.mime };
+            },
+            {
+              title: 'تطور مستوى الطلاب (' + names.length + ')',
+              caption: 'بطاقات تطور مستوى الطلاب 1..' + names.length + ' — ' + appState.settings.schoolName,
+              zipFallbackName: 'بطاقات_تطور_الطلاب_' + names.length + '.zip',
+              forceZip,
+              onProgress: (d, tot) => setBusy(true, 'جارٍ تجهيز بطاقة ' + d + ' من ' + tot + ': ' + names[d - 1])
+            }
+          );
         } finally {
           setBusy(false);
         }
@@ -1425,8 +1879,8 @@ export function openVisualReportsStudioModal(initial: {
       const actRow = document.createElement('div');
       actRow.className = 'grid-2';
       actRow.append(
-        makeBtn('📲 مشاركة الكل دفعة واحدة (HD)', 'btn-success btn-sm', () => void runBatch('share')),
-        makeBtn('📦 تنزيل الكل ZIP (HD)', 'btn-gold btn-sm', () => void runBatch('zip'))
+        makeBtn('📲 مشاركة الكل دفعة واحدة', 'btn-success btn-sm', () => void runBatchStream(false)),
+        makeBtn('📦 تنزيل الكل ZIP', 'btn-gold btn-sm', () => void runBatchStream(true))
       );
       controlsHost.appendChild(actRow);
       return;
@@ -1438,8 +1892,9 @@ export function openVisualReportsStudioModal(initial: {
       mStrip.style.marginBottom = '8px';
       ([
         { id: 'improved' as const, label: '🚀 الأكثر تطوّراً' },
+        { id: 'attention' as const, label: '⚠️ متابعة عاجلة' },
         { id: 'students' as const, label: '👥 مقارنة 2–4 طلاب' },
-        { id: 'exams' as const, label: '📊 قبلي ⇄ بعدي (اختباران)' }
+        { id: 'exams' as const, label: '📊 قبلي ⇄ بعدي' }
       ]).forEach((m) => {
         const b2 = document.createElement('button');
         b2.type = 'button';
@@ -1475,15 +1930,15 @@ export function openVisualReportsStudioModal(initial: {
       const row = document.createElement('div');
       row.className = 'grid-2';
       row.append(
-        makeBtn('📲 مشاركة بطاقة المقارنة HD', 'btn-success btn-sm', async () => {
+        makeBtn('📲 مشاركة بطاقة المقارنة', 'btn-success btn-sm', async () => {
           if (!lastPreviewCard) await updatePreview();
           if (!lastPreviewCard) return;
-          await shareBase64File(lastPreviewCard.filename, lastPreviewCard.b64Data, 'image/png', lastPreviewCard.title, lastPreviewCard.title);
+          await shareBase64File(lastPreviewCard.filename, lastPreviewCard.b64Data, lastPreviewCard.mime, lastPreviewCard.title, lastPreviewCard.title);
         }),
-        makeBtn('💾 حفظ البطاقة HD', 'btn-primary btn-sm', async () => {
+        makeBtn('💾 حفظ البطاقة', 'btn-primary btn-sm', async () => {
           if (!lastPreviewCard) await updatePreview();
           if (!lastPreviewCard) return;
-          triggerBlobDownload(new Blob([dataUrlToUint8(lastPreviewCard.dataUrl) as BlobPart], { type: 'image/png' }), lastPreviewCard.filename);
+          triggerBlobDownload(new Blob([dataUrlToUint8(lastPreviewCard.dataUrl) as BlobPart], { type: lastPreviewCard.mime }), lastPreviewCard.filename);
           toast('✅ تم حفظ بطاقة المقارنة بنجاح!', 'ok');
         })
       );
@@ -1512,32 +1967,41 @@ export function openVisualReportsStudioModal(initial: {
       row.className = 'grid-2';
       row.style.marginBottom = '8px';
       row.append(
-        makeBtn('📲 مشاركة هذه البطاقة HD', 'btn-success btn-sm', async () => {
+        makeBtn('📲 مشاركة هذه البطاقة', 'btn-success btn-sm', async () => {
           if (!lastPreviewCard) await updatePreview();
           if (!lastPreviewCard) return;
-          await shareBase64File(lastPreviewCard.filename, lastPreviewCard.b64Data, 'image/png', lastPreviewCard.title, lastPreviewCard.title);
+          await shareBase64File(lastPreviewCard.filename, lastPreviewCard.b64Data, lastPreviewCard.mime, lastPreviewCard.title, lastPreviewCard.title);
         }),
-        makeBtn('💾 حفظ البطاقة HD', 'btn-primary btn-sm', async () => {
+        makeBtn('💾 حفظ البطاقة', 'btn-primary btn-sm', async () => {
           if (!lastPreviewCard) await updatePreview();
           if (!lastPreviewCard) return;
-          triggerBlobDownload(new Blob([dataUrlToUint8(lastPreviewCard.dataUrl) as BlobPart], { type: 'image/png' }), lastPreviewCard.filename);
-          toast('✅ تم حفظ بطاقة المستوى بدقة HD!', 'ok');
+          triggerBlobDownload(new Blob([dataUrlToUint8(lastPreviewCard.dataUrl) as BlobPart], { type: lastPreviewCard.mime }), lastPreviewCard.filename);
+          toast('✅ تم حفظ بطاقة المستوى!', 'ok');
         })
       );
       controlsHost.appendChild(row);
-      controlsHost.appendChild(makeBtn('🚀 مشاركة الـ 3 مستويات + المقارنة (4 صور دفعة واحدة HD)', 'btn-gold btn-block btn-sm', async () => {
-        setBusy(true, 'جارٍ توليد 4 بطاقات للمستويات والمقارنة بدقة HD...');
+      controlsHost.appendChild(makeBtn('🚀 مشاركة الـ 3 مستويات + المقارنة (4 صور دفعة واحدة)', 'btn-gold btn-block btn-sm', async () => {
+        const rOpts = getOpts();
+        setBusy(true, 'جارٍ تجهيز بطاقات المستويات (1/4)...');
         try {
-          const c1 = await renderLevelStandaloneReportCard('L1');
-          const c2 = await renderLevelStandaloneReportCard('L2');
-          const c3 = await renderLevelStandaloneReportCard('L3');
-          const cCmp = await renderLevelsComparisonReportCard();
-          setBusy(false);
-          await shareMultipleBase64Files(
-            [c1, c2, c3, cCmp].map((c) => ({ filename: c.filename, b64Data: c.b64Data, mime: 'image/png' })),
-            'تقارير المستويات والمقارنة',
-            'تقارير المستويات الثلاثة والمقارنة الشاملة — ' + appState.settings.schoolName,
-            'تقارير_المستويات_HD.zip'
+          await streamBatchShareCards(
+            4,
+            async (idx) => {
+              const c = idx === 0
+                ? await renderLevelStandaloneReportCard('L1', rOpts)
+                : idx === 1
+                  ? await renderLevelStandaloneReportCard('L2', rOpts)
+                  : idx === 2
+                    ? await renderLevelStandaloneReportCard('L3', rOpts)
+                    : await renderLevelsComparisonReportCard(rOpts);
+              return { filename: c.filename, b64Data: c.b64Data, mime: c.mime };
+            },
+            {
+              title: 'تقارير المستويات والمقارنة',
+              caption: 'تقارير المستويات الثلاثة والمقارنة الشاملة — ' + appState.settings.schoolName,
+              zipFallbackName: 'تقارير_المستويات.zip',
+              onProgress: (d, tot) => setBusy(true, 'جارٍ تجهيز بطاقة المستوى ' + d + ' من ' + tot + '...')
+            }
           );
         } finally {
           setBusy(false);
@@ -1547,6 +2011,22 @@ export function openVisualReportsStudioModal(initial: {
     }
 
     if (activeTab === 'exam') {
+      const subStrip = document.createElement('div');
+      subStrip.className = 'h-strip';
+      subStrip.style.marginBottom = '8px';
+      ([
+        { id: 'full' as const, label: '📝 التقرير الشامل للاختبار' },
+        { id: 'absentees' as const, label: '🚫 كشف المتغيّبين' }
+      ]).forEach((sm) => {
+        const b2 = document.createElement('button');
+        b2.type = 'button';
+        b2.className = 'chip-btn' + (selExamSubMode === sm.id ? ' active' : '');
+        b2.textContent = sm.label;
+        b2.onclick = () => { selExamSubMode = sm.id; renderControls(); void updatePreview(); };
+        subStrip.appendChild(b2);
+      });
+      controlsHost.appendChild(subStrip);
+
       const sel = document.createElement('select');
       sel.className = 'select mb-10';
       sel.innerHTML = '<option value="">تقرير عام لكل الاختبارات</option>' +
@@ -1558,23 +2038,23 @@ export function openVisualReportsStudioModal(initial: {
       const row = document.createElement('div');
       row.className = 'grid-2';
       row.append(
-        makeBtn('📲 مشاركة تقرير الاختبار HD', 'btn-success btn-sm', async () => {
+        makeBtn('📲 مشاركة تقرير الاختبار', 'btn-success btn-sm', async () => {
           if (!lastPreviewCard) await updatePreview();
           if (!lastPreviewCard) return;
-          await shareBase64File(lastPreviewCard.filename, lastPreviewCard.b64Data, 'image/png', lastPreviewCard.title, lastPreviewCard.title);
+          await shareBase64File(lastPreviewCard.filename, lastPreviewCard.b64Data, lastPreviewCard.mime, lastPreviewCard.title, lastPreviewCard.title);
         }),
-        makeBtn('💾 حفظ تقرير الاختبار HD', 'btn-primary btn-sm', async () => {
+        makeBtn('💾 حفظ التقرير', 'btn-primary btn-sm', async () => {
           if (!lastPreviewCard) await updatePreview();
           if (!lastPreviewCard) return;
-          triggerBlobDownload(new Blob([dataUrlToUint8(lastPreviewCard.dataUrl) as BlobPart], { type: 'image/png' }), lastPreviewCard.filename);
-          toast('✅ تم حفظ تقرير الاختبار بدقة HD!', 'ok');
+          triggerBlobDownload(new Blob([dataUrlToUint8(lastPreviewCard.dataUrl) as BlobPart], { type: lastPreviewCard.mime }), lastPreviewCard.filename);
+          toast('✅ تم حفظ تقرير الاختبار!', 'ok');
         })
       );
       controlsHost.appendChild(row);
       return;
     }
 
-    // activeTab === 'all' (Paginated All-Students Album 1, 2, 3, 4...)
+    // activeTab === 'all' (Streaming Paginated Album 1, 2, 3, 4...)
     const lvSel = document.createElement('select');
     lvSel.className = 'select mb-10';
     lvSel.innerHTML = '<option value="all">جميع الطلاب (' + allDir.length + ')</option>' +
@@ -1583,43 +2063,46 @@ export function openVisualReportsStudioModal(initial: {
     lvSel.onchange = () => { selAllLevel = (lvSel.value as LevelId | 'all') || 'all'; void updatePreview(); };
     controlsHost.appendChild(lvSel);
 
+    const runAlbumStream = async (forceZip: boolean) => {
+      const list = selAllLevel === 'all' ? allDir : allDir.filter((s) => s.levelId === selAllLevel);
+      if (!list.length) { toast('لا توجد بيانات طلاب بعد.', 'warn'); return; }
+      const pageSize = 10;
+      const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
+      const passMark = Number(appState.settings.defaultPassMark || 60);
+      const overallAvg = Math.round(list.reduce((s, x) => s + x.avgPct, 0) / list.length);
+      const lvLabel = selAllLevel === 'all' ? 'جميع الطلاب' : (metas.find((m) => m.id === selAllLevel)?.label || selAllLevel);
+      const rOpts = getOpts();
+      setBusy(true, 'جارٍ تجهيز ألبوم الكشف (1/' + totalPages + ')...');
+      try {
+        await streamBatchShareCards(
+          totalPages,
+          async (pIdx) => {
+            const c = await renderAllStudentsAlbumSinglePage(list, pIdx, totalPages, pageSize, passMark, overallAvg, lvLabel, rOpts);
+            return { filename: c.filename, b64Data: c.b64Data, mime: c.mime };
+          },
+          {
+            title: 'الكشف الشامل للطلاب (' + totalPages + ' صفحات)',
+            caption: 'الكشف التراكمي الشامل — ' + appState.settings.schoolName,
+            zipFallbackName: 'الكشف_الشامل.zip',
+            forceZip,
+            onProgress: (d, tot) => setBusy(true, 'جارٍ تجهيز صفحة الكشف ' + d + ' من ' + tot + '...')
+          }
+        );
+      } finally {
+        setBusy(false);
+      }
+    };
+
     const row = document.createElement('div');
     row.className = 'grid-2';
     row.append(
-      makeBtn('📲 مشاركة كل صفحات الكشف دفعة واحدة (HD)', 'btn-success btn-sm', async () => {
-        setBusy(true, 'جارٍ توليد صفحات الكشف التراكمي بدقة HD...');
-        try {
-          const cards = await renderAllStudentsAlbumCards(selAllLevel);
-          setBusy(false);
-          if (!cards.length) { toast('لا توجد بيانات طلاب بعد.', 'warn'); return; }
-          await shareMultipleBase64Files(
-            cards.map((c) => ({ filename: c.filename, b64Data: c.b64Data, mime: 'image/png' })),
-            'الكشف الشامل للطلاب',
-            'الكشف التراكمي الشامل (' + cards.length + ' صفحات HD) — ' + appState.settings.schoolName,
-            'الكشف_الشامل_HD.zip'
-          );
-        } finally {
-          setBusy(false);
-        }
-      }),
-      makeBtn('📦 تنزيل كل الصفحات ZIP (HD)', 'btn-gold btn-sm', async () => {
-        setBusy(true, 'جارٍ توليد حزمة صفحات الكشف...');
-        try {
-          const cards = await renderAllStudentsAlbumCards(selAllLevel);
-          setBusy(false);
-          if (!cards.length) { toast('لا توجد بيانات طلاب بعد.', 'warn'); return; }
-          const zipBytes = buildZipUint8(cards.map((c) => ({ name: c.filename, bytes: dataUrlToUint8(c.dataUrl) })));
-          triggerBlobDownload(new Blob([zipBytes as BlobPart], { type: 'application/zip' }), 'الكشف_الشامل_HD.zip');
-          toast('✅ تم تنزيل ' + cards.length + ' صفحة عالية الدقة بنجاح!', 'ok');
-        } finally {
-          setBusy(false);
-        }
-      })
+      makeBtn('📲 مشاركة كل الصفحات دفعة واحدة', 'btn-success btn-sm', () => void runAlbumStream(false)),
+      makeBtn('📦 تنزيل الكل ZIP', 'btn-gold btn-sm', () => void runAlbumStream(true))
     );
     controlsHost.appendChild(row);
   };
 
-  qSel.onchange = () => { repScale = (Number(qSel.value) === 3 ? 3 : 2) as ReportQualityScale; void updatePreview(); };
+  qSel.onchange = () => { repScale = (Number(qSel.value) >= 2 ? 2 : 1.5) as ReportQualityScale; void updatePreview(); };
   rSel.onchange = () => { repRatio = (rSel.value === '1:1' ? '1:1' : '4:5') as ReportRatioMode; void updatePreview(); };
   privChk.onchange = () => { repPrivacyMask = privChk.checked; void updatePreview(); };
   renderControls();

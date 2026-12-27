@@ -78,7 +78,7 @@ export const DEFAULTS: Settings = {
     g60: 'جيد',
     gLow: 'يحتاج متابعة'
   },
-  exportQuality: '8k' as '2k' | '4k' | '8k',
+  exportQuality: '2k' as '2k' | '4k' | '8k',
   studioPresets: [
     { id: 'pre_islamic', name: 'شرعيات وتراث ذهبي', arch: 'heritage_gold', primary: '#D4A037', accent: '#FDE68A', font: 'Amiri', ratio: '4:5', scrim: '0.7' },
     { id: 'pre_sci', name: 'علوم ورياضيات عصري', arch: 'bento_modern', primary: '#2563EB', accent: '#38BDF8', font: 'IBM Plex Sans Arabic', ratio: '4:5', scrim: '0.7' },
@@ -96,9 +96,10 @@ export function getPreferredExportQuality(overrideElId?: string): '2k' | '4k' | 
 
 export function resolveExportPixelRatio(W: number, H: number, quality: '2k' | '4k' | '8k'): number {
   const longest = Math.max(1, W, H);
-  if (quality === '8k') return Math.max(3.2, Math.min(5.2, 5760 / longest));
-  if (quality === '4k') return Math.max(2.6, Math.min(3.5, 3840 / longest));
-  return Math.max(1.8, Math.min(2.2, 2400 / longest));
+  const isMob = typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod|Mobile|wv/i.test(navigator.userAgent || '');
+  const maxPx = isMob ? (quality === '8k' ? 3000 : (quality === '4k' ? 2400 : 1800)) : (quality === '8k' ? 4800 : (quality === '4k' ? 3400 : 2200));
+  const raw = maxPx / longest;
+  return Math.max(1.25, Math.min(isMob ? 2.6 : 4.2, raw));
 }
 
 export function resolveGradeLabel(pct: number, fallback?: string): string {

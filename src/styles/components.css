@@ -1183,4 +1183,32 @@ body.lite-perf-mode .page {
   animation: none !important;
 }
 
+/* ==================== v92.0 EXECUTIVE STUDENT DOSSIER & EXAMS CLARITY ==================== */
+.stu-dossier-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.stu-dossier-kpi {
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.stu-dossier-kpi span { font-size: 0.70rem; font-weight: 800; color: var(--muted); }
+.stu-dossier-kpi strong { font-size: 1.02rem; font-weight: 900; color: var(--primary); }
+.stu-diag-box {
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 0.77rem;
+  line-height: 1.65;
+  margin-bottom: 10px;
+}
+
 .hidden { display: none !important; }
