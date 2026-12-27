@@ -1193,7 +1193,7 @@ test('148. v91.0 Advanced Reports & Comparisons Studio: 2-4 Students Side-by-Sid
   const rs = fs.readFileSync('src/analytics/reports-studio.ts', 'utf8');
   const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
   assert.ok(rs.includes('export async function renderStudentsComparisonCard') && rs.includes('export async function renderBeforeAfterExamCard') && rs.includes('export async function renderMostImprovedCard') && rs.includes('export function exportReportsExcelCsv'));
-  assert.ok(rs.includes("'\uFEFF'") && rs.includes('csvSafeCell(') && sh.includes('id="rep-hub-compare"') && sh.includes('id="rep-hub-csv"'));
+  assert.ok(rs.includes("'\\uFEFF'") && rs.includes('csvSafeCell(') && sh.includes('id="rep-hub-compare"') && sh.includes('id="rep-hub-csv"'));
 });
 
 test('149. v91.0 Studio Export Controls (HD 2x / 4K 3x, 4:5 / 1:1, Privacy Mask, Custom Note) & Persistent Workspace Memory Prefs', () => {

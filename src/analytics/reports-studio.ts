@@ -147,6 +147,7 @@ function drawKpiRow(
   W: number,
   kpis: Array<{ label: string; value: string; color: string }>
 ): void {
+  if (!kpis.length) return;
   const padX = 56;
   const gap = 16;
   const n = kpis.length;
@@ -517,7 +518,6 @@ export async function renderLevelsComparisonReportCard(): Promise<RenderedReport
   const { cv, ctx } = makeHdCanvas(W, H, 2);
   const allDir = buildCumulativeDirectory(appState.results, 'avg', '');
   const stats = computeLevelComparisonStats(appState.results);
-  const passMark = Number(appState.settings.defaultPassMark || 60);
   const topByLevel: Record<LevelId, number> = { L1: 0, L2: 0, L3: 0 };
   allDir.forEach((s) => {
     if (s.avgPct >= 85) topByLevel[s.levelId] = (topByLevel[s.levelId] || 0) + 1;

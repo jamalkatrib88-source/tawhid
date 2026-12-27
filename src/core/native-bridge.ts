@@ -380,9 +380,10 @@ export async function purgeOldShareCacheFiles(): Promise<number> {
     const now = Date.now();
     const maxAgeMs = 24 * 60 * 60 * 1000;
     for (const f of dir.files || []) {
-      const name = typeof f === 'string' ? f : String(f?.name || '');
+      const info = f as unknown as { name?: string; mtime?: number };
+      const name = String(info?.name || '');
       if (!name.startsWith('tawhid_share_')) continue;
-      const mtime = typeof f === 'object' && f && typeof f.mtime === 'number' ? f.mtime : 0;
+      const mtime = typeof info?.mtime === 'number' ? info.mtime : 0;
       if (mtime > 0 && now - mtime < maxAgeMs) continue;
       await Filesystem.deleteFile({ path: name, directory: Directory.Cache }).catch(() => {});
       removed++;
