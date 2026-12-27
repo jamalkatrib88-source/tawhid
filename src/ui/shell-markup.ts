@@ -22,7 +22,6 @@ export function buildShellMarkup(): string {
         <div class="brand-info">
           <div class="brand-title-row">
             <h1 class="brand-title" id="hdr-school">مدرسة التوحيد</h1>
-            <span class="hdr-ver-pill">v94.0</span>
           </div>
           <p class="brand-sub"><span id="net-dot" class="status-dot"></span><span id="hdr-teacher">جمال خالد قطريب</span></p>
         </div>
@@ -38,7 +37,7 @@ export function buildShellMarkup(): string {
     </div>
     <div id="hdr-date-strip" class="hdr-date-strip">
       <span id="hdr-dual-date">📅 مدرسة التوحيد • لوحة اليوم</span>
-      <span id="hdr-live-pill" class="hdr-date-pill">0 اختبار • 0 ورقة</span>
+      <span id="hdr-live-pill" class="hdr-date-pill">0 اختبار • 0 ورقة • v95.0</span>
     </div>
   </header>
 
@@ -55,7 +54,7 @@ export function buildShellMarkup(): string {
       <span id="offline-status-txt" style="font-size:0.76rem;font-weight:800;">✈️ الوضع المحلي (أوفلاين)</span>
       <div style="display:flex;gap:5px;flex-shrink:0;"><button id="btn-sync-queue-mgr" class="btn btn-outline btn-xs" type="button" onclick="App.openSyncQueueManagerModal()">📋 الطابور</button><button id="offline-sync-now-btn" class="btn btn-primary btn-xs hidden" type="button" onclick="App.syncAll(true)">🔄 مزامنة</button></div>
     </div>
-    <!-- ==================== 1. الرئيسية (ملخص اليوم ونبض المدرسة — v94.0) ==================== -->
+    <!-- ==================== 1. الرئيسية (ملخص اليوم ونبض المدرسة — v95.0) ==================== -->
     <section id="page-home" class="page active">
       <div id="judge-banner" class="alert alert-warn hidden">
         <div style="font-weight:900;margin-bottom:4px;">وضع العرض التحكيمي مُفعّل — بياناتك الحقيقية محفوظة بأمان.</div>
@@ -177,7 +176,7 @@ export function buildShellMarkup(): string {
       </div>
 
       <details id="home-tools-drawer" class="drawer">
-        <summary><span>أدوات سريعة (التشخيص، المستويات، واتساب، الإنقاذ)</span><span class="badge b-accent">v94.0</span></summary>
+        <summary><span>أدوات سريعة (التشخيص، المستويات، واتساب، الإنقاذ)</span><span class="badge b-accent">v95.0</span></summary>
         <div class="drawer-body">
           <div class="btn-row" style="margin-bottom:8px;">
             <button class="btn btn-gold btn-xs" type="button" onclick="App.openLevelPromotionRadar()">📊 رادار المستويات</button>
@@ -199,7 +198,7 @@ export function buildShellMarkup(): string {
       </details>
     </section>
 
-    <!-- ==================== 2. استوديو البطاقات التعليمية العالمي (v94.0) ==================== -->
+    <!-- ==================== 2. استوديو البطاقات التعليمية العالمي (v95.0) ==================== -->
     <section id="page-studio" class="page">
       <div class="split-pane">
         <div>
@@ -896,33 +895,66 @@ export function buildShellMarkup(): string {
       </div>
 
             <div id="res-view-analytics" class="hidden">
-        <div id="res-reports-hub" class="card">
-          <div class="card-hd">
-            <h3 class="card-ttl">📊 استوديو التقارير والمقارنات والمشاركة الجماعية (HD)</h3>
-            <span class="badge b-ok">دقة عالية 2x</span>
+        <!-- Executive Leadership Top Card (203914 Style) -->
+        <div id="exec-dash-card" class="card">
+          <div class="card-hd" style="margin-bottom:10px;">
+            <h3 class="card-ttl">📊 لوحة القيادة التنفيذية والتقارير</h3>
+            <span class="badge b-ok">تحديث حي</span>
           </div>
-          <p class="muted" style="font-size:0.76rem;margin-bottom:10px;">ولّد بطاقات تطور وتقارير ومقارنات احترافية وشاركها كصور عالية الدقة (فردياً أو كل الصور دفعة واحدة):</p>
+          <div class="exec-export-bar">
+            <button class="btn btn-gold btn-xs" type="button" onclick="App.exportFullReportsBooklet()">🖨️ تقرير PDF A4</button>
+            <button class="btn btn-primary btn-xs" type="button" onclick="App.shareResultsWhatsApp()">📋 ملخص نصي</button>
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.openVisualReportsStudio('batch')">🖼️ صور HD</button>
+          </div>
+          <div id="an-lv-pills" class="exec-lv-seg" role="tablist" aria-label="تصفية القيادة بالمستوى">
+            <button class="exec-lv-btn active" data-an-lv="" type="button" onclick="App.setAnalyticsLevelScope('')">الكل</button>
+            <button class="exec-lv-btn" data-an-lv="L1" type="button" onclick="App.setAnalyticsLevelScope('L1')">L1</button>
+            <button class="exec-lv-btn" data-an-lv="L2" type="button" onclick="App.setAnalyticsLevelScope('L2')">L2</button>
+            <button class="exec-lv-btn" data-an-lv="L3" type="button" onclick="App.setAnalyticsLevelScope('L3')">L3</button>
+          </div>
+          <div class="kpi-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:0;">
+            <div class="kpi-box-click" onclick="App.openVisualReportsStudio('level')"><div class="kpi-l">المتوسط العام</div><div class="kpi-v" id="an-avg">0%</div></div>
+            <div class="kpi-box-click" onclick="App.openVisualReportsStudio('all')"><div class="kpi-l">نسبة النجاح</div><div class="kpi-v" id="an-pass">0%</div></div>
+            <div class="kpi-box-click" onclick="App.setResultsView('papers')"><div class="kpi-l">أوراق الطلاب</div><div class="kpi-v" id="an-cnt">0</div></div>
+            <div class="kpi-box-click" onclick="App.openVisualReportsStudio('compare')"><div class="kpi-l">النزاهة والانضباط</div><div class="kpi-v" id="an-clean">0%</div></div>
+          </div>
+        </div>
+
+        <!-- Quick Reports & Comparisons Pill Hub (203914 Style) -->
+        <div id="res-reports-hub" class="card">
+          <div class="card-hd" style="margin-bottom:8px;">
+            <h3 class="card-ttl">📦 استوديو البطاقات والمشاركة الجماعية (صور حقيقية)</h3>
+            <span class="badge b-accent">فردي / جماعي</span>
+          </div>
           <div class="rep-hub-grid">
-            <button id="rep-hub-student" class="rep-hub-btn" type="button" onclick="App.openVisualReportsStudio('student')"><strong>👤 تقرير تطور طالب</strong><span>منحنى 1 ← 2 ← 3 ← 4</span></button>
+            <button id="rep-hub-student" class="rep-hub-btn" type="button" onclick="App.openVisualReportsStudio('student')"><strong>👤 كل شيء عن طالب</strong><span>تطور 1←4 + شامل + أخطاء</span></button>
             <button id="rep-hub-batch" class="rep-hub-btn rep-hub-accent" type="button" onclick="App.openVisualReportsStudio('batch')"><strong>📦 عدة طلاب دفعة واحدة</strong><span>مشاركة كل الصور معاً</span></button>
-            <button id="rep-hub-level" class="rep-hub-btn" type="button" onclick="App.openVisualReportsStudio('level')"><strong>🎯 تقرير مستوى مستقل</strong><span>L1 أو L2 أو L3 + مقارنة</span></button>
-            <button id="rep-hub-exam" class="rep-hub-btn" type="button" onclick="App.openVisualReportsStudio('exam')"><strong>📝 تقرير اختبار كامل</strong><span>الأوائل والتوزيع وأصعب سؤال</span></button>
+            <button id="rep-hub-level" class="rep-hub-btn" type="button" onclick="App.openVisualReportsStudio('level')"><strong>🎯 مستوى مستقل / مقارنة</strong><span>L1 / L2 / L3 + 4 صور</span></button>
+            <button id="rep-hub-compare" class="rep-hub-btn" type="button" onclick="App.openVisualReportsStudio('compare')"><strong>⚖️ مقارنات والأكثر تطوّراً</strong><span>طلاب / قبلي ⇄ بعدي / متابعة</span></button>
+            <button id="rep-hub-exam" class="rep-hub-btn" type="button" onclick="App.openVisualReportsStudio('exam')"><strong>📝 اختبار والغياب</strong><span>أوائل + أصعب سؤال + غائبون</span></button>
             <button id="rep-hub-all" class="rep-hub-btn" type="button" onclick="App.openVisualReportsStudio('all')"><strong>📚 ألبوم جميع الطلاب</strong><span>صفحات 1، 2، 3... دفعة واحدة</span></button>
-            <button id="rep-hub-compare" class="rep-hub-btn" type="button" onclick="App.openVisualReportsStudio('compare')"><strong>⚖️ مقارنات والأكثر تطوّراً</strong><span>طلاب / قبلي ⇄ بعدي</span></button>
-            <button id="rep-hub-csv" class="rep-hub-btn" type="button" onclick="App.exportReportsExcelCsv()"><strong>📑 جدول Excel عربي (CSV)</strong><span>تصدير نظيف بلا طلاسم</span></button>
-            <button id="rep-hub-booklet" class="rep-hub-btn" type="button" onclick="App.exportFullReportsBooklet()"><strong>🖨️ كتيّب تقارير A4 كامل</strong><span>تقرير طباعة شامل لكل شيء</span></button>
+            <button id="rep-hub-csv" class="rep-hub-btn" type="button" onclick="App.exportReportsExcelCsv()"><strong>📑 جدول Excel عربي</strong><span>UTF-8 BOM بلا طلاسم</span></button>
+            <button id="rep-hub-booklet" class="rep-hub-btn" type="button" onclick="App.exportFullReportsBooklet()"><strong>🖨️ كتيّب تقارير A4</strong><span>طباعة شاملة متعددة الصفحات</span></button>
             <button id="rep-hub-sync" class="rep-hub-btn" type="button" onclick="App.syncAll(true)"><strong>🔄 تحديث فوري كامل</strong><span>جلب أحدث النتائج الآن</span></button>
           </div>
         </div>
-        <div class="card">
-          <div class="card-hd"><h3 class="card-ttl">التحليل الأكاديمي والسيكومتري المتقدم</h3></div>
-          <div class="kpi-grid" style="margin-bottom:8px;">
-            <div class="kpi-box"><div class="kpi-v" id="an-cnt">0</div><div class="kpi-l">المشاركون</div></div>
-            <div class="kpi-box"><div class="kpi-v" id="an-avg">0%</div><div class="kpi-l">المتوسط</div></div>
-            <div class="kpi-box"><div class="kpi-v" id="an-pass">0%</div><div class="kpi-l">النجاح 60%+</div></div>
-            <div class="kpi-box"><div class="kpi-v" id="an-clean">0%</div><div class="kpi-l">النزاهة</div></div>
+
+        <!-- Inline Executive Chart 1: Exams Progression Line Chart (203915 Style!) -->
+        <div id="an-trend-card" class="card">
+          <div class="card-hd" style="margin-bottom:8px;">
+            <h3 class="card-ttl">📈 المسار الزمني لأداء الاختبارات (هدف 85%)</h3>
+            <button id="btn-share-trend-chart" class="btn btn-outline btn-xs" type="button" onclick="App.shareAnalyticsChartPng('trend')">📸 PNG</button>
           </div>
-          <div class="chart-box"><canvas id="an-canvas" width="900" height="380"></canvas></div>
+          <div class="chart-box exec-chart-frame"><canvas id="an-trend-canvas" width="900" height="360"></canvas></div>
+        </div>
+
+        <!-- Inline Executive Chart 2: Levels Comparison & Tiers Chart (203915 Style!) -->
+        <div id="an-dist-card" class="card">
+          <div class="card-hd" style="margin-bottom:8px;">
+            <h3 class="card-ttl">📊 مقارنة المستويات وتوزيع التقديرات</h3>
+            <button id="btn-share-dist-chart" class="btn btn-outline btn-xs" type="button" onclick="App.shareAnalyticsChartPng('dist')">📸 PNG</button>
+          </div>
+          <div class="chart-box exec-chart-frame"><canvas id="an-canvas" width="900" height="380"></canvas></div>
           <div id="an-remedial" class="alert alert-warn hidden" style="margin-top:10px;"></div>
           <div id="psycho-alerts" style="margin-top:10px;"></div>
           <div id="psycho-heatmap" class="mt-10"></div>

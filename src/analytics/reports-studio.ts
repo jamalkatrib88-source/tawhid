@@ -20,11 +20,47 @@ export type ReportStudioTab = 'student' | 'batch' | 'compare' | 'level' | 'exam'
 export type ReportRatioMode = '4:5' | '1:1';
 export type ReportQualityScale = 1.5 | 2 | 3;
 
+export type ReportThemeMode = 'light' | 'dark';
+
 export interface ReportRenderOpts {
   scale?: ReportQualityScale;
   ratio?: ReportRatioMode;
+  theme?: ReportThemeMode;
   privacyMask?: boolean;
   customNote?: string;
+}
+
+interface ReportThemePalette {
+  isLight: boolean;
+  bgA: string; bgB: string; bgC: string;
+  frameBg: string; cardBg: string; cardBorder: string;
+  rowAlt: string; ink: string; muted: string;
+  gridLine: string; footerLine: string; footerSign: string;
+  green: string; amber: string; rose: string; blue: string;
+}
+
+let activeReportTheme: ReportThemeMode = 'light';
+
+function getReportPalette(mode?: ReportThemeMode): ReportThemePalette {
+  const isLight = (mode || activeReportTheme) !== 'dark';
+  if (isLight) {
+    return {
+      isLight: true,
+      bgA: '#FBF6EE', bgB: '#F5ECE0', bgC: '#EFE2CE',
+      frameBg: '#FFFDF9', cardBg: '#FAF3E7', cardBorder: 'rgba(180, 114, 42, 0.26)',
+      rowAlt: 'rgba(180, 114, 42, 0.08)', ink: '#26170A', muted: '#705338',
+      gridLine: 'rgba(146, 86, 28, 0.16)', footerLine: 'rgba(146, 86, 28, 0.20)', footerSign: '#9A4A0F',
+      green: '#15803D', amber: '#B45309', rose: '#BE123C', blue: '#1D4ED8'
+    };
+  }
+  return {
+    isLight: false,
+    bgA: '#071124', bgB: '#0C1B38', bgC: '#050B17',
+    frameBg: '#0B162C', cardBg: 'rgba(255,255,255,0.045)', cardBorder: 'rgba(255,255,255,0.14)',
+    rowAlt: 'rgba(255,255,255,0.045)', ink: '#F8FAFC', muted: '#94A3B8',
+    gridLine: 'rgba(148,163,184,0.16)', footerLine: 'rgba(255,255,255,0.14)', footerSign: '#F5C451',
+    green: '#34D399', amber: '#F5C451', rose: '#FB7185', blue: '#38BDF8'
+  };
 }
 
 export interface RenderedReportCard {
@@ -78,15 +114,16 @@ function drawReportShell(
   accentA: string,
   accentB: string
 ): void {
+  const pal = getReportPalette();
   const bg = ctx.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, '#071124');
-  bg.addColorStop(0.55, '#0C1B38');
-  bg.addColorStop(1, '#050B17');
+  bg.addColorStop(0, pal.bgA);
+  bg.addColorStop(0.55, pal.bgB);
+  bg.addColorStop(1, pal.bgC);
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
   ctx.save();
-  ctx.globalAlpha = 0.14;
+  ctx.globalAlpha = pal.isLight ? 0.08 : 0.14;
   ctx.fillStyle = accentA;
   ctx.beginPath();
   ctx.arc(W - 110, 120, 220, 0, Math.PI * 2);
@@ -97,25 +134,30 @@ function drawReportShell(
   ctx.fill();
   ctx.restore();
 
-  ctx.fillStyle = '#0B162C';
-  ctx.strokeStyle = accentA;
+  ctx.fillStyle = pal.frameBg;
+  ctx.strokeStyle = pal.isLight ? 'rgba(180, 114, 42, 0.36)' : accentA;
   ctx.lineWidth = 3;
   roundRect(ctx, 34, 34, W - 68, H - 68, 32);
   ctx.fill();
   ctx.stroke();
 
   const hdrGrad = ctx.createLinearGradient(54, 54, W - 54, 210);
-  hdrGrad.addColorStop(0, accentA);
-  hdrGrad.addColorStop(1, accentB);
+  hdrGrad.addColorStop(0, pal.isLight ? '#8B3F0C' : accentA);
+  hdrGrad.addColorStop(1, pal.isLight ? '#C96A1B' : accentB);
   ctx.fillStyle = hdrGrad;
   roundRect(ctx, 54, 54, W - 108, 166, 24);
+  ctx.fill();
+
+  // Signature emerald accent line under header (matching flagship UI!)
+  ctx.fillStyle = '#16A34A';
+  roundRect(ctx, 74, 214, W - 148, 6, 3);
   ctx.fill();
 
   ctx.direction = 'rtl';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
-  ctx.fillStyle = 'rgba(6, 11, 22, 0.34)';
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
   roundRect(ctx, W / 2 - 240, 70, 480, 36, 18);
   ctx.fill();
   ctx.fillStyle = '#FFFFFF';
@@ -124,13 +166,13 @@ function drawReportShell(
 
   ctx.fillStyle = '#FFFFFF';
   ctx.font = '900 34px Amiri, Cairo, serif';
-  ctx.fillText(headingText.slice(0, 42), W / 2, 144, W - 150);
+  ctx.fillText(headingText.slice(0, 42), W / 2, 142, W - 150);
 
-  ctx.fillStyle = 'rgba(255,255,255,0.92)';
+  ctx.fillStyle = 'rgba(255,250,242,0.94)';
   ctx.font = '700 20px Cairo, sans-serif';
-  ctx.fillText(subText.slice(0, 68), W / 2, 190, W - 150);
+  ctx.fillText(subText.slice(0, 68), W / 2, 186, W - 150);
 
-  ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+  ctx.strokeStyle = pal.footerLine;
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(64, H - 104);
@@ -138,12 +180,12 @@ function drawReportShell(
   ctx.stroke();
 
   ctx.textAlign = 'right';
-  ctx.fillStyle = '#94A3B8';
+  ctx.fillStyle = pal.muted;
   ctx.font = '700 18px Cairo, sans-serif';
   ctx.fillText(formatDualDate(), W - 68, H - 68);
 
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#F5C451';
+  ctx.fillStyle = pal.footerSign;
   ctx.font = '700 24px Amiri, Cairo, serif';
   ctx.fillText(appState.settings.signature || 'المعلم المشرف', 68, H - 68);
 }
@@ -163,8 +205,9 @@ function drawKpiRow(
 
   kpis.forEach((k, idx) => {
     const x = W - padX - boxW - idx * (boxW + gap);
-    ctx.fillStyle = 'rgba(255,255,255,0.05)';
-    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    const pal = getReportPalette();
+    ctx.fillStyle = pal.cardBg;
+    ctx.strokeStyle = pal.cardBorder;
     ctx.lineWidth = 1.5;
     roundRect(ctx, x, y, boxW, boxH, 20);
     ctx.fill();
@@ -173,11 +216,11 @@ function drawKpiRow(
     ctx.direction = 'rtl';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = k.color;
+    ctx.fillStyle = pal.isLight ? (k.color === '#FDE68A' || k.color === '#F5C451' ? '#B45309' : (k.color === '#34D399' ? '#15803D' : (k.color === '#38BDF8' ? '#1D4ED8' : (k.color === '#FB7185' ? '#BE123C' : '#7C3AED')))) : k.color;
     ctx.font = '900 32px Cairo, sans-serif';
     ctx.fillText(k.value, x + boxW / 2, y + 42, boxW - 16);
 
-    ctx.fillStyle = '#CBD5E1';
+    ctx.fillStyle = pal.muted;
     ctx.font = '700 16px Cairo, sans-serif';
     ctx.fillText(k.label, x + boxW / 2, y + 82, boxW - 16);
   });
@@ -192,8 +235,9 @@ function drawTierBars(
   const padX = 56;
   const boxW = W - padX * 2;
   const boxH = 178;
-  ctx.fillStyle = 'rgba(255,255,255,0.04)';
-  ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+  const palT = getReportPalette();
+  ctx.fillStyle = palT.cardBg;
+  ctx.strokeStyle = palT.cardBorder;
   ctx.lineWidth = 1.5;
   roundRect(ctx, padX, y, boxW, boxH, 22);
   ctx.fill();
@@ -214,13 +258,13 @@ function drawTierBars(
     const ry = y + 28 + i * 38;
     const pct = Math.round((t.cnt / total) * 100);
     ctx.textAlign = 'right';
-    ctx.fillStyle = '#E2E8F0';
+    ctx.fillStyle = palT.ink;
     ctx.font = '800 17px Cairo, sans-serif';
     ctx.fillText(t.lbl, W - padX - 20, ry);
 
     const barX = padX + 110;
     const barW = boxW - 310;
-    ctx.fillStyle = 'rgba(255,255,255,0.08)';
+    ctx.fillStyle = palT.isLight ? 'rgba(180,114,42,0.14)' : 'rgba(255,255,255,0.08)';
     roundRect(ctx, barX, ry - 9, barW, 18, 9);
     ctx.fill();
     if (pct > 0) {
@@ -296,7 +340,7 @@ export async function renderStudentProgressReportCard(studentName: string, seria
   ]);
 
   const chX = 56, chY = 372, chW = W - 112, chH = H === 1080 ? 290 : 340;
-  ctx.fillStyle = 'rgba(255,255,255,0.04)';
+  ctx.fillStyle = getReportPalette().cardBg;
   ctx.strokeStyle = 'rgba(56,189,248,0.28)';
   ctx.lineWidth = 2;
   roundRect(ctx, chX, chY, chW, chH, 24);
@@ -305,7 +349,7 @@ export async function renderStudentProgressReportCard(studentName: string, seria
 
   ctx.direction = 'rtl';
   ctx.textAlign = 'right';
-  ctx.fillStyle = '#F8FAFC';
+  ctx.fillStyle = getReportPalette().ink;
   ctx.font = '900 21px Cairo, sans-serif';
   ctx.fillText('📈 منحنى تطور الأداء عبر الاختبارات (والخط المتقطّع = متوسط الصف ' + classAvg + '%)', chX + chW - 24, chY + 34);
 
@@ -379,7 +423,7 @@ export async function renderStudentProgressReportCard(studentName: string, seria
       ctx.stroke();
 
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#FFFFFF';
+      ctx.fillStyle = getReportPalette().ink;
       ctx.font = '900 18px Cairo, sans-serif';
       ctx.fillText(p.pct + '%', p.x, p.y - 22);
 
@@ -397,15 +441,15 @@ export async function renderStudentProgressReportCard(studentName: string, seria
   const tblY = chY + chH + 20;
   const maxRecent = H === 1080 ? 4 : 6;
   const tblH = H === 1080 ? 220 : 366;
-  ctx.fillStyle = 'rgba(255,255,255,0.04)';
-  ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+  ctx.fillStyle = getReportPalette().cardBg;
+  ctx.strokeStyle = getReportPalette().cardBorder;
   ctx.lineWidth = 1.5;
   roundRect(ctx, 56, tblY, W - 112, tblH, 22);
   ctx.fill();
   ctx.stroke();
 
   ctx.textAlign = 'right';
-  ctx.fillStyle = '#FDE68A';
+  ctx.fillStyle = getReportPalette().isLight ? '#9A4A0F' : '#FDE68A';
   ctx.font = '900 20px Cairo, sans-serif';
   ctx.fillText('📋 سجل آخر الاختبارات التفصيلي', W - 82, tblY + 32);
 
@@ -417,7 +461,7 @@ export async function renderStudentProgressReportCard(studentName: string, seria
 
     const pct = Math.round(Number(r.percentage) || 0);
     ctx.textAlign = 'right';
-    ctx.fillStyle = '#F8FAFC';
+    ctx.fillStyle = getReportPalette().ink;
     ctx.font = '700 17px Cairo, sans-serif';
     ctx.fillText((idx + 1) + '. ' + String(r.examTitle || 'اختبار').slice(0, 36), W - 88, ry);
 
@@ -443,10 +487,10 @@ export async function renderStudentProgressReportCard(studentName: string, seria
     : 'يحتاج الطالب متابعةً فرديةً ومراجعةً هادئة لأساسيات الدروس السابقة.';
 
   ctx.textAlign = 'right';
-  ctx.fillStyle = '#A7F3D0';
+  ctx.fillStyle = getReportPalette().green;
   ctx.font = '800 17px Cairo, sans-serif';
   ctx.fillText('الحضور: ' + att.present + ' يوم • الغياب: ' + att.absent + ' • النجوم: ' + att.merits + ' ⭐', W - 82, sumY + 28);
-  ctx.fillStyle = '#FFFFFF';
+  ctx.fillStyle = getReportPalette().ink;
   ctx.font = '700 17px Cairo, sans-serif';
   ctx.fillText((opts.customNote && opts.customNote.trim()) ? opts.customNote.trim().slice(0, 88) : advice, W - 82, sumY + 58, W - 164);
 
@@ -506,7 +550,7 @@ export async function renderStudentFullDossierCard(studentName: string, opts: Re
 
   // Benchmark Visual Bar (Student vs Level Avg)
   const bmY = 374;
-  ctx.fillStyle = 'rgba(255,255,255,0.04)';
+  ctx.fillStyle = getReportPalette().cardBg;
   ctx.strokeStyle = 'rgba(56,189,248,0.28)';
   ctx.lineWidth = 1.5;
   roundRect(ctx, 56, bmY, W - 112, 178, 22);
@@ -515,7 +559,7 @@ export async function renderStudentFullDossierCard(studentName: string, opts: Re
 
   ctx.direction = 'rtl';
   ctx.textAlign = 'right';
-  ctx.fillStyle = '#F8FAFC';
+  ctx.fillStyle = getReportPalette().ink;
   ctx.font = '900 20px Cairo, sans-serif';
   ctx.fillText('⚖️ موقع الطالب مقارنةً بمتوسط ' + lvLabel, W - 82, bmY + 34);
 
@@ -581,8 +625,8 @@ export async function renderStudentFullDossierCard(studentName: string, opts: Re
   diagItems.forEach((d, idx) => {
     const ry = diagY + idx * rowStep;
     if (ry + rowStep - 12 > H - 115) return;
-    ctx.fillStyle = 'rgba(255,255,255,0.045)';
-    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.fillStyle = getReportPalette().cardBg;
+    ctx.strokeStyle = getReportPalette().cardBorder;
     ctx.lineWidth = 1.5;
     roundRect(ctx, 56, ry, W - 112, rowStep - 14, 18);
     ctx.fill();
@@ -592,7 +636,7 @@ export async function renderStudentFullDossierCard(studentName: string, opts: Re
     ctx.fillStyle = d.col;
     ctx.font = '900 19px Cairo, sans-serif';
     ctx.fillText(d.icon + '  ' + d.title, W - 82, ry + 28);
-    ctx.fillStyle = '#F8FAFC';
+    ctx.fillStyle = getReportPalette().ink;
     ctx.font = '700 17px Cairo, sans-serif';
     ctx.fillText(d.detail.slice(0, 74), W - 82, ry + (H === 1080 ? 52 : 66), W - 164);
   });
@@ -632,7 +676,7 @@ export async function renderStudentMistakesSummaryCard(studentName: string, opts
   );
 
   const boxY = 248, boxH = H - 376;
-  ctx.fillStyle = 'rgba(255,255,255,0.04)';
+  ctx.fillStyle = getReportPalette().cardBg;
   ctx.strokeStyle = 'rgba(244,63,94,0.28)';
   ctx.lineWidth = 2;
   roundRect(ctx, 56, boxY, W - 112, boxH, 24);
@@ -650,13 +694,13 @@ export async function renderStudentMistakesSummaryCard(studentName: string, opts
     const step = Math.floor((boxH - 40) / maxItems);
     mistakes.slice(0, maxItems).forEach((m, i) => {
       const ry = boxY + 22 + i * step;
-      ctx.fillStyle = 'rgba(255,255,255,0.045)';
+      ctx.fillStyle = getReportPalette().cardBg;
       roundRect(ctx, 74, ry, W - 148, step - 12, 16);
       ctx.fill();
 
       ctx.direction = 'rtl';
       ctx.textAlign = 'right';
-      ctx.fillStyle = '#FFFFFF';
+      ctx.fillStyle = getReportPalette().ink;
       ctx.font = '900 18px Cairo, sans-serif';
       ctx.fillText((i + 1) + '. ' + m.q.slice(0, 66), W - 92, ry + 26, W - 184);
 
@@ -709,8 +753,8 @@ export async function renderLevelStandaloneReportCard(levelId: LevelId, opts: Re
 
   const listY = 574;
   const listH = H - 126 - listY;
-  ctx.fillStyle = 'rgba(255,255,255,0.04)';
-  ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+  ctx.fillStyle = getReportPalette().cardBg;
+  ctx.strokeStyle = getReportPalette().cardBorder;
   ctx.lineWidth = 1.5;
   roundRect(ctx, 56, listY, W - 112, listH, 24);
   ctx.fill();
@@ -718,7 +762,7 @@ export async function renderLevelStandaloneReportCard(levelId: LevelId, opts: Re
 
   ctx.direction = 'rtl';
   ctx.textAlign = 'right';
-  ctx.fillStyle = '#FDE68A';
+  ctx.fillStyle = getReportPalette().isLight ? '#9A4A0F' : '#FDE68A';
   ctx.font = '900 22px Cairo, sans-serif';
   const maxShow = H === 1080 ? 6 : 10;
   ctx.fillText('🏆 ترتيب طلاب ' + meta.label + ' (أعلى ' + Math.min(maxShow, dir.length) + ' طلاب)', W - 82, listY + 34);
@@ -740,7 +784,7 @@ export async function renderLevelStandaloneReportCard(levelId: LevelId, opts: Re
 
       const tr = computeStudentTrend(s.displayName, appState.results);
       ctx.textAlign = 'right';
-      ctx.fillStyle = '#FFFFFF';
+      ctx.fillStyle = getReportPalette().ink;
       ctx.font = (idx < 3 ? '900' : '700') + ' 19px Cairo, sans-serif';
       const rk = idx < 3 ? medals[idx] : ((idx + 1) + '.');
       ctx.fillText(rk + '  ' + maskStudentLabel(s.displayName, idx, opts.privacyMask).slice(0, 32), W - 88, ry);
@@ -782,7 +826,7 @@ export async function renderLevelsComparisonReportCard(opts: ReportRenderOpts = 
   const colors = ['#10B981', '#38BDF8', '#F5C451'];
   stats.forEach((st, idx) => {
     const cy = 250 + idx * 250;
-    ctx.fillStyle = 'rgba(255,255,255,0.045)';
+    ctx.fillStyle = getReportPalette().cardBg;
     ctx.strokeStyle = colors[idx % 3];
     ctx.lineWidth = 2;
     roundRect(ctx, 56, cy, W - 112, 224, 24);
@@ -820,7 +864,7 @@ export async function renderLevelsComparisonReportCard(opts: ReportRenderOpts = 
     subItems.forEach((it, j) => {
       const sx = W - 180 - j * 310;
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#F8FAFC';
+      ctx.fillStyle = getReportPalette().ink;
       ctx.font = '900 26px Cairo, sans-serif';
       ctx.fillText(it.v, sx, subY);
       ctx.fillStyle = '#94A3B8';
@@ -866,8 +910,8 @@ export async function renderExamFullReportCard(examId: string, opts: ReportRende
   drawTierBars(ctx, 372, W, list);
 
   const boxY = 574;
-  ctx.fillStyle = 'rgba(255,255,255,0.04)';
-  ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+  ctx.fillStyle = getReportPalette().cardBg;
+  ctx.strokeStyle = getReportPalette().cardBorder;
   ctx.lineWidth = 1.5;
   roundRect(ctx, 56, boxY, W - 112, 460, 24);
   ctx.fill();
@@ -875,7 +919,7 @@ export async function renderExamFullReportCard(examId: string, opts: ReportRende
 
   ctx.direction = 'rtl';
   ctx.textAlign = 'right';
-  ctx.fillStyle = '#FDE68A';
+  ctx.fillStyle = getReportPalette().isLight ? '#9A4A0F' : '#FDE68A';
   ctx.font = '900 22px Cairo, sans-serif';
   ctx.fillText('🥇 أوائل هذا الاختبار', W - 82, boxY + 34);
 
@@ -886,7 +930,7 @@ export async function renderExamFullReportCard(examId: string, opts: ReportRende
     roundRect(ctx, 72, ry - 18, W - 144, 42, 10);
     ctx.fill();
     ctx.textAlign = 'right';
-    ctx.fillStyle = '#FFFFFF';
+    ctx.fillStyle = getReportPalette().ink;
     ctx.font = (i < 3 ? '900' : '700') + ' 19px Cairo, sans-serif';
     ctx.fillText((i < 3 ? medals[i] : ((i + 1) + '.')) + '  ' + maskStudentLabel(String(r.studentName || ''), i, opts.privacyMask).slice(0, 34), W - 88, ry);
     ctx.textAlign = 'left';
@@ -907,10 +951,10 @@ export async function renderExamFullReportCard(examId: string, opts: ReportRende
   ctx.stroke();
 
   ctx.textAlign = 'right';
-  ctx.fillStyle = '#FDE68A';
+  ctx.fillStyle = getReportPalette().isLight ? '#9A4A0F' : '#FDE68A';
   ctx.font = '900 19px Cairo, sans-serif';
   ctx.fillText('🎯 أصعب الأسئلة للمراجعة الصفّية:', W - 82, noteY + 34);
-  ctx.fillStyle = '#FFFFFF';
+  ctx.fillStyle = getReportPalette().ink;
   ctx.font = '700 17px Cairo, sans-serif';
   if (!psycho.length) {
     ctx.fillText('أداء متوازن ومستقر عبر جميع أسئلة الاختبار.', W - 82, noteY + 80, W - 164);
@@ -951,7 +995,7 @@ export async function renderExamAbsenteesCard(examId: string, opts: ReportRender
   );
 
   const boxY = 248, boxH = H - 376;
-  ctx.fillStyle = 'rgba(255,255,255,0.04)';
+  ctx.fillStyle = getReportPalette().cardBg;
   ctx.strokeStyle = 'rgba(248,113,113,0.32)';
   ctx.lineWidth = 2;
   roundRect(ctx, 56, boxY, W - 112, boxH, 24);
@@ -972,12 +1016,12 @@ export async function renderExamAbsenteesCard(examId: string, opts: ReportRender
       const rowIdx = i % 12;
       const rx = col === 0 ? (W - 82 - colW) : 74;
       const ry = boxY + 42 + rowIdx * 76;
-      ctx.fillStyle = 'rgba(255,255,255,0.045)';
+      ctx.fillStyle = getReportPalette().cardBg;
       roundRect(ctx, rx, ry - 22, colW, 56, 12);
       ctx.fill();
       ctx.direction = 'rtl';
       ctx.textAlign = 'right';
-      ctx.fillStyle = '#FFFFFF';
+      ctx.fillStyle = getReportPalette().ink;
       ctx.font = '800 19px Cairo, sans-serif';
       ctx.fillText((i + 1) + '. ' + nm.slice(0, 24), rx + colW - 16, ry + 6);
     });
@@ -1034,8 +1078,8 @@ async function renderAllStudentsAlbumSinglePage(
   );
 
   const tblY = 248;
-  ctx.fillStyle = 'rgba(255,255,255,0.04)';
-  ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+  ctx.fillStyle = getReportPalette().cardBg;
+  ctx.strokeStyle = getReportPalette().cardBorder;
   ctx.lineWidth = 1.5;
   roundRect(ctx, 56, tblY, W - 112, 960, 24);
   ctx.fill();
@@ -1046,7 +1090,7 @@ async function renderAllStudentsAlbumSinglePage(
   ctx.fill();
   ctx.direction = 'rtl';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#FDE68A';
+  ctx.fillStyle = getReportPalette().isLight ? '#9A4A0F' : '#FDE68A';
   ctx.font = '900 18px Cairo, sans-serif';
   ctx.textAlign = 'right';
   ctx.fillText('الترتيب واسم الطالب', W - 92, tblY + 44);
@@ -1066,7 +1110,7 @@ async function renderAllStudentsAlbumSinglePage(
 
     const tr = computeStudentTrend(s.displayName, appState.results);
     ctx.textAlign = 'right';
-    ctx.fillStyle = '#FFFFFF';
+    ctx.fillStyle = getReportPalette().ink;
     ctx.font = (globalRank < 3 ? '900' : '800') + ' 20px Cairo, sans-serif';
     const rk = globalRank < 3 ? medals[globalRank] : ((globalRank + 1) + '.');
     ctx.fillText(rk + '  ' + maskStudentLabel(s.displayName, globalRank, opts.privacyMask).slice(0, 30), W - 92, ry - 6);
@@ -1133,7 +1177,7 @@ export async function renderStudentsComparisonCard(studentNames: string[], opts:
   drawKpiRow(ctx, 240, W, series.map((s) => ({ label: s.name.slice(0, 14) + ' (' + s.count + ')', value: s.avg + '%', color: s.color })));
 
   const chX = 56, chY = 370, chW = W - 112, chH = H === 1080 ? 340 : 420;
-  ctx.fillStyle = 'rgba(255,255,255,0.04)';
+  ctx.fillStyle = getReportPalette().cardBg;
   ctx.strokeStyle = 'rgba(99,102,241,0.34)';
   ctx.lineWidth = 2;
   roundRect(ctx, chX, chY, chW, chH, 24);
@@ -1142,7 +1186,7 @@ export async function renderStudentsComparisonCard(studentNames: string[], opts:
 
   ctx.direction = 'rtl';
   ctx.textAlign = 'right';
-  ctx.fillStyle = '#F8FAFC';
+  ctx.fillStyle = getReportPalette().ink;
   ctx.font = '900 21px Cairo, sans-serif';
   ctx.fillText('📈 منحنى المقارنة المباشرة (آخر 6 اختبارات لكل طالب)', chX + chW - 24, chY + 34);
 
@@ -1198,8 +1242,8 @@ export async function renderStudentsComparisonCard(studentNames: string[], opts:
 
   const boxY = chY + chH + 22;
   const boxH = Math.max(140, H - 126 - boxY);
-  ctx.fillStyle = 'rgba(255,255,255,0.04)';
-  ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+  ctx.fillStyle = getReportPalette().cardBg;
+  ctx.strokeStyle = getReportPalette().cardBorder;
   ctx.lineWidth = 1.5;
   roundRect(ctx, 56, boxY, W - 112, boxH, 22);
   ctx.fill();
@@ -1278,8 +1322,8 @@ export async function renderBeforeAfterExamCard(examBeforeId: string, examAfterI
   matched.sort((x, y) => y.delta - x.delta);
 
   const boxY = 376, boxH = H - 510;
-  ctx.fillStyle = 'rgba(255,255,255,0.04)';
-  ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+  ctx.fillStyle = getReportPalette().cardBg;
+  ctx.strokeStyle = getReportPalette().cardBorder;
   ctx.lineWidth = 1.5;
   roundRect(ctx, 56, boxY, W - 112, boxH, 24);
   ctx.fill();
@@ -1287,7 +1331,7 @@ export async function renderBeforeAfterExamCard(examBeforeId: string, examAfterI
 
   ctx.direction = 'rtl';
   ctx.textAlign = 'right';
-  ctx.fillStyle = '#FDE68A';
+  ctx.fillStyle = getReportPalette().isLight ? '#9A4A0F' : '#FDE68A';
   ctx.font = '900 22px Cairo, sans-serif';
   ctx.fillText('🚀 أبرز قفزات الطلاب المشتركين بين الاختبارين (' + matched.length + ' طالب)', W - 82, boxY + 36);
 
@@ -1306,7 +1350,7 @@ export async function renderBeforeAfterExamCard(examBeforeId: string, examAfterI
       ctx.fill();
 
       ctx.textAlign = 'right';
-      ctx.fillStyle = '#FFFFFF';
+      ctx.fillStyle = getReportPalette().ink;
       ctx.font = '800 19px Cairo, sans-serif';
       ctx.fillText((idx + 1) + '. ' + maskStudentLabel(m.name, idx, opts.privacyMask).slice(0, 30), W - 88, ry);
 
@@ -1345,7 +1389,7 @@ export async function renderMostImprovedCard(opts: ReportRenderOpts = {}): Promi
   );
 
   const boxY = 248, boxH = H - 382;
-  ctx.fillStyle = 'rgba(255,255,255,0.04)';
+  ctx.fillStyle = getReportPalette().cardBg;
   ctx.strokeStyle = 'rgba(52,211,153,0.30)';
   ctx.lineWidth = 2;
   roundRect(ctx, 56, boxY, W - 112, boxH, 26);
@@ -1370,7 +1414,7 @@ export async function renderMostImprovedCard(opts: ReportRenderOpts = {}): Promi
 
       ctx.direction = 'rtl';
       ctx.textAlign = 'right';
-      ctx.fillStyle = '#FFFFFF';
+      ctx.fillStyle = getReportPalette().ink;
       ctx.font = (idx < 3 ? '900' : '800') + ' 21px Cairo, sans-serif';
       const rk = idx < 3 ? medals[idx] : ((idx + 1) + '.');
       ctx.fillText(rk + '  ' + maskStudentLabel(st.name, idx, opts.privacyMask).slice(0, 30), W - 92, ry - 2);
@@ -1412,7 +1456,7 @@ export async function renderNeedsAttentionReportCard(opts: ReportRenderOpts = {}
   );
 
   const boxY = 248, boxH = H - 382;
-  ctx.fillStyle = 'rgba(255,255,255,0.04)';
+  ctx.fillStyle = getReportPalette().cardBg;
   ctx.strokeStyle = 'rgba(251,113,133,0.34)';
   ctx.lineWidth = 2;
   roundRect(ctx, 56, boxY, W - 112, boxH, 26);
@@ -1441,7 +1485,7 @@ export async function renderNeedsAttentionReportCard(opts: ReportRenderOpts = {}
 
       ctx.direction = 'rtl';
       ctx.textAlign = 'right';
-      ctx.fillStyle = '#FFFFFF';
+      ctx.fillStyle = getReportPalette().ink;
       ctx.font = '800 20px Cairo, sans-serif';
       ctx.fillText((idx + 1) + '. ' + maskStudentLabel(s.displayName, idx, opts.privacyMask).slice(0, 30), W - 92, ry - 4);
       ctx.fillStyle = '#FDA4AF';
@@ -1575,6 +1619,8 @@ export function openVisualReportsStudioModal(initial: {
   let selAllLevel: LevelId | 'all' = 'all';
   let repScale: ReportQualityScale = 1.5;
   let repRatio: ReportRatioMode = '4:5';
+  let repTheme: ReportThemeMode = 'light';
+  activeReportTheme = 'light';
   let repPrivacyMask = false;
   let repCustomNote = '';
   const batchSelected = new Set<string>(allDir.slice(0, 6).map((s) => s.displayName));
@@ -1619,12 +1665,17 @@ export function openVisualReportsStudioModal(initial: {
   privLbl.append(privChk, privTxt);
   const excelBtn = makeBtn('📑 Excel', 'btn-outline btn-xs', () => exportReportsExcelCsv(selAllLevel));
   const bookBtn = makeBtn('🖨️ كتيّب A4', 'btn-outline btn-xs', () => exportFullPrintableReportsBooklet());
-  optBar.append(qSel, rSel, privLbl, excelBtn, bookBtn);
+  const thSel = document.createElement('select');
+  thSel.id = 'rep-theme-sel';
+  thSel.className = 'select';
+  thSel.style.cssText = 'width:auto;padding:5px 8px;font-size:0.72rem;';
+  thSel.innerHTML = '<option value="light" selected>☀️ بطاقة فاتحة دافئة</option><option value="dark">🌙 بطاقة داكنة فاخرة</option>';
+  optBar.append(thSel, qSel, rSel, privLbl, excelBtn, bookBtn);
 
   // Live Preview Stage
   const prevWrap = document.createElement('div');
   prevWrap.id = 'rep-preview-wrap';
-  prevWrap.style.cssText = 'border-radius:16px;overflow:hidden;border:1.5px solid var(--border);background:#071124;margin-bottom:10px;text-align:center;';
+  prevWrap.style.cssText = 'border-radius:16px;overflow:hidden;border:1.5px solid var(--border);background:#FBF6EE;margin-bottom:10px;text-align:center;';
   const prevImg = document.createElement('img');
   prevImg.id = 'rep-preview-img';
   prevImg.alt = 'معاينة التقرير';
@@ -1640,12 +1691,15 @@ export function openVisualReportsStudioModal(initial: {
   b.append(tabStrip, optBar, prevWrap, controlsHost);
   $('modal-sheet')?.classList.remove('hidden');
 
-  const getOpts = (): ReportRenderOpts => ({
+  const getOpts = (): ReportRenderOpts => {
+    activeReportTheme = repTheme;
+    return {
     scale: repScale,
     ratio: repRatio,
+    theme: repTheme,
     privacyMask: repPrivacyMask,
     customNote: repCustomNote
-  });
+  }; };
 
   const updatePreview = async () => {
     const mySeq = ++previewSeq;
@@ -2102,6 +2156,7 @@ export function openVisualReportsStudioModal(initial: {
     controlsHost.appendChild(row);
   };
 
+  thSel.onchange = () => { repTheme = (thSel.value === 'dark' ? 'dark' : 'light'); activeReportTheme = repTheme; prevWrap.style.background = repTheme === 'light' ? '#FBF6EE' : '#071124'; void updatePreview(); };
   qSel.onchange = () => { repScale = (Number(qSel.value) >= 2 ? 2 : 1.5) as ReportQualityScale; void updatePreview(); };
   rSel.onchange = () => { repRatio = (rSel.value === '1:1' ? '1:1' : '4:5') as ReportRatioMode; void updatePreview(); };
   privChk.onchange = () => { repPrivacyMask = privChk.checked; void updatePreview(); };

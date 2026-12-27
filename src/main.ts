@@ -129,6 +129,7 @@ let bootDurationMs = 0;
 let lastDeletedQuestion: { q: ReturnType<typeof normalizeQuestion>; idx: number; level: LevelId | null } | null = null;
 let resultsVisibleLimit = 60;
 let activeStudentQuickFilter: StudentQuickFilter = 'all';
+let analyticsLevelScope: '' | LevelId = '';
 const dirtyTabs: Record<'home' | 'results_papers' | 'results_classes' | 'results_lms' | 'results_analytics' | 'exams_bank' | 'exams_qbank' | 'settings_rosters', boolean> = {
   home: true, results_papers: true, results_classes: true, results_lms: true,
   results_analytics: true, exams_bank: true, exams_qbank: true, settings_rosters: true
@@ -1362,13 +1363,28 @@ function renderAutoClasses(): void {
     const stuSent = getParentReportSentStamp(s.displayName);
     const scoreCls = s.avgPct >= 85 ? 'b-ok' : (s.avgPct >= 60 ? 'b-accent' : 'b-bad');
 
+    const ringStroke = s.avgPct >= 85 ? '#16A34A' : (s.avgPct >= 60 ? '#D97706' : '#DC2626');
+    const ringCirc = 125.66;
+    const ringOff = (ringCirc - (ringCirc * Math.max(0, Math.min(100, s.avgPct))) / 100).toFixed(1);
+    const examDotsHtml = (s.submissions || []).slice(0, 8).map((sub) => {
+      const sp = Number(sub.percentage) || 0;
+      const dc = sp >= 85 ? 'd-ok' : (sp >= 60 ? 'd-mid' : 'd-low');
+      return '<span class="stu-edot ' + dc + '" title="' + esc(sub.examTitle || '') + ': ' + Math.round(sp) + '%"></span>';
+    }).join('');
     top.innerHTML =
       '<div class="stu-card-info">' +
         '<div class="stu-card-name">' + (idx + 1) + '. ' + esc(s.displayName) + trendHtml + '</div>' +
         '<div class="stu-card-sub">' + s.examCount + ' اختبارات • المحصلة <bdi dir="ltr">' + s.totalScore + '/' + s.totalMax + '</bdi></div>' +
+        (examDotsHtml ? '<div class="stu-exam-dots">' + examDotsHtml + '</div>' : '') +
         buildCompactStudentMetaHtml(stuPhone, stuSent) +
       '</div>' +
-      '<span class="badge stu-score-pill ' + scoreCls + '"><bdi dir="ltr">' + s.avgPct + '%</bdi></span>';
+      '<div class="stu-ring-wrap ' + scoreCls + '" aria-label="المعدل ' + s.avgPct + '%">' +
+        '<svg class="stu-ring-svg" viewBox="0 0 48 48" aria-hidden="true">' +
+          '<circle class="stu-ring-bg" cx="24" cy="24" r="20" />' +
+          '<circle class="stu-ring-fg" cx="24" cy="24" r="20" stroke="' + ringStroke + '" stroke-dasharray="125.66" stroke-dashoffset="' + ringOff + '" />' +
+        '</svg>' +
+        '<span class="stu-ring-val"><bdi dir="ltr">' + s.avgPct + '%</bdi></span>' +
+      '</div>';
 
     const act = document.createElement('div');
     act.className = 'stu-card-acts';
@@ -1409,32 +1425,125 @@ function renderAutoClasses(): void {
 }
 
 function renderAnalyticsView(): void {
-  const list = getFilteredResults(), n = list.length;
+  const baseList = getFilteredResults();
+  const list = analyticsLevelScope
+    ? baseList.filter((r) => (appState.levelOverrides[normAr(r.studentName)] || r.levelId || 'L2') === analyticsLevelScope)
+    : baseList;
+  const n = list.length;
+  const passMark = Number(appState.settings.defaultPassMark || 60);
   const setT = (id: string, v: string) => { const el = $(id); if (el) el.textContent = v; };
   setT('an-cnt', String(n));
   setT('an-avg', (n ? Math.round(list.reduce((s, r) => s + (Number(r.percentage) || 0), 0) / n) : 0) + '%');
-  setT('an-pass', (n ? Math.round((list.filter((r) => r.percentage >= 60).length / n) * 100) : 0) + '%');
+  setT('an-pass', (n ? Math.round((list.filter((r) => (Number(r.percentage) || 0) >= passMark).length / n) * 100) : 0) + '%');
   setT('an-clean', (n ? Math.round((list.filter((r) => (Number(r.violations) || 0) === 0).length / n) * 100) : 0) + '%');
 
+  document.querySelectorAll<HTMLButtonElement>('#an-lv-pills .exec-lv-btn').forEach((b) => {
+    b.classList.toggle('active', (b.getAttribute('data-an-lv') || '') === analyticsLevelScope);
+  });
+
+  // Chart 1: Warm Cream Executive Line Progression Chart Across Exams (203915 Style!)
+  const trCv = $<HTMLCanvasElement>('an-trend-canvas');
+  if (trCv) {
+    const ctx = trCv.getContext('2d')!, W = trCv.width, H = trCv.height;
+    ctx.fillStyle = '#FFFDF9'; ctx.fillRect(0, 0, W, H);
+    const byExam = new Map<string, { title: string; sum: number; cnt: number; ts: number }>();
+    list.forEach((r) => {
+      const cur = byExam.get(r.examId) || { title: r.examTitle || r.examId, sum: 0, cnt: 0, ts: Date.parse(String(r.submittedAt || '')) || 0 };
+      cur.sum += Number(r.percentage) || 0;
+      cur.cnt += 1;
+      byExam.set(r.examId, cur);
+    });
+    const pts = Array.from(byExam.values())
+      .sort((a, b) => a.ts - b.ts)
+      .slice(-7)
+      .map((x, idx) => ({ label: x.title.slice(0, 14) || ('اختبار ' + (idx + 1)), avg: Math.round(x.sum / Math.max(1, x.cnt)) }));
+
+    const padL = 70, padR = 54, padT = 56, padB = 72;
+    const gx1 = padL, gx2 = W - padR, gy1 = padT, gy2 = H - padB;
+
+    // Subtle horizontal grid
+    [100, 75, 50, 25].forEach((val) => {
+      const yy = gy2 - ((val / 100) * (gy2 - gy1));
+      ctx.strokeStyle = 'rgba(180, 114, 42, 0.14)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(gx1, yy); ctx.lineTo(gx2, yy); ctx.stroke();
+      ctx.textAlign = 'right'; ctx.fillStyle = '#7C5C3E'; ctx.font = '700 15px Cairo, sans-serif';
+      ctx.fillText(val + '%', gx1 - 12, yy + 5);
+    });
+
+    // 85% Dashed Target Reference Line (exact 203915 look!)
+    const targetY = gy2 - (0.85 * (gy2 - gy1));
+    ctx.save();
+    ctx.setLineDash([8, 6]);
+    ctx.strokeStyle = '#DC2626'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(gx1, targetY); ctx.lineTo(gx2, targetY); ctx.stroke();
+    ctx.restore();
+    ctx.textAlign = 'left'; ctx.fillStyle = '#DC2626'; ctx.font = '800 14px Cairo, sans-serif';
+    ctx.fillText('هدف 85%', gx2 - 66, targetY - 8);
+
+    if (!pts.length) {
+      ctx.textAlign = 'center'; ctx.fillStyle = '#7C5C3E'; ctx.font = '800 20px Cairo, sans-serif';
+      ctx.fillText('ستظهر منحنيات تطور الاختبارات تلقائياً فور وصول النتائج.', W / 2, H / 2);
+    } else {
+      const coords = pts.map((p, i) => ({
+        x: pts.length === 1 ? (gx1 + gx2) / 2 : gx1 + (i * (gx2 - gx1)) / (pts.length - 1),
+        y: gy2 - (Math.max(0, Math.min(100, p.avg)) / 100) * (gy2 - gy1),
+        avg: p.avg,
+        label: p.label
+      }));
+      if (coords.length >= 2) {
+        const areaG = ctx.createLinearGradient(0, gy1, 0, gy2);
+        areaG.addColorStop(0, 'rgba(184, 90, 20, 0.22)');
+        areaG.addColorStop(1, 'rgba(184, 90, 20, 0.01)');
+        ctx.fillStyle = areaG;
+        ctx.beginPath(); ctx.moveTo(coords[0].x, gy2);
+        coords.forEach((c) => ctx.lineTo(c.x, c.y));
+        ctx.lineTo(coords[coords.length - 1].x, gy2);
+        ctx.closePath(); ctx.fill();
+
+        ctx.strokeStyle = '#B85A14'; ctx.lineWidth = 5; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+        ctx.beginPath();
+        coords.forEach((c, i) => (i === 0 ? ctx.moveTo(c.x, c.y) : ctx.lineTo(c.x, c.y)));
+        ctx.stroke();
+      }
+      coords.forEach((c) => {
+        ctx.fillStyle = c.avg >= 85 ? '#16A34A' : '#B85A14';
+        ctx.strokeStyle = '#FFFDF9'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(c.x, c.y, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.textAlign = 'center'; ctx.fillStyle = '#2A180B'; ctx.font = '900 18px Cairo, sans-serif';
+        ctx.fillText(c.avg + '%', c.x, c.y - 18);
+        ctx.fillStyle = '#7C5C3E'; ctx.font = '700 14px Cairo, sans-serif';
+        ctx.fillText(c.label, c.x, gy2 + 28, 120);
+      });
+    }
+  }
+
+  // Chart 2: Warm Cream Executive Distribution & Levels Bar Chart (203915 Style!)
   const cv = $<HTMLCanvasElement>('an-canvas');
   if (cv) {
     const ctx = cv.getContext('2d')!, W = cv.width, H = cv.height;
-    ctx.fillStyle = '#0A1326'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#FFFDF9'; ctx.fillRect(0, 0, W, H);
     const buckets = [
-      { lbl: 'ممتاز 85%+', col: '#10B981', v: list.filter((r) => r.percentage >= 85).length },
-      { lbl: 'جيد جداً',   col: '#38BDF8', v: list.filter((r) => r.percentage >= 75 && r.percentage < 85).length },
-      { lbl: 'جيد 60%+',   col: '#F5C451', v: list.filter((r) => r.percentage >= 60 && r.percentage < 75).length },
-      { lbl: 'متابعة',     col: '#F43F5E', v: list.filter((r) => r.percentage < 60).length }
+      { lbl: 'ممتاز 85%+', col: '#16A34A', v: list.filter((r) => (Number(r.percentage) || 0) >= 85).length },
+      { lbl: 'جيد جداً',   col: '#2563EB', v: list.filter((r) => { const p = Number(r.percentage) || 0; return p >= 75 && p < 85; }).length },
+      { lbl: 'جيد ' + passMark + '%+', col: '#C96A1B', v: list.filter((r) => { const p = Number(r.percentage) || 0; return p >= passMark && p < 75; }).length },
+      { lbl: 'متابعة',     col: '#DC2626', v: list.filter((r) => (Number(r.percentage) || 0) < passMark).length }
     ];
     const maxV = Math.max(1, ...buckets.map((b) => b.v));
     ctx.direction = 'rtl'; ctx.textAlign = 'center';
-    ctx.fillStyle = '#F8FAFC'; ctx.font = '900 24px Cairo, sans-serif';
-    ctx.fillText('توزيع درجات الطلاب', W / 2, 42);
+    ctx.fillStyle = '#2A180B'; ctx.font = '900 22px Cairo, sans-serif';
+    ctx.fillText('توزيع درجات الطلاب (' + (analyticsLevelScope || 'جميع المستويات') + ')', W / 2, 38);
+
+    [0.25, 0.5, 0.75, 1].forEach((f) => {
+      const gy = 304 - Math.round(f * 206);
+      ctx.strokeStyle = 'rgba(180, 114, 42, 0.14)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(64, gy); ctx.lineTo(W - 64, gy); ctx.stroke();
+    });
+
     buckets.forEach((b, i) => {
-      const bw = 130, gap = 64, x = 90 + i * (bw + gap), bh = Math.round((b.v / maxV) * 210), y = 300 - bh;
-      ctx.fillStyle = b.col; roundRect(ctx, x, y, bw, Math.max(12, bh), 14); ctx.fill();
-      ctx.fillStyle = '#FFFFFF'; ctx.font = '900 24px Cairo, sans-serif'; ctx.fillText(String(b.v), x + bw / 2, y - 12);
-      ctx.fillStyle = '#94A3B8'; ctx.font = '700 18px Cairo, sans-serif'; ctx.fillText(b.lbl, x + bw / 2, 340);
+      const bw = 132, gap = 64, x = 90 + i * (bw + gap), bh = Math.round((b.v / maxV) * 206), y = 304 - bh;
+      ctx.fillStyle = b.col; roundRect(ctx, x, y, bw, Math.max(14, bh), 14); ctx.fill();
+      ctx.fillStyle = '#2A180B'; ctx.font = '900 24px Cairo, sans-serif'; ctx.fillText(String(b.v), x + bw / 2, y - 12);
+      ctx.fillStyle = '#7C5C3E'; ctx.font = '800 17px Cairo, sans-serif'; ctx.fillText(b.lbl, x + bw / 2, 342);
     });
   }
 
@@ -1936,7 +2045,7 @@ function renderAllData(): void {
   setT('bank-cnt', String(appState.exams.length));
   setT('qb-cnt', String(appState.qBank.length));
   setT('kpi-subs', String(appState.results.length));
-  setT('hdr-live-pill', appState.exams.length + ' اختبار • ' + appState.results.length + ' ورقة');
+  setT('hdr-live-pill', appState.exams.length + ' اختبار • ' + appState.results.length + ' ورقة • v95.0');
   const dEx = $('dock-cnt-exams');
   if (dEx) { dEx.textContent = String(appState.exams.length); dEx.classList.toggle('hidden', appState.exams.length === 0); }
   const dRs = $('dock-cnt-results');
@@ -2169,9 +2278,9 @@ function renderAwardArchStrip(): void {
 }
 
 
-// ==================== v94.0 STAGES 2-6 HELPERS: FOCUS, SCROLL-TOP, SAFE SWIPE, AWARD PICKER, EXAM<->CARDS, VAULT & HEALTH ====================
+// ==================== v95.0 STAGES 2-6 HELPERS: FOCUS, SCROLL-TOP, SAFE SWIPE, AWARD PICKER, EXAM<->CARDS, VAULT & HEALTH ====================
 
-// ==================== v94.0 50-PHASE ENGINEERING: AWARD STUDIO 100-STANDARDS, PRIVACY, LOCK, START TAB ====================
+// ==================== v95.0 50-PHASE ENGINEERING: AWARD STUDIO 100-STANDARDS, PRIVACY, LOCK, START TAB ====================
 type StartTabId = 'home' | 'studio' | 'exams' | 'results';
 
 function populateAwardPraiseLibrarySelect(studentName = ''): void {
@@ -2725,7 +2834,7 @@ async function openDataIntegrityModal(): Promise<void> {
   actBar.className = 'btn-row';
   actBar.style.marginTop = '10px';
   actBar.appendChild(makeBtn('📋 نسخ التقرير المنقّح', 'btn-outline btn-xs', () => {
-    void copyText(formatErrorReportText('94.0'), '✅ تم نسخ التقرير التشخيصي المنقّح (خالٍ من المفاتيح).');
+    void copyText(formatErrorReportText('95.0'), '✅ تم نسخ التقرير التشخيصي المنقّح (خالٍ من المفاتيح).');
   }));
   actBar.appendChild(makeBtn('📄 تصدير سجل الأخطاء TXT', 'btn-outline btn-xs', () => {
     triggerBlobDownload(buildRedactedErrorLogBlob('83.0'), 'Tawhid_Diagnostics_v83_' + Date.now() + '.txt');
@@ -2755,7 +2864,7 @@ async function openDataIntegrityModal(): Promise<void> {
 }
 
 
-// ==================== v94.0 NEON TITAN v4.0 EXPERIENCE CENTER UI CONTROLLERS ====================
+// ==================== v95.0 NEON TITAN v4.0 EXPERIENCE CENTER UI CONTROLLERS ====================
 function renderExperienceCenterUI(): void {
   const cfg = getExperienceSettings();
   const setC = (id: string, v: boolean) => { const el = $<HTMLInputElement>(id); if (el) el.checked = v; };
@@ -3109,7 +3218,7 @@ async function resetExperienceUI(): Promise<void> {
 }
 
 
-// ==================== v94.0 ULTIMATE PERSONAL OPTIMIZATIONS: CLEAN BATCH AWARDS, SMART DAILY BRIEF & QUICK CLEAR ====================
+// ==================== v95.0 ULTIMATE PERSONAL OPTIMIZATIONS: CLEAN BATCH AWARDS, SMART DAILY BRIEF & QUICK CLEAR ====================
 async function runWithCleanAwardInputs<T>(fn: () => Promise<T>): Promise<T> {
   const ids = ['aw-note', 'aw-custom-title', 'aw-custom-sub'];
   const saved: Record<string, string> = {};
@@ -3173,7 +3282,7 @@ function clearSettingsSearch(): void {
 }
 
 
-// ==================== v94.0 LEVEL 3 CONTROLLERS: GROUNDED WEB RESEARCH, CUSTOMIZABLE DASHBOARD & 3-MODE BACKUP ====================
+// ==================== v95.0 LEVEL 3 CONTROLLERS: GROUNDED WEB RESEARCH, CUSTOMIZABLE DASHBOARD & 3-MODE BACKUP ====================
 const DASH_PREFS_KEY = 'tawhid_dash_prefs_v1';
 type DashSectionKey = 'brief' | 'bento' | 'widgets' | 'pulse' | 'recent';
 let dashPrefs: Record<DashSectionKey, boolean> = { brief: true, bento: true, widgets: true, pulse: true, recent: true };
@@ -4080,7 +4189,7 @@ const AppFacade = {
       box.innerHTML = errs.slice(0, 6).map((e) => '<div class="muted" style="font-size:0.72rem;direction:ltr;text-align:left;">[' + esc(e.ts) + '] ' + esc(e.source) + ': ' + esc(e.message) + '</div>').join('');
       b.appendChild(box);
     }
-    const copyDiag = makeBtn('📋 نسخ تقرير التشخيص كاملاً', 'btn-outline btn-block btn-xs', () => void copyText(formatErrorReportText('94.0'), 'تم نسخ تقرير التشخيص.'));
+    const copyDiag = makeBtn('📋 نسخ تقرير التشخيص كاملاً', 'btn-outline btn-block btn-xs', () => void copyText(formatErrorReportText('95.0'), 'تم نسخ تقرير التشخيص.'));
     copyDiag.style.marginTop = '10px';
     b.appendChild(copyDiag);
   },
@@ -5104,6 +5213,24 @@ const AppFacade = {
   },
   exportReportsExcelCsv: (lv?: LevelId | 'all') => exportReportsExcelCsv(lv || 'all'),
   exportFullReportsBooklet: () => exportFullPrintableReportsBooklet(),
+  setAnalyticsLevelScope: (lv: '' | LevelId) => {
+    haptic();
+    analyticsLevelScope = lv;
+    renderAnalyticsView();
+  },
+  shareAnalyticsChartPng: async (kind: 'trend' | 'dist') => {
+    const cv = $<HTMLCanvasElement>(kind === 'trend' ? 'an-trend-canvas' : 'an-canvas');
+    if (!cv) { toast('افتح تبويب التقارير أولاً.', 'warn'); return; }
+    try {
+      const dataUrl = cv.toDataURL('image/jpeg', 0.92);
+      const b64 = dataUrl.split(',')[1] || '';
+      const fname = kind === 'trend' ? 'مسار_تطور_الاختبارات.jpg' : 'توزيع_الدرجات_والمستويات.jpg';
+      const ttl = kind === 'trend' ? 'المسار الزمني لأداء الاختبارات' : 'توزيع الدرجات والمستويات';
+      await shareBase64File(fname, b64, 'image/jpeg', ttl, ttl + ' — ' + appState.settings.schoolName);
+    } catch (_) {
+      toast('تعذّرت مشاركة الرسم البياني.', 'err');
+    }
+  },
   openQuickBoltMenu: () => {
     haptic();
     const t = $('ms-title'), b = $('ms-body');
@@ -5276,7 +5403,7 @@ async function boot(): Promise<void> {
     else if (tone === 'warn') { playAppSound('warn'); triggerHapticPattern('double', 'alerts'); }
     else if (tone === 'err') { playAppSound('error'); triggerHapticPattern('strong', 'alerts'); }
   });
-  logPersonalActivity('تشغيل التطبيق بنجاح (v94.0)');
+  logPersonalActivity('تشغيل التطبيق بنجاح (v95.0)');
   void initOfflineFirstManager(() => void syncAll(false));
   void initDashboardPrefs();
   void initExperienceEngine().then(() => { renderHomeLiveWidgets(); renderHomeSmartBrief(); renderExperienceCenterUI(); void maybeRunDailyAutoSnapshot(); });

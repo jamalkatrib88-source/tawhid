@@ -1,9 +1,9 @@
 {
   "name": "tawhid-os-2027",
-  "version": "94.0.0",
+  "version": "95.0.0",
   "private": true,
   "type": "module",
-  "description": "مدرسة التوحيد — Tawhid OS 2027 v94.0 Batch 1 Flagship Overhaul (Native Android Java FileProvider Single & Multi-Image ClipData Share + Warm Burnt-Amber/Cream Executive Design System + Live Dual-Date Header Strip + Redesigned Executive Home Ring, Clickable 2x2 KPIs, 4 Colored Quick-Launch Squares, Priority Card & Quick-Bolt FAB + 24 Themes + 164 Unit & 25 E2E Tests)",
+  "description": "مدرسة التوحيد — Tawhid OS 2027 v95.0 Batch 2 Executive Leadership, Student Rings & Warm Light Reports Edition (Unclipped School Title Header + Live SVG Circular Progress Rings & Colored Exam Dots on Every Student Card + In-Page Executive Leadership Dashboard with Level Pills, Warm Cream Line/Bar Charts, 85% Target Line & 1-Tap Chart Image Share + Warm Cream Light Executive Report Cards with Light/Dark Toggle + Native Java FileProvider Share + 168 Unit & 26 E2E Tests)",
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",

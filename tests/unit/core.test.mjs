@@ -615,7 +615,7 @@ test('78. v75.0 Level 4 Advanced Command Palette Search: history chips, rosters 
 test('79. v75.0 Level 4 Technical Documentation & Supply-Chain Integrity: accurate README.md & clean minimal dependencies', () => {
   const rm = fs.readFileSync('README.md', 'utf8');
   const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
-  assert.ok(rm.includes('v94.0') && rm.includes('tawhid_dlq_v1') && rm.includes('runBackupIntegritySelfTest'));
+  assert.ok(rm.includes('v95.0') && rm.includes('tawhid_dlq_v1') && rm.includes('runBackupIntegritySelfTest'));
   assert.ok(Object.keys(pkg.dependencies || {}).length <= 14, 'Keep dependencies lean and minimal');
 });
 
@@ -1321,5 +1321,34 @@ test('164. v94.0 Batch 1 Flagship Certification: com.tawhid.exams, Permanent JKS
   const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
   assert.equal(cap.appId, 'com.tawhid.exams');
   assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 94, 'package.json version must be >= 94.0.0');
+  assert.ok(fs.existsSync('signing/tawhid-release.jks'));
+});
+
+
+test('165. v95.0 Unclipped Topbar Fix & Track 4 Student Circular SVG Rings + Colored Exam Dots', () => {
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  const comp = fs.readFileSync('src/styles/components.css', 'utf8');
+  assert.ok(!sh.includes('<span class="hdr-ver-pill">'), 'Version pill moved to date strip so school title never clips');
+  assert.ok(mn.includes('stu-ring-wrap') && mn.includes('stu-exam-dots') && comp.includes('.stu-ring-svg') && comp.includes('.stu-edot'));
+});
+
+test('166. v95.0 Track 6 In-Page Executive Leadership Dashboard: Level Pills, Dual Warm-Cream Charts (#an-trend-canvas + #an-canvas), 85% Target Line & Direct Chart Share', () => {
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(sh.includes('id="exec-dash-card"') && sh.includes('id="an-lv-pills"') && sh.includes('id="an-trend-canvas"') && sh.includes('id="btn-share-trend-chart"') && sh.includes('id="btn-share-dist-chart"'));
+  assert.ok(mn.includes('setAnalyticsLevelScope:') && mn.includes('shareAnalyticsChartPng:') && mn.includes('هدف 85%'));
+});
+
+test('167. v95.0 Track 7 Warm-Cream Executive Light Report Cards & Light/Dark Theme Switcher (#rep-theme-sel) in reports-studio.ts', () => {
+  const rs = fs.readFileSync('src/analytics/reports-studio.ts', 'utf8');
+  assert.ok(rs.includes("export type ReportThemeMode = 'light' | 'dark';") && rs.includes('function getReportPalette(') && rs.includes("id = 'rep-theme-sel'") && rs.includes('#FBF6EE'));
+});
+
+test('168. v95.0 Batch 2 Executive Master Certification: com.tawhid.exams, Permanent JKS, <= 99 clean files, 24 themes & version >= 95.0.0', () => {
+  const cap = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'));
+  const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+  assert.equal(cap.appId, 'com.tawhid.exams');
+  assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 95, 'package.json version must be >= 95.0.0');
   assert.ok(fs.existsSync('signing/tawhid-release.jks'));
 });

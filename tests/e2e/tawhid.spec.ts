@@ -692,4 +692,31 @@ test.describe('Tawhid OS 2027 v78.2 NEON TITAN v4.0 Final Audited Edition Experi
     await page.keyboard.press('Escape');
     expect(errors).toEqual([]);
   });
+
+  test('v95.0 Batch 2 Executive Leadership Dashboard, Level Scope Pills, Dual Warm Charts & Light/Dark Report Studio Theme work with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+
+    // 1. Open Results -> Reports & Executive Leadership Dashboard
+    await page.click('.dock-btn[data-tab="results"]');
+    await page.click('#res-t-analytics');
+    await expect(page.locator('#exec-dash-card')).toBeVisible();
+    await expect(page.locator('#an-lv-pills .exec-lv-btn')).toHaveCount(4);
+    await expect(page.locator('#an-trend-canvas')).toBeVisible();
+    await expect(page.locator('#an-canvas')).toBeVisible();
+    await page.click('#an-lv-pills .exec-lv-btn[data-an-lv="L1"]');
+    await expect(page.locator('#an-lv-pills .exec-lv-btn[data-an-lv="L1"]')).toHaveClass(/active/);
+    await page.click('#an-lv-pills .exec-lv-btn[data-an-lv=""]');
+
+    // 2. Verify Light/Dark Executive Report Card Theme Selector in Reports Studio
+    await page.click('#rep-hub-level');
+    await expect(page.locator('#rep-theme-sel')).toBeVisible();
+    await page.selectOption('#rep-theme-sel', 'dark');
+    await expect(page.locator('#rep-preview-img')).toHaveAttribute('src', /data:image\/(png|jpeg)/);
+    await page.selectOption('#rep-theme-sel', 'light');
+    await expect(page.locator('#rep-preview-img')).toHaveAttribute('src', /data:image\/(png|jpeg)/);
+    await page.keyboard.press('Escape');
+    expect(errors).toEqual([]);
+  });
 });
