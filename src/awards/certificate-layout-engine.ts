@@ -369,7 +369,7 @@ export function detectAwardLayoutCollisions(rootEl: HTMLElement): CollisionRepor
 /**
  * Clean unified archive filename builder (Windows & Android safe).
  */
-export function buildCleanAwardFilename(studentName: string, ext: 'png' | 'pdf' = 'png'): string {
+export function buildCleanAwardFilename(studentName: string, ext: 'png' | 'jpg' | 'pdf' = 'png'): string {
   const safe = String(studentName || 'Student')
     .trim()
     .replace(/[/\\:*?"<>|\s]+/g, '_')
