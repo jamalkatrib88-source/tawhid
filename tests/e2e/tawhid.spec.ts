@@ -648,4 +648,47 @@ test.describe('Tawhid OS 2027 v78.2 NEON TITAN v4.0 Final Audited Edition Experi
     await page.keyboard.press('Escape');
     expect(errors).toEqual([]);
   });
+
+  test('v93.0 Complete Visual Redesign: Clean Students Tab (collapsed tools drawer), Unclipped Header, Non-Wrapping Card Studio & Live Storage Meter work with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+
+    // 1. Clean Header without version wrap
+    await expect(page.locator('#hdr-school')).toBeVisible();
+    await expect(page.locator('#hdr-teacher')).not.toContainText('v92.0');
+
+    // 2. Clean Students Tab with collapsed secondary tools drawer
+    await page.click('.dock-btn[data-tab="results"]');
+    await page.click('#res-t-classes');
+    await expect(page.locator('#cls-tools-drawer')).toBeVisible();
+    await expect(page.locator('#btn-bulk-phones')).toBeVisible();
+
+    // 3. Settings Look Tab immediately computes Storage Meter (no stuck "جارٍ الحساب...")
+    await page.click('#btn-settings-top');
+    await page.click('#set-t-look');
+    await expect(page.locator('#set-storage-info')).toContainText('IndexedDB');
+    expect(errors).toEqual([]);
+  });
+
+  test('v94.0 Batch 1 Flagship Redesign: Amber Header Date Strip, 4 Colored Quick Squares, Priority Card & Quick-Bolt FAB work with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+
+    // 1. Flagship Header Date Ribbon & Live Pill
+    await expect(page.locator('#hdr-date-strip')).toBeVisible();
+    await expect(page.locator('#hdr-live-pill')).toBeVisible();
+
+    // 2. 4 Iconic Colored Quick-Launch Squares & Priority Card
+    await expect(page.locator('#home-quick-squares .hq-sq-btn')).toHaveCount(4);
+    await expect(page.locator('#home-priority-card')).toBeVisible();
+
+    // 3. Floating Quick-Bolt FAB (⚡) opens 1-tap action hub cleanly
+    await expect(page.locator('#btn-quick-bolt-fab')).toBeVisible();
+    await page.click('#btn-quick-bolt-fab');
+    await expect(page.locator('#ms-title')).toContainText('إجراءات سريعة');
+    await page.keyboard.press('Escape');
+    expect(errors).toEqual([]);
+  });
 });

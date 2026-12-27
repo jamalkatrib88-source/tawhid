@@ -1,6 +1,6 @@
 import { appState, $, esc, resolveGradeLabel } from '../core/state';
 import { buildQrMatrix } from '../core/crypto-qr';
-import { captureDomNodeCrisp } from '../core/safe-capture';
+import { captureDomNodeCrisp, isMobileWebView } from '../core/safe-capture';
 import type { AwardArchId, StudentResult } from '../core/types';
 import {
   drawCertificateCanvas,
@@ -731,6 +731,22 @@ export async function captureOpticalCertificate(
   pixelRatio = 2
 ): Promise<{ dataUrl: string; W: number; H: number }> {
   await ensureFontsLoaded();
+  const safeDirectScale = Math.max(1.5, Math.min(2, pixelRatio));
+  const safeDirectMime: 'image/png' | 'image/jpeg' = isMobileWebView() ? 'image/jpeg' : mime;
+
+  // v93.0 ROOT CURE: Bypass html-to-image foreignObject GPU static corruption on Android WebView & Journey mode!
+  if (mode === 'journey' || isMobileWebView()) {
+    if (mode === 'group') {
+      const gt = target as { title: string; list: StudentResult[] };
+      return drawPodiumCanvas(gt.title, gt.list, pageIdx, ratioStr, safeDirectScale, safeDirectMime);
+    }
+    if (mode === 'journey') {
+      const jt = target as { studentName: string; history: StudentResult[] };
+      return drawJourneyCanvas(jt.studentName, jt.history, safeDirectScale, 'image/jpeg');
+    }
+    return drawCertificateCanvas(target as StudentResult, arch, ratioStr, safeDirectScale, safeDirectMime);
+  }
+
   const { html, W, H } = buildOpticalCertificateHtml(mode, target, arch, ratioStr, pageIdx, false);
   document.querySelectorAll('.tawhid-cap-sandbox').forEach((n) => n.remove());
   const sandbox = document.createElement('div');
@@ -744,14 +760,10 @@ export async function captureOpticalCertificate(
     autoFitAwardNode(node);
     return await captureDomNodeCrisp(node, W, H, pixelRatio, mime);
   } catch (_) {
-    const safePr = Math.min(pixelRatio, 3);
+    const safePr = Math.min(pixelRatio, 2);
     if (mode === 'group') {
       const gt = target as { title: string; list: StudentResult[] };
       return drawPodiumCanvas(gt.title, gt.list, pageIdx, ratioStr, safePr, mime);
-    }
-    if (mode === 'journey') {
-      const jt = target as { studentName: string; history: StudentResult[] };
-      return drawJourneyCanvas(jt.studentName, jt.history, safePr, mime);
     }
     return drawCertificateCanvas(target as StudentResult, arch, ratioStr, safePr, mime);
   } finally {

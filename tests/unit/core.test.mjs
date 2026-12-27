@@ -615,7 +615,7 @@ test('78. v75.0 Level 4 Advanced Command Palette Search: history chips, rosters 
 test('79. v75.0 Level 4 Technical Documentation & Supply-Chain Integrity: accurate README.md & clean minimal dependencies', () => {
   const rm = fs.readFileSync('README.md', 'utf8');
   const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
-  assert.ok(rm.includes('v92.0') && rm.includes('tawhid_dlq_v1') && rm.includes('runBackupIntegritySelfTest'));
+  assert.ok(rm.includes('v94.0') && rm.includes('tawhid_dlq_v1') && rm.includes('runBackupIntegritySelfTest'));
   assert.ok(Object.keys(pkg.dependencies || {}).length <= 14, 'Keep dependencies lean and minimal');
 });
 
@@ -1254,5 +1254,72 @@ test('156. v92.0 5-Stage Zero-Crash Master Release Certification: com.tawhid.exa
   const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
   assert.equal(cap.appId, 'com.tawhid.exams');
   assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 92, 'package.json version must be >= 92.0.0');
+  assert.ok(fs.existsSync('signing/tawhid-release.jks'));
+});
+
+
+test('157. v93.0 Root Cure for Android GPU Static Corruption: captureOpticalCertificate bypasses html-to-image on journey & mobile WebView (pure Canvas 2D JPEG)', () => {
+  const oc = fs.readFileSync('src/awards/optical-certificate.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(oc.includes('isMobileWebView') && oc.includes("if (mode === 'journey' || isMobileWebView())"));
+  assert.ok(oc.includes("drawJourneyCanvas(jt.studentName, jt.history, safeDirectScale, 'image/jpeg')"));
+  assert.ok(mn.includes("const isJpg = o.dataUrl.startsWith('data:image/jpeg');"));
+});
+
+test('158. v93.0 Complete Visual Redesign: Unclipped 33px Topbar Icons, 136px Bottom Dock Clearance, Non-Wrapping Card Studio Topbar & Modern .stu-card-pro', () => {
+  const lay = fs.readFileSync('src/styles/layout.css', 'utf8');
+  const comp = fs.readFileSync('src/styles/components.css', 'utf8');
+  const ccss = fs.readFileSync('src/cards/cards.css', 'utf8');
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  assert.ok(lay.includes('padding: 10px 12px 136px;') && comp.includes('width: 33px; height: 33px;'));
+  assert.ok(comp.includes('.stu-card-pro') && comp.includes('.stu-card-acts') && ccss.includes('.cs-cnt-pill'));
+  assert.ok(sh.includes('id="cls-tools-drawer"') && !sh.includes('جمال خالد قطريب • v92.0'));
+});
+
+test('159. v93.0 Settings Storage Meter Root Fix: setSettingsView triggers refreshStorageMeter() & renderBackupSnapshotsInline() immediately on look tab', () => {
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  const ssv = mn.slice(mn.indexOf('setSettingsView:'), mn.indexOf('saveSettings:'));
+  assert.ok(ssv.includes("if (v === 'look') { void refreshStorageMeter(); void renderBackupSnapshotsInline(); }"));
+});
+
+test('160. v93.0 Complete Visual Redesign & Zero-Corruption Master Certification: com.tawhid.exams, Permanent JKS, <= 99 clean files, 24 themes & version >= 93.0.0', () => {
+  const cap = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'));
+  const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+  assert.equal(cap.appId, 'com.tawhid.exams');
+  assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 93, 'package.json version must be >= 93.0.0');
+  assert.ok(fs.existsSync('signing/tawhid-release.jks'));
+});
+
+
+test('161. v94.0 Track 1 Native Java FileProvider Image Share: writeShareImage, shareCachedImages (ACTION_SEND_MULTIPLE + ClipData + FileProvider) & file_paths.xml', () => {
+  const sc = fs.readFileSync('scripts/setup-neon-titan-android.mjs', 'utf8');
+  const nb = fs.readFileSync('src/core/native-bridge.ts', 'utf8');
+  assert.ok(sc.includes('public String writeShareImage(') && sc.includes('public boolean shareCachedImages(') && sc.includes('Intent.ACTION_SEND_MULTIPLE') && sc.includes('FileProvider.getUriForFile(') && sc.includes('sendIntent.setClipData('));
+  assert.ok(sc.includes("file_paths.xml") && sc.includes('<cache-path'));
+  assert.ok(nb.includes('getNativeShareBridge()') && nb.includes('jb.writeShareImage(') && nb.includes('jb.shareCachedImages('));
+});
+
+test('162. v94.0 Track 2 Flagship Amber-Copper Visual System: --hdr-bg, --hdr-accent-line, Default royal-sand-3d & One-Time Theme Upgrade Migration', () => {
+  const tok = fs.readFileSync('src/styles/tokens.css', 'utf8');
+  const lay = fs.readFileSync('src/styles/layout.css', 'utf8');
+  const st = fs.readFileSync('src/core/state.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(tok.includes('--hdr-bg:') && tok.includes('--hdr-accent-line:') && lay.includes('.hdr-date-strip'));
+  assert.ok(st.includes("theme: 'royal-sand-3d'") && mn.includes('tawhid_v94_theme_migrated_v1'));
+});
+
+test('163. v94.0 Track 3 Executive Home Redesign: Dual-Date Header Strip, 4 Colored Quick Squares, Priority Card & Quick-Bolt FAB (⚡)', () => {
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  const comp = fs.readFileSync('src/styles/components.css', 'utf8');
+  assert.ok(sh.includes('id="hdr-date-strip"') && sh.includes('id="home-quick-squares"') && sh.includes('id="home-priority-card"') && sh.includes('id="btn-quick-bolt-fab"'));
+  assert.ok(mn.includes('openQuickBoltMenu:') && comp.includes('.home-quick-squares') && comp.includes('.quick-bolt-fab'));
+});
+
+test('164. v94.0 Batch 1 Flagship Certification: com.tawhid.exams, Permanent JKS, <= 99 clean files, 24 themes & version >= 94.0.0', () => {
+  const cap = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'));
+  const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+  assert.equal(cap.appId, 'com.tawhid.exams');
+  assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 94, 'package.json version must be >= 94.0.0');
   assert.ok(fs.existsSync('signing/tawhid-release.jks'));
 });

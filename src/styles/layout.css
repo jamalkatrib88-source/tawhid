@@ -33,50 +33,80 @@ body {
 
 .topbar {
   position: sticky; top: 0; z-index: 45;
-  background: var(--nav-bg); border-bottom: 1px solid var(--border);
-  padding: calc(env(safe-area-inset-top, 10px) + 10px) 14px 12px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+  background: var(--hdr-bg, var(--nav-bg));
+  border-bottom: none;
+  border-radius: 0 0 22px 22px;
+  padding: calc(env(safe-area-inset-top, 8px) + 8px) 14px 10px;
+  box-shadow: 0 6px 20px rgba(92, 42, 8, 0.18);
+  overflow: hidden;
 }
 .topbar::after {
-  content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px;
-  background: linear-gradient(90deg, transparent 0%, var(--primary) 30%, var(--horizon) 70%, transparent 100%);
-  opacity: 0.78;
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3.5px;
+  background: var(--hdr-accent-line, linear-gradient(90deg, #16A34A, #22C55E));
+  opacity: 1;
 }
-.topbar-inner { max-width: 1180px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.brand-grp { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.topbar-inner { max-width: 1180px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.brand-grp { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; }
 .brand-emblem {
-  width: 42px; height: 42px; border-radius: 13px; flex-shrink: 0;
-  background: var(--surface-2); border: 1.5px solid var(--accent);
-  display: flex; align-items: center; justify-content: center; color: var(--accent);
+  width: 36px; height: 36px; border-radius: 11px; flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.16); border: 1.5px solid rgba(255, 230, 170, 0.55);
+  display: flex; align-items: center; justify-content: center; color: #FDE68A;
 }
 .brand-info { min-width: 0; }
-.brand-title { margin: 0; font-size: 1.02rem; font-weight: 900; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
-.brand-sub { margin: 0; font-size: 0.71rem; font-weight: 700; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.brand-title-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.brand-title { margin: 0; font-size: 0.96rem; font-weight: 900; color: var(--hdr-text, var(--text)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; }
+.hdr-ver-pill {
+  font-size: 0.62rem; font-weight: 900; padding: 1px 7px; border-radius: 999px;
+  background: rgba(255, 224, 130, 0.24); color: #FEF3C7; border: 1px solid rgba(255, 224, 130, 0.45);
+  flex-shrink: 0;
+}
+.brand-sub { margin: 1px 0 0; font-size: 0.69rem; font-weight: 700; color: var(--hdr-muted, var(--muted)); display: flex; align-items: center; gap: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hdr-date-strip {
+  max-width: 1180px; margin: 8px auto 0;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 5px 10px; border-radius: 11px;
+  background: rgba(0, 0, 0, 0.16); border: 1px solid rgba(255, 255, 255, 0.14);
+  color: rgba(255, 248, 238, 0.94); font-size: 0.70rem; font-weight: 800;
+}
+.hdr-date-pill {
+  background: rgba(255, 255, 255, 0.18); padding: 2px 8px; border-radius: 999px;
+  font-size: 0.66rem; font-weight: 900; color: #FEF3C7; white-space: nowrap;
+}
 .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); display: inline-block; }
 .status-dot.off { background: var(--danger); }
 
-.top-actions { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
-.shell { max-width: 640px; margin: 0 auto; padding: 12px 12px 104px; }
+.top-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.shell { max-width: 640px; margin: 0 auto; padding: 10px 12px 136px; }
 .page { display: none; animation: springIn 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
 .page.active { display: block; }
 
 /* Bottom Spatial Dock on Mobile */
 .bottom-dock {
   position: fixed; bottom: 10px; left: 12px; right: 12px; max-width: 616px; margin: 0 auto;
-  background: var(--nav-bg); border: 1px solid var(--border); border-radius: 20px;
+  background: var(--dock-bg, var(--nav-bg)); border: 1.5px solid var(--border); border-radius: 24px;
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px;
-  padding: 6px 6px calc(env(safe-area-inset-bottom, 4px) + 6px);
-  z-index: 60; box-shadow: 0 -2px 16px rgba(0, 0, 0, 0.14), 0 8px 22px rgba(0, 0, 0, 0.16);
+  padding: 6px 8px calc(env(safe-area-inset-bottom, 4px) + 6px);
+  z-index: 60; box-shadow: 0 8px 28px rgba(92, 42, 8, 0.16), 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 .dock-btn {
-  background: transparent; border: none; border-radius: 15px; padding: 7px 4px;
-  color: var(--muted); font-family: inherit; font-size: 0.74rem; font-weight: 800;
-  display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer;
+  position: relative;
+  background: transparent; border: none; border-radius: 16px; padding: 5px 4px;
+  color: var(--muted); font-family: inherit; font-size: 0.72rem; font-weight: 800;
+  display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer;
   transition: background 0.16s, color 0.16s, transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
 }
+.dock-btn svg {
+  width: 22px; height: 22px; padding: 3px; border-radius: 10px; box-sizing: content-box;
+  transition: background 0.16s, color 0.16s;
+}
 .dock-btn:active { transform: scale(0.94); }
-.dock-btn.active { background: var(--surface-2); color: var(--primary); }
-.dock-btn.studio-hl.active { background: var(--accent-soft); color: var(--accent); }
+.dock-btn.active { background: transparent; color: var(--primary); font-weight: 900; }
+.dock-btn.active svg {
+  background: linear-gradient(135deg, var(--accent) 0%, var(--primary) 100%);
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(184, 90, 20, 0.32);
+}
+.dock-btn.studio-hl.active { background: transparent; color: var(--primary); }
 
 /* Pillar 7: Adaptive Desktop/Tablet Navigation Rail (>= 920px) */
 @media (min-width: 920px) {
@@ -103,8 +133,8 @@ body {
 /* Anti-Lost Context Location Bar & Mode Switch */
 .ctx-crumb {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
-  padding: 7px 11px; margin-bottom: 12px; font-size: 0.78rem; font-weight: 800;
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
+  padding: 5px 10px; margin-bottom: 9px; font-size: 0.73rem; font-weight: 800;
 }
 .ctx-crumb-path { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ctx-crumb-path strong { color: var(--text); }

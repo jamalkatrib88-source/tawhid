@@ -8,6 +8,21 @@ import { App as CapApp } from '@capacitor/app';
 import { $ } from './state';
 import { buildZipUint8 } from './crypto-qr';
 
+interface TawhidNativeShareBridge {
+  writeShareImage?: (fileName: string, base64Data: string) => string;
+  shareCachedImages?: (fileNamesJson: string, title: string, caption: string) => boolean;
+  purgeOldShareCache?: () => number;
+}
+
+function getNativeShareBridge(): TawhidNativeShareBridge | null {
+  try {
+    const w = window as unknown as { TawhidNative?: TawhidNativeShareBridge };
+    return w.TawhidNative || null;
+  } catch (_) {
+    return null;
+  }
+}
+
 function isNativeCap(): boolean {
   try {
     return Capacitor.isNativePlatform();
@@ -169,6 +184,22 @@ export async function shareBase64File(filename: string, b64Data: string, mime: s
     return false;
   }
 
+  // Tier 0: Direct Java FileProvider content:// + ClipData Share (NEVER drops image on Android 12-15!)
+  if (isNativeCap() && mime.startsWith('image/')) {
+    const jb = getNativeShareBridge();
+    if (jb?.writeShareImage && jb?.shareCachedImages) {
+      try {
+        const ext = mime.includes('jpeg') || mime.includes('jpg') ? 'jpg' : 'png';
+        const safePath = makeAsciiSafeCacheName(filename, ext, 0);
+        const savedName = jb.writeShareImage(safePath, cleanB64);
+        if (savedName) {
+          const ok = jb.shareCachedImages(JSON.stringify([savedName]), title || 'مدرسة التوحيد', caption || '');
+          if (ok) return true;
+        }
+      } catch (_) {}
+    }
+  }
+
   // Tier 1: Native Android/iOS Capacitor Share with ASCII-safe Cache URI
   if (isNativeCap()) {
     try {
@@ -247,6 +278,27 @@ export async function shareMultipleBase64Files(
   if (valid.length === 1) {
     const ok = await shareBase64File(valid[0].filename, valid[0].b64Data, valid[0].mime, title, caption);
     return { shared: ok, method: isNativeCap() ? 'native' : 'web', count: ok ? 1 : 0 };
+  }
+
+  // Tier 0: Direct Java FileProvider ACTION_SEND_MULTIPLE + ClipData (100% genuine multi-image album on WhatsApp!)
+  if (isNativeCap() && valid.length <= 25) {
+    const jb = getNativeShareBridge();
+    if (jb?.writeShareImage && jb?.shareCachedImages) {
+      try {
+        const savedNames: string[] = [];
+        for (let i = 0; i < valid.length; i++) {
+          const it = valid[i];
+          const ext = it.mime.includes('jpeg') || it.mime.includes('jpg') ? 'jpg' : 'png';
+          const safePath = makeAsciiSafeCacheName(it.filename, ext, i + 1);
+          const nm = jb.writeShareImage(safePath, stripBase64Prefix(it.b64Data));
+          if (nm) savedNames.push(nm);
+        }
+        if (savedNames.length > 0) {
+          const ok = jb.shareCachedImages(JSON.stringify(savedNames), title || 'تقارير مدرسة التوحيد', caption || '');
+          if (ok) return { shared: true, method: 'native', count: savedNames.length };
+        }
+      } catch (_) {}
+    }
   }
 
   // Tier 1: Native Android Multi-File Share (ACTION_SEND_MULTIPLE)
@@ -374,6 +426,10 @@ export function installKeyboardViewportGuard(): void {
  */
 export async function purgeOldShareCacheFiles(): Promise<number> {
   if (!isNativeCap()) return 0;
+  try {
+    const jb = getNativeShareBridge();
+    if (jb?.purgeOldShareCache) return Number(jb.purgeOldShareCache()) || 0;
+  } catch (_) {}
   let removed = 0;
   try {
     const dir = await Filesystem.readdir({ path: '', directory: Directory.Cache });
@@ -414,6 +470,32 @@ export async function streamBatchShareCards(
   if (n === 0) {
     toast('⚠️ لا توجد بطاقات جاهزة للمشاركة.', 'warn');
     return { shared: false, method: 'none', count: 0 };
+  }
+
+  // Tier 0: Direct Java FileProvider Streaming Share (writes 1 image at a time -> 0 RAM buildup -> 100% genuine WhatsApp album!)
+  if (isNativeCap() && !opts.forceZip && n <= 25) {
+    const jb = getNativeShareBridge();
+    if (jb?.writeShareImage && jb?.shareCachedImages) {
+      const savedNames: string[] = [];
+      try {
+        for (let i = 0; i < n; i++) {
+          if (opts.onProgress) opts.onProgress(i + 1, n);
+          const item = await renderAtIndex(i);
+          if (!item) continue;
+          const clean = stripBase64Prefix(item.b64Data);
+          if (clean.length < 20) continue;
+          const ext = item.mime.includes('jpeg') || item.mime.includes('jpg') ? 'jpg' : 'png';
+          const safePath = makeAsciiSafeCacheName(item.filename, ext, i + 1);
+          const savedName = jb.writeShareImage(safePath, clean);
+          if (savedName) savedNames.push(savedName);
+          await new Promise((r) => setTimeout(r, 35));
+        }
+        if (savedNames.length > 0) {
+          const ok = jb.shareCachedImages(JSON.stringify(savedNames), opts.title || 'تقارير مدرسة التوحيد', opts.caption || '');
+          if (ok) return { shared: true, method: 'native', count: savedNames.length };
+        }
+      } catch (_) {}
+    }
   }
 
   // Native Android Streaming Path (<= 25 files -> zero RAM accumulation!)

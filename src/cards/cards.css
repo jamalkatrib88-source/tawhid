@@ -6,9 +6,16 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 10px;
+  gap: 6px;
+  margin-bottom: 8px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
+.cs-topbar::-webkit-scrollbar { display: none; }
+.cs-tb-grp { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+.cs-cnt-pill { white-space: nowrap; font-size: 0.72rem !important; padding: 4px 8px !important; }
+.cs-ico-sm { min-width: 30px !important; padding: 4px 7px !important; }
 .cs-stage-frame {
   position: relative;
   width: 100%;

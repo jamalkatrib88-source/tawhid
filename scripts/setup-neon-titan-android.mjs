@@ -725,10 +725,15 @@ import android.app.AlarmManager;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.content.ClipData;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.util.Base64;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.util.ArrayList;
 import android.content.pm.PackageManager;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
@@ -748,6 +753,7 @@ import android.webkit.JavascriptInterface;
 import androidx.core.app.ActivityCompat;
 import androidx.core.app.NotificationCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.content.FileProvider;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -1176,6 +1182,105 @@ public class TawhidNativeBridge {
         } catch (Throwable ignored) {
             return false;
         }
+    }
+
+    @JavascriptInterface
+    public String writeShareImage(String fileName, String base64Data) {
+        try {
+            if (base64Data == null || base64Data.length() < 16) return "";
+            String cleanName = (fileName != null ? fileName : "tawhid_share.jpg").replaceAll("[^a-zA-Z0-9._-]", "_");
+            if (cleanName.isEmpty() || cleanName.startsWith(".")) cleanName = "tawhid_share_" + System.currentTimeMillis() + ".jpg";
+            if (!cleanName.startsWith("tawhid_share_")) cleanName = "tawhid_share_" + cleanName;
+            String cleanB64 = base64Data.trim();
+            int commaIdx = cleanB64.indexOf(',');
+            if (commaIdx >= 0) cleanB64 = cleanB64.substring(commaIdx + 1);
+            byte[] bytes = Base64.decode(cleanB64, Base64.DEFAULT);
+            if (bytes == null || bytes.length < 16) return "";
+            File outFile = new File(ctx.getCacheDir(), cleanName);
+            try (FileOutputStream fos = new FileOutputStream(outFile)) {
+                fos.write(bytes);
+                fos.flush();
+            }
+            return cleanName;
+        } catch (Throwable ignored) {
+            return "";
+        }
+    }
+
+    @JavascriptInterface
+    public boolean shareCachedImages(String fileNamesJson, String title, String caption) {
+        try {
+            JSONArray arr = new JSONArray(fileNamesJson != null ? fileNamesJson : "[]");
+            final ArrayList<Uri> uris = new ArrayList<>();
+            final String authority = ctx.getPackageName() + ".fileprovider";
+            for (int i = 0; i < arr.length(); i++) {
+                String nm = arr.optString(i, "").replaceAll("[^a-zA-Z0-9._-]", "_");
+                if (nm.isEmpty()) continue;
+                File f = new File(ctx.getCacheDir(), nm);
+                if (!f.exists() || f.length() < 16) continue;
+                Uri contentUri = FileProvider.getUriForFile(ctx, authority, f);
+                if (contentUri != null) uris.add(contentUri);
+            }
+            if (uris.isEmpty()) return false;
+
+            final Intent sendIntent = new Intent(uris.size() == 1 ? Intent.ACTION_SEND : Intent.ACTION_SEND_MULTIPLE);
+            sendIntent.setType("image/*");
+            if (uris.size() == 1) {
+                sendIntent.putExtra(Intent.EXTRA_STREAM, uris.get(0));
+                sendIntent.setClipData(ClipData.newRawUri("image", uris.get(0)));
+            } else {
+                sendIntent.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
+                ClipData clip = ClipData.newRawUri("images", uris.get(0));
+                for (int i = 1; i < uris.size(); i++) {
+                    clip.addItem(new ClipData.Item(uris.get(i)));
+                }
+                sendIntent.setClipData(clip);
+            }
+            if (caption != null && !caption.trim().isEmpty()) {
+                sendIntent.putExtra(Intent.EXTRA_TEXT, caption.trim());
+            }
+            if (title != null && !title.trim().isEmpty()) {
+                sendIntent.putExtra(Intent.EXTRA_SUBJECT, title.trim());
+            }
+            sendIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+            final String chooserTitle = (title != null && !title.trim().isEmpty())
+                ? title.trim()
+                : (uris.size() == 1 ? "مشاركة الصورة" : ("مشاركة " + uris.size() + " صور دفعة واحدة"));
+            final Intent chooser = Intent.createChooser(sendIntent, chooserTitle);
+            chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            if (activity != null) {
+                activity.runOnUiThread(() -> {
+                    try {
+                        activity.startActivity(chooser);
+                    } catch (Throwable ignored) {}
+                });
+            } else {
+                chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                ctx.startActivity(chooser);
+            }
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    @JavascriptInterface
+    public int purgeOldShareCache() {
+        int removed = 0;
+        try {
+            File cacheDir = ctx.getCacheDir();
+            if (cacheDir == null || !cacheDir.exists()) return 0;
+            File[] files = cacheDir.listFiles();
+            if (files == null) return 0;
+            long cutoff = System.currentTimeMillis() - (24L * 60L * 60L * 1000L);
+            for (File f : files) {
+                if (f != null && f.isFile() && f.getName().startsWith("tawhid_share_") && f.lastModified() < cutoff) {
+                    if (f.delete()) removed++;
+                }
+            }
+        } catch (Throwable ignored) {}
+        return removed;
     }
 
     public void releaseResources() {
@@ -1608,6 +1713,23 @@ public class TawhidRemindersWidget extends AppWidgetProvider {
 }
 `, 'utf8');
 
+
+// 5b. Ensure FileProvider file_paths.xml exposes cache-path for native single & multi-image sharing
+const FILE_PATHS_XML = path.join(XML_DIR, 'file_paths.xml');
+if (fs.existsSync(FILE_PATHS_XML)) {
+  let fp = fs.readFileSync(FILE_PATHS_XML, 'utf8');
+  if (!fp.includes('<cache-path')) {
+    fp = fp.replace('</paths>', '    <cache-path name="tawhid_share_cache" path="." />\n</paths>');
+    fs.writeFileSync(FILE_PATHS_XML, fp, 'utf8');
+  }
+} else {
+  fs.writeFileSync(FILE_PATHS_XML, `<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <external-path name="my_images" path="." />
+    <cache-path name="my_cache_images" path="." />
+</paths>
+`, 'utf8');
+}
 
 // 6. Patch AndroidManifest.xml cleanly & idempotently
 if (fs.existsSync(MANIFEST_PATH)) {

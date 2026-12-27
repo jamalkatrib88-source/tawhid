@@ -1,5 +1,5 @@
 .icon-btn {
-  width: 39px; height: 39px; border-radius: 12px; border: 1px solid var(--border);
+  width: 33px; height: 33px; border-radius: 10px; border: 1px solid var(--border); flex-shrink: 0;
   background: var(--surface-2); color: var(--text); cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center;
 }
@@ -116,7 +116,7 @@
 .drawer > summary::-webkit-details-marker { display: none; }
 .drawer-body { padding: 12px; border-top: 1px solid var(--border); background: var(--surface); }
 
-.h-strip { display: flex; gap: 7px; overflow-x: auto; padding: 2px 0 8px; margin-bottom: 8px; scrollbar-width: none; }
+.h-strip { display: flex; gap: 6px; overflow-x: auto; padding: 2px 4px 8px; margin-bottom: 8px; scrollbar-width: none; }
 .h-strip::-webkit-scrollbar { display: none; }
 .chip-btn { flex-shrink: 0; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); border-radius: 999px; padding: 7px 13px; font-family: inherit; font-size: 0.75rem; font-weight: 800; cursor: pointer; }
 .chip-btn.active { background: var(--primary); color: var(--primary-txt); border-color: var(--primary); }
@@ -1209,6 +1209,230 @@ body.lite-perf-mode .page {
   font-size: 0.77rem;
   line-height: 1.65;
   margin-bottom: 10px;
+}
+
+/* ==================== v93.0 COMPLETE MODERN FLAGSHIP VISUAL REDESIGN ==================== */
+.icon-btn svg { width: 16px; height: 16px; }
+.btn { flex-direction: row; line-height: 1.25; letter-spacing: 0; }
+.btn-xs { min-height: 32px; padding: 5px 10px; font-size: 0.73rem; border-radius: 10px; white-space: nowrap; }
+.btn-sm { min-height: 38px; padding: 7px 12px; font-size: 0.78rem; border-radius: 12px; }
+.card {
+  border-radius: 16px;
+  padding: 13px;
+  margin-bottom: 11px;
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05);
+}
+.hero-panel {
+  border-radius: 20px;
+  padding: 15px 14px;
+  margin-bottom: 12px;
+}
+.bento-tile {
+  border-radius: 16px;
+  padding: 12px;
+}
+.seg {
+  border-radius: 14px;
+  padding: 3px;
+  margin-bottom: 10px;
+}
+.seg-btn {
+  border-radius: 11px;
+  padding: 8px 6px;
+  font-size: 0.76rem;
+}
+.chip-btn {
+  padding: 6px 12px;
+  font-size: 0.74rem;
+  white-space: nowrap;
+}
+.meta-pill-soft {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+.cls-util-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.stu-card-pro {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  padding: 11px 12px;
+  margin-bottom: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  box-shadow: 0 1px 6px rgba(15, 23, 42, 0.04);
+}
+.stu-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+}
+.stu-card-info { min-width: 0; flex: 1; }
+.stu-card-name {
+  font-weight: 900;
+  font-size: 0.88rem;
+  color: var(--text);
+  line-height: 1.35;
+}
+.stu-card-sub {
+  font-size: 0.73rem;
+  font-weight: 700;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.stu-score-pill {
+  font-size: 0.84rem !important;
+  font-weight: 900 !important;
+  padding: 4px 10px !important;
+  border-radius: 999px !important;
+  flex-shrink: 0;
+}
+.stu-card-acts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 6px;
+  align-items: center;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+}
+.stu-lv-sel {
+  min-height: 32px !important;
+  padding: 4px 8px !important;
+  font-size: 0.72rem !important;
+  border-radius: 10px !important;
+}
+.scroll-top-fab {
+  bottom: 86px !important;
+}
+
+/* ==================== v94.0 FLAGSHIP EXECUTIVE VISUAL SYSTEM (TRACKS 2 & 3) ==================== */
+.topbar .icon-btn {
+  background: var(--hdr-btn-bg, var(--surface-2));
+  border-color: var(--hdr-btn-bd, var(--border));
+  color: var(--hdr-text, var(--text));
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+}
+.topbar .icon-btn.accent {
+  background: rgba(255, 224, 130, 0.22);
+  border-color: rgba(255, 224, 130, 0.48);
+  color: #FEF3C7;
+}
+.home-quick-squares {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.hq-sq-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 2px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  color: var(--text);
+}
+.hq-sq-ico {
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #FFFFFF;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.14);
+}
+.hq-sq-ico svg { width: 24px; height: 24px; }
+.hq-sq-ico.sq-green  { background: linear-gradient(135deg, #16A34A 0%, #15803D 100%); }
+.hq-sq-ico.sq-blue   { background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%); }
+.hq-sq-ico.sq-purple { background: linear-gradient(135deg, #7C3AED 0%, #6D28D9 100%); }
+.hq-sq-ico.sq-amber  { background: linear-gradient(135deg, #D97706 0%, #B45309 100%); }
+.hq-sq-lbl {
+  font-size: 0.72rem;
+  font-weight: 900;
+  color: var(--text);
+  text-align: center;
+  line-height: 1.2;
+}
+.kpi-box-click {
+  position: relative;
+  cursor: pointer;
+  background: var(--surface-2);
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  padding: 9px 6px;
+  text-align: center;
+}
+.kpi-box-click::after {
+  content: "↖";
+  position: absolute;
+  top: 5px;
+  left: 7px;
+  font-size: 0.64rem;
+  color: var(--muted);
+  opacity: 0.75;
+}
+.home-priority-card {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 18px;
+  padding: 13px;
+  margin-bottom: 12px;
+  box-shadow: 0 3px 14px rgba(120, 62, 16, 0.06);
+}
+.home-prio-alert {
+  border: 1.5px dashed var(--accent);
+  background: var(--accent-soft);
+  border-radius: 14px;
+  padding: 10px 12px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+.quick-bolt-fab {
+  position: fixed;
+  left: 16px;
+  bottom: 92px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  background: linear-gradient(135deg, #F59E0B 0%, #B45309 100%);
+  color: #FFFFFF;
+  font-size: 1.25rem;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 22px rgba(180, 83, 9, 0.40);
+  z-index: 58;
+  cursor: pointer;
+}
+.scroll-top-fab {
+  right: 16px !important;
+  left: auto !important;
+  bottom: 92px !important;
 }
 
 .hidden { display: none !important; }
