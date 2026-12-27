@@ -70,8 +70,9 @@ export function checkConnectivityBeforeHeavyUpload(): { ok: boolean; reasonAr: s
   return { ok: true, reasonAr: '' };
 }
 
-export async function recordSuccessfulSyncTimestamp(): Promise<void> {
-  lastSyncIso = new Date().toISOString();
+export async function recordSuccessfulSyncTimestamp(serverIso?: string): Promise<void> {
+  const parsed = serverIso ? Date.parse(serverIso) : NaN;
+  lastSyncIso = Number.isFinite(parsed) ? new Date(parsed).toISOString() : new Date().toISOString();
   await idbPut('kv', { key: LAST_SYNC_KEY, iso: lastSyncIso, updatedAt: Date.now() }).catch(() => {});
   updateOfflineStatusBarUI();
 }

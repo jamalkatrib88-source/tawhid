@@ -22,7 +22,7 @@ export async function uploadQuestionImageToDrive(file: File): Promise<string> {
             const ctx = cv.getContext('2d');
             if (!ctx) { rej(new Error('تعذّر تهيئة لوحة ضغط الصورة.')); return; }
             ctx.drawImage(im, 0, 0, w, h);
-            res(cv.toDataURL('image/jpeg', 0.85).split(',')[1]);
+            res((cv.toDataURL('image/jpeg', 0.85).split(',')[1] || ''));
           } finally {
             cv.width = 0; cv.height = 0;
           }
@@ -103,7 +103,7 @@ export async function toggleTeacherVoiceRecording(onUploaded: (audioUrl: string)
       try {
         const b64 = await new Promise<string>((res, rej) => {
           const r = new FileReader();
-          r.onload = () => res(String(r.result).split(',')[1]);
+          r.onload = () => res((String(r.result || '').split(',')[1] || ''));
           r.onerror = rej; r.readAsDataURL(blob);
         });
         const out = await cloudPost({ action: 'uploadMedia', base64Data: b64, mimeType: effectiveMime }, 35000);

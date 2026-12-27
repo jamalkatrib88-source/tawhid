@@ -15,6 +15,7 @@ export interface TawhidNativeApi {
   cancelNativeReminder?: (reqCode: number) => boolean;
   setLauncherIcon?: (aliasName: string) => boolean;
   syncWidgetData?: (schoolName: string, examsCount: number, resultsCount: number, avgPct: number, topStudent: string) => boolean;
+  syncWidgetDataEx?: (schoolName: string, examsCount: number, resultsCount: number, avgPct: number, topStudent: string, nextReminder: string) => boolean;
 }
 
 export interface NativeDeviceCapabilities {
@@ -73,7 +74,7 @@ export function openNativeNotificationSettings(): boolean {
 
 export function syncNativeAndroidWidgets(): boolean {
   const nb = getNativeBridge();
-  if (!nb || typeof nb.syncWidgetData !== 'function') return false;
+  if (!nb || (typeof nb.syncWidgetData !== 'function' && typeof nb.syncWidgetDataEx !== 'function')) return false;
   try {
     const examsCnt = (appState.exams || []).length;
     const resList = appState.results || [];
@@ -81,7 +82,13 @@ export function syncNativeAndroidWidgets(): boolean {
       ? Math.round(resList.reduce((s, r) => s + (Number(r.percentage) || 0), 0) / resList.length)
       : 0;
     const topStu = resList.slice().sort((a, b) => (Number(b.percentage) || 0) - (Number(a.percentage) || 0))[0]?.studentName || '';
-    return Boolean(nb.syncWidgetData(appState.settings.schoolName || 'مدرسة التوحيد', examsCnt, resList.length, avg, topStu));
+    const nowMs = Date.now();
+    const nextRem = (activeReminders || []).filter((x) => x.dueAt > nowMs).sort((a, b) => a.dueAt - b.dueAt)[0]?.title || '';
+    const school = appState.settings.schoolName || 'مدرسة التوحيد';
+    if (typeof nb.syncWidgetDataEx === 'function') {
+      return Boolean(nb.syncWidgetDataEx(school, examsCnt, resList.length, avg, topStu, nextRem));
+    }
+    return Boolean(nb.syncWidgetData?.(school, examsCnt, resList.length, avg, topStu));
   } catch (_) {
     return false;
   }
@@ -95,7 +102,7 @@ export type WidgetStyleId = 'compact' | 'medium' | 'large' | 'minimal' | 'detail
 export type WidgetSlotId = 'pulse_kpi' | 'quick_actions' | 'top_students' | 'reminders_card';
 export type MotionStyleId = 'slide' | 'vertical' | 'fade' | 'none';
 export type MotionSpeedId = 'fast' | 'normal' | 'smooth';
-export type SurfaceStyleId = 'classic' | 'crisp' | 'elevated' | 'soft';
+export type SurfaceStyleId = 'modern' | 'premium3d' | 'glass' | 'neumorphic' | 'material' | 'flat' | 'classic' | 'crisp' | 'elevated' | 'soft';
 
 export interface NotificationInboxItem {
   id: string;
@@ -138,6 +145,9 @@ export interface ExperienceSettings {
   notifEnabled: boolean;
   notifBannerEnabled: boolean;
   notifSystemEnabled: boolean;
+  quietHoursEnabled: boolean;
+  quietStartHour: number;
+  quietEndHour: number;
   notifCats: Record<NotifCategoryId, { enabled: boolean; sound: boolean; vibrate: boolean }>;
 
   vibEnabled: boolean;
@@ -170,6 +180,7 @@ export interface ExperienceSettings {
   motionStyle: MotionStyleId;
   motionSpeed: MotionSpeedId;
   reducedMotion: boolean;
+  litePerfMode?: boolean;
 }
 
 export interface LauncherIconEntry {
@@ -239,6 +250,9 @@ export function defaultExperienceSettings(): ExperienceSettings {
     notifEnabled: true,
     notifBannerEnabled: true,
     notifSystemEnabled: false,
+    quietHoursEnabled: false,
+    quietStartHour: 22,
+    quietEndHour: 7,
     notifCats: {
       exam_results:  { enabled: true, sound: true, vibrate: true },
       sync_status:   { enabled: true, sound: false, vibrate: false },
@@ -271,11 +285,12 @@ export function defaultExperienceSettings(): ExperienceSettings {
     colSurface: '#FFFDF8',
     radiusPx: 16,
     depth3d: 2,
-    surfaceStyle: 'elevated',
+    surfaceStyle: 'modern',
 
     motionStyle: 'slide',
     motionSpeed: 'normal',
-    reducedMotion: false
+    reducedMotion: false,
+    litePerfMode: false
   };
 }
 
@@ -417,8 +432,18 @@ export function suspendAudioEngineForBackground(): void {
   }
 }
 
+
+export function isWithinQuietHours(now = new Date()): boolean {
+  if (!expCfg.quietHoursEnabled) return false;
+  const h = now.getHours();
+  const s = Math.max(0, Math.min(23, Number(expCfg.quietStartHour) || 22));
+  const e = Math.max(0, Math.min(23, Number(expCfg.quietEndHour) || 7));
+  if (s === e) return false;
+  return s < e ? (h >= s && h < e) : (h >= s || h < e);
+}
+
 export function playAppSound(cat: SoundEventCategory, forceTest = false): boolean {
-  if (!forceTest && (!expCfg.audioEnabled || !expCfg.audioCats[cat])) return false;
+  if (!forceTest && (!expCfg.audioEnabled || !expCfg.audioCats[cat] || isWithinQuietHours())) return false;
   const now = Date.now();
   if (!forceTest && now - (lastPlayedAt[cat] || 0) < 90) return false;
   lastPlayedAt[cat] = now;
@@ -541,7 +566,7 @@ export function triggerHapticPattern(
   forceTest = false
 ): boolean {
   if (!forceTest) {
-    if (!expCfg.vibEnabled) return false;
+    if (!expCfg.vibEnabled || isWithinQuietHours()) return false;
     if (channel === 'interactions' && !expCfg.vibInteractions) return false;
     if (channel === 'notifications' && !expCfg.vibNotifications) return false;
     if (channel === 'alerts' && !expCfg.vibAlerts) return false;
@@ -660,10 +685,11 @@ export function dispatchSmartNotification(opts: {
   if (expCfg.notifBannerEnabled || opts.forcePreview) {
     showSmartNotificationBanner(entry);
   }
-  if (catCfg?.sound || opts.forcePreview) {
+  const quiet = !opts.forcePreview && isWithinQuietHours();
+  if (!quiet && (catCfg?.sound || opts.forcePreview)) {
     playAppSound(opts.category === 'reminders' ? 'reminder' : 'notif', Boolean(opts.forcePreview));
   }
-  if (catCfg?.vibrate || opts.forcePreview) {
+  if (!quiet && (catCfg?.vibrate || opts.forcePreview)) {
     triggerHapticPattern(undefined, 'notifications', Boolean(opts.forcePreview));
   }
   const nb = getNativeBridge();
@@ -884,7 +910,8 @@ export function applyExperienceDesignAndMotion(): void {
   body.dataset.surfaceStyle = expCfg.surfaceStyle;
   body.dataset.motionStyle = expCfg.motionStyle;
   body.dataset.motionSpeed = expCfg.motionSpeed;
-  body.classList.toggle('reduced-motion', Boolean(expCfg.reducedMotion));
+  body.classList.toggle('reduced-motion', Boolean(expCfg.reducedMotion || expCfg.litePerfMode));
+  body.classList.toggle('lite-perf-mode', Boolean(expCfg.litePerfMode));
 
   if (expCfg.customColorsEnabled) {
     const isDarkSurf = computeHexContrast('#FFFFFF', expCfg.colSurface) > computeHexContrast('#111827', expCfg.colSurface);
@@ -987,7 +1014,12 @@ export function exportExperienceSettingsJson(): void {
 }
 
 export async function importExperienceSettingsJson(rawJson: string): Promise<void> {
-  const parsed = JSON.parse(rawJson) as { schema?: string; settings?: Partial<ExperienceSettings>; presets?: CustomThemePreset[] };
+  let parsed: { schema?: string; settings?: Partial<ExperienceSettings>; presets?: CustomThemePreset[] };
+  try {
+    parsed = JSON.parse(rawJson) as { schema?: string; settings?: Partial<ExperienceSettings>; presets?: CustomThemePreset[] };
+  } catch (_) {
+    throw new Error('ملف الإعدادات تالف أو ليس بصيغة JSON صالحة.');
+  }
   if (!parsed || parsed.schema !== 'neon-titan-v4-exp' || !parsed.settings) {
     throw new Error('ملف الإعدادات غير متوافق مع NEON TITAN v4.0.');
   }
@@ -996,4 +1028,18 @@ export async function importExperienceSettingsJson(rawJson: string): Promise<voi
     customPresets = parsed.presets.slice(0, 15);
     await persistPresets();
   }
+}
+
+
+export async function updateNotifCategoryConfig(
+  cat: NotifCategoryId,
+  patch: Partial<{ enabled: boolean; sound: boolean; vibrate: boolean }>
+): Promise<void> {
+  const cur = expCfg.notifCats[cat] || { enabled: true, sound: true, vibrate: true };
+  await updateExperienceConfig({
+    notifCats: {
+      ...expCfg.notifCats,
+      [cat]: { ...cur, ...patch }
+    }
+  });
 }

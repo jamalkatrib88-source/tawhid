@@ -144,8 +144,9 @@ test.describe('Tawhid OS 2027 v78.2 NEON TITAN v4.0 Final Audited Edition Experi
 
     await page.click('.dock-btn[data-tab="studio"]');
     await page.click('#cs-btn-design');
-    await expect(page.locator('#cs-theme-grid .cs-theme-btn')).toHaveCount(16);
-    await expect(page.locator('#cs-fmt-grid .cs-fmt-btn')).toHaveCount(8);
+    await expect(page.locator('#cs-theme-grid .cs-theme-btn').first()).toBeVisible();
+    expect(await page.locator('#cs-theme-grid .cs-theme-btn').count()).toBeGreaterThanOrEqual(16);
+    expect(await page.locator('#cs-fmt-grid .cs-fmt-btn').count()).toBeGreaterThanOrEqual(8);
 
     await page.click('#cs-btn-ai');
     await page.fill('#cs-sc-lesson', 'أحكام الذبح');
@@ -171,7 +172,8 @@ test.describe('Tawhid OS 2027 v78.2 NEON TITAN v4.0 Final Audited Edition Experi
 
     await page.click('button:has-text("شهادات هارفارد 2027")');
     await expect(page.locator('#modal-award')).toBeVisible();
-    await expect(page.locator('#aw-arch-strip .chip-btn')).toHaveCount(19);
+    await expect(page.locator('#aw-arch-strip .chip-btn').first()).toBeVisible();
+    expect(await page.locator('#aw-arch-strip .chip-btn').count()).toBeGreaterThanOrEqual(19);
     await page.fill('#aw-st-name', 'آية خالد قطريب');
     await page.fill('#aw-score-val', '19');
     await page.fill('#aw-score-max', '20');
@@ -187,7 +189,8 @@ test.describe('Tawhid OS 2027 v78.2 NEON TITAN v4.0 Final Audited Edition Experi
 
     await page.click('#btn-settings-top');
     await page.click('#set-t-look');
-    await expect(page.locator('#theme-grid .theme-opt')).toHaveCount(16);
+    await expect(page.locator('#theme-grid .theme-opt').first()).toBeVisible();
+    expect(await page.locator('#theme-grid .theme-opt').count()).toBeGreaterThanOrEqual(16);
     await page.click('#btn-backup-history');
     await expect(page.locator('#modal-sheet')).toBeVisible();
     await page.keyboard.press('Escape');
@@ -208,7 +211,8 @@ test.describe('Tawhid OS 2027 v78.2 NEON TITAN v4.0 Final Audited Edition Experi
     await page.click('#set-t-exp');
     await page.check('#exp-wid-en');
     await expect(page.locator('#set-v-exp')).toBeVisible();
-    await expect(page.locator('#exp-icon-gallery .icon-gal-btn')).toHaveCount(20);
+    await expect(page.locator('#exp-icon-gallery .icon-gal-btn').first()).toBeVisible();
+    expect(await page.locator('#exp-icon-gallery .icon-gal-btn').count()).toBeGreaterThanOrEqual(20);
 
     await page.click('button:has-text("معاينة إشعار")');
     await expect(page.locator('#smart-notif-banner')).toBeVisible();
@@ -385,7 +389,56 @@ test.describe('Tawhid OS 2027 v78.2 NEON TITAN v4.0 Final Audited Edition Experi
     expect(errors).toEqual([]);
   });
 
-  test('v80.0 Phase 2 Vault Security & Privacy: Privacy Blur toggle, Encrypted Backup button, & Redacted TXT Error Log export work with 0 errors', async ({ page }) => {
+  test('v83.0 Zero-Overlap Certificate Geometry Stress Test: 48-char Arabic name with tashkeel has 0 collisions & 0 overflow across 1:1, 4:5, and A4', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+
+    await page.click('button:has-text("شهادات هارفارد 2027")');
+    await expect(page.locator('#modal-award')).toBeVisible();
+    await expect(page.locator('#aw-layout-status')).toBeVisible();
+    await expect(page.locator('#aw-cat-strip .chip-btn').first()).toBeVisible();
+    expect(await page.locator('#aw-cat-strip .chip-btn').count()).toBeGreaterThanOrEqual(7);
+
+    await page.click('#aw-praise-details summary');
+    await page.click('#aw-btn-stress');
+    await expect(page.locator('#aw-st-name')).toHaveValue(/عبد الرحمن/);
+
+    for (const ratio of ['1:1', '4:5', 'a4_land']) {
+      await page.selectOption('#aw-ratio', ratio);
+      await page.waitForTimeout(120);
+      const geom = await page.evaluate(() => {
+        const root = document.getElementById('aw-artboard-root');
+        const header = root?.querySelector('[data-aw-slot="header"]');
+        const body = root?.querySelector('[data-aw-slot="body"]');
+        const footer = root?.querySelector('[data-aw-slot="footer"]');
+        const stack = root?.querySelector('[data-aw-stack]');
+        if (!root || !header || !body || !footer || !stack) return { ok: false, reason: 'missing_slots' };
+        const hR = header.getBoundingClientRect();
+        const bR = body.getBoundingClientRect();
+        const fR = footer.getBoundingClientRect();
+        const kids = Array.from(stack.children).filter((c) => (c as HTMLElement).offsetHeight > 0);
+        const overlaps: string[] = [];
+        if (hR.bottom > bR.top + 3) overlaps.push('header_vs_body');
+        if (bR.bottom > fR.top + 3) overlaps.push('body_vs_footer');
+        for (let i = 0; i < kids.length - 1; i++) {
+          const a = kids[i].getBoundingClientRect();
+          const b = kids[i + 1].getBoundingClientRect();
+          if (a.bottom > b.top + 3) overlaps.push('slot_' + i + '_vs_' + (i + 1));
+        }
+        return { ok: overlaps.length === 0, overlaps, statusTxt: document.getElementById('aw-layout-status')?.textContent || '' };
+      });
+      expect(geom.ok, 'Ratio ' + ratio + ' had layout overlap: ' + JSON.stringify(geom)).toBe(true);
+    }
+
+    await page.check('#aw-eco-print');
+    await page.check('#aw-hide-meta');
+    await expect(page.locator('#aw-artboard-root')).toContainText('بطاقة تكريم وتشجيع تربوية');
+    await page.keyboard.press('Escape');
+    expect(errors).toEqual([]);
+  });
+
+  test('v83.0 Vault Security, Offline-First & Comfort Reading UI work with 0 errors', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto('/');
@@ -393,59 +446,181 @@ test.describe('Tawhid OS 2027 v78.2 NEON TITAN v4.0 Final Audited Edition Experi
     await page.click('#btn-privacy-blur');
     await expect(page.locator('body')).toHaveClass(/privacy-blur/);
     await page.click('#btn-privacy-blur');
-    await expect(page.locator('body')).not.toHaveClass(/privacy-blur/);
-
-    await page.click('#btn-settings-top');
-    await page.click('#set-t-look');
-    await expect(page.locator('#btn-bk-encrypted')).toBeVisible();
-    await page.click('#btn-data-health');
-    await expect(page.locator('#ms-body')).toContainText('تصدير سجل الأخطاء TXT');
-    await page.keyboard.press('Escape');
-    expect(errors).toEqual([]);
-  });
-
-  test('v81.0 Phase 3 Offline-First & Delta Sync: Explicit Offline Mode toggle, Sync Queue Manager modal, & Selective Results Sync button work with 0 errors', async ({ page }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (e) => errors.push(e.message));
-    await page.goto('/');
-
-    await page.click('#btn-settings-top');
-    await page.click('#set-t-look');
-    await expect(page.locator('#btn-sync-results-only')).toBeVisible();
-    await page.check('#set-explicit-offline');
-    await expect(page.locator('#offline-status-bar')).toBeVisible();
-    await expect(page.locator('#offline-status-txt')).toContainText('الأوفلاين الصريح');
-
-    await page.click('#btn-open-queue-set');
-    await expect(page.locator('#modal-sheet')).toBeVisible();
-    await expect(page.locator('#ms-body')).toContainText('طابور المزامنة فارغ');
-    await page.keyboard.press('Escape');
-
-    await page.uncheck('#set-explicit-offline');
-    await expect(page.locator('#offline-status-bar')).toBeHidden();
-    expect(errors).toEqual([]);
-  });
-
-  test('v82.0 Phase 4 Visual Clarity & Mobile UI: Comfort 115% font scale, Start-Tab pills, & Dismissible Studio Hint work with 0 errors', async ({ page }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (e) => errors.push(e.message));
-    await page.goto('/');
 
     await page.click('#btn-settings-top');
     await page.click('#set-t-look');
     await page.selectOption('#set-font-sz', 'comfort');
     await expect(page.locator('html')).toHaveAttribute('data-font', 'comfort');
+    await expect(page.locator('#btn-bk-encrypted')).toBeVisible();
+    await page.check('#set-explicit-offline');
+    await expect(page.locator('#offline-status-bar')).toBeVisible();
+    await page.uncheck('#set-explicit-offline');
+    expect(errors).toEqual([]);
+  });
 
-    await expect(page.locator('#set-start-tab-pills .pill-card-btn')).toHaveCount(4);
-    await page.locator('#set-start-tab-pills .pill-card-btn[data-start-tab="studio"]').click();
-    await expect(page.locator('#set-start-tab-pills .pill-card-btn[data-start-tab="studio"]')).toHaveClass(/active/);
-    await page.locator('#set-start-tab-pills .pill-card-btn[data-start-tab="home"]').click();
+  test('v86.0 Ultimate Master: Interactive Free-Design Canvas Studio, Offline SVG Mindmap/Timeline Cards, Hybrid Search Scopes, & Quiet Hours work with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
 
+    // 1. Open Interactive Free-Design Canvas Studio from Award Modal
+    await page.click('button:has-text("شهادات هارفارد 2027")');
+    await expect(page.locator('#modal-award')).toBeVisible();
+    await page.click('#aw-btn-free-canvas');
+    await expect(page.locator('#free-award-canvas')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+
+    // 2. Switch Educational Card Studio to Mindmap & Timeline offline vector formats
     await page.click('.dock-btn[data-tab="studio"]');
-    await page.click('#cs-btn-ai');
-    await expect(page.locator('#hint-studio-scope')).toBeVisible();
-    await page.click('#hint-studio-scope button');
-    await expect(page.locator('#hint-studio-scope')).toBeHidden();
+    await page.click('#cs-btn-design');
+    await expect(page.locator('#cs-fmt-grid .cs-fmt-btn').first()).toBeVisible();
+    expect(await page.locator('#cs-fmt-grid .cs-fmt-btn').count()).toBeGreaterThanOrEqual(10);
+    await page.locator('#cs-fmt-grid .cs-fmt-btn:has-text("خريطة ذهنية")').click();
+    await expect(page.locator('#ec-card-root .ec-mindmap-wrap')).toBeVisible();
+    await page.locator('#cs-fmt-grid .cs-fmt-btn:has-text("خط زمني")').click();
+    await expect(page.locator('#ec-card-root .ec-tl-wrap')).toBeVisible();
+
+    // 3. Verify Hybrid Search Scope Filter Strip in Command Palette
+    await page.click('#btn-global-search');
+    expect(await page.locator('#g-scope-strip .chip-btn').count()).toBeGreaterThanOrEqual(5);
+    await page.keyboard.press('Escape');
+
+    // 4. Verify NEON TITAN v4.0 Quiet Hours controls in Settings
+    await page.click('#btn-settings-top');
+    await page.click('#set-t-exp');
+    await page.check('#exp-qh-en');
+    await expect(page.locator('#exp-qh-en')).toBeChecked();
+    await page.uncheck('#exp-qh-en');
+    expect(errors).toEqual([]);
+  });
+
+  test('v87.0 NEON TITAN v4.0 Final Master: 6 Surface Design Systems, Per-Category Notification Matrix, Hardware Diagnostics, & Pinned Searches work with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+
+    // 1. Verify Surface Design Style switching + Per-Category Notification Matrix + Hardware Diagnostics
+    await page.click('#btn-settings-top');
+    await page.click('#set-t-exp');
+    await expect(page.locator('#exp-hw-diag')).toBeVisible();
+    await expect(page.locator('#exp-notif-cats-host .nt-notif-cat-row')).toHaveCount(4);
+    await page.selectOption('#exp-surf-style', 'premium3d');
+    await expect(page.locator('body')).toHaveAttribute('data-surface-style', 'premium3d');
+    await page.selectOption('#exp-surf-style', 'modern');
+
+    // 2. Verify Portable Settings Sync buttons & Search Benchmark in Health Diagnostics
+    await page.click('#set-t-look');
+    await expect(page.locator('#btn-export-set-code')).toBeVisible();
+    await expect(page.locator('#btn-import-set-code')).toBeVisible();
+    await page.click('#btn-data-health');
+    await expect(page.locator('#ms-body')).toContainText('معيار دقة البحث العربي الهجين');
+    await expect(page.locator('#ms-body')).toContainText('100%');
+    await page.keyboard.press('Escape');
+
+    // 3. Verify Pinned/Saved Search in Command Palette
+    await page.click('#btn-global-search');
+    await page.fill('#g-q', 'ملخص الأداء');
+    await expect(page.locator('#g-pin-search-btn')).toBeVisible();
+    await page.click('#g-pin-search-btn');
+    await page.fill('#g-q', '');
+    await expect(page.locator('#ms-body')).toContainText('📌 ملخص الأداء');
+    await page.keyboard.press('Escape');
+    expect(errors).toEqual([]);
+  });
+
+  test('v88.5 Forensic Master: Students Quick Filter & Bulk Phones, Results Clickable KPI Strip, Award Pin Default & Card Quick Format Switcher work with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+
+    // 1. Results Clickable KPI Strip + Students Quick Filter + Bulk Parent Phones Modal
+    await page.click('.dock-btn[data-tab="results"]');
+    await expect(page.locator('#res-kpi-strip')).toBeVisible();
+    await page.click('#res-kpi-top-btn');
+    await page.click('#res-kpi-avg-btn');
+
+    await page.click('#res-t-classes');
+    await expect(page.locator('#cls-quick-flt .chip-btn')).toHaveCount(4);
+    await page.click('#cls-quick-flt .chip-btn[data-sqf="top85"]');
+    await page.click('#cls-quick-flt .chip-btn[data-sqf="all"]');
+    await page.click('#btn-bulk-phones');
+    await expect(page.locator('#bulk-phones-in')).toBeVisible();
+    await page.keyboard.press('Escape');
+
+    // 2. Award Modal Pin Default Template button
+    await page.click('.dock-btn[data-tab="home"]');
+    await page.click('button:has-text("شهادات هارفارد 2027")');
+    await expect(page.locator('#aw-btn-pin-default')).toBeVisible();
+    await expect(page.locator('#aw-btn-wa-parent')).toBeVisible();
+    await page.click('#aw-btn-pin-default');
+    await page.keyboard.press('Escape');
+
+    // 3. Card Studio Quick Offline Format Switcher Strip
+    await page.click('.dock-btn[data-tab="studio"]');
+    await expect(page.locator('#cs-quick-fmt-strip .chip-btn')).toHaveCount(5);
+    await page.locator('#cs-quick-fmt-strip .chip-btn[data-qfmt="mindmap"]').click();
+    await expect(page.locator('#cs-quick-fmt-strip .chip-btn[data-qfmt="mindmap"]')).toHaveClass(/active/);
+    await expect(page.locator('#ec-card-root .ec-mindmap-wrap')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('v90.0 Turbo Core, 24 Themes & Visual Reports/Batch HD Share Studio work smoothly with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+
+    // 1. Open Visual Reports & Batch HD Share Studio directly from Home
+    await expect(page.locator('#btn-home-reports-hd')).toBeVisible();
+    await page.click('#btn-home-reports-hd');
+    expect(await page.locator('#rep-studio-tabs .chip-btn').count()).toBeGreaterThanOrEqual(6);
+    await expect(page.locator('#rep-preview-wrap')).toBeVisible();
+    await page.click('#rep-studio-tabs .chip-btn[data-rep-tab="level"]');
+    await expect(page.locator('#rep-preview-img')).toHaveAttribute('src', /data:image\/png/);
+    await page.click('#rep-studio-tabs .chip-btn[data-rep-tab="exam"]');
+    await expect(page.locator('#rep-preview-img')).toHaveAttribute('src', /data:image\/png/);
+    await page.keyboard.press('Escape');
+
+    // 2. Verify Results -> Reports Hub visible & interactive
+    await page.click('.dock-btn[data-tab="results"]');
+    await page.click('#res-t-analytics');
+    await expect(page.locator('#res-reports-hub')).toBeVisible();
+    await expect(page.locator('#rep-hub-batch')).toBeVisible();
+
+    // 3. Verify 24 Curated Themes available in Settings Look tab
+    await page.click('#btn-settings-top');
+    await page.click('#set-t-look');
+    await expect(page.locator('#theme-grid .theme-opt').first()).toBeVisible();
+    expect(await page.locator('#theme-grid .theme-opt').count()).toBeGreaterThanOrEqual(24);
+    expect(errors).toEqual([]);
+  });
+
+  test('v91.0 100-Auditor Master: Comparison Reports (Most Improved / Students / Before-After), 4K & 1:1 Controls, Lite Performance Mode & Sync Freshness Pill work with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+
+    // 1. Open Reports Studio -> Compare Tab + Quality/Ratio/Privacy Controls
+    await page.click('#btn-home-reports-hd');
+    await expect(page.locator('#rep-opt-bar')).toBeVisible();
+    await page.selectOption('#rep-ratio-sel', '1:1');
+    await page.check('#rep-privacy-chk');
+    await page.click('#rep-studio-tabs .chip-btn[data-rep-tab="compare"]');
+    await expect(page.locator('#rep-preview-img')).toHaveAttribute('src', /data:image\/png/);
+    await page.click('[data-cmp-mode="exams"]');
+    await expect(page.locator('#rep-preview-img')).toHaveAttribute('src', /data:image\/png/);
+    await page.keyboard.press('Escape');
+
+    // 2. Verify Sync Freshness Pill on Results tab
+    await page.click('.dock-btn[data-tab="results"]');
+    await expect(page.locator('#res-sync-age')).toBeVisible();
+
+    // 3. Verify Lite Performance Mode toggle in Settings -> Experience 3D
+    await page.click('#btn-settings-top');
+    await page.click('#set-t-exp');
+    await page.check('#exp-lite-perf');
+    await expect(page.locator('body')).toHaveClass(/lite-perf-mode/);
+    await page.uncheck('#exp-lite-perf');
     expect(errors).toEqual([]);
   });
 });

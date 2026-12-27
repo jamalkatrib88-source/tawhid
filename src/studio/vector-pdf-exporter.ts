@@ -44,7 +44,7 @@ function buildStandaloneVectorDocument(
     '<title>' + esc(docTitle) + ' — طباعة متجهة (Vector PDF)</title>' +
     '<link rel="preconnect" href="https://fonts.googleapis.com" />' +
     '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />' +
-    '<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Cairo:wght@600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@600;700&family=Reem+Kufi:wght@700&family=Tajawal:wght@700;800;900&display=swap" rel="stylesheet" />' +
+    '<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Aref+Ruqaa:wght@700&family=Cairo:wght@600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@600;700&family=Reem+Kufi:wght@700&family=Tajawal:wght@700;800;900&display=swap" rel="stylesheet" />' +
     '<style>' +
     artboardCssRaw +
     '\n@page { size: A4 ' + orientation + '; margin: 6mm; }\n' +
@@ -55,7 +55,7 @@ function buildStandaloneVectorDocument(
     '.vec-sheet:last-child { page-break-after: auto; break-after: auto; }\n' +
     '.vec-frame { position: relative; overflow: hidden; border-radius: 14px; box-shadow: 0 24px 60px rgba(0,0,0,0.45); }\n' +
     '.vec-scale { position: absolute; top: 0; right: 0; transform-origin: top right; }\n' +
-    '.vec-scale .ab-root { position: relative !important; transform: none !important; }\n' +
+    '.vec-scale .ab-root, .vec-scale #aw-artboard-root { position: relative !important; transform: none !important; }\n' +
     '@media print { .vec-bar { display: none !important; } html, body { background: #FFFFFF !important; } .vec-sheet { min-height: auto; padding: 0; } .vec-frame { box-shadow: none !important; border-radius: 0 !important; } }\n' +
     '</style></head><body>' +
     '<div class="vec-bar"><button class="vec-btn" onclick="window.print()">🖨️ حفظ كملف PDF متجه (دقة طباعة لا نهائية ∞)</button><span style="font-size:13px;opacity:0.85;">نصوص ورسوم SVG حقيقية 100% بلا بكسل</span></div>' +

@@ -12,7 +12,6 @@ import {
   type CardHeroStyle,
   type CardRatio,
   type CardSignMode,
-  type CardThemeId,
   type EduCardDeck
 } from './card-types';
 import { buildEduCardHtml, captureEduCardToDataUrl, mountLiveEduCard } from './card-renderer';
@@ -236,6 +235,12 @@ function renderCardDesignSwatches(): void {
       b.classList.toggle('active', b.dataset.fmtId === activeDeck.format);
     });
   }
+  const qStrip = $('cs-quick-fmt-strip');
+  if (qStrip) {
+    qStrip.querySelectorAll<HTMLButtonElement>('.chip-btn[data-qfmt]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.qfmt === activeDeck.format);
+    });
+  }
   const setSel = (id: string, val: string) => { const el = $<HTMLSelectElement>(id); if (el) el.value = val; };
   setSel('cs-ratio', activeDeck.ratio);
   setSel('cs-font', activeDeck.font);
@@ -305,6 +310,7 @@ function syncCardTextInputsIfIdle(force = false): void {
 export function onCardDesignChange(prop: string, val: string): void {
   pushUndo();
   if (prop === 'ratio') activeDeck.ratio = (val as CardRatio) || '4:5';
+  else if (prop === 'format') activeDeck.format = (val as CardFormat) || 'summary';
   else if (prop === 'font') activeDeck.font = val || 'Cairo';
   else if (prop === 'signMode') activeDeck.signMode = (val as CardSignMode) || 'school';
   else if (prop === 'heroStyle') activeDeck.heroStyle = (val === 'subtle_bg' ? 'subtle_bg' : 'top_banner') as CardHeroStyle;
@@ -584,13 +590,12 @@ export async function openCardGalleryModal(): Promise<void> {
         try {
           const trRec = await idbGet<{ key: string; list?: Array<{ deletedAt: number; deck: EduCardDeck }> }>('kv', CARD_TRASH_KEY);
           const cutoff = Date.now() - 30 * 86400000;
-          const curTr = (Array.isArray(trRec?.list) ? trRec.list : []).filter((x) => x.deletedAt > cutoff);
+          const curTr = (trRec && Array.isArray(trRec.list) ? trRec.list : []).filter((x) => x.deletedAt > cutoff);
           await idbPut('kv', { key: CARD_TRASH_KEY, list: [{ deletedAt: Date.now(), deck: removedDeck }, ...curTr].slice(0, 15), updatedAt: Date.now() });
         } catch (_) {}
       }
       toast('تم نقل البطاقة إلى سلة محذوفات البطاقات (قابلة للاستعادة 30 يوماً).', 'info');
       void openCardGalleryModal();
-      toast('تم حذف البطاقة من المعرض.');
     };
     br.append(bOpen, bDel);
     card.appendChild(br);
@@ -633,6 +638,7 @@ function resolveCardExportPR(): { pr: number; label: string } {
   const { W, H } = cardDimsForRatio(activeDeck.ratio);
   return { pr: resolveExportPixelRatio(W, H, q), label: q.toUpperCase() };
 }
+
 export async function shareCardPng(): Promise<void> {
   const { pr, label } = resolveCardExportPR();
   setBusy(true, 'جارٍ تصدير البطاقة بدقة ' + label + '...');
@@ -640,7 +646,7 @@ export async function shareCardPng(): Promise<void> {
     const out = await captureEduCardToDataUrl(activeDeck, activeSlideIdx, 'image/png', pr);
     setBusy(false);
     const fname = 'Tawhid_Card_' + label + '_' + out.W + 'x' + out.H + '.png';
-    await shareBase64File(fname, out.dataUrl.split(',')[1], 'image/png', activeDeck.title, activeDeck.slides[activeSlideIdx]?.heading || activeDeck.title);
+    await shareBase64File(fname, (out.dataUrl.split(',')[1] || ''), 'image/png', activeDeck.title, activeDeck.slides[activeSlideIdx]?.heading || activeDeck.title);
   } catch (err) {
     setBusy(false);
     toast('تعذّرت المشاركة: ' + (err as Error).message);

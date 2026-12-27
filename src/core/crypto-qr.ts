@@ -78,7 +78,8 @@ export function utf8ToBase64(str: string): string {
 }
 
 export function dataUrlToUint8(dataUrl: string): Uint8Array {
-  const bin = atob(dataUrl.split(',')[1]);
+  const b64 = String(dataUrl || '').includes(',') ? (dataUrl.split(',')[1] || '') : String(dataUrl || '');
+  const bin = atob(b64);
   const u8 = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
   return u8;

@@ -30,6 +30,12 @@ export interface VerifiedBackupPayload {
     cardDraft?: unknown;
     experienceCfg?: unknown;
     experiencePresets?: unknown[];
+    uiPrefs?: {
+      collapsibles?: string;
+      pinnedAwardArch?: string;
+      savedSearches?: string;
+      startTab?: string;
+    };
   };
 }
 
@@ -83,7 +89,7 @@ export function buildVerifiedBackupPayload(): VerifiedBackupPayload {
   return {
     schema: 'tawhid-vault-v1',
     mode: 'full',
-    version: '80.0',
+    version: '91.0',
     exportedAt: new Date().toISOString(),
     checksum,
     data
@@ -111,9 +117,16 @@ export async function buildVerifiedBackupPayloadAsync(mode: BackupExportMode = '
     }
   } catch (_) {}
 
+  const uiPrefs = {
+    collapsibles: typeof localStorage !== 'undefined' ? (localStorage.getItem('tawhid_collapsibles_v1') || '') : '',
+    pinnedAwardArch: typeof localStorage !== 'undefined' ? (localStorage.getItem('tawhid_default_award_arch_v1') || '') : '',
+    savedSearches: typeof localStorage !== 'undefined' ? (localStorage.getItem('tawhid_saved_searches_v1') || '') : '',
+    startTab: typeof localStorage !== 'undefined' ? (localStorage.getItem('tawhid_start_tab_v1') || '') : ''
+  };
+
   const data: VerifiedBackupPayload['data'] =
     mode === 'settings_only'
-      ? { settings: safeSettings, experienceCfg, experiencePresets }
+      ? { settings: safeSettings, experienceCfg, experiencePresets, uiPrefs }
       : mode === 'personal_data'
         ? {
             exams: appState.exams,
@@ -140,14 +153,15 @@ export async function buildVerifiedBackupPayloadAsync(mode: BackupExportMode = '
             cardGallery,
             cardDraft,
             experienceCfg,
-            experiencePresets
+            experiencePresets,
+            uiPrefs
           };
 
   const checksum = computeIntegrityHash(JSON.stringify(data));
   return {
     schema: 'tawhid-vault-v2',
     mode,
-    version: '80.0',
+    version: '91.0',
     exportedAt: new Date().toISOString(),
     checksum,
     data
@@ -322,6 +336,13 @@ export async function applyValidatedBackupRestore(parsed: Record<string, unknown
     if (Array.isArray(data.experiencePresets)) {
       await idbPut('kv', { key: 'neon_titan_presets_v4', list: data.experiencePresets.slice(0, 15), updatedAt: Date.now() });
     }
+    if (data.uiPrefs && typeof data.uiPrefs === 'object' && typeof localStorage !== 'undefined') {
+      const up = data.uiPrefs as Record<string, unknown>;
+      if (typeof up.collapsibles === 'string' && up.collapsibles) localStorage.setItem('tawhid_collapsibles_v1', up.collapsibles);
+      if (typeof up.pinnedAwardArch === 'string' && up.pinnedAwardArch) localStorage.setItem('tawhid_default_award_arch_v1', up.pinnedAwardArch);
+      if (typeof up.savedSearches === 'string' && up.savedSearches) localStorage.setItem('tawhid_saved_searches_v1', up.savedSearches);
+      if (typeof up.startTab === 'string' && up.startTab) localStorage.setItem('tawhid_start_tab_v1', up.startTab);
+    }
   } catch (_) {}
 }
 
@@ -329,7 +350,7 @@ export async function downloadVerifiedBackupFile(payload?: VerifiedBackupPayload
   const p = payload || (await buildVerifiedBackupPayloadAsync(mode));
   const tag = mode === 'personal_data' ? 'PersonalData' : (mode === 'settings_only' ? 'SettingsOnly' : 'FullVault');
   const json = JSON.stringify(p, null, 2);
-  triggerBlobDownload(new Blob([json], { type: 'application/json;charset=utf-8;' }), 'Tawhid_' + tag + '_v80_' + Date.now() + '.json');
+  triggerBlobDownload(new Blob([json], { type: 'application/json;charset=utf-8;' }), 'Tawhid_' + tag + '_v91_' + Date.now() + '.json');
   const lbl = mode === 'personal_data' ? 'نسخة البيانات الشخصية فقط' : (mode === 'settings_only' ? 'نسخة الإعدادات والسمات فقط (بدون أسرار)' : 'النسخة الاحتياطية الكاملة');
   await recordExternalBackupExport();
   toast('✅ تم تنزيل ' + lbl + ' موثّقة بالبصمة الرقمية!', 'ok');
@@ -472,7 +493,7 @@ export async function downloadEncryptedBackupFile(passphrase: string): Promise<v
   const encEnv = await encryptBackupPayload(payload, passphrase);
   triggerBlobDownload(
     new Blob([JSON.stringify(encEnv, null, 2)], { type: 'application/json;charset=utf-8;' }),
-    'Tawhid_EncryptedVault_v80_' + Date.now() + '.json'
+    'Tawhid_EncryptedVault_v91_' + Date.now() + '.json'
   );
   await recordExternalBackupExport();
   toast('🔐 تم تنزيل النسخة الاحتياطية المشفّرة (AES-256-GCM) بنجاح!', 'ok');

@@ -37,7 +37,15 @@ export type AwardArchId =
   | 'boyish_space_hero'
   | 'boyish_sport_blue'
   | 'academic_ivory_seal'
-  | 'growth_sprout';
+  | 'growth_sprout'
+  | 'quran_gold_mosque'
+  | 'damascus_jasmine_gold'
+  | 'turkish_ottoman_blue'
+  | 'kids_balloon_sky'
+  | 'kids_rainbow_star'
+  | 'girly_butterfly_lilac'
+  | 'boyish_champion_shield'
+  | 'sunset_crimson_royal';
 
 export interface QuestionPair {
   left: string;
@@ -154,6 +162,7 @@ export interface ReviewItem {
 
 export interface StudentResult {
   submissionId: string;
+  studentId?: string;
   examId: string;
   examTitle: string;
   studentName: string;
@@ -359,6 +368,7 @@ export interface StudioBrandPreset {
 }
 
 export interface StudentProfileMeta {
+  studentId?: string;
   gender?: 'm' | 'f';
   parentPhone?: string;
   parentName?: string;

@@ -9,6 +9,7 @@ const RES_DIR = path.join(MAIN_DIR, 'res');
 const DRAWABLE_DIR = path.join(RES_DIR, 'drawable');
 const LAYOUT_DIR = path.join(RES_DIR, 'layout');
 const XML_DIR = path.join(RES_DIR, 'xml');
+const VALUES_DIR = path.join(RES_DIR, 'values');
 const MANIFEST_PATH = path.join(MAIN_DIR, 'AndroidManifest.xml');
 
 if (!fs.existsSync(MAIN_DIR)) {
@@ -16,7 +17,7 @@ if (!fs.existsSync(MAIN_DIR)) {
   process.exit(0);
 }
 
-for (const d of [JAVA_PKG_DIR, DRAWABLE_DIR, LAYOUT_DIR, XML_DIR]) {
+for (const d of [JAVA_PKG_DIR, DRAWABLE_DIR, LAYOUT_DIR, XML_DIR, VALUES_DIR]) {
   fs.mkdirSync(d, { recursive: true });
 }
 
@@ -83,6 +84,15 @@ fs.writeFileSync(path.join(DRAWABLE_DIR, 'widget_bg_dark.xml'), `<?xml version="
     <corners android:radius="20dp" />
 </shape>
 `, 'utf8');
+
+fs.writeFileSync(path.join(DRAWABLE_DIR, 'widget_bg_transparent.xml'), `<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#88091124" />
+    <corners android:radius="20dp" />
+    <stroke android:width="1.5dp" android:color="#88F5C451" />
+</shape>
+`, 'utf8');
+
 
 fs.writeFileSync(path.join(DRAWABLE_DIR, 'widget_btn_gold.xml'), `<?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
@@ -381,6 +391,250 @@ fs.writeFileSync(path.join(XML_DIR, 'widget_info_dark.xml'), `<?xml version="1.0
     android:widgetCategory="home_screen" />
 `, 'utf8');
 
+fs.writeFileSync(path.join(LAYOUT_DIR, 'widget_tawhid_light.xml'), `<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_root_light"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg_light"
+    android:orientation="vertical"
+    android:padding="12dp"
+    android:layoutDirection="rtl">
+
+    <TextView
+        android:id="@+id/w_l_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="مدرسة التوحيد 2027"
+        android:textColor="#1E293B"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        android:maxLines="1"
+        android:ellipsize="end" />
+
+    <TextView
+        android:id="@+id/w_l_stats"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="الاختبارات: 0 • النتائج: 0 • المتوسط: 0%"
+        android:textColor="#475569"
+        android:textSize="12sp"
+        android:maxLines="1" />
+
+    <TextView
+        android:id="@+id/w_l_top"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="3dp"
+        android:text="جاهز للمتابعة اليومية"
+        android:textColor="#B45309"
+        android:textSize="11sp"
+        android:textStyle="bold"
+        android:maxLines="1" />
+</LinearLayout>
+`, 'utf8');
+
+fs.writeFileSync(path.join(LAYOUT_DIR, 'widget_tawhid_transparent.xml'), `<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_root_trans"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg_transparent"
+    android:orientation="vertical"
+    android:padding="12dp"
+    android:layoutDirection="rtl">
+
+    <TextView
+        android:id="@+id/w_t_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="مدرسة التوحيد"
+        android:textColor="#FDE68A"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        android:maxLines="1" />
+
+    <TextView
+        android:id="@+id/w_t_stats"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="النتائج: 0 • المتوسط: 0%"
+        android:textColor="#FFFFFF"
+        android:textSize="12sp"
+        android:maxLines="1" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal">
+        <TextView
+            android:id="@+id/w_t_btn_exams"
+            android:layout_width="0dp"
+            android:layout_height="30dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="4dp"
+            android:background="@drawable/widget_btn_gold"
+            android:gravity="center"
+            android:text="الاختبارات"
+            android:textColor="#090D16"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/w_t_btn_results"
+            android:layout_width="0dp"
+            android:layout_height="30dp"
+            android:layout_weight="1"
+            android:background="@drawable/widget_btn_dark"
+            android:gravity="center"
+            android:text="النتائج"
+            android:textColor="#F8FAFC"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+</LinearLayout>
+`, 'utf8');
+
+fs.writeFileSync(path.join(LAYOUT_DIR, 'widget_tawhid_reminders.xml'), `<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_root_rem"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg_dark"
+    android:orientation="vertical"
+    android:padding="12dp"
+    android:layoutDirection="rtl">
+
+    <TextView
+        android:id="@+id/w_r_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="تذكيرات مدرسة التوحيد"
+        android:textColor="#F5C451"
+        android:textSize="13sp"
+        android:textStyle="bold"
+        android:maxLines="1" />
+
+    <TextView
+        android:id="@+id/w_r_next"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="5dp"
+        android:text="لا توجد تذكيرات معلّقة حالياً"
+        android:textColor="#F8FAFC"
+        android:textSize="12sp"
+        android:maxLines="2"
+        android:ellipsize="end" />
+
+    <TextView
+        android:id="@+id/w_r_cta"
+        android:layout_width="match_parent"
+        android:layout_height="28dp"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/widget_btn_gold"
+        android:gravity="center"
+        android:text="فتح مركز التذكيرات"
+        android:textColor="#090D16"
+        android:textSize="11sp"
+        android:textStyle="bold" />
+</LinearLayout>
+`, 'utf8');
+
+fs.writeFileSync(path.join(XML_DIR, 'widget_info_light.xml'), `<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="180dp"
+    android:minHeight="60dp"
+    android:targetCellWidth="3"
+    android:targetCellHeight="1"
+    android:updatePeriodMillis="1800000"
+    android:initialLayout="@layout/widget_tawhid_light"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen" />
+`, 'utf8');
+
+fs.writeFileSync(path.join(XML_DIR, 'widget_info_transparent.xml'), `<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="220dp"
+    android:minHeight="96dp"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="1800000"
+    android:initialLayout="@layout/widget_tawhid_transparent"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen" />
+`, 'utf8');
+
+fs.writeFileSync(path.join(XML_DIR, 'widget_info_reminders.xml'), `<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="220dp"
+    android:minHeight="96dp"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="1800000"
+    android:initialLayout="@layout/widget_tawhid_reminders"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen" />
+`, 'utf8');
+
+
+fs.writeFileSync(path.join(VALUES_DIR, 'tawhid_shortcuts_strings.xml'), `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sc_exams_short">اختبار جديد</string>
+    <string name="sc_exams_long">إنشاء اختبار جديد في مدرسة التوحيد</string>
+    <string name="sc_studio_short">البطاقات</string>
+    <string name="sc_studio_long">فتح استوديو البطاقات التعليمية</string>
+    <string name="sc_results_short">النتائج</string>
+    <string name="sc_results_long">عرض نتائج الطلاب والتحليلات</string>
+</resources>
+`, 'utf8');
+
+fs.writeFileSync(path.join(XML_DIR, 'shortcuts.xml'), `<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+  <shortcut
+      android:shortcutId="sc_exams"
+      android:enabled="true"
+      android:icon="@drawable/tawhid_icon_01"
+      android:shortcutShortLabel="@string/sc_exams_short"
+      android:shortcutLongLabel="@string/sc_exams_long">
+    <intent
+        android:action="android.intent.action.VIEW"
+        android:targetPackage="com.tawhid.exams"
+        android:targetClass="com.tawhid.exams.MainActivity">
+      <extra android:name="tawhid_target_tab" android:value="exams" />
+    </intent>
+  </shortcut>
+  <shortcut
+      android:shortcutId="sc_studio"
+      android:enabled="true"
+      android:icon="@drawable/tawhid_icon_05"
+      android:shortcutShortLabel="@string/sc_studio_short"
+      android:shortcutLongLabel="@string/sc_studio_long">
+    <intent
+        android:action="android.intent.action.VIEW"
+        android:targetPackage="com.tawhid.exams"
+        android:targetClass="com.tawhid.exams.MainActivity">
+      <extra android:name="tawhid_target_tab" android:value="studio" />
+    </intent>
+  </shortcut>
+  <shortcut
+      android:shortcutId="sc_results"
+      android:enabled="true"
+      android:icon="@drawable/tawhid_icon_19"
+      android:shortcutShortLabel="@string/sc_results_short"
+      android:shortcutLongLabel="@string/sc_results_long">
+    <intent
+        android:action="android.intent.action.VIEW"
+        android:targetPackage="com.tawhid.exams"
+        android:targetClass="com.tawhid.exams.MainActivity">
+      <extra android:name="tawhid_target_tab" android:value="results" />
+    </intent>
+  </shortcut>
+</shortcuts>
+`, 'utf8');
+
+
 // 5. Write Java Native Classes (Pure Java 17 + Standard AndroidX — ZERO external Gradle deps!)
 fs.writeFileSync(path.join(JAVA_PKG_DIR, 'MainActivity.java'), `package com.tawhid.exams;
 
@@ -572,13 +826,24 @@ public class TawhidNativeBridge {
         }
         PendingIntent pi = PendingIntent.getActivity(context, notifId, intent, flags);
         String chId = channelForCategory(category);
+        Intent snoozeIntent = new Intent(context, TawhidNotifActionReceiver.class);
+        snoozeIntent.setAction("com.tawhid.exams.ACTION_SNOOZE_15");
+        snoozeIntent.putExtra("notifId", notifId);
+        snoozeIntent.putExtra("title", title != null ? title : "تذكير مدرسة التوحيد");
+        snoozeIntent.putExtra("body", body != null ? body : "");
+        snoozeIntent.putExtra("targetTab", targetTab != null ? targetTab : "exams");
+        PendingIntent snoozePi = PendingIntent.getBroadcast(context, (notifId & 0x3FFFFFFF) + 50000, snoozeIntent, flags);
+
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, chId)
             .setSmallIcon(R.drawable.ic_stat_tawhid)
             .setContentTitle(title != null ? title : "مدرسة التوحيد")
             .setContentText(body != null ? body : "")
             .setStyle(new NotificationCompat.BigTextStyle().bigText(body != null ? body : ""))
             .setAutoCancel(true)
+            .setGroup("com.tawhid.exams.NOTIF_GROUP")
             .setContentIntent(pi)
+            .addAction(R.drawable.ic_stat_tawhid, "فتح", pi)
+            .addAction(R.drawable.ic_stat_tawhid, "تأجيل 15 د", snoozePi)
             .setPriority(CH_SYNC.equals(chId) ? NotificationCompat.PRIORITY_LOW : NotificationCompat.PRIORITY_HIGH);
 
         NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
@@ -880,8 +1145,22 @@ public class TawhidNativeBridge {
         }
     }
 
+    public static void refreshAllSixWidgets(Context context) {
+        try { TawhidCompactWidget.refreshAll(context); } catch (Throwable ignored) {}
+        try { TawhidMediumWidget.refreshAll(context); } catch (Throwable ignored) {}
+        try { TawhidDarkWidget.refreshAll(context); } catch (Throwable ignored) {}
+        try { TawhidLightWidget.refreshAll(context); } catch (Throwable ignored) {}
+        try { TawhidTransparentWidget.refreshAll(context); } catch (Throwable ignored) {}
+        try { TawhidRemindersWidget.refreshAll(context); } catch (Throwable ignored) {}
+    }
+
     @JavascriptInterface
     public boolean syncWidgetData(String schoolName, int examsCount, int resultsCount, int avgPct, String topStudent) {
+        return syncWidgetDataEx(schoolName, examsCount, resultsCount, avgPct, topStudent, "");
+    }
+
+    @JavascriptInterface
+    public boolean syncWidgetDataEx(String schoolName, int examsCount, int resultsCount, int avgPct, String topStudent, String nextReminder) {
         try {
             SharedPreferences sp = ctx.getSharedPreferences(PREFS_WIDGET, Context.MODE_PRIVATE);
             sp.edit()
@@ -890,10 +1169,9 @@ public class TawhidNativeBridge {
                 .putInt("results", Math.max(0, resultsCount))
                 .putInt("avg", Math.max(0, Math.min(100, avgPct)))
                 .putString("top", topStudent != null ? topStudent : "")
+                .putString("nextReminder", nextReminder != null ? nextReminder : "")
                 .apply();
-            TawhidCompactWidget.refreshAll(ctx);
-            TawhidMediumWidget.refreshAll(ctx);
-            TawhidDarkWidget.refreshAll(ctx);
+            refreshAllSixWidgets(ctx);
             return true;
         } catch (Throwable ignored) {
             return false;
@@ -968,9 +1246,7 @@ public class TawhidBootReceiver extends BroadcastReceiver {
                 }
             }
         } catch (Throwable ignored) {}
-        TawhidCompactWidget.refreshAll(context);
-        TawhidMediumWidget.refreshAll(context);
-        TawhidDarkWidget.refreshAll(context);
+        TawhidNativeBridge.refreshAllSixWidgets(context);
     }
 }
 `, 'utf8');
@@ -1006,6 +1282,7 @@ public class TawhidCompactWidget extends AppWidgetProvider {
     }
 
     private static void updateWidgets(Context ctx, AppWidgetManager mgr, int[] ids) {
+        try {
         SharedPreferences sp = ctx.getSharedPreferences(TawhidNativeBridge.PREFS_WIDGET, Context.MODE_PRIVATE);
         String school = sp.getString("school", "مدرسة التوحيد");
         int exams = sp.getInt("exams", 0);
@@ -1020,6 +1297,7 @@ public class TawhidCompactWidget extends AppWidgetProvider {
             v.setOnClickPendingIntent(R.id.w_c_btn_studio, tabIntent(ctx, "studio", 1103));
             mgr.updateAppWidget(id, v);
         }
+        } catch (Throwable ignored) {}
     }
 
     @Override
@@ -1060,6 +1338,7 @@ public class TawhidMediumWidget extends AppWidgetProvider {
     }
 
     private static void updateWidgets(Context ctx, AppWidgetManager mgr, int[] ids) {
+        try {
         SharedPreferences sp = ctx.getSharedPreferences(TawhidNativeBridge.PREFS_WIDGET, Context.MODE_PRIVATE);
         String school = sp.getString("school", "مدرسة التوحيد 2027");
         int exams = sp.getInt("exams", 0);
@@ -1078,6 +1357,7 @@ public class TawhidMediumWidget extends AppWidgetProvider {
             v.setOnClickPendingIntent(R.id.w_m_btn_settings, tabIntent(ctx, "settings", 1205));
             mgr.updateAppWidget(id, v);
         }
+        } catch (Throwable ignored) {}
     }
 
     @Override
@@ -1118,6 +1398,7 @@ public class TawhidDarkWidget extends AppWidgetProvider {
     }
 
     private static void updateWidgets(Context ctx, AppWidgetManager mgr, int[] ids) {
+        try {
         SharedPreferences sp = ctx.getSharedPreferences(TawhidNativeBridge.PREFS_WIDGET, Context.MODE_PRIVATE);
         String school = sp.getString("school", "مدرسة التوحيد 2027");
         int exams = sp.getInt("exams", 0);
@@ -1135,6 +1416,7 @@ public class TawhidDarkWidget extends AppWidgetProvider {
             v.setOnClickPendingIntent(R.id.w_d_btn_results, tabIntent(ctx, "results", 1304));
             mgr.updateAppWidget(id, v);
         }
+        } catch (Throwable ignored) {}
     }
 
     @Override
@@ -1143,6 +1425,189 @@ public class TawhidDarkWidget extends AppWidgetProvider {
     }
 }
 `, 'utf8');
+
+fs.writeFileSync(path.join(JAVA_PKG_DIR, 'TawhidNotifActionReceiver.java'), `package com.tawhid.exams;
+
+import android.app.NotificationManager;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+
+public class TawhidNotifActionReceiver extends BroadcastReceiver {
+    @Override
+    public void onReceive(Context context, Intent intent) {
+        if (intent == null) return;
+        if ("com.tawhid.exams.ACTION_SNOOZE_15".equals(intent.getAction())) {
+            int notifId = intent.getIntExtra("notifId", 0);
+            String title = intent.getStringExtra("title");
+            String body = intent.getStringExtra("body");
+            String tab = intent.getStringExtra("targetTab");
+            NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null && notifId != 0) nm.cancel(notifId);
+            long snoozeAt = System.currentTimeMillis() + (15L * 60L * 1000L);
+            int newCode = (int) ((System.currentTimeMillis() & 0x3FFFFFFF) + 70000);
+            TawhidNativeBridge.scheduleAlarmInternal(context, newCode, title != null ? title : "تذكير مؤجّل", body != null ? body : "", snoozeAt, tab != null ? tab : "exams");
+        }
+    }
+}
+`, 'utf8');
+
+fs.writeFileSync(path.join(JAVA_PKG_DIR, 'TawhidLightWidget.java'), `package com.tawhid.exams;
+
+import android.app.PendingIntent;
+import android.appwidget.AppWidgetManager;
+import android.appwidget.AppWidgetProvider;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.os.Build;
+import android.widget.RemoteViews;
+
+public class TawhidLightWidget extends AppWidgetProvider {
+    private static PendingIntent tabIntent(Context ctx, String tab, int code) {
+        Intent i = new Intent(ctx, MainActivity.class);
+        i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        i.putExtra("tawhid_target_tab", tab);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
+        return PendingIntent.getActivity(ctx, code, i, flags);
+    }
+
+    public static void refreshAll(Context ctx) {
+        AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
+        int[] ids = mgr.getAppWidgetIds(new ComponentName(ctx, TawhidLightWidget.class));
+        if (ids != null && ids.length > 0) updateWidgets(ctx, mgr, ids);
+    }
+
+    private static void updateWidgets(Context ctx, AppWidgetManager mgr, int[] ids) {
+        try {
+        SharedPreferences sp = ctx.getSharedPreferences(TawhidNativeBridge.PREFS_WIDGET, Context.MODE_PRIVATE);
+        String school = sp.getString("school", "مدرسة التوحيد 2027");
+        int exams = sp.getInt("exams", 0);
+        int results = sp.getInt("results", 0);
+        int avg = sp.getInt("avg", 0);
+        String top = sp.getString("top", "");
+        for (int id : ids) {
+            RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.widget_tawhid_light);
+            v.setTextViewText(R.id.w_l_title, school);
+            v.setTextViewText(R.id.w_l_stats, "الاختبارات: " + exams + " • النتائج: " + results + " • المتوسط: " + avg + "%");
+            v.setTextViewText(R.id.w_l_top, top.isEmpty() ? "جاهز للمتابعة اليومية" : ("الأول: " + top));
+            v.setOnClickPendingIntent(R.id.w_root_light, tabIntent(ctx, "home", 1401));
+            mgr.updateAppWidget(id, v);
+        }
+        } catch (Throwable ignored) {}
+    }
+
+    @Override
+    public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
+        updateWidgets(context, appWidgetManager, appWidgetIds);
+    }
+}
+`, 'utf8');
+
+fs.writeFileSync(path.join(JAVA_PKG_DIR, 'TawhidTransparentWidget.java'), `package com.tawhid.exams;
+
+import android.app.PendingIntent;
+import android.appwidget.AppWidgetManager;
+import android.appwidget.AppWidgetProvider;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.os.Build;
+import android.widget.RemoteViews;
+
+public class TawhidTransparentWidget extends AppWidgetProvider {
+    private static PendingIntent tabIntent(Context ctx, String tab, int code) {
+        Intent i = new Intent(ctx, MainActivity.class);
+        i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        i.putExtra("tawhid_target_tab", tab);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
+        return PendingIntent.getActivity(ctx, code, i, flags);
+    }
+
+    public static void refreshAll(Context ctx) {
+        AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
+        int[] ids = mgr.getAppWidgetIds(new ComponentName(ctx, TawhidTransparentWidget.class));
+        if (ids != null && ids.length > 0) updateWidgets(ctx, mgr, ids);
+    }
+
+    private static void updateWidgets(Context ctx, AppWidgetManager mgr, int[] ids) {
+        try {
+        SharedPreferences sp = ctx.getSharedPreferences(TawhidNativeBridge.PREFS_WIDGET, Context.MODE_PRIVATE);
+        String school = sp.getString("school", "مدرسة التوحيد");
+        int results = sp.getInt("results", 0);
+        int avg = sp.getInt("avg", 0);
+        for (int id : ids) {
+            RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.widget_tawhid_transparent);
+            v.setTextViewText(R.id.w_t_title, school);
+            v.setTextViewText(R.id.w_t_stats, "النتائج: " + results + " • المتوسط: " + avg + "%");
+            v.setOnClickPendingIntent(R.id.w_root_trans, tabIntent(ctx, "home", 1501));
+            v.setOnClickPendingIntent(R.id.w_t_btn_exams, tabIntent(ctx, "exams", 1502));
+            v.setOnClickPendingIntent(R.id.w_t_btn_results, tabIntent(ctx, "results", 1503));
+            mgr.updateAppWidget(id, v);
+        }
+        } catch (Throwable ignored) {}
+    }
+
+    @Override
+    public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
+        updateWidgets(context, appWidgetManager, appWidgetIds);
+    }
+}
+`, 'utf8');
+
+fs.writeFileSync(path.join(JAVA_PKG_DIR, 'TawhidRemindersWidget.java'), `package com.tawhid.exams;
+
+import android.app.PendingIntent;
+import android.appwidget.AppWidgetManager;
+import android.appwidget.AppWidgetProvider;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.os.Build;
+import android.widget.RemoteViews;
+
+public class TawhidRemindersWidget extends AppWidgetProvider {
+    private static PendingIntent tabIntent(Context ctx, String tab, int code) {
+        Intent i = new Intent(ctx, MainActivity.class);
+        i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        i.putExtra("tawhid_target_tab", tab);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
+        return PendingIntent.getActivity(ctx, code, i, flags);
+    }
+
+    public static void refreshAll(Context ctx) {
+        AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
+        int[] ids = mgr.getAppWidgetIds(new ComponentName(ctx, TawhidRemindersWidget.class));
+        if (ids != null && ids.length > 0) updateWidgets(ctx, mgr, ids);
+    }
+
+    private static void updateWidgets(Context ctx, AppWidgetManager mgr, int[] ids) {
+        try {
+        SharedPreferences sp = ctx.getSharedPreferences(TawhidNativeBridge.PREFS_WIDGET, Context.MODE_PRIVATE);
+        String nextRem = sp.getString("nextReminder", "");
+        for (int id : ids) {
+            RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.widget_tawhid_reminders);
+            v.setTextViewText(R.id.w_r_next, nextRem.isEmpty() ? "لا توجد تذكيرات معلّقة حالياً" : ("القادم: " + nextRem));
+            v.setOnClickPendingIntent(R.id.w_root_rem, tabIntent(ctx, "settings", 1601));
+            v.setOnClickPendingIntent(R.id.w_r_cta, tabIntent(ctx, "settings", 1602));
+            mgr.updateAppWidget(id, v);
+        }
+        } catch (Throwable ignored) {}
+    }
+
+    @Override
+    public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
+        updateWidgets(context, appWidgetManager, appWidgetIds);
+    }
+}
+`, 'utf8');
+
 
 // 6. Patch AndroidManifest.xml cleanly & idempotently
 if (fs.existsSync(MANIFEST_PATH)) {
@@ -1180,6 +1645,9 @@ if (fs.existsSync(MANIFEST_PATH)) {
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity-alias>`).join('\n');
 
     const receiversXml = `
@@ -1231,6 +1699,46 @@ if (fs.existsSync(MANIFEST_PATH)) {
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_info_dark" />
+        </receiver>
+
+        <receiver
+            android:name="com.tawhid.exams.TawhidNotifActionReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name="com.tawhid.exams.TawhidLightWidget"
+            android:label="مدرسة التوحيد — نهاري نقي"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_light" />
+        </receiver>
+
+        <receiver
+            android:name="com.tawhid.exams.TawhidTransparentWidget"
+            android:label="مدرسة التوحيد — شفاف زجاجي"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_transparent" />
+        </receiver>
+
+        <receiver
+            android:name="com.tawhid.exams.TawhidRemindersWidget"
+            android:label="مدرسة التوحيد — التذكيرات"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_reminders" />
         </receiver>`;
 
     xml = xml.replace(
@@ -1241,4 +1749,4 @@ if (fs.existsSync(MANIFEST_PATH)) {
   }
 }
 
-console.log('[NEON TITAN v4.0 ANDROID] Native injection complete: ' + copiedIcons + ' 3D launcher icons (activity-alias), 3 Android AppWidgetProviders, 4 NotificationChannels, VibratorManager+Amplitude, AudioManager/AudioFocus, & BootReceiver!');
+console.log('[NEON TITAN v4.0 ANDROID] Native injection complete: ' + copiedIcons + ' 3D launcher icons (activity-alias), 6 Android AppWidgetProviders, 4 NotificationChannels, VibratorManager+Amplitude, AudioManager/AudioFocus, & BootReceiver!');

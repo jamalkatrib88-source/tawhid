@@ -159,9 +159,7 @@ export function parseJsonSafe(rawText: string, status: number): Record<string, u
 }
 
 export async function cloudPost(payload: Record<string, unknown>, timeoutMs = 30000): Promise<BackendResponse> {
-  if (isExplicitOfflineMode()) {
-    throw new Error('وضع العمل الأوفلاين الصريح مفعّل — أطفئه للمزامنة السحابية.');
-  }
+  if (isExplicitOfflineMode()) throw new Error('وضع العمل الأوفلاين الصريح مفعّل — أطفئه للمزامنة السحابية.');
   const url = String(appState.settings.scriptUrl || '').trim();
   const key = String(appState.settings.adminKey || '').trim();
   if (!url) throw new Error('رابط خادم Google Apps Script غير مضبوط.');

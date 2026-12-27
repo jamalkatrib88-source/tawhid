@@ -200,7 +200,7 @@ export function drawCertificateCanvas(
   scale = 1.5,
   mime: 'image/png' | 'image/jpeg' = 'image/png'
 ): { dataUrl: string; W: number; H: number } {
-  const isLandscapeA4 = arch === 'harvard_a4_landscape';
+  const isLandscapeA4 = arch === 'harvard_a4_landscape' || ratioStr === 'a4_land';
   const is45 = !isLandscapeA4 && ratioStr === '4:5';
   const W = isLandscapeA4 ? 1500 : 1080;
   const H = isLandscapeA4 ? 1060 : (is45 ? 1350 : 1080);
@@ -215,8 +215,8 @@ export function drawCertificateCanvas(
   const pct = Math.max(0, Math.min(100, Number(target.percentage) || 0));
   const customNote = ($<HTMLInputElement>('aw-note')?.value) || '';
   const praise = calibratedPedagogicalPraise(pct, customNote, target.studentName, target.levelId);
-  const isIvory = arch === 'harvard_diploma' || isLandscapeA4;
-  const isSprout = arch === 'sprout_garden';
+  const isIvory = arch === 'harvard_diploma' || isLandscapeA4 || arch === 'royal_marble_gold' || arch === 'academic_ivory_seal' || arch === 'minimal_nordic' || arch === 'girly_pearl_rose' || arch === 'girly_purple_stars' || arch === 'girly_floral_pastel' || arch === 'boyish_sport_blue' || arch === 'skill_badge' || arch === 'damascus_jasmine_gold' || arch === 'turkish_ottoman_blue' || arch === 'sunset_crimson_royal' || arch === 'kids_balloon_sky' || arch === 'kids_rainbow_star' || arch === 'girly_butterfly_lilac' || appState.awardEcoPrint;
+  const isSprout = arch === 'sprout_garden' || arch === 'growth_sprout';
   const isLight = isIvory || isSprout;
 
   const gold = ctx.createLinearGradient(80, 0, W - 80, H);
@@ -289,9 +289,9 @@ export function drawCertificateCanvas(
 
   drawWrappedRtl(ctx, praise, W / 2, infoY + 86, W - boxX * 2 - 110, 23, 36, subCol, 'center', 700, 3, fam);
 
-  if (appState.settings.showQrVerifyOnCert) {
+  if (appState.settings.showQrVerifyOnCert && !appState.awardHideMeta) {
     const verifyPayload = 'TW27|' + (target.submissionId || 'CERT') + '|' + pct + '%|' + (target.examId || 'EX');
-    drawMiniQrSeal(ctx, verifyPayload, W / 2 - 44, H - 144, 88);
+    drawMiniQrSeal(ctx, verifyPayload, 56, 52, 74);
   }
   ctx.textAlign = 'right'; ctx.fillStyle = subCol; ctx.font = '700 17px ' + fam;
   ctx.fillText(formatDualDate(), W - 64, H - 46);

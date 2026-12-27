@@ -155,7 +155,7 @@ export async function shareStudentMistakesCard(r: StudentResult): Promise<void> 
     setBusy(false);
     await shareBase64File(
       'أخطاء_' + String(r.studentName || 'طالب').replace(/\s+/g, '_') + '.png',
-      dataUrl.split(',')[1],
+      (dataUrl.split(',')[1] || ''),
       'image/png',
       'خطة مراجعة: ' + r.studentName,
       '📌 خطة إتقان أخطاء ' + r.studentName + ' (' + r.examTitle + ')'
@@ -328,7 +328,7 @@ export async function shareParentVisualReport(r: StudentResult): Promise<void> {
     setBusy(false);
     await shareBase64File(
       'تقرير_' + String(r.studentName || 'طالب').slice(0, 18).replace(/\s+/g, '_') + '.png',
-      dataUrl.split(',')[1],
+      (dataUrl.split(',')[1] || ''),
       'image/png',
       'تقرير متابعة: ' + r.studentName,
       'بطاقة متابعة الأداء والأخطاء — ' + r.studentName

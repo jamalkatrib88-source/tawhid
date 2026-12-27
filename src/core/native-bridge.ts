@@ -1,29 +1,53 @@
+import { Capacitor } from '@capacitor/core';
+import { Haptics, ImpactStyle } from '@capacitor/haptics';
+import { StatusBar, Style } from '@capacitor/status-bar';
+import { Clipboard } from '@capacitor/clipboard';
+import { Share } from '@capacitor/share';
+import { Filesystem, Directory } from '@capacitor/filesystem';
+import { App as CapApp } from '@capacitor/app';
 import { $ } from './state';
+import { buildZipUint8 } from './crypto-qr';
 
-interface CapPlugins {
-  Haptics?: { impact: (opts: { style: string }) => void };
-  StatusBar?: { setBackgroundColor: (opts: { color: string }) => void; setStyle: (opts: { style: string }) => void };
-  Clipboard?: { write: (opts: { string: string }) => Promise<void> };
-  Share?: { share: (opts: { title?: string; text?: string; files?: string[]; dialogTitle?: string }) => Promise<void> };
-  Filesystem?: { writeFile: (opts: { path: string; data: string; directory: string }) => Promise<{ uri: string }> };
-  App?: { addListener: (ev: string, fn: () => void) => void; exitApp: () => void };
+function isNativeCap(): boolean {
+  try {
+    return Capacitor.isNativePlatform();
+  } catch (_) {
+    return false;
+  }
 }
 
-function getCap(): CapPlugins | undefined {
-  return (window as unknown as { Capacitor?: { Plugins?: CapPlugins } }).Capacitor?.Plugins;
+function makeAsciiSafeCacheName(rawFilename: string, fallbackExt = 'png', idx = 0): string {
+  const m = String(rawFilename || '').match(/\.([a-zA-Z0-9]{2,5})$/);
+  const ext = (m ? m[1] : fallbackExt).toLowerCase();
+  const stamp = Date.now().toString(36);
+  return 'tawhid_share_' + stamp + '_' + idx + '.' + ext;
+}
+
+function stripBase64Prefix(raw: string): string {
+  const s = String(raw || '').trim();
+  const comma = s.indexOf(',');
+  return comma >= 0 ? s.slice(comma + 1) : s;
+}
+
+function base64ToUint8Safe(b64: string): Uint8Array {
+  const clean = stripBase64Prefix(b64);
+  const bin = atob(clean);
+  const u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return u8;
 }
 
 export function haptic(): void {
-  try { getCap()?.Haptics?.impact({ style: 'LIGHT' }); } catch (_) {}
+  try {
+    if (isNativeCap()) void Haptics.impact({ style: ImpactStyle.Light }).catch(() => {});
+  } catch (_) {}
 }
 
 export function syncStatusBar(hexColor: string, isLight: boolean): void {
   try {
-    const sb = getCap()?.StatusBar;
-    if (sb) {
-      sb.setBackgroundColor({ color: hexColor });
-      sb.setStyle({ style: isLight ? 'LIGHT' : 'DARK' });
-    }
+    if (!isNativeCap()) return;
+    void StatusBar.setBackgroundColor({ color: hexColor }).catch(() => {});
+    void StatusBar.setStyle({ style: isLight ? Style.Light : Style.Dark }).catch(() => {});
   } catch (_) {}
 }
 
@@ -92,56 +116,214 @@ export function triggerBlobDownload(blob: Blob, filename: string): void {
 
 export async function copyText(str: string, okMsg?: string): Promise<void> {
   try {
-    const cap = getCap();
-    if (cap?.Clipboard) { await cap.Clipboard.write({ string: str }); toast(okMsg || 'تم النسخ.'); return; }
-    await navigator.clipboard.writeText(str); toast(okMsg || 'تم النسخ.');
+    if (isNativeCap()) {
+      await Clipboard.write({ string: str });
+      toast(okMsg || 'تم النسخ.', 'ok');
+      return;
+    }
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(str);
+      toast(okMsg || 'تم النسخ.', 'ok');
+      return;
+    }
+  } catch (_) {}
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = str;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    toast(okMsg || 'تم النسخ.', 'ok');
   } catch (_) {
-    const ta = document.createElement('textarea'); ta.value = str; document.body.appendChild(ta); ta.select();
-    document.execCommand('copy'); document.body.removeChild(ta);
-    toast(okMsg || 'تم النسخ.');
+    toast('تعذّر النسخ تلقائياً.', 'warn');
   }
 }
 
 export async function sharePlainText(title: string, text: string): Promise<void> {
   try {
-    const cap = getCap();
-    if (cap?.Share) { await cap.Share.share({ title, text, dialogTitle: 'مشاركة' }); return; }
-    if (navigator.share) { await navigator.share({ title, text }); return; }
+    if (isNativeCap()) {
+      await Share.share({ title, text, dialogTitle: 'مشاركة' });
+      return;
+    }
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      await navigator.share({ title, text });
+      return;
+    }
   } catch (err) {
     if (String(err).toLowerCase().includes('cancel')) return;
   }
   window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener,noreferrer');
 }
 
+/**
+ * Rock-Solid Single File Share (Android Native Capacitor Filesystem+Share -> Web Share -> Direct Download).
+ * Uses ASCII-safe cache filenames so Android FileProvider NEVER fails on Arabic characters or spaces!
+ */
 export async function shareBase64File(filename: string, b64Data: string, mime: string, title: string, caption: string): Promise<boolean> {
-  try {
-    const cap = getCap();
-    if (cap?.Filesystem && cap?.Share) {
-      const sv = await cap.Filesystem.writeFile({ path: filename, data: b64Data, directory: 'CACHE' });
-      await cap.Share.share({ title, text: caption, files: [sv.uri], dialogTitle: 'مشاركة' });
+  const cleanB64 = stripBase64Prefix(b64Data);
+  if (!cleanB64) {
+    toast('⚠️ لا توجد بيانات صورة صالحة للمشاركة.', 'warn');
+    return false;
+  }
+
+  // Tier 1: Native Android/iOS Capacitor Share with ASCII-safe Cache URI
+  if (isNativeCap()) {
+    try {
+      const safePath = makeAsciiSafeCacheName(filename, mime.includes('pdf') ? 'pdf' : 'png', 0);
+      const written = await Filesystem.writeFile({
+        path: safePath,
+        data: cleanB64,
+        directory: Directory.Cache
+      });
+      const uri = written?.uri || (await Filesystem.getUri({ path: safePath, directory: Directory.Cache })).uri;
+      await Share.share({
+        title: title || 'مدرسة التوحيد',
+        text: caption || '',
+        files: [uri],
+        dialogTitle: 'مشاركة البطاقة'
+      });
       return true;
+    } catch (err) {
+      if (String(err).toLowerCase().includes('cancel')) return false;
+      // Fall through cleanly to Web Share / Direct Download fallback!
     }
-    const u8 = Uint8Array.from(atob(b64Data), (c) => c.charCodeAt(0));
+  }
+
+  // Tier 2: Web Share API (Mobile Browsers)
+  try {
+    const u8 = base64ToUint8Safe(cleanB64);
     const blob = new Blob([u8 as BlobPart], { type: mime });
-    if (navigator.canShare) {
+    if (typeof navigator !== 'undefined' && typeof navigator.canShare === 'function' && typeof navigator.share === 'function') {
       const f = new File([blob], filename, { type: mime });
-      if (navigator.canShare({ files: [f] })) { await navigator.share({ title, text: caption, files: [f] }); return true; }
+      if (navigator.canShare({ files: [f] })) {
+        await navigator.share({ title, text: caption, files: [f] });
+        return true;
+      }
     }
+    // Tier 3: Guaranteed Direct Save Fallback (never silently fails!)
     triggerBlobDownload(blob, filename);
-    toast('تم حفظ الملف: ' + filename);
+    toast('✅ تم حفظ الملف على جهازك للمشاركة: ' + filename, 'ok');
     return true;
   } catch (err) {
-    if (!String(err).toLowerCase().includes('cancel')) toast('تعذّرت المشاركة.');
-    return false;
+    if (String(err).toLowerCase().includes('cancel')) return false;
+    try {
+      const u8 = base64ToUint8Safe(cleanB64);
+      triggerBlobDownload(new Blob([u8 as BlobPart], { type: mime }), filename);
+      toast('✅ تم حفظ الملف مباشرةً على الجهاز: ' + filename, 'ok');
+      return true;
+    } catch (_) {
+      toast('❌ تعذّرت المشاركة أو الحفظ — تحقّق من المساحة المتاحة.', 'err');
+      return false;
+    }
+  }
+}
+
+export interface BatchShareFileItem {
+  filename: string;
+  b64Data: string;
+  mime: string;
+}
+
+/**
+ * True Multi-Image Batch Share (v90.0):
+ * - Android Native: Writes all HD images to Directory.Cache & fires ONE ACTION_SEND_MULTIPLE Share Sheet!
+ * - Mobile Web: Uses navigator.share({ files: [...] }) if supported.
+ * - Desktop / Fallback: Automatically bundles ALL HD images into a single downloadable .ZIP archive!
+ */
+export async function shareMultipleBase64Files(
+  items: BatchShareFileItem[],
+  title: string,
+  caption: string,
+  zipFallbackName = 'Tawhid_Reports_HD.zip'
+): Promise<{ shared: boolean; method: 'native' | 'web' | 'zip' | 'none'; count: number }> {
+  const valid = (items || []).filter((it) => stripBase64Prefix(it.b64Data).length > 20);
+  if (!valid.length) {
+    toast('⚠️ لا توجد بطاقات جاهزة للمشاركة.', 'warn');
+    return { shared: false, method: 'none', count: 0 };
+  }
+  if (valid.length === 1) {
+    const ok = await shareBase64File(valid[0].filename, valid[0].b64Data, valid[0].mime, title, caption);
+    return { shared: ok, method: isNativeCap() ? 'native' : 'web', count: ok ? 1 : 0 };
+  }
+
+  // Tier 1: Native Android Multi-File Share (ACTION_SEND_MULTIPLE)
+  // Android Binder & WhatsApp safely support up to 25 images per share intent; >25 bundles cleanly into HD ZIP!
+  if (isNativeCap() && valid.length <= 25) {
+    try {
+      const uris: string[] = [];
+      for (let i = 0; i < valid.length; i++) {
+        const it = valid[i];
+        const safePath = makeAsciiSafeCacheName(it.filename, it.mime.includes('pdf') ? 'pdf' : 'png', i + 1);
+        const written = await Filesystem.writeFile({
+          path: safePath,
+          data: stripBase64Prefix(it.b64Data),
+          directory: Directory.Cache
+        });
+        const uri = written?.uri || (await Filesystem.getUri({ path: safePath, directory: Directory.Cache })).uri;
+        if (uri) uris.push(uri);
+      }
+      if (uris.length > 0) {
+        await Share.share({
+          title: title || 'بطاقات وتقارير مدرسة التوحيد',
+          text: caption || '',
+          files: uris,
+          dialogTitle: 'مشاركة ' + uris.length + ' بطاقات دفعة واحدة'
+        });
+        return { shared: true, method: 'native', count: uris.length };
+      }
+    } catch (err) {
+      if (String(err).toLowerCase().includes('cancel')) {
+        return { shared: false, method: 'none', count: 0 };
+      }
+    }
+  }
+
+  // Tier 2: Web Multi-File Share API
+  try {
+    const files = valid.map((it) => new File([base64ToUint8Safe(it.b64Data) as BlobPart], it.filename, { type: it.mime }));
+    if (typeof navigator !== 'undefined' && typeof navigator.canShare === 'function' && typeof navigator.share === 'function') {
+      if (navigator.canShare({ files })) {
+        await navigator.share({ title, text: caption, files });
+        return { shared: true, method: 'web', count: files.length };
+      }
+    }
+  } catch (err) {
+    if (String(err).toLowerCase().includes('cancel')) {
+      return { shared: false, method: 'none', count: 0 };
+    }
+  }
+
+  // Tier 3: Guaranteed HD ZIP Bundle Download
+  try {
+    const zipEntries = valid.map((it, idx) => ({
+      name: String(idx + 1).padStart(2, '0') + '_' + it.filename.replace(/[\\/:*?"<>|]+/g, '_'),
+      bytes: base64ToUint8Safe(it.b64Data)
+    }));
+    const zipBytes = buildZipUint8(zipEntries);
+    triggerBlobDownload(new Blob([zipBytes as BlobPart], { type: 'application/zip' }), zipFallbackName);
+    toast('✅ تم تجميع ' + valid.length + ' بطاقة عالية الدقة في ملف ZIP جاهز للمشاركة!', 'ok');
+    return { shared: true, method: 'zip', count: valid.length };
+  } catch (_) {
+    toast('❌ تعذّر تجهيز حزمة الصور للمشاركة.', 'err');
+    return { shared: false, method: 'none', count: 0 };
   }
 }
 
 export function bindAndroidBackButton(onBack: () => void): void {
-  try { getCap()?.App?.addListener('backButton', onBack); } catch (_) {}
+  try {
+    if (isNativeCap()) {
+      void CapApp.addListener('backButton', onBack);
+    }
+  } catch (_) {}
 }
 
 export function exitAndroidApp(): void {
-  try { getCap()?.App?.exitApp(); } catch (_) {}
+  try {
+    if (isNativeCap()) void CapApp.exitApp();
+  } catch (_) {}
 }
 
 let activeWakeLock: { release?: () => Promise<void> } | null = null;
@@ -184,4 +366,27 @@ export function installKeyboardViewportGuard(): void {
       document.body.classList.remove('kb-open');
     });
   } catch (_) {}
+}
+
+/**
+ * Auto-cleans temporary Android share cache files (tawhid_share_*) older than 24h
+ * so the device storage stays lean across heavy batch sharing sessions.
+ */
+export async function purgeOldShareCacheFiles(): Promise<number> {
+  if (!isNativeCap()) return 0;
+  let removed = 0;
+  try {
+    const dir = await Filesystem.readdir({ path: '', directory: Directory.Cache });
+    const now = Date.now();
+    const maxAgeMs = 24 * 60 * 60 * 1000;
+    for (const f of dir.files || []) {
+      const name = typeof f === 'string' ? f : String(f?.name || '');
+      if (!name.startsWith('tawhid_share_')) continue;
+      const mtime = typeof f === 'object' && f && typeof f.mtime === 'number' ? f.mtime : 0;
+      if (mtime > 0 && now - mtime < maxAgeMs) continue;
+      await Filesystem.deleteFile({ path: name, directory: Directory.Cache }).catch(() => {});
+      removed++;
+    }
+  } catch (_) {}
+  return removed;
 }

@@ -1,4 +1,4 @@
-export type CardFormat = 'summary' | 'concept' | 'compare' | 'steps' | 'quote' | 'qa' | 'formula' | 'story';
+export type CardFormat = 'summary' | 'concept' | 'compare' | 'steps' | 'quote' | 'qa' | 'formula' | 'story' | 'mindmap' | 'timeline';
 
 export type CardThemeId =
   | 'swiss_ivory'
@@ -88,7 +88,9 @@ export const CARD_FORMATS: Array<{ id: CardFormat; name: string; icon: string }>
   { id: 'quote',   name: 'حكمة أو آية',   icon: '✨' },
   { id: 'qa',      name: 'سؤال وجواب',    icon: '❓' },
   { id: 'formula', name: 'قانون ومثال',   icon: '📐' },
-  { id: 'story',   name: 'براعم مصوّرة',  icon: '🌟' }
+  { id: 'story',   name: 'براعم مصوّرة',  icon: '🌟' },
+  { id: 'mindmap', name: 'خريطة ذهنية',   icon: '🗺️' },
+  { id: 'timeline', name: 'خط زمني',       icon: '⏳' }
 ];
 
 export const CARD_AI_STYLES: Array<{ id: string; name: string; prompt: string }> = [

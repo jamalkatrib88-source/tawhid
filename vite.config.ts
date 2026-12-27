@@ -14,7 +14,6 @@ export default defineConfig({
           if (id.includes('/src/awards/')) return 'awards-studio';
           if (id.includes('/src/cards/')) return 'cards-studio';
           if (id.includes('/src/analytics/')) return 'analytics-core';
-          if (id.includes('/src/controllers/')) return 'app-controllers';
           return undefined;
         }
       }

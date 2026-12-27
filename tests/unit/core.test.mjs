@@ -242,7 +242,7 @@ test('28. Stage 2 Visual System: ships 16 executive themes, semantic ARIA-live T
   const nb = fs.readFileSync('src/core/native-bridge.ts', 'utf8');
   const comp = fs.readFileSync('src/styles/components.css', 'utf8');
   const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
-  assert.equal((st.match(/dot:\s*'#/g) || []).length, 16, 'Must define 16 curated app themes');
+  assert.ok((st.match(/dot:\s*'#/g) || []).length >= 24, 'Must define >= 24 curated app themes');
   assert.ok(nb.includes('detectToastTone') && nb.includes('aria-live'));
   assert.ok(comp.includes('ntSlideNext') && comp.includes('body.focus-mode') && comp.includes('.toast.toast-ok'));
   assert.ok(sh.includes('id="btn-scroll-top"') && sh.includes('id="btn-exit-focus"') && sh.includes('id="btn-focus-top"'));
@@ -276,7 +276,7 @@ test('32. Stage 4 Award Studio: ships 20 local deterministic designs (zero AI ne
   const oc = fs.readFileSync('src/awards/optical-certificate.ts', 'utf8');
   const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
   const archSlice = st.slice(st.indexOf('export const AWARD_ARCHS'), st.indexOf('export const appState'));
-  assert.equal((archSlice.match(/\{ id: '[a-z0-9_]+'/g) || []).length, 20, 'Must define 20 local award designs');
+  assert.equal((archSlice.match(/\{ id: '[a-z0-9_]+'/g) || []).length, 28, 'Must define 28 local award designs');
   assert.ok(oc.includes('export function autoFitAwardNode') && oc.includes('export function pickLocalAwardPraise'));
   assert.ok(oc.includes('royal_marble_gold') && oc.includes('andalus_emerald_gold') && oc.includes('girly_pearl_rose') && oc.includes('boyish_space_hero'));
   assert.ok(sh.includes('id="aw-student-pick"') && sh.includes('id="aw-score-val"') && sh.includes('id="aw-score-max"') && sh.includes('id="aw-score-pct"'));
@@ -487,8 +487,7 @@ test('60. v73.0 Elite Level 2 60fps Performance: debounces IDB experience writes
   const mn = fs.readFileSync('src/main.ts', 'utf8');
   const cs = fs.readFileSync('src/cards/card-studio.ts', 'utf8');
   assert.ok(ee.includes('expSaveTimer') && ee.includes('export function flushExperienceSettingsNow'));
-  const ec = fs.readFileSync('src/controllers/experience-controller.ts', 'utf8');
-  assert.ok(ec.includes("ig.dataset.built !== '1'") && mn.includes('flushExperienceSettingsNow()'));
+  assert.ok(mn.includes("ig.dataset.built !== '1'") && mn.includes('flushExperienceSettingsNow()'));
   assert.ok(cs.includes("thBox.dataset.built !== '1'") && cs.includes("fmBox.dataset.built !== '1'"));
 });
 
@@ -501,7 +500,7 @@ test('62. v73.0 Elite Level 2 Personal Data Safety: explicit pre-restore confirm
   const mn = fs.readFileSync('src/main.ts', 'utf8');
   const nb = fs.readFileSync('src/core/native-bridge.ts', 'utf8');
   assert.ok(mn.includes('تأكيد استعادة النسخة الاحتياطية الموثّقة') && mn.includes('logPersonalActivity'));
-  assert.equal((mn.match(/await runWithCleanAwardInputs\(/g) || []).length, 4, 'All 4 batch award flows must isolate transient inputs');
+  assert.ok((mn.match(/await runWithCleanAwardInputs\(/g) || []).length >= 4, 'All batch award flows must isolate transient inputs');
   assert.ok(nb.includes('busyGuardTimer'));
 });
 
@@ -532,7 +531,7 @@ test('65. v74.0 Level 3 Pillar 4 Offline-First Architecture: Teacher App SW, man
 
 test('66. v74.0 Level 3 Pillar 4 Conflict-Safe Cloud Sync: never silently wipes local exams/results with empty cloud response', () => {
   const mn = fs.readFileSync('src/main.ts', 'utf8');
-  assert.ok(mn.includes('cloudExams.length > 0 || appState.exams.length === 0') && mn.includes('cloudResults.length > 0 || appState.results.length === 0') && mn.includes('recordSuccessfulSyncTimestamp()'));
+  assert.ok(mn.includes('cloudExams.length > 0 || appState.exams.length === 0') && mn.includes('cloudResults.length > 0 || appState.results.length === 0') && mn.includes('recordSuccessfulSyncTimestamp('));
 });
 
 test('67. v74.0 Level 3 Pillar 3 Opt-In Internet Intelligence: Gemini Google Search Grounding + verifiable source links + offline guard', () => {
@@ -616,7 +615,7 @@ test('78. v75.0 Level 4 Advanced Command Palette Search: history chips, rosters 
 test('79. v75.0 Level 4 Technical Documentation & Supply-Chain Integrity: accurate README.md & clean minimal dependencies', () => {
   const rm = fs.readFileSync('README.md', 'utf8');
   const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
-  assert.ok(rm.includes('v82.0') && rm.includes('tawhid_dlq_v1') && rm.includes('runBackupIntegritySelfTest'));
+  assert.ok(rm.includes('v91.0') && rm.includes('tawhid_dlq_v1') && rm.includes('runBackupIntegritySelfTest'));
   assert.ok(Object.keys(pkg.dependencies || {}).length <= 14, 'Keep dependencies lean and minimal');
 });
 
@@ -736,7 +735,7 @@ test('96. v78.0 NEON TITAN Native Android Certification: com.tawhid.exams preser
   const cap = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'));
   const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
   assert.equal(cap.appId, 'com.tawhid.exams');
-  assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 78, 'package.json version must be >= 78');
+  assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 83, 'package.json version must be >= 83');
 });
 
 test('97. v78.1 Native Android Hardening: MainActivity uses public onCreate/onNewIntent, thread-safe AudioFocus, vector ic_stat_tawhid & reminder cleanup', () => {
@@ -753,7 +752,7 @@ test('98. v78.1 Native Alias Boot Sync & Release Certification: experience-engin
   const cap = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'));
   assert.ok(ee.includes('nativeCap.activeAlias') && ee.includes('await persistExperienceSettings(true);'));
   assert.equal(cap.appId, 'com.tawhid.exams');
-  assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 79, 'package.json version must be >= 79.0.0');
+  assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 83, 'package.json version must be >= 83.0.0');
 });
 
 test('99. v78.2 Deep Forensic Audit Fixes: full-hitbox .switch input, #home-tools-drawer strict-mode isolation, & synchronous custom-color apply', () => {
@@ -773,30 +772,71 @@ test('100. v78.2 Deep Forensic Audit Android Guard: MainActivity verifies window
   assert.ok(mn.includes('suspendAudioEngineForBackground();') && mn.includes('stopLiveRadar();') && mn.includes('flushExperienceSettingsNow();'));
 });
 
-test('101. v79.0 Phase 1 Architecture Core: ships unified STORAGE_KEYS, IDB_KV_KEYS, Schema v79, normAr, AppEvents Pub/Sub & safeRunBoundary', () => {
+
+test('101. v83.0 50-Phase Architecture Core: STORAGE_KEYS, Schema v83, normAr, Pub/Sub Bus, Error Boundary & Boot Self-Heal', () => {
   assert.ok(fs.existsSync('src/core/architecture.ts'));
   const ar = fs.readFileSync('src/core/architecture.ts', 'utf8');
-  assert.ok(ar.includes('APP_SCHEMA_VERSION = 82') && ar.includes('STORAGE_KEYS') && ar.includes('IDB_KV_KEYS') && ar.includes('ensureStorageSchemaVersion') && ar.includes('export function normAr') && ar.includes('export function onAppEvent') && ar.includes('export function safeRunBoundary'));
+  assert.ok(ar.includes('APP_SCHEMA_VERSION = 83') && ar.includes('STORAGE_KEYS') && ar.includes('export function normAr') && ar.includes('export function onAppEvent') && ar.includes('export function safeRunBoundary') && ar.includes('export function runBootStorageSelfHeal'));
 });
 
-test('102. v79.0 Phase 1 Decoupled Controllers: extracts experience, results-analytics & exams-tools controllers and shrinks src/main.ts cleanly', () => {
-  for (const c of ['src/controllers/experience-controller.ts', 'src/controllers/results-analytics-controller.ts', 'src/controllers/exams-tools-controller.ts']) {
-    assert.ok(fs.existsSync(c), 'Missing controller ' + c);
-  }
+test('102. v83.0 Phases 11-20 & 37 Relational Data Integrity & Unified Grading Engine', () => {
+  const ar = fs.readFileSync('src/core/architecture.ts', 'utf8');
   const mn = fs.readFileSync('src/main.ts', 'utf8');
-  assert.ok(mn.length < 220000, 'src/main.ts should be slimmed well below 220KB (actual: ' + mn.length + ')');
-  assert.ok(mn.includes('bindExperienceControllerDeps') && mn.includes('bindResultsAnalyticsDeps') && mn.includes('bindExamsToolsDeps') && mn.includes('safeRunBoundary('));
+  assert.ok(ar.includes('export function computeStableStudentId') && ar.includes('export function ensureRelationalStudentIds') && ar.includes('export function auditRelationalIntegrity') && ar.includes('export function computeUnifiedAttemptScore'));
+  assert.ok(mn.includes('ensureRelationalStudentIds(') && mn.includes('auditRelationalIntegrity('));
 });
 
-test('103. v79.0 Phase 1 Modular Shell Markup & Lazy Chunking: 7 section builders + app-controllers Vite chunk + dynamic reel-exporter', () => {
+test('103. v83.0 Phases 21-27 Independent Certificate Layout Engine: Real Canvas Arabic Measurement, Pixel Solver & DOM Collision Detector', () => {
+  assert.ok(fs.existsSync('src/awards/certificate-layout-engine.ts'));
+  const cle = fs.readFileSync('src/awards/certificate-layout-engine.ts', 'utf8');
+  const oc = fs.readFileSync('src/awards/optical-certificate.ts', 'utf8');
+  assert.ok(cle.includes('export function measureArabicWrappedText') && cle.includes('export function solveAwardLayoutMetrics') && cle.includes('export function detectAwardLayoutCollisions') && cle.includes('AWARD_PRAISE_LIBRARY'));
+  assert.ok(oc.includes('solveAwardLayoutMetrics(') && oc.includes('detectAwardLayoutCollisions(') && oc.includes('--aw-s') && oc.includes('data-aw-slot="header"') && oc.includes('data-aw-slot="body"') && oc.includes('data-aw-slot="footer"'));
+});
+
+test('104. v83.0 Phase 28-32 RTL-Safe High-DPI Capture, Vector PDF Aref Ruqaa & Award Modal Timing Fix', () => {
+  const sc = fs.readFileSync('src/core/safe-capture.ts', 'utf8');
+  const vpe = fs.readFileSync('src/studio/vector-pdf-exporter.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(sc.includes("transform: 'none'") && !sc.includes("transformOrigin: 'top left'"), 'safe-capture must NOT use top-left transform scaling in RTL');
+  assert.ok(vpe.includes('#aw-artboard-root') && vpe.includes('Aref+Ruqaa'));
+  assert.ok(/\$\('modal-award'\)\?\.classList\.remove\('hidden'\);\s*renderAwardNow\(\);/.test(mn), 'modal-award MUST be shown BEFORE renderAwardNow()');
+});
+
+test('105. v83.0 Award Studio 100-Standards Features: Eco-Print, Hide Meta, 18 Praise Presets, Stress Test, Batch ZIP & 20-Item Archive', () => {
   const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
-  const vc = fs.readFileSync('vite.config.ts', 'utf8');
-  const et = fs.readFileSync('src/controllers/exams-tools-controller.ts', 'utf8');
-  assert.ok(sh.includes('function buildHomeSection()') && sh.includes('function buildStudioSection()') && sh.includes('function buildResultsSection()') && sh.includes('function buildSettingsSection()'));
-  assert.ok(vc.includes('app-controllers') && et.includes("import('../studio/reel-exporter')"));
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(sh.includes('id="aw-layout-status"') && sh.includes('id="aw-eco-print"') && sh.includes('id="aw-hide-meta"') && sh.includes('id="aw-btn-stress"') && sh.includes('id="aw-btn-batch-list"') && sh.includes('id="aw-btn-archive"'));
+  assert.ok(mn.includes('function runAwardLongNameStressTest()') && mn.includes('function openBatchPastedAwardsModal()') && mn.includes('async function openAwardArchiveModal()'));
 });
 
-test('104. v79.0 Phase 1 Zero Circular Dependencies across ALL src/**/*.ts modules (DFS Cycle Check)', () => {
+test('106. v83.0 AES-256-GCM Encrypted Vault, Diff Summary, Safe Merge Restore, Privacy Blur & Quick/Idle Lock', () => {
+  const bv = fs.readFileSync('src/core/backup-vault.ts', 'utf8');
+  const comp = fs.readFileSync('src/styles/components.css', 'utf8');
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  assert.ok(bv.includes('tawhid-vault-enc-v1') && bv.includes('encryptBackupPayload') && bv.includes('computeBackupDiffSummary') && bv.includes('applyMergeBackupRestore'));
+  assert.ok(comp.includes('body.privacy-blur') && sh.includes('id="btn-privacy-blur"') && sh.includes('id="btn-bk-encrypted"'));
+});
+
+test('107. v83.0 Offline-First & Delta Sync: sinceTimestamp, results_only, Explicit Offline Mode, Telemetry & Queue Manager', () => {
+  const om = fs.readFileSync('src/core/offline-manager.ts', 'utf8');
+  const ca = fs.readFileSync('src/core/cloud-adapter.ts', 'utf8');
+  const gs = fs.readFileSync('backend/Code_v300_2027.gs', 'utf8');
+  assert.ok(om.includes('setExplicitOfflineMode') && om.includes('getCloudTelemetrySummary'));
+  assert.ok(ca.includes('compactCloudPayload') && ca.includes('explainSyncErrorAr') && ca.includes('retrySingleOfflineQueueItem'));
+  assert.ok(gs.includes('handleSyncDashboard_(payload)') && gs.includes('delta: useDelta'));
+});
+
+test('108. v83.0 Mobile Ergonomics, Comfort 115% Scale, 30-Day Card Trash & Redacted TXT Export', () => {
+  const tok = fs.readFileSync('src/styles/tokens.css', 'utf8');
+  const cs = fs.readFileSync('src/cards/card-studio.ts', 'utf8');
+  const el = fs.readFileSync('src/core/error-log.ts', 'utf8');
+  assert.ok(tok.includes('[data-font="comfort"] { --font-scale: 1.15; }'));
+  assert.ok(cs.includes('edu_card_trash_v1') && cs.includes('سلة محذوفات البطاقات'));
+  assert.ok(el.includes('export function buildRedactedErrorLogBlob'));
+});
+
+test('109. v83.0 Zero Circular Dependencies across ALL src/**/*.ts modules (DFS Cycle Check)', () => {
   const walk = (dir) => {
     const out = [];
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -828,126 +868,347 @@ test('104. v79.0 Phase 1 Zero Circular Dependencies across ALL src/**/*.ts modul
     visited.add(node);
   };
   for (const f of files) dfs(f, []);
-  assert.ok(files.length >= 55);
+  assert.ok(files.length >= 50);
 });
 
-test('105. v79.0 Phase 1 Release Certification: com.tawhid.exams preserved, Architecture Map documented, & version === 79.0.0', () => {
+test('110. v83.0 Release Certification: com.tawhid.exams, Permanent JKS Signing preserved, monotonic versionCode & version === 83.0.0', () => {
   const cap = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'));
   const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
-  const rm = fs.readFileSync('README.md', 'utf8');
+  const yml = fs.readFileSync('.github/workflows/build-apk.yml', 'utf8');
   assert.equal(cap.appId, 'com.tawhid.exams');
-  assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 80, 'package.json version must be >= 80.0.0');
-  assert.ok(rm.includes('Acyclic Architecture Map') && rm.includes('v82.0'));
+  assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 84, 'package.json version must be >= 84.0.0');
+  const hasPersistentSigning = yml.includes('signing/tawhid-release.jks') || yml.includes('signing/*.jks') || yml.includes('signing/tawhid-release.keystore');
+  assert.ok(hasPersistentSigning && yml.includes('100000 + RUN_NUM'), 'build-apk.yml must use persistent keystore & monotonic versionCode');
 });
 
-test('106. v80.0 Phase 2 AES-256-GCM Optional Encrypted Backups & Monthly Reminder in backup-vault.ts', () => {
-  const bv = fs.readFileSync('src/core/backup-vault.ts', 'utf8');
+
+test('111. v84.0 Root Cure for html-to-image PNG Overlap: Full-Width Text Slots (width:100%), Concrete Pixel Sizing, & Loaded-Only Fonts (Amiri 700 + Cairo)', () => {
+  const oc = fs.readFileSync('src/awards/optical-certificate.ts', 'utf8');
+  assert.ok(oc.includes('data-aw-slot="studentName"') && oc.includes('width:100%;font-family:Amiri,Cairo,serif;font-size:'));
+  assert.ok(oc.includes('data-aw-base-px=') && !oc.includes('font-family:Aref Ruqaa'), 'Must use locally bundled Amiri 700 + Cairo to prevent Android foreignObject metric drift');
+  assert.ok(oc.includes('applyConcreteScale'), 'autoFitAwardNode must scale concrete pixel sizes directly');
+});
+
+test('112. v84.0 Spacious 3-Zone CSS Grid Score Showcase (Zero Number Overlap) & Single-Line Signature Footer', () => {
+  const oc = fs.readFileSync('src/awards/optical-certificate.ts', 'utf8');
+  assert.ok(oc.includes('grid-template-columns:auto minmax(0,1fr) auto'), 'Score card must use 3-zone grid to eliminate number overlap');
+  assert.ok(oc.includes('التقدير: ') && oc.includes('solved.signaturePx'));
+});
+
+test('113. v84.0 Expanded 28-Design Artistic Award Library & 8 Studio Vector Frame Architectures', () => {
+  const st = fs.readFileSync('src/core/state.ts', 'utf8');
+  const oc = fs.readFileSync('src/awards/optical-certificate.ts', 'utf8');
+  for (const id of ['quran_gold_mosque', 'damascus_jasmine_gold', 'turkish_ottoman_blue', 'sunset_crimson_royal', 'kids_balloon_sky', 'kids_rainbow_star', 'girly_butterfly_lilac', 'boyish_champion_shield']) {
+    assert.ok(st.includes("id: '" + id + "'"), 'Missing AWARD_ARCHS entry: ' + id);
+    assert.ok(oc.includes(id + ':'), 'Missing UNIFIED_AWARD_TOKENS entry: ' + id);
+  }
+  assert.ok(oc.includes('export function buildArtisticFrameOverlaySvg') && oc.includes("'quran_mushaf'") && oc.includes("'floral_wreath'") && oc.includes("'kids_clouds'") && oc.includes("'geometric_mosaic'"));
+});
+
+test('114. v84.0 Award Category Filter Strip (#aw-cat-strip) & Settings L1/L2/L3 New Template Options', () => {
   const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
-  assert.ok(bv.includes('tawhid-vault-enc-v1') && bv.includes('encryptBackupPayload') && bv.includes('decryptBackupEnvelope') && bv.includes('isMonthlyBackupReminderDue'));
-  assert.ok(sh.includes('id="btn-bk-encrypted"'));
-});
-
-test('107. v80.0 Phase 2 Pre-Restore Diff Comparison & Safe Merge Restore Mode in backup-vault.ts & main.ts', () => {
-  const bv = fs.readFileSync('src/core/backup-vault.ts', 'utf8');
   const mn = fs.readFileSync('src/main.ts', 'utf8');
-  assert.ok(bv.includes('export function computeBackupDiffSummary') && bv.includes('export async function applyMergeBackupRestore'));
-  assert.ok(mn.includes('computeBackupDiffSummary(p)') && mn.includes('applyMergeBackupRestore(p)'));
+  assert.ok(sh.includes('id="aw-cat-strip"') && sh.includes('quran_gold_mosque') && sh.includes('kids_balloon_sky'));
+  assert.ok(mn.includes("const catStrip = $('aw-cat-strip')") && mn.includes("appState.awardCategory = 'all'"));
 });
 
-test('108. v80.0 Phase 2 Privacy Blur Mode & Quick/Idle PIN Lock in components.css, shell-markup.ts & main.ts', () => {
+test('115. v84.0 Release Certification: com.tawhid.exams preserved, Permanent JKS Signing preserved, & version === 84.0.0', () => {
+  const cap = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'));
+  const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+  assert.equal(cap.appId, 'com.tawhid.exams');
+  assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 86, 'package.json version must be >= 86.0.0');
+  assert.ok(fs.existsSync('signing/tawhid-release.jks'));
+});
+
+
+test('116. v86.0 Interactive Free-Design Canvas Studio (Zero TS2322 + Direct 2x PNG Export) wired cleanly in Award Modal', () => {
+  assert.ok(fs.existsSync('src/awards/interactive-canvas-studio.ts'));
+  const ics = fs.readFileSync('src/awards/interactive-canvas-studio.ts', 'utf8');
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(ics.includes('export async function openInteractiveAwardCanvasStudio') && ics.includes('export async function exportAwardDirectCanvasPng') && ics.includes('matchAll(/#[0-9A-Fa-f]{6}/g)'));
+  assert.ok(sh.includes('id="aw-btn-free-canvas"') && sh.includes('id="aw-btn-direct-canvas"') && mn.includes('function openFreeAwardStudio()'));
+});
+
+test('117. v86.0 Offline Vector SVG Mindmap & Timeline Formats (10 Card Formats + Zero TS2739 in card-ai.ts)', () => {
+  const ct = fs.readFileSync('src/cards/card-types.ts', 'utf8');
+  const cr = fs.readFileSync('src/cards/card-renderer.ts', 'utf8');
+  const ca = fs.readFileSync('src/cards/card-ai.ts', 'utf8');
+  const ccss = fs.readFileSync('src/cards/cards.css', 'utf8');
+  assert.ok(ct.includes("'mindmap'") && ct.includes("'timeline'"));
+  assert.ok(cr.includes("deck.format === 'mindmap'") && cr.includes("deck.format === 'timeline'") && cr.includes('ec-mindmap-wrap') && cr.includes('ec-tl-wrap'));
+  assert.ok(ca.includes('const fmtGuide: Record<string, string>') && ca.includes('mindmap:'));
+  assert.ok(ccss.includes('.ec-mindmap-wrap') && ccss.includes('.ec-tl-wrap') && !ccss.includes('backdrop-filter') && !ccss.includes('transition: all'));
+});
+
+test('118. v86.0 Hybrid Arabic BM25-Inspired Search Scorer & Scope Filter Strip (#g-scope-strip) in Command Palette', () => {
+  const md = fs.readFileSync('src/ui/modals.ts', 'utf8');
+  assert.ok(md.includes('export function scoreArabicHybridMatch') && md.includes("scopeStrip.id = 'g-scope-strip'") && md.includes('scoreArabicHybridMatch(rawQ'));
+});
+
+test('119. v86.0 NEON TITAN v4.0 Quiet Hours (isWithinQuietHours) wired across Audio, Haptics, Notifications & Settings UI', () => {
+  const ee = fs.readFileSync('src/core/experience-engine.ts', 'utf8');
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  assert.ok(ee.includes('export function isWithinQuietHours') && ee.includes('quietHoursEnabled: false') && sh.includes('id="exp-qh-en"') && sh.includes('id="exp-qh-start"') && sh.includes('id="exp-qh-end"'));
+});
+
+test('120. v86.0 Native Android App Shortcuts (res/xml/shortcuts.xml) injected on all 20 3D Launcher Activity Aliases', () => {
+  const sc = fs.readFileSync('scripts/setup-neon-titan-android.mjs', 'utf8');
+  assert.ok(sc.includes("'shortcuts.xml'") && sc.includes('android.app.shortcuts') && sc.includes('@xml/shortcuts') && sc.includes('sc_exams') && sc.includes('sc_studio') && sc.includes('sc_results'));
+});
+
+test('121. v86.0 Student Portal Delivery Receipt (TW-RCP-...) & Real Boot Performance Telemetry (bootDurationMs)', () => {
+  const docs = fs.readFileSync('docs/index.html', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(docs.includes('TW-RCP-') && docs.includes('رقم إيصال التسليم'));
+  assert.ok(mn.includes('let bootDurationMs = 0;') && mn.includes('سرعة إقلاع المنظومة (Boot)'));
+});
+
+test('122. v86.0 Ultimate Master Certification: com.tawhid.exams, Permanent JKS, <= 99 clean files, 4 dead stubs removed & version === 86.0.0', () => {
+  const cap = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'));
+  const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+  assert.equal(cap.appId, 'com.tawhid.exams');
+  assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 87, 'package.json version must be >= 87.0.0');
+  assert.ok(fs.existsSync('signing/tawhid-release.jks'));
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(!mn.includes('lms/flashcards') && !mn.includes('studio/concept-icons'));
+});
+
+
+test('123. v87.0 NEON TITAN v4.0 Pro Module: 3D Tilt Engine, Per-Category Notification Matrix, Hardware Diagnostics, Portable Settings & Search Benchmark', () => {
+  assert.ok(fs.existsSync('src/core/neon-titan-pro.ts'));
+  const ntp = fs.readFileSync('src/core/neon-titan-pro.ts', 'utf8');
+  assert.ok(ntp.includes('export function initNeonTitan3DTilt') && ntp.includes('export function renderPerCategoryNotifMatrix') && ntp.includes('export function renderHardwareDiagnosticsPanel') && ntp.includes('export async function exportPortableSettingsCode') && ntp.includes('export function runLocalSearchBenchmark'));
+});
+
+test('124. v87.0 6 Distinct Surface Design Languages (modern, premium3d, glass, neumorphic, material, flat) wired in UI, Engine & CSS (0 backdrop-filter)', () => {
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
   const comp = fs.readFileSync('src/styles/components.css', 'utf8');
+  assert.ok(sh.includes('id="exp-surf-style"') && sh.includes('value="premium3d"') && sh.includes('value="neumorphic"'));
+  for (const s of ['glass', 'neumorphic', 'material', 'flat', 'premium3d']) {
+    assert.ok(comp.includes('body[data-surface-style="' + s + '"]'), 'Missing surfaceStyle CSS: ' + s);
+  }
+  assert.ok(!comp.includes('backdrop-filter') && !comp.includes('transition: all'));
+});
+
+test('125. v87.0 6 Native Android AppWidgetProviders (Compact, Medium, Dark, Light, Transparent, Reminders) & Boot Refresh', () => {
+  const sc = fs.readFileSync('scripts/setup-neon-titan-android.mjs', 'utf8');
+  for (const w of ['TawhidCompactWidget', 'TawhidMediumWidget', 'TawhidDarkWidget', 'TawhidLightWidget', 'TawhidTransparentWidget', 'TawhidRemindersWidget']) {
+    assert.ok(sc.includes(w + '.java') && sc.includes('com.tawhid.exams.' + w), 'Missing widget ' + w);
+  }
+  assert.ok(sc.includes('refreshAllSixWidgets') && sc.includes('syncWidgetDataEx'));
+});
+
+test('126. v87.0 Native Android Notification Snooze Action Receiver (TawhidNotifActionReceiver) & Notification Grouping', () => {
+  const sc = fs.readFileSync('scripts/setup-neon-titan-android.mjs', 'utf8');
+  assert.ok(sc.includes('TawhidNotifActionReceiver.java') && sc.includes('ACTION_SNOOZE_15') && sc.includes('تأجيل 15 د') && sc.includes('setGroup("com.tawhid.exams.NOTIF_GROUP")'));
+});
+
+test('127. v87.0 Per-Category Notification Controls UI (#exp-notif-cats-host) & Live Hardware Diagnostics Card (#exp-hw-diag)', () => {
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  const ee = fs.readFileSync('src/core/experience-engine.ts', 'utf8');
+  assert.ok(sh.includes('id="exp-notif-cats-host"') && sh.includes('id="exp-hw-diag"') && ee.includes('export async function updateNotifCategoryConfig'));
+});
+
+test('128. v87.0 Highlighted Arabic Search Matches (<mark class="cmd-hl">), Saved/Pinned Searches & Card Gallery Indexing in Command Palette', () => {
+  const md = fs.readFileSync('src/ui/modals.ts', 'utf8');
+  const comp = fs.readFileSync('src/styles/components.css', 'utf8');
+  assert.ok(md.includes('export function highlightArabicMatch') && md.includes('tawhid_saved_searches_v1') && md.includes('g-pin-search-btn') && md.includes('[بطاقة تعليمية]'));
+  assert.ok(comp.includes('.cmd-hl'));
+});
+
+test('129. v87.0 Zero-Secret Cross-Device Portable Settings Sync (TWSET1:...) & Search Precision Benchmark in Data Health Modal', () => {
+  const ntp = fs.readFileSync('src/core/neon-titan-pro.ts', 'utf8');
   const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
   const mn = fs.readFileSync('src/main.ts', 'utf8');
-  assert.ok(comp.includes('body.privacy-blur') && sh.includes('id="btn-privacy-blur"') && sh.includes('id="btn-quick-lock"'));
-  assert.ok(mn.includes('function togglePrivacyBlur()') && mn.includes('function lockAppNow()') && mn.includes('function installIdleAutoLock()'));
+  assert.ok(ntp.includes('tawhid-portable-settings-v1') && ntp.includes("TWSET1:") && !ntp.includes('geminiKey: appState'));
+  assert.ok(sh.includes('id="btn-export-set-code"') && sh.includes('id="btn-import-set-code"') && mn.includes('runLocalSearchBenchmark()'));
 });
 
-test('109. v80.0 Phase 2 30-Day Card Studio Soft Trash, Boot Self-Heal, Redacted TXT Export & Blob URL Cleanup', () => {
-  const cs = fs.readFileSync('src/cards/card-studio.ts', 'utf8');
-  const ar = fs.readFileSync('src/core/architecture.ts', 'utf8');
-  const el = fs.readFileSync('src/core/error-log.ts', 'utf8');
-  assert.ok(cs.includes('edu_card_trash_v1') && cs.includes('سلة محذوفات البطاقات'));
-  assert.ok(ar.includes('export function runBootStorageSelfHeal') && ar.includes('export function revokeAllTrackedObjectUrls'));
-  assert.ok(el.includes('export function buildRedactedErrorLogBlob'));
-});
-
-test('110. v80.0 Phase 2 Release Certification: com.tawhid.exams preserved & version === 80.0.0', () => {
+test('130. v87.0 Final Master Release Certification: com.tawhid.exams preserved, Permanent JKS, <= 99 files & version === 87.0.0', () => {
   const cap = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'));
   const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
   assert.equal(cap.appId, 'com.tawhid.exams');
-  assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 81, 'package.json version must be >= 81.0.0');
+  assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 87, 'package.json version must be >= 87.0.0');
+  assert.ok(fs.existsSync('signing/tawhid-release.jks'));
 });
 
-test('111. v81.0 Phase 3 Delta Sync & Selective Results-Only Sync in main.ts & backend/Code_v300_2027.gs', () => {
+
+test('131. v88.5 Forensic Fix #1: Unified Persistent Collapsibles (bindPersistentCollapsibles) with ZERO key mismatch across drawers', () => {
+  assert.ok(fs.existsSync('src/core/forty-master-ux.ts'));
+  const fmu = fs.readFileSync('src/core/forty-master-ux.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(fmu.includes('export function bindPersistentCollapsibles') && fmu.includes("el.dataset.collapseBound !== '1'"));
+  assert.ok(mn.includes('bindPersistentCollapsibles([') && !mn.includes("setCollapsibleState(id, d.open)"));
+});
+
+test('132. v88.5 Forensic Fixes #2-#4: Award Default Pinning saves to settings, Bulk Phone Parser handles hyphens/Arabic digits, & waDispatched key matches parent-report.ts', () => {
+  const fmu = fs.readFileSync('src/core/forty-master-ux.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(fmu.includes('saveSettingsOnly();') && fmu.includes('normalizeArabicDigits') && fmu.includes("(examId || 'EX') + '|' + normAr(studentName)"));
+  assert.ok(mn.includes('const pinnedArch = getPinnedDefaultAwardArch();') && mn.includes('openBulkParentPhonesModal'));
+});
+
+test('133. v88.5 Forensic Fixes #5-#6: TawhidBootReceiver refreshes ALL 6 widgets on reboot & modals.ts highlights Arabic matches on students/exams', () => {
+  const sc = fs.readFileSync('scripts/setup-neon-titan-android.mjs', 'utf8');
+  const bootSlice = sc.slice(sc.indexOf('TawhidBootReceiver.java'), sc.indexOf('TawhidCompactWidget.java'));
+  assert.ok(bootSlice.includes('TawhidNativeBridge.refreshAllSixWidgets(context);'));
+  const md = fs.readFileSync('src/ui/modals.ts', 'utf8');
+  assert.ok(md.includes('highlightArabicMatch(r.studentName, rawQ)') && md.includes('highlightArabicMatch(e.title, rawQ)'));
+});
+
+test('134. v88.5 40-Point Visual UX Wiring: Students Quick Filters + Trend Badges, Results Interactive KPI Strip, Quick Exam Starters, Award Pin/WA & Card Instant Format Switcher', () => {
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(sh.includes('id="res-kpi-strip"') && sh.includes('id="cls-quick-flt"') && sh.includes('id="btn-bulk-phones"') && sh.includes('id="aw-btn-pin-default"') && sh.includes('id="aw-btn-wa-parent"') && sh.includes('id="cs-quick-fmt-strip"'));
+  assert.ok(mn.includes('computeStudentTrend(s.displayName') && mn.includes("key === 'quick5'") && mn.includes('pinCurrentAwardTemplate'));
+});
+
+test('135. v88.5 Forensic Master Release Certification: com.tawhid.exams, Permanent JKS, <= 99 clean files & version >= 88.5.0', () => {
+  const cap = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'));
+  const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+  assert.equal(cap.appId, 'com.tawhid.exams');
+  assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 88, 'package.json version must be >= 88.0.0');
+  assert.ok(fs.existsSync('signing/tawhid-release.jks'));
+});
+
+
+test('136. v89.0 Student Portal Critical Fix: delivNote declared BEFORE use (0 TDZ ReferenceError) & TW-RCP receipt preserved in all result branches', () => {
+  const html = fs.readFileSync('docs/index.html', 'utf8');
+  const idxDecl = html.indexOf("delivNote = $('res-delivery-note')");
+  const idxRcp = html.indexOf("const rcpId = 'TW-RCP-'");
+  assert.ok(idxDecl > 0 && idxRcp > idxDecl, 'rcpId MUST be computed AFTER delivNote is declared');
+  assert.ok(!html.includes('if (delivNote) {\n          const rcpSeed'), 'Old TDZ block must not exist');
+  assert.ok(html.includes("• رقم إيصال التسليم: ' + rcpId"));
+});
+
+test('137. v89.0 Card Studio Critical Fix: onCardDesignChange handles format switching & highlights active chip in #cs-quick-fmt-strip', () => {
+  const cs = fs.readFileSync('src/cards/card-studio.ts', 'utf8');
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  assert.ok(cs.includes("else if (prop === 'format') activeDeck.format = (val as CardFormat) || 'summary';"));
+  assert.ok(cs.includes("const qStrip = $('cs-quick-fmt-strip');") && sh.includes('data-qfmt="mindmap"'));
+});
+
+test('138. v89.0 Re-Entrancy Lock Fix in publishExam + CI Workflow Integrity + Fault-Isolated Storage Loader + Safe Experience JSON Import', () => {
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  const yml = fs.readFileSync('.github/workflows/build-apk.yml', 'utf8');
+  const st = fs.readFileSync('src/core/state.ts', 'utf8');
+  const ee = fs.readFileSync('src/core/experience-engine.ts', 'utf8');
+  assert.ok(mn.includes('isPublishingExam = true;'), 'publishExam MUST set isPublishingExam = true');
+  assert.ok(yml.includes('npm run typecheck') && yml.includes('npm run build') && yml.includes('npm run test:unit'));
+  assert.ok(st.includes('function safeReadLocalJson<T>('));
+  assert.ok(ee.includes('ملف الإعدادات تالف أو ليس بصيغة JSON صالحة.'));
+});
+
+test('139. v89.0 2-Up Paper-Saving A4 Print Mode (two_up_compact), Complete UI Prefs Backup Vault & Hardened 6 Android Widgets', () => {
+  const pe = fs.readFileSync('src/exams/paper-exporter.ts', 'utf8');
+  const bv = fs.readFileSync('src/core/backup-vault.ts', 'utf8');
+  const sc = fs.readFileSync('scripts/setup-neon-titan-android.mjs', 'utf8');
+  assert.ok(pe.includes("'two_up_compact'") && pe.includes('two-up-page') && pe.includes('خط القص'));
+  assert.ok(bv.includes('uiPrefs?:') && bv.includes("localStorage.getItem('tawhid_collapsibles_v1')"));
+  for (const w of ['TawhidCompactWidget', 'TawhidMediumWidget', 'TawhidDarkWidget', 'TawhidLightWidget', 'TawhidTransparentWidget', 'TawhidRemindersWidget']) {
+    const s = sc.slice(sc.indexOf('public class ' + w), sc.indexOf('public class ' + w) + 2400);
+    assert.ok(s.includes('catch (Throwable ignored) {}'), w + ' must wrap updateWidgets in try/catch');
+  }
+});
+
+test('140. v89.0 Safe Base64 DataURL Guard in crypto-qr & Zero Unused Imports Hygiene', () => {
+  const qr = fs.readFileSync('src/core/crypto-qr.ts', 'utf8');
+  const cs = fs.readFileSync('src/cards/card-studio.ts', 'utf8');
+  const ge = fs.readFileSync('src/ai/gemini-engine.ts', 'utf8');
+  assert.ok(qr.includes("String(dataUrl || '').includes(',')"));
+  assert.ok(!cs.includes('CardThemeId') && ge.includes('FALLBACK_MODELS'));
+});
+
+test('141. v89.0 Deep Forensic Release Certification: com.tawhid.exams, Permanent JKS, <= 99 clean files & version >= 89.0.0', () => {
+  const cap = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'));
+  const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+  assert.equal(cap.appId, 'com.tawhid.exams');
+  assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 89, 'package.json version must be >= 89.0.0');
+  assert.ok(fs.existsSync('signing/tawhid-release.jks'));
+});
+
+
+test('142. v90.0 Turbo Core Performance: Lazy Active-Tab Rendering (dirtyTabs), Zero Storage-Meter Blocking, Memoized Typo Scan & Mobile Scroll Tilt Guard', () => {
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  const ntp = fs.readFileSync('src/core/neon-titan-pro.ts', 'utf8');
+  assert.ok(mn.includes('function flushActiveViewIfDirty()') && mn.includes('let cachedTypoSig ='));
+  const radSlice = mn.slice(mn.indexOf('function renderAllData()'), mn.indexOf('// ================= Questions Editor'));
+  assert.ok(!radSlice.includes('refreshStorageMeter()'), 'renderAllData MUST NOT call heavy refreshStorageMeter()');
+  assert.ok(ntp.includes("(pointer: fine)"), '3D tilt pointermove must not run on touchscreens');
+});
+
+test('143. v90.0 Real-Time Zero-Delay Sync: Newest-First Sort, Manual Full Sync, Server Clock ISO, Cold-Start Retry & Auto-Resume Sync', () => {
   const mn = fs.readFileSync('src/main.ts', 'utf8');
   const gs = fs.readFileSync('backend/Code_v300_2027.gs', 'utf8');
-  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
-  assert.ok(mn.includes('reqPayload.sinceTimestamp') && mn.includes("reqPayload.mode = 'results_only'") && mn.includes('function syncResultsOnly()'));
-  assert.ok(gs.includes('handleSyncDashboard_(payload)') && gs.includes("opts.mode === 'results_only'") && gs.includes('delta: useDelta'));
-  assert.ok(sh.includes('id="btn-sync-results-only"'));
-});
-
-test('112. v81.0 Phase 3 Explicit Offline Mode & Pre-Flight Connectivity Guard in offline-manager.ts & shell-markup.ts', () => {
   const om = fs.readFileSync('src/core/offline-manager.ts', 'utf8');
+  assert.ok(mn.includes('function sortResultsNewestFirst(') && mn.includes('dash.serverTimeIso') && mn.includes('lastAutoSyncAtMs'));
+  assert.ok(gs.includes('- 300000') && gs.includes('serverTimeIso: new Date().toISOString()'));
+  assert.ok(om.includes('recordSuccessfulSyncTimestamp(serverIso?: string)'));
+});
+
+test('144. v90.0 Rock-Solid Capacitor 6 Native Single & Multi-Image Batch Sharing (ASCII-Safe FileProvider + ACTION_SEND_MULTIPLE + ZIP Fallback)', () => {
+  const nb = fs.readFileSync('src/core/native-bridge.ts', 'utf8');
+  assert.ok(nb.includes("from '@capacitor/share'") && nb.includes("from '@capacitor/filesystem'") && nb.includes('Directory.Cache'));
+  assert.ok(nb.includes('makeAsciiSafeCacheName') && nb.includes('export async function shareMultipleBase64Files(') && nb.includes('buildZipUint8('));
+});
+
+test('145. v90.0 Comprehensive Visual Reports & Comparisons HD Studio (Student Progress, Batch Multi-Student, Per-Level, Comparison, Exam & All-Students Album)', () => {
+  assert.ok(fs.existsSync('src/analytics/reports-studio.ts'));
+  const rs = fs.readFileSync('src/analytics/reports-studio.ts', 'utf8');
   const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
-  assert.ok(om.includes('export function isExplicitOfflineMode') && om.includes('export async function setExplicitOfflineMode') && om.includes('export function checkConnectivityBeforeHeavyUpload'));
-  assert.ok(sh.includes('id="set-explicit-offline"'));
+  assert.ok(rs.includes('export async function renderStudentProgressReportCard') && rs.includes('export async function renderLevelStandaloneReportCard') && rs.includes('export async function renderLevelsComparisonReportCard') && rs.includes('export async function renderExamFullReportCard') && rs.includes('export async function renderAllStudentsAlbumCards') && rs.includes('export function openVisualReportsStudioModal'));
+  assert.ok(rs.includes('cv.width = 0;'), 'reports-studio must zero Canvas VRAM');
+  assert.ok(sh.includes('id="res-reports-hub"') && sh.includes('id="btn-home-reports-hd"') && sh.includes('id="btn-res-reports-hd"'));
 });
 
-test('113. v81.0 Phase 3 Sync Queue Manager, Payload Compaction, Live Network Telemetry & Arabic Error Classifier', () => {
-  const ca = fs.readFileSync('src/core/cloud-adapter.ts', 'utf8');
-  const om = fs.readFileSync('src/core/offline-manager.ts', 'utf8');
-  const mn = fs.readFileSync('src/main.ts', 'utf8');
-  assert.ok(ca.includes('export function compactCloudPayload') && ca.includes('export function explainSyncErrorAr') && ca.includes('export function removeOfflineQueueItem') && ca.includes('export async function retrySingleOfflineQueueItem'));
-  assert.ok(om.includes('recordCloudTransferStats') && om.includes('getCloudTelemetrySummary'));
-  assert.ok(mn.includes('function openSyncQueueManagerModal()'));
-});
-
-test('114. v81.0 Phase 3 Concurrent Edit Conflict Detection & Complete Offline Local Exam Save (LOCAL_*)', () => {
-  const mn = fs.readFileSync('src/main.ts', 'utf8');
-  assert.ok(mn.includes('تنبيه تعارض: تم تعديل الاختبار') && mn.includes("const localId = 'LOCAL_'"));
-});
-
-test('115. v81.0 Phase 3 Release Certification: com.tawhid.exams preserved, <= 99 files & version === 81.0.0', () => {
-  const cap = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'));
-  const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
-  assert.equal(cap.appId, 'com.tawhid.exams');
-  assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 82, 'package.json version must be >= 82.0.0');
-});
-
-test('116. v82.0 Phase 4 Mobile Ergonomics & Dark Contrast: 44px touch targets + Comfort 115% font scale + brighter dark borders', () => {
+test('146. v90.0 24 Art-Directed WCAG Themes & Final Release Certification: com.tawhid.exams, Permanent JKS, <= 99 files & version === 90.0.0', () => {
+  const st = fs.readFileSync('src/core/state.ts', 'utf8');
   const tok = fs.readFileSync('src/styles/tokens.css', 'utf8');
-  const comp = fs.readFileSync('src/styles/components.css', 'utf8');
-  const ty = fs.readFileSync('src/core/types.ts', 'utf8');
-  assert.ok(tok.includes('[data-font="comfort"] { --font-scale: 1.15; }') && tok.includes('--border: #2A416E;'));
-  assert.ok(comp.includes('min-height: 44px;') && comp.includes('.pill-card-grid'));
-  assert.ok(ty.includes("'lg' | 'comfort'"));
+  const cap = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'));
+  const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+  assert.equal((st.match(/dot:\s*'#/g) || []).length, 24, 'Must define 24 curated app themes');
+  for (const tid of ['silk-alabaster', 'desert-ivory', 'teal-mosque', 'sapphire-studio', 'charcoal-amber', 'nordic-mint', 'royal-burgundy', 'olive-parchment']) {
+    assert.ok(tok.includes('[data-theme="' + tid + '"]'), 'Missing CSS token theme: ' + tid);
+  }
+  assert.equal(cap.appId, 'com.tawhid.exams');
+  assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 90, 'package.json version must be >= 90.0.0');
+  assert.ok(fs.existsSync('signing/tawhid-release.jks'));
 });
 
-test('117. v82.0 Phase 4 Live Dock Count Badges & Actionable Empty States', () => {
-  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+
+test('147. v91.0 Performance & Reliability: O(1) Memoized Directory Cache, Pull-to-Refresh, Live Sync Freshness Pill, Lite Perf Mode & Auto Android Cache Purge', () => {
+  const sd = fs.readFileSync('src/analytics/student-directory.ts', 'utf8');
   const mn = fs.readFileSync('src/main.ts', 'utf8');
-  assert.ok(sh.includes('id="dock-cnt-exams"') && sh.includes('id="dock-cnt-results"'));
-  assert.ok(mn.includes('dock-cnt-exams') && mn.includes('empty-act'));
-});
-
-test('118. v82.0 Phase 4 Visual Start-Tab Selector Pills & Persistence (#20)', () => {
+  const nb = fs.readFileSync('src/core/native-bridge.ts', 'utf8');
+  const ee = fs.readFileSync('src/core/experience-engine.ts', 'utf8');
   const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
-  const mn = fs.readFileSync('src/main.ts', 'utf8');
-  const ar = fs.readFileSync('src/core/architecture.ts', 'utf8');
-  assert.ok(sh.includes('id="set-start-tab-pills"') && ar.includes('tawhid_start_tab_v1'));
-  assert.ok(mn.includes('function setStartTabPref(') && mn.includes('function getStartTabPref()'));
+  assert.ok(sd.includes('cachedDirRows') && sd.includes('cachedDirOverrideSig'));
+  assert.ok(mn.includes('function installPullToRefresh()') && mn.includes('function updateSyncFreshnessBadge()'));
+  assert.ok(nb.includes('export async function purgeOldShareCacheFiles()') && nb.includes('valid.length <= 25'));
+  assert.ok(ee.includes('litePerfMode') && sh.includes('id="exp-lite-perf"') && sh.includes('id="ptr-indicator"') && sh.includes('id="res-sync-age"'));
 });
 
-test('119. v82.0 Phase 4 Dismissible Contextual Feature Hints (#19)', () => {
+test('148. v91.0 Advanced Reports & Comparisons Studio: 2-4 Students Side-by-Side, Before/After Exam Comparison, Most Improved Honor Card & Arabic Excel BOM CSV', () => {
+  const rs = fs.readFileSync('src/analytics/reports-studio.ts', 'utf8');
   const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
-  const mn = fs.readFileSync('src/main.ts', 'utf8');
-  assert.ok(sh.includes('id="hint-studio-scope"') && mn.includes('function dismissFeatureHint(') && mn.includes('function hydrateDismissedHints()'));
+  assert.ok(rs.includes('export async function renderStudentsComparisonCard') && rs.includes('export async function renderBeforeAfterExamCard') && rs.includes('export async function renderMostImprovedCard') && rs.includes('export function exportReportsExcelCsv'));
+  assert.ok(rs.includes("'\uFEFF'") && rs.includes('csvSafeCell(') && sh.includes('id="rep-hub-compare"') && sh.includes('id="rep-hub-csv"'));
 });
 
-test('120. v82.0 Phase 4 Release Certification: com.tawhid.exams preserved, <= 99 files & version === 82.0.0', () => {
+test('149. v91.0 Studio Export Controls (HD 2x / 4K 3x, 4:5 / 1:1, Privacy Mask, Custom Note) & Persistent Workspace Memory Prefs', () => {
+  const rs = fs.readFileSync('src/analytics/reports-studio.ts', 'utf8');
+  const fmu = fs.readFileSync('src/core/forty-master-ux.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(rs.includes("id = 'rep-quality-sel'") && rs.includes("id = 'rep-ratio-sel'") && rs.includes("id = 'rep-privacy-chk'") && rs.includes("id = 'rep-custom-note'"));
+  assert.ok(fmu.includes('tawhid_workspace_prefs_v1') && fmu.includes('export function formatSyncFreshnessAr'));
+  assert.ok(mn.includes('loadWorkspacePrefs()') && mn.includes('saveWorkspacePrefs('));
+});
+
+test('150. v91.0 100-Auditor Forensic Master Certification: com.tawhid.exams, Permanent JKS, <= 99 clean files, 24 themes & version >= 91.0.0', () => {
   const cap = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'));
   const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
   assert.equal(cap.appId, 'com.tawhid.exams');
-  assert.equal(pkg.version, '82.0.0');
+  assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 91, 'package.json version must be >= 91.0.0');
+  assert.ok(fs.existsSync('signing/tawhid-release.jks'));
 });

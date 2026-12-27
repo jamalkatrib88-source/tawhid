@@ -436,7 +436,7 @@ function doPost(e) {
 function handleSyncDashboard_(payload) {
   const opts = payload || {};
   const resultsOnly = opts.mode === 'results_only';
-  const sinceMs = opts.sinceTimestamp ? (Date.parse(String(opts.sinceTimestamp)) - 60000) : 0;
+  const sinceMs = opts.sinceTimestamp ? (Date.parse(String(opts.sinceTimestamp)) - 300000) : 0;
   const useDelta = Number.isFinite(sinceMs) && sinceMs > 0;
   const { examsSheet, resultsSheet, sessionsSheet } = getSheets_();
   const examsData = resultsOnly ? [] : examsSheet.getDataRange().getValues();
@@ -511,7 +511,7 @@ function handleSyncDashboard_(payload) {
     resultsOnly: resultsOnly,
     exams: exams,
     results: results
-  });
+  , serverTimeIso: new Date().toISOString() });
 }
 
 function handleAiListModels_(payload) {

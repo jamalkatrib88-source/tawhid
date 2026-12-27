@@ -54,13 +54,33 @@ export function isSuspiciousLegacyResult(r: StudentResult): boolean {
   return false;
 }
 
+let cachedDirRef: StudentResult[] | null = null;
+let cachedDirLen = -1;
+let cachedDirOverrideSig = '';
+let cachedDirExclude = true;
+let cachedDirRows: CumulativeStudentRow[] = [];
+
 export function buildCumulativeDirectory(
   results: StudentResult[],
   sortBy: 'name' | 'avg' | 'count' = 'name',
   searchQuery = '',
   excludeCorruptLegacy = true
 ): CumulativeStudentRow[] {
-  const map: Record<string, CumulativeStudentRow> = {};
+  const ovSig = Object.entries(appState.levelOverrides || {}).map(([k, v]) => k + ':' + v).join('|');
+  const firstId = results[0]?.submissionId || '';
+  const lastId = results[results.length - 1]?.submissionId || '';
+  const cacheSig = ovSig + '#' + firstId + '#' + lastId;
+
+  let rows: CumulativeStudentRow[];
+  if (
+    cachedDirRef === results &&
+    cachedDirLen === results.length &&
+    cachedDirExclude === excludeCorruptLegacy &&
+    cachedDirOverrideSig === cacheSig
+  ) {
+    rows = cachedDirRows;
+  } else {
+    const map: Record<string, CumulativeStudentRow> = {};
   results.forEach((r) => {
     if (excludeCorruptLegacy && isSuspiciousLegacyResult(r)) return;
     const nm = normAr(r.studentName);
@@ -94,7 +114,7 @@ export function buildCumulativeDirectory(
     }
   });
 
-  const rows = Object.values(map).map((row) => {
+    rows = Object.values(map).map((row) => {
     const examsVals = Object.values(row.byExam);
     row.examCount = examsVals.length;
     row.totalScore = examsVals.reduce((s, e) => s + e.score, 0);
@@ -109,11 +129,17 @@ export function buildCumulativeDirectory(
             row.submissions.length
         )
       : 0;
-    return row;
-  });
+      return row;
+    });
+    cachedDirRef = results;
+    cachedDirLen = results.length;
+    cachedDirExclude = excludeCorruptLegacy;
+    cachedDirOverrideSig = cacheSig;
+    cachedDirRows = rows;
+  }
 
   const q = normAr(searchQuery);
-  const filtered = q ? rows.filter((r) => r.norm.includes(q)) : rows;
+  const filtered = q ? rows.filter((r) => r.norm.includes(q)) : rows.slice();
 
   if (sortBy === 'avg') {
     filtered.sort((a, b) => (b.avgPct - a.avgPct) || a.displayName.localeCompare(b.displayName, 'ar'));
@@ -508,7 +534,7 @@ export async function exportCumulativeGradebookImage(
 
   const fname = 'كشف_العلامات_الشامل_' + finalW + 'x' + finalH + '.png';
   if (shareMode === 'download') {
-    const bin = atob(finalDataUrl.split(',')[1]);
+    const bin = atob((finalDataUrl.split(',')[1] || ''));
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     triggerBlobDownload(new Blob([bytes], { type: 'image/png' }), fname);
@@ -516,7 +542,7 @@ export async function exportCumulativeGradebookImage(
   } else {
     await shareBase64File(
       fname,
-      finalDataUrl.split(',')[1],
+      (finalDataUrl.split(',')[1] || ''),
       'image/png',
       'كشف العلامات التراكمي الشامل',
       'كشف العلامات التراكمي — ' + (appState.settings.schoolName || DEFAULTS.schoolName) + ' (' + finalW + '×' + finalH + ')'
@@ -700,7 +726,7 @@ export async function exportStudentTranscriptImage(
 
   const fname = 'محصلة_' + studentName.slice(0, 18).replace(/\s+/g, '_') + '_' + finalW + 'x' + finalH + '.png';
   if (shareMode === 'download') {
-    const bin = atob(finalDataUrl.split(',')[1]);
+    const bin = atob((finalDataUrl.split(',')[1] || ''));
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     triggerBlobDownload(new Blob([bytes], { type: 'image/png' }), fname);
@@ -708,7 +734,7 @@ export async function exportStudentTranscriptImage(
   } else {
     await shareBase64File(
       fname,
-      finalDataUrl.split(',')[1],
+      (finalDataUrl.split(',')[1] || ''),
       'image/png',
       'بطاقة محصّلة الطالب: ' + studentName,
       'محصّلة الطالب ' + studentName + ' عبر جميع الاختبارات (' + avg + '%)'

@@ -136,7 +136,15 @@ export const THEMES = [
   { id: 'damascus-rose',  name: 'الورد الدمشقي',        dot: '#BE185D', status: '#FDF4F6' },
   { id: 'espresso-gold',  name: 'الإسبريسو والذهب',     dot: '#F5C451', status: '#120E0B' },
   { id: 'azure-clarity',  name: 'الأزرق الصافي',        dot: '#2563EB', status: '#EFF6FF' },
-  { id: 'plum-velvet',    name: 'البنفسجي المخملي',     dot: '#A855F7', status: '#140D24' }
+  { id: 'plum-velvet',    name: 'البنفسجي المخملي',     dot: '#A855F7', status: '#140D24' },
+  { id: 'silk-alabaster', name: 'الحرير الأبيض النقي',  dot: '#0F172A', status: '#FFFFFF' },
+  { id: 'desert-ivory',   name: 'العاجي الدافئ للقراءة',dot: '#9A6B16', status: '#FBF7EE' },
+  { id: 'teal-mosque',    name: 'الفيروز المسجدي 2027', dot: '#14B8A6', status: '#041C1B' },
+  { id: 'sapphire-studio',name: 'الياقوت الأزرق العصري',dot: '#3B82F6', status: '#081226' },
+  { id: 'charcoal-amber', name: 'الفحمي والكهرمان',     dot: '#F59E0B', status: '#111215' },
+  { id: 'nordic-mint',    name: 'النعناع الإسكندنافي',  dot: '#059669', status: '#F2FBF7' },
+  { id: 'royal-burgundy', name: 'العنّابي الملكي',       dot: '#9F1239', status: '#FDF5F7' },
+  { id: 'olive-parchment',name: 'المخطوطة الزيتونية',   dot: '#4D7C0F', status: '#F7F8F0' }
 ];
 
 export const LEVEL_META: Array<{ id: LevelId; label: string; ageRange: string }> = [
@@ -345,27 +353,37 @@ export const POSTER_ARCHS: Array<{ id: PosterArchId; tag: string; name: string; 
   }
 ];
 
-export const AWARD_ARCHS: Array<{ id: AwardArchId; name: string }> = [
-  { id: 'royal_marble_gold',    name: 'الرخام الأبيض والذهب' },
-  { id: 'andalus_emerald_gold', name: 'الزمرد الأندلسي والذهب' },
-  { id: 'academic_ivory_seal',  name: 'الشهادة الأكاديمية العاجية' },
-  { id: 'growth_sprout',        name: 'شهادة التحسّن والبراعم' },
-  { id: 'obsidian_prestige',    name: 'الأسود الملكي والذهب' },
-  { id: 'girly_pearl_rose',     name: 'اللؤلؤ والورود (بناتي)' },
-  { id: 'girly_purple_stars',   name: 'البنفسجي والنجوم (بناتي)' },
-  { id: 'girly_floral_pastel',  name: 'الباستيل الهادئ (بناتي)' },
-  { id: 'boyish_space_hero',    name: 'بطل الفضاء (صبياني)' },
-  { id: 'boyish_sport_blue',    name: 'الأزرق الرياضي (صبياني)' },
-  { id: 'harvard_a4_landscape', name: 'شهادة A4 أفقية للطباعة' },
-  { id: 'harvard_diploma',      name: 'دبلوم هارفارد العاجي' },
-  { id: 'royal_laurel',         name: 'إكليل الغار الزمردي' },
-  { id: 'minimal_nordic',       name: 'المينيمال الإسكندنافي' },
-  { id: 'sprout_garden',        name: 'حديقة البراعم الهادئة' },
-  { id: 'crystal_slab',         name: 'الكريستال الكحلي الهادئ' },
-  { id: 'titanium_medallion',   name: 'التيتانيوم العلمي' },
-  { id: 'neon_champion',        name: 'البطل الرقمي المتوازن' },
-  { id: 'skill_badge',          name: 'وسام الإتقان المهاري' },
-  { id: 'podium_honor',         name: 'منصة الشرف 3D' }
+export type AwardCategoryId = 'all' | 'royal' | 'heritage' | 'girly' | 'boyish' | 'kids' | 'modern';
+
+export const AWARD_ARCHS: Array<{ id: AwardArchId; name: string; cat: AwardCategoryId }> = [
+  { id: 'royal_marble_gold',      name: 'الرخام الأبيض والذهب',        cat: 'royal' },
+  { id: 'andalus_emerald_gold',   name: 'الزمرد الأندلسي والذهب',      cat: 'heritage' },
+  { id: 'quran_gold_mosque',      name: 'تاج القرآن والمصحف الذهبي',   cat: 'heritage' },
+  { id: 'damascus_jasmine_gold',  name: 'الياسمين الدمشقي والذهب',     cat: 'heritage' },
+  { id: 'turkish_ottoman_blue',   name: 'الفيروز العثماني المذهّب',    cat: 'heritage' },
+  { id: 'sunset_crimson_royal',   name: 'شفق الياقوت والذهب الملكي',   cat: 'royal' },
+  { id: 'academic_ivory_seal',    name: 'الشهادة الأكاديمية العاجية',  cat: 'royal' },
+  { id: 'obsidian_prestige',      name: 'الأسود الملكي والذهب',        cat: 'royal' },
+  { id: 'growth_sprout',          name: 'شهادة التحسّن والبراعم',      cat: 'kids' },
+  { id: 'kids_balloon_sky',       name: 'منطاد الطموح والسحاب (براعم)', cat: 'kids' },
+  { id: 'kids_rainbow_star',      name: 'قوس الإبداع والنجوم (براعم)', cat: 'kids' },
+  { id: 'girly_pearl_rose',       name: 'اللؤلؤ والورود (بناتي)',      cat: 'girly' },
+  { id: 'girly_butterfly_lilac',  name: 'فراشات الخزامى واللؤلؤ (بناتي)', cat: 'girly' },
+  { id: 'girly_purple_stars',     name: 'البنفسجي والنجوم (بناتي)',    cat: 'girly' },
+  { id: 'girly_floral_pastel',    name: 'الباستيل الهادئ (بناتي)',     cat: 'girly' },
+  { id: 'boyish_champion_shield', name: 'درع الفارس والأبطال (صبياني)', cat: 'boyish' },
+  { id: 'boyish_space_hero',      name: 'بطل الفضاء (صبياني)',         cat: 'boyish' },
+  { id: 'boyish_sport_blue',      name: 'الأزرق الرياضي (صبياني)',     cat: 'boyish' },
+  { id: 'harvard_a4_landscape',   name: 'شهادة A4 أفقية للطباعة',      cat: 'royal' },
+  { id: 'harvard_diploma',        name: 'دبلوم هارفارد العاجي',        cat: 'royal' },
+  { id: 'royal_laurel',           name: 'إكليل الغار الزمردي',         cat: 'heritage' },
+  { id: 'minimal_nordic',         name: 'المينيمال الإسكندنافي',       cat: 'modern' },
+  { id: 'sprout_garden',          name: 'حديقة البراعم الهادئة',       cat: 'kids' },
+  { id: 'crystal_slab',           name: 'الكريستال الكحلي الهادئ',     cat: 'modern' },
+  { id: 'titanium_medallion',     name: 'التيتانيوم العلمي',           cat: 'modern' },
+  { id: 'neon_champion',          name: 'البطل الرقمي المتوازن',       cat: 'modern' },
+  { id: 'skill_badge',            name: 'وسام الإتقان المهاري',        cat: 'modern' },
+  { id: 'podium_honor',           name: 'منصة الشرف 3D',               cat: 'royal' }
 ];
 
 export const appState = {
@@ -441,6 +459,9 @@ export const appState = {
   awardBgImg: null as HTMLImageElement | null,
   awardBgDataUrl: '',
   awardHideScore: false,
+  awardEcoPrint: false,
+  awardHideMeta: false,
+  awardCategory: 'all' as AwardCategoryId,
   awardSkillBadge: 'نجم التحسّن والتفوّق',
   customBrandPrimary: '',
   customBrandAccent: '',
@@ -509,19 +530,28 @@ export async function hydrateAllFromIDB(): Promise<void> {
   if (wd && typeof wd === 'object') appState.waDispatched = wd;
 }
 
-export function loadAllLocal(): void {
+function safeReadLocalJson<T>(key: string, fallback: T): T {
   try {
-    const s = JSON.parse(localStorage.getItem('tawhid_settings_v1') || 'null');
-    if (s && typeof s === 'object') {
-      appState.settings = { ...DEFAULTS, ...s };
-      if (!THEMES.some((t) => t.id === appState.settings.theme)) appState.settings.theme = 'cobalt-2027';
-    }
-    const ex = JSON.parse(localStorage.getItem('tawhid_cache_exams_v1') || '[]'); if (Array.isArray(ex)) appState.exams = ex;
-    const rs = JSON.parse(localStorage.getItem('tawhid_cache_results_v1') || '[]'); if (Array.isArray(rs)) appState.results = rs;
-    const ro = JSON.parse(localStorage.getItem('tawhid_rosters_v1') || '[]'); if (Array.isArray(ro)) appState.rosters = ro;
-    const qb = JSON.parse(localStorage.getItem('tawhid_qbank_v1') || '[]'); if (Array.isArray(qb)) appState.qBank = qb;
-    const dm = JSON.parse(localStorage.getItem('tawhid_discovered_models_v2') || '[]'); if (Array.isArray(dm)) appState.discoveredModels = dm;
-    const at = JSON.parse(localStorage.getItem('tawhid_attendance_v1') || '[]'); if (Array.isArray(at)) appState.attendance = at;
-    const oq = JSON.parse(localStorage.getItem('tawhid_offline_queue_v1') || '[]'); if (Array.isArray(oq)) appState.offlineQueue = oq;
-  } catch (_) {}
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as unknown;
+    return parsed === null || parsed === undefined ? fallback : (parsed as T);
+  } catch (_) {
+    return fallback;
+  }
+}
+
+export function loadAllLocal(): void {
+  const s = safeReadLocalJson<Record<string, unknown> | null>('tawhid_settings_v1', null);
+  if (s && typeof s === 'object' && !Array.isArray(s)) {
+    appState.settings = { ...DEFAULTS, ...(s as Partial<Settings>) };
+    if (!THEMES.some((t) => t.id === appState.settings.theme)) appState.settings.theme = 'cobalt-2027';
+  }
+  const ex = safeReadLocalJson<unknown>('tawhid_cache_exams_v1', []); if (Array.isArray(ex)) appState.exams = ex as ExamRecord[];
+  const rs = safeReadLocalJson<unknown>('tawhid_cache_results_v1', []); if (Array.isArray(rs)) appState.results = rs as StudentResult[];
+  const ro = safeReadLocalJson<unknown>('tawhid_rosters_v1', []); if (Array.isArray(ro)) appState.rosters = ro as Roster[];
+  const qb = safeReadLocalJson<unknown>('tawhid_qbank_v1', []); if (Array.isArray(qb)) appState.qBank = qb as Question[];
+  const dm = safeReadLocalJson<unknown>('tawhid_discovered_models_v2', []); if (Array.isArray(dm)) appState.discoveredModels = dm as typeof appState.discoveredModels;
+  const at = safeReadLocalJson<unknown>('tawhid_attendance_v1', []); if (Array.isArray(at)) appState.attendance = at as AttendanceRecord[];
+  const oq = safeReadLocalJson<unknown>('tawhid_offline_queue_v1', []); if (Array.isArray(oq)) appState.offlineQueue = oq as typeof appState.offlineQueue;
 }

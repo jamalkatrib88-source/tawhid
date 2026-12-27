@@ -2129,6 +2129,8 @@
         const certWrap = $('cert-preview-wrap'), certBtn = $('cert-actions-row');
         const revSec = $('review-section'), revList = $('review-list');
         const broBtn = $('btn-another-brother'), delivNote = $('res-delivery-note');
+        const rcpSeed = String((res.submissionId || '') + '|' + (res.studentName || '') + '|' + (res.percentage ?? ''));
+        const rcpId = 'TW-RCP-' + fnv1aSeal(rcpSeed).slice(0, 6).toUpperCase();
 
         revList.innerHTML = '';
         certWrap.classList.add('hidden');
@@ -2148,7 +2150,7 @@
           gradeEl.classList.remove('hidden');
           gradeEl.textContent = 'تم استلام ورقتك بنجاح ✓';
           encEl.textContent = res.customEndMessage || ('أحسنت! وصلت إجاباتك إلى الأستاذ ' + (res.signature || 'جمال خالد قطريب') + '، ترقّب إعلان نتيجتك وبطاقتك التحفيزية على المجموعة.');
-          delivNote.textContent = '🔒 النتيجة مخفية مؤقتاً بقرار المعلم، وسيتم إرسال النتائج والبطاقات إليكم قريباً.';
+          delivNote.textContent = '🔒 النتيجة مخفية مؤقتاً بقرار المعلم، وسيتم إرسال النتائج والبطاقات إليكم قريباً • رقم إيصال التسليم: ' + rcpId;
           revSec.classList.add('hidden');
           showView('view-result');
           playCompleteChime();
@@ -2183,11 +2185,11 @@
         scoreEl.textContent = res.score + ' / ' + res.totalPoints;
         gradeEl.textContent = (res.gradeLabel || '') + ' — ' + pct + '%';
         encEl.textContent = encourage;
-        delivNote.textContent = res.practiceMode
+        delivNote.textContent = (res.practiceMode
           ? '🌱 انتهت جولة التدريب بنجاح! يمكنك الإعادة متى شئت لرفع مستواك.'
           : (res.showCard
             ? '✅ تم تسجيل نتيجتك وإرسالها بنجاح إلى تطبيق المعلم.'
-            : '✅ تم تسجيل نتيجتك وإرسالها إلى الأستاذ ' + (res.signature || 'جمال خالد قطريب') + ' لإرسال بطاقتك على المجموعة.');
+            : '✅ تم تسجيل نتيجتك وإرسالها إلى الأستاذ ' + (res.signature || 'جمال خالد قطريب') + ' لإرسال بطاقتك على المجموعة.')) + ' • رقم إيصال التسليم: ' + rcpId;
 
         const wmEl = $('exam-watermark'); if (wmEl) wmEl.classList.add('hidden');
         if (res.feedbackDelayedUntil) {

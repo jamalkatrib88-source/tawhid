@@ -299,6 +299,54 @@ function buildBodyByFormat(deck: EduCardDeck, sl: EduCardSlide, editable: boolea
     );
   }
 
+
+  if (deck.format === 'mindmap') {
+    const branches = items.slice(0, 6);
+    const cols = branches.length >= 4 ? 'c2' : 'c1';
+    const uid = nextCardSvgUid();
+    const stemSvg =
+      '<svg viewBox="0 0 600 44" style="width:100%;height:34px;display:block;margin:-2px auto 4px;" aria-hidden="true">' +
+      '<defs><linearGradient id="mm_' + uid + '" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="var(--ec-accent)"/><stop offset="100%" stop-color="var(--ec-accent-2, var(--ec-accent))"/></linearGradient></defs>' +
+      '<path d="M300 2 V20 M300 20 C300 32 130 22 130 42 M300 20 C300 32 470 22 470 42 M300 20 V42" fill="none" stroke="url(#mm_' + uid + ')" stroke-width="3.5" stroke-linecap="round"/>' +
+      '<circle cx="300" cy="20" r="6" fill="var(--ec-accent)"/></svg>';
+    return (
+      '<div class="ec-mindmap-wrap">' +
+        '<div class="ec-mm-root">' +
+          '<span class="ec-mm-root-icon">' + pickSemanticIconSvg(sl.heading) + '</span>' +
+          '<span class="ec-mm-root-txt">' + formatRichArabic(sl.heading) + '</span>' +
+        '</div>' +
+        stemSvg +
+        '<div class="ec-grid ' + cols + '">' +
+        branches.map((it, idx) =>
+          '<div class="ec-mm-node">' +
+            '<div class="ec-num" style="border-radius:50%;">' + String(idx + 1) + '</div>' +
+            '<div class="ec-card-txt">' +
+              '<h3 class="ec-ctitle ab-editable" data-ec-item="' + idx + '" data-ec-key="title"' + ce + '>' + formatRichArabic(it.title) + '</h3>' +
+              (it.text ? '<p class="ec-ctext ab-editable" data-ec-item="' + idx + '" data-ec-key="text"' + ce + '>' + formatRichArabic(it.text) + '</p>' : '') +
+            '</div>' +
+          '</div>'
+        ).join('') +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  if (deck.format === 'timeline') {
+    return (
+      '<div class="ec-tl-wrap">' +
+      items.slice(0, 6).map((it, idx) =>
+        '<div class="ec-tl-row">' +
+          '<div class="ec-tl-rail"><span class="ec-tl-node">' + String(idx + 1) + '</span>' + (idx < Math.min(items.length, 6) - 1 ? '<span class="ec-tl-line"></span>' : '') + '</div>' +
+          '<div class="ec-tl-card">' +
+            '<h3 class="ec-ctitle ab-editable" data-ec-item="' + idx + '" data-ec-key="title"' + ce + '>' + formatRichArabic(it.title) + '</h3>' +
+            (it.text ? '<p class="ec-ctext ab-editable" data-ec-item="' + idx + '" data-ec-key="text"' + ce + '>' + formatRichArabic(it.text) + '</p>' : '') +
+          '</div>' +
+        '</div>'
+      ).join('') +
+      '</div>'
+    );
+  }
+
   // Default: 'summary' Bento Grid (smart 1-col for <=3 items, 2-col for >=4 items)
   const use2Col = items.length >= 4 && deck.ratio !== '9:16';
   const oddHero = use2Col && items.length % 2 === 1;

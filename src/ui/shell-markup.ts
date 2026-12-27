@@ -1,6 +1,6 @@
 import { ICONS } from './icons';
 
-function buildHeaderAndChrome(): string {
+export function buildShellMarkup(): string {
   return `
   <div id="top-progress" class="top-progress hidden"></div>
   <div id="smart-notif-banner" class="smart-notif-banner hidden" role="status" aria-live="polite"></div>
@@ -21,7 +21,7 @@ function buildHeaderAndChrome(): string {
         <div class="brand-emblem">${ICONS.shield}</div>
         <div class="brand-info">
           <h1 class="brand-title" id="hdr-school">مدرسة التوحيد</h1>
-          <p class="brand-sub"><span id="net-dot" class="status-dot"></span><span id="hdr-teacher">جمال خالد قطريب • v82.0</span></p>
+          <p class="brand-sub"><span id="net-dot" class="status-dot"></span><span id="hdr-teacher">جمال خالد قطريب • v91.0</span></p>
         </div>
       </div>
       <div class="top-actions">
@@ -36,6 +36,7 @@ function buildHeaderAndChrome(): string {
   </header>
 
   <main class="shell">
+    <div id="ptr-indicator" class="ptr-indicator hidden" aria-live="polite">↓ اسحب للأسفل للتحديث الفوري...</div>
     <div id="ctx-crumb" class="ctx-crumb">
       <div class="ctx-crumb-path" id="ctx-crumb-txt">أنت هنا: <strong>الرئيسية</strong></div>
       <div class="ctx-crumb-acts">
@@ -47,11 +48,7 @@ function buildHeaderAndChrome(): string {
       <span id="offline-status-txt" style="font-size:0.76rem;font-weight:800;">✈️ الوضع المحلي (أوفلاين)</span>
       <div style="display:flex;gap:5px;flex-shrink:0;"><button id="btn-sync-queue-mgr" class="btn btn-outline btn-xs" type="button" onclick="App.openSyncQueueManagerModal()">📋 الطابور</button><button id="offline-sync-now-btn" class="btn btn-primary btn-xs hidden" type="button" onclick="App.syncAll(true)">🔄 مزامنة</button></div>
     </div>
-`;
-}
-
-function buildHomeSection(): string {
-  return `    <!-- ==================== 1. الرئيسية ==================== -->
+    <!-- ==================== 1. الرئيسية ==================== -->
     <section id="page-home" class="page active">
       <div id="judge-banner" class="alert alert-warn hidden">
         <div style="font-weight:900;margin-bottom:4px;">وضع العرض التحكيمي مُفعّل — بياناتك الحقيقية محفوظة بأمان.</div>
@@ -74,6 +71,7 @@ function buildHomeSection(): string {
         <div class="btn-row">
           <button class="btn btn-primary btn-sm" type="button" onclick="App.quickLaunchExam()">${ICONS.exam} اختبار 3 مستويات</button>
           <button class="btn btn-gold btn-sm" type="button" onclick="App.goTab('studio')">${ICONS.palette} استوديو البطاقات</button>
+          <button id="btn-home-reports-hd" class="btn btn-outline btn-sm" type="button" onclick="App.openVisualReportsStudio('batch')">${ICONS.chart} التقارير والمقارنات HD</button>
         </div>
       </div>
 
@@ -147,7 +145,7 @@ function buildHomeSection(): string {
       </div>
 
       <details id="home-tools-drawer" class="drawer">
-        <summary><span>أدوات سريعة (التشخيص، المستويات، واتساب، الإنقاذ)</span><span class="badge b-accent">v82.0</span></summary>
+        <summary><span>أدوات سريعة (التشخيص، المستويات، واتساب، الإنقاذ)</span><span class="badge b-accent">v91.0</span></summary>
         <div class="drawer-body">
           <div class="btn-row" style="margin-bottom:8px;">
             <button class="btn btn-gold btn-xs" type="button" onclick="App.openLevelPromotionRadar()">📊 رادار المستويات</button>
@@ -169,11 +167,7 @@ function buildHomeSection(): string {
       </details>
     </section>
 
-`;
-}
-
-function buildStudioSection(): string {
-  return `    <!-- ==================== 2. استوديو البطاقات التعليمية العالمي (v82.0) ==================== -->
+    <!-- ==================== 2. استوديو البطاقات التعليمية العالمي (v91.0) ==================== -->
     <section id="page-studio" class="page">
       <div class="split-pane">
         <div>
@@ -205,6 +199,13 @@ function buildStudioSection(): string {
             <button class="btn btn-outline btn-xs" type="button" onclick="App.stepCardSlide(1)">التالية ◀</button>
           </div>
 
+          <div id="cs-quick-fmt-strip" class="h-strip" style="margin:6px 0;">
+            <button class="chip-btn" data-qfmt="summary" type="button" onclick="App.onCardDesignChange('format','summary')">🧩 ملخص</button>
+            <button class="chip-btn" data-qfmt="qa" type="button" onclick="App.onCardDesignChange('format','qa')">❓ سؤال وجواب</button>
+            <button class="chip-btn" data-qfmt="mindmap" type="button" onclick="App.onCardDesignChange('format','mindmap')">🗺️ خريطة ذهنية</button>
+            <button class="chip-btn" data-qfmt="timeline" type="button" onclick="App.onCardDesignChange('format','timeline')">⏳ خط زمني</button>
+            <button class="chip-btn" data-qfmt="compare" type="button" onclick="App.onCardDesignChange('format','compare')">⚖️ مقارنة</button>
+          </div>
           <div class="cs-tool-dock">
             <button id="cs-btn-ai" class="cs-tool-btn" type="button" onclick="App.toggleCardPanel('ai')"><span class="cs-tool-ico">${ICONS.spark}</span><span>ذكاء AI</span></button>
             <button id="cs-btn-design" class="cs-tool-btn" type="button" onclick="App.toggleCardPanel('design')"><span class="cs-tool-ico">${ICONS.palette}</span><span>التصميم</span></button>
@@ -236,7 +237,6 @@ function buildStudioSection(): string {
               </select>
             </div>
             <div id="cs-files-chips" class="file-chips"></div>
-            <div id="hint-studio-scope" class="hint-banner"><span>💡 تلميح: يمكنك تحديد اسم درس أو أرقام صفحات أدناه لاستخراج بطاقات دقيقة دون حشو.</span><button class="btn btn-outline btn-xs" type="button" onclick="App.dismissFeatureHint('studio_scope')" aria-label="إخفاء التلميح">فهمت ✕</button></div>
             <div style="border:1.5px solid var(--border);border-radius:14px;padding:9px;margin-bottom:8px;background:var(--surface-2);">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;">
                 <strong style="font-size:0.78rem;">🎯 تحديد نطاق الاستخراج من الملف (دقة 100%)</strong>
@@ -365,11 +365,7 @@ function buildStudioSection(): string {
       </div>
     </section>
 
-`;
-}
-
-function buildExamsSection(): string {
-  return `    <!-- ==================== 3. الاختبارات (صانع كامل + المنشورة + البنك) ==================== -->
+    <!-- ==================== 3. الاختبارات (صانع كامل + المنشورة + البنك) ==================== -->
     <section id="page-exams" class="page">
       <div class="seg c3">
         <button id="ex-tab-create" class="seg-btn active" type="button" onclick="App.setExamsView('create')">صانع جديد</button>
@@ -392,6 +388,8 @@ function buildExamsSection(): string {
 
         <div id="ex-step-1" class="card">
           <div class="h-strip">
+            <button class="chip-btn" type="button" onclick="App.applyExamPreset('quick5')">⚡ قصير (5 أسئلة)</button>
+            <button class="chip-btn" type="button" onclick="App.applyExamPreset('full10')">📘 شامل (10 أسئلة)</button>
             <button class="chip-btn" type="button" onclick="App.applyExamPreset('multi3')">3 مستويات عمرية</button>
             <button class="chip-btn" type="button" onclick="App.applyExamPreset('islamic')">التربية الإسلامية</button>
             <button class="chip-btn" type="button" onclick="App.applyExamPreset('arabic')">اللغة العربية</button>
@@ -695,17 +693,13 @@ function buildExamsSection(): string {
       </div>
     </section>
 
-`;
-}
-
-function buildResultsSection(): string {
-  return `    <!-- ==================== 4. النتائج والصف الموحّد والقياس السيكومتري ==================== -->
+    <!-- ==================== 4. النتائج والصف الموحّد والقياس السيكومتري ==================== -->
     <section id="page-results" class="page">
       <div class="seg c4">
         <button id="res-t-papers" class="seg-btn active" type="button" onclick="App.setResultsView('papers')">الأوراق</button>
         <button id="res-t-classes" class="seg-btn" type="button" onclick="App.setResultsView('classes')">الطلاب 8K</button>
         <button id="res-t-lms" class="seg-btn" type="button" onclick="App.setResultsView('lms')">الحضور ⭐</button>
-        <button id="res-t-analytics" class="seg-btn" type="button" onclick="App.setResultsView('analytics')">التحليل</button>
+        <button id="res-t-analytics" class="seg-btn" type="button" onclick="App.setResultsView('analytics')">التقارير</button>
       </div>
 
       <div id="res-filter-card" class="card">
@@ -713,15 +707,24 @@ function buildResultsSection(): string {
           <select id="res-exam-sel" class="select" onchange="App.renderResults()"><option value="">جميع الاختبارات</option></select>
           <input id="res-search" class="input" type="text" placeholder="🔍 بحث باسم الطالب..." oninput="App.renderResultsDebounced()" />
         </div>
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+        <div id="res-kpi-strip" class="res-kpi-strip" style="margin-bottom:8px;">
+          <button id="res-kpi-avg-btn" class="res-kpi-pill" type="button" onclick="App.resetResultsFilters()"><span>المتوسط</span><strong id="res-kpi-avg">0%</strong></button>
+          <button id="res-kpi-pass-btn" class="res-kpi-pill" type="button" onclick="App.quickFilterResultsGrade('low')"><span>متابعة</span><strong id="res-kpi-low">0</strong></button>
+          <button id="res-kpi-top-btn" class="res-kpi-pill" type="button" onclick="App.quickFilterResultsGrade('top')"><span>متفوّقون 85%+</span><strong id="res-kpi-top">0</strong></button>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
           <span id="res-count-lbl" class="muted" style="font-size:0.78rem;font-weight:800;">0 نتيجة</span>
+          <span id="res-sync-age" class="muted" style="font-size:0.72rem;font-weight:800;">🕒 بانتظار المزامنة</span>
           <button id="btn-res-reset-flt" class="btn btn-outline btn-xs hidden" type="button" onclick="App.resetResultsFilters()">مسح التصفية ✕</button>
         </div>
         <div class="grid-2" style="margin-bottom:8px;">
           <button class="btn btn-gold btn-sm" type="button" onclick="App.openPodiumHonorRoll()">🏆 منصة الشرف 3D</button>
-          <button class="btn btn-success btn-sm" type="button" onclick="App.shareResultsWhatsApp()">📲 تقرير واتساب</button>
+          <button id="btn-res-reports-hd" class="btn btn-primary btn-sm" type="button" onclick="App.openVisualReportsStudio('batch')">📊 تقارير ومشاركة HD</button>
         </div>
-        <details class="drawer" style="margin-top:0;margin-bottom:8px;">
+        <div style="margin-bottom:8px;">
+          <button class="btn btn-success btn-block btn-xs" type="button" onclick="App.shareResultsWhatsApp()">📲 إرسال تقرير نصي سريع لواتساب</button>
+        </div>
+        <details id="res-adv-filters-drawer" class="drawer" style="margin-top:0;margin-bottom:8px;">
           <summary><span>تصفية متقدمة (المستوى، الترتيب، التقدير، النزاهة)</span><span class="badge b-accent">فلاتر</span></summary>
           <div class="drawer-body">
             <div class="grid-2" style="margin-bottom:8px;">
@@ -800,6 +803,7 @@ function buildResultsSection(): string {
             <button class="btn btn-gold btn-xs" type="button" onclick="App.exportCumulativeImage('download')">حفظ كشف 8K PNG على الجهاز</button>
             <button class="btn btn-outline btn-xs" type="button" onclick="App.openBatchMergeModal()">🔍 دمج الأسماء المتشابهة تلقائياً</button>
             <button class="btn btn-gold btn-xs" type="button" onclick="App.openLevelPromotionRadar()">📊 رادار المستويات والترقية</button>
+            <button id="btn-bulk-phones" class="btn btn-outline btn-xs" type="button" onclick="App.openBulkParentPhonesModal()">📞 استيراد أرقام أولياء الأمور</button>
             <button class="btn btn-outline btn-xs" type="button" onclick="App.pushStudentMetaCloud()">☁️ حفظ بيانات الطلاب والمستويات</button>
           </div>
           <div class="grid-2" style="margin-bottom:8px;">
@@ -809,6 +813,12 @@ function buildResultsSection(): string {
               <option value="avg">الأعلى معدلاً تراكمياً</option>
               <option value="count">الأكثر مشاركة بالاختبارات</option>
             </select>
+          </div>
+          <div id="cls-quick-flt" class="h-strip" style="margin-bottom:8px;">
+            <button class="chip-btn active" data-sqf="all" type="button" onclick="App.setStudentQuickFilter('all')">الكل</button>
+            <button class="chip-btn" data-sqf="top85" type="button" onclick="App.setStudentQuickFilter('top85')">⭐ متفوّقون 85%+</button>
+            <button class="chip-btn" data-sqf="needs_help" type="button" onclick="App.setStudentQuickFilter('needs_help')">⚠️ متابعة</button>
+            <button class="chip-btn" data-sqf="no_phone" type="button" onclick="App.setStudentQuickFilter('no_phone')">📵 بلا واتساب</button>
           </div>
           <div id="cls-typo-banner" class="alert alert-warn hidden" style="margin-bottom:10px;"></div>
           <div class="seg c2" style="margin-bottom:10px;">
@@ -839,6 +849,23 @@ function buildResultsSection(): string {
       </div>
 
             <div id="res-view-analytics" class="hidden">
+        <div id="res-reports-hub" class="card">
+          <div class="card-hd">
+            <h3 class="card-ttl">📊 استوديو التقارير والمقارنات والمشاركة الجماعية (HD)</h3>
+            <span class="badge b-ok">دقة عالية 2x</span>
+          </div>
+          <p class="muted" style="font-size:0.76rem;margin-bottom:10px;">ولّد بطاقات تطور وتقارير ومقارنات احترافية وشاركها كصور عالية الدقة (فردياً أو كل الصور دفعة واحدة):</p>
+          <div class="rep-hub-grid">
+            <button id="rep-hub-student" class="rep-hub-btn" type="button" onclick="App.openVisualReportsStudio('student')"><strong>👤 تقرير تطور طالب</strong><span>منحنى 1 ← 2 ← 3 ← 4</span></button>
+            <button id="rep-hub-batch" class="rep-hub-btn rep-hub-accent" type="button" onclick="App.openVisualReportsStudio('batch')"><strong>📦 عدة طلاب دفعة واحدة</strong><span>مشاركة كل الصور معاً</span></button>
+            <button id="rep-hub-level" class="rep-hub-btn" type="button" onclick="App.openVisualReportsStudio('level')"><strong>🎯 تقرير مستوى مستقل</strong><span>L1 أو L2 أو L3 + مقارنة</span></button>
+            <button id="rep-hub-exam" class="rep-hub-btn" type="button" onclick="App.openVisualReportsStudio('exam')"><strong>📝 تقرير اختبار كامل</strong><span>الأوائل والتوزيع وأصعب سؤال</span></button>
+            <button id="rep-hub-all" class="rep-hub-btn" type="button" onclick="App.openVisualReportsStudio('all')"><strong>📚 ألبوم جميع الطلاب</strong><span>صفحات 1، 2، 3... دفعة واحدة</span></button>
+            <button id="rep-hub-compare" class="rep-hub-btn" type="button" onclick="App.openVisualReportsStudio('compare')"><strong>⚖️ مقارنات والأكثر تطوّراً</strong><span>طلاب / قبلي ⇄ بعدي</span></button>
+            <button id="rep-hub-csv" class="rep-hub-btn" type="button" onclick="App.exportReportsExcelCsv()"><strong>📑 جدول Excel عربي (CSV)</strong><span>تصدير نظيف بلا طلاسم</span></button>
+            <button id="rep-hub-sync" class="rep-hub-btn" type="button" onclick="App.syncAll(true)"><strong>🔄 تحديث فوري كامل</strong><span>جلب أحدث النتائج الآن</span></button>
+          </div>
+        </div>
         <div class="card">
           <div class="card-hd"><h3 class="card-ttl">التحليل الأكاديمي والسيكومتري المتقدم</h3></div>
           <div class="kpi-grid" style="margin-bottom:8px;">
@@ -856,11 +883,7 @@ function buildResultsSection(): string {
       </div>
     </section>
 
-`;
-}
-
-function buildSettingsSection(): string {
-  return `    <!-- ==================== 5. الإعدادات الكاملة (3 تبويبات كاملة!) ==================== -->
+    <!-- ==================== 5. الإعدادات الكاملة (3 تبويبات كاملة!) ==================== -->
     <section id="page-settings" class="page">
       <div class="set-search-wrap">
         <div style="display:flex;gap:6px;align-items:center;"><input id="set-search-in" class="input" type="search" placeholder="🔍 ابحث عن أي خيار أو إعداد (مثال: صوت، مستويات، رجوع، شهادة، خط، وقت)..." oninput="App.filterSettingsCards(this.value)" /><button id="set-search-clr" class="btn btn-outline btn-xs hidden" type="button" onclick="App.clearSettingsSearch()" aria-label="مسح البحث">✕</button></div>
@@ -984,11 +1007,11 @@ function buildSettingsSection(): string {
         <div class="card set-card">
           <div class="card-hd"><h3 class="card-ttl">الإعدادات الافتراضية للبطاقات التشجيعية والشهادات (20 قالباً محلياً)</h3></div>
           <div class="grid-2">
-            <div class="field"><label for="set-cert-l1">قالب شهادة المستوى 1 (5–8)</label><select id="set-cert-l1" class="select"><option value="sprout_garden" selected>حديقة البراعم</option><option value="crystal_slab">لوح الكريستال 2027</option><option value="harvard_diploma">دبلوم هارفارد العاجي</option><option value="royal_laurel">إكليل الغار الملكي</option><option value="neon_champion">وسام البطل الرقمي</option><option value="minimal_nordic">المينيمال الأوروبي</option><option value="skill_badge">وسام التميّز المهاري</option><option value="royal_marble_gold">الرخام الأبيض والذهب (100 معيار)</option><option value="obsidian_prestige">الأسود الملكي والذهب</option><option value="andalus_emerald_gold">الزمرد الأندلسي والذهب</option><option value="girly_pearl_rose">اللؤلؤ والورود (بناتي)</option><option value="girly_purple_stars">البنفسجي والنجوم (بناتي)</option><option value="girly_floral_pastel">الباستيل والزهور (بناتي)</option><option value="boyish_space_hero">بطل الفضاء (صبياني)</option><option value="boyish_sport_blue">الأزرق الرياضي (صبياني)</option><option value="academic_ivory_seal">الشهادة الرسمية العاجية</option><option value="growth_sprout">شهادة التحسّن والنمو</option></select></div>
-            <div class="field"><label for="set-cert-l2">قالب شهادة المستوى 2 (9–11)</label><select id="set-cert-l2" class="select"><option value="crystal_slab" selected>لوح الكريستال 2027</option><option value="sprout_garden">حديقة البراعم</option><option value="harvard_diploma">دبلوم هارفارد العاجي</option><option value="royal_laurel">إكليل الغار الملكي</option><option value="neon_champion">وسام البطل الرقمي</option><option value="minimal_nordic">المينيمال الأوروبي</option><option value="titanium_medallion">وسام التيتانيوم</option><option value="royal_marble_gold">الرخام الأبيض والذهب (100 معيار)</option><option value="obsidian_prestige">الأسود الملكي والذهب</option><option value="andalus_emerald_gold">الزمرد الأندلسي والذهب</option><option value="girly_pearl_rose">اللؤلؤ والورود (بناتي)</option><option value="girly_purple_stars">البنفسجي والنجوم (بناتي)</option><option value="girly_floral_pastel">الباستيل والزهور (بناتي)</option><option value="boyish_space_hero">بطل الفضاء (صبياني)</option><option value="boyish_sport_blue">الأزرق الرياضي (صبياني)</option><option value="academic_ivory_seal">الشهادة الرسمية العاجية</option><option value="growth_sprout">شهادة التحسّن والنمو</option></select></div>
+            <div class="field"><label for="set-cert-l1">قالب شهادة المستوى 1 (5–8)</label><select id="set-cert-l1" class="select"><option value="sprout_garden" selected>حديقة البراعم</option><option value="crystal_slab">لوح الكريستال 2027</option><option value="harvard_diploma">دبلوم هارفارد العاجي</option><option value="royal_laurel">إكليل الغار الملكي</option><option value="neon_champion">وسام البطل الرقمي</option><option value="minimal_nordic">المينيمال الأوروبي</option><option value="skill_badge">وسام التميّز المهاري</option><option value="royal_marble_gold">الرخام الأبيض والذهب (100 معيار)</option><option value="obsidian_prestige">الأسود الملكي والذهب</option><option value="andalus_emerald_gold">الزمرد الأندلسي والذهب</option><option value="girly_pearl_rose">اللؤلؤ والورود (بناتي)</option><option value="girly_purple_stars">البنفسجي والنجوم (بناتي)</option><option value="girly_floral_pastel">الباستيل والزهور (بناتي)</option><option value="boyish_space_hero">بطل الفضاء (صبياني)</option><option value="boyish_sport_blue">الأزرق الرياضي (صبياني)</option><option value="academic_ivory_seal">الشهادة الرسمية العاجية</option><option value="growth_sprout">شهادة التحسّن والنمو</option><option value="quran_gold_mosque">تاج القرآن والمصحف الذهبي</option><option value="damascus_jasmine_gold">الياسمين الدمشقي والذهب</option><option value="turkish_ottoman_blue">الفيروز العثماني المذهّب</option><option value="sunset_crimson_royal">شفق الياقوت والذهب الملكي</option><option value="kids_balloon_sky">منطاد الطموح والسحاب (براعم)</option><option value="kids_rainbow_star">قوس الإبداع والنجوم (براعم)</option><option value="girly_butterfly_lilac">فراشات الخزامى واللؤلؤ (بناتي)</option><option value="boyish_champion_shield">درع الفارس والأبطال (صبياني)</option></select></div>
+            <div class="field"><label for="set-cert-l2">قالب شهادة المستوى 2 (9–11)</label><select id="set-cert-l2" class="select"><option value="crystal_slab" selected>لوح الكريستال 2027</option><option value="sprout_garden">حديقة البراعم</option><option value="harvard_diploma">دبلوم هارفارد العاجي</option><option value="royal_laurel">إكليل الغار الملكي</option><option value="neon_champion">وسام البطل الرقمي</option><option value="minimal_nordic">المينيمال الأوروبي</option><option value="titanium_medallion">وسام التيتانيوم</option><option value="royal_marble_gold">الرخام الأبيض والذهب (100 معيار)</option><option value="obsidian_prestige">الأسود الملكي والذهب</option><option value="andalus_emerald_gold">الزمرد الأندلسي والذهب</option><option value="girly_pearl_rose">اللؤلؤ والورود (بناتي)</option><option value="girly_purple_stars">البنفسجي والنجوم (بناتي)</option><option value="girly_floral_pastel">الباستيل والزهور (بناتي)</option><option value="boyish_space_hero">بطل الفضاء (صبياني)</option><option value="boyish_sport_blue">الأزرق الرياضي (صبياني)</option><option value="academic_ivory_seal">الشهادة الرسمية العاجية</option><option value="growth_sprout">شهادة التحسّن والنمو</option><option value="quran_gold_mosque">تاج القرآن والمصحف الذهبي</option><option value="damascus_jasmine_gold">الياسمين الدمشقي والذهب</option><option value="turkish_ottoman_blue">الفيروز العثماني المذهّب</option><option value="sunset_crimson_royal">شفق الياقوت والذهب الملكي</option><option value="kids_balloon_sky">منطاد الطموح والسحاب (براعم)</option><option value="kids_rainbow_star">قوس الإبداع والنجوم (براعم)</option><option value="girly_butterfly_lilac">فراشات الخزامى واللؤلؤ (بناتي)</option><option value="boyish_champion_shield">درع الفارس والأبطال (صبياني)</option></select></div>
           </div>
           <div class="field"><label for="set-export-res">دقة تصدير الصور الافتراضية (الشهادات والكشوف)</label><select id="set-export-res" class="select"><option value="8k" selected>Ultra-HD فائقة (أقصى دقة آمنة)</option><option value="4k">4K احترافية (3840px)</option><option value="2k">Full HD سريعة (2160px)</option></select></div>
-          <div class="field"><label for="set-cert-l3">قالب شهادة المستوى 3 (12+)</label><select id="set-cert-l3" class="select"><option value="royal_laurel" selected>إكليل الغار الملكي</option><option value="harvard_diploma">دبلوم هارفارد العاجي</option><option value="harvard_a4_landscape">شهادة طباعة A4 أفقية</option><option value="crystal_slab">لوح الكريستال 2027</option><option value="titanium_medallion">وسام التيتانيوم</option><option value="neon_champion">وسام البطل الرقمي</option><option value="minimal_nordic">المينيمال الأوروبي</option><option value="royal_marble_gold">الرخام الأبيض والذهب (100 معيار)</option><option value="obsidian_prestige">الأسود الملكي والذهب</option><option value="andalus_emerald_gold">الزمرد الأندلسي والذهب</option><option value="girly_pearl_rose">اللؤلؤ والورود (بناتي)</option><option value="girly_purple_stars">البنفسجي والنجوم (بناتي)</option><option value="girly_floral_pastel">الباستيل والزهور (بناتي)</option><option value="boyish_space_hero">بطل الفضاء (صبياني)</option><option value="boyish_sport_blue">الأزرق الرياضي (صبياني)</option><option value="academic_ivory_seal">الشهادة الرسمية العاجية</option><option value="growth_sprout">شهادة التحسّن والنمو</option></select></div>
+          <div class="field"><label for="set-cert-l3">قالب شهادة المستوى 3 (12+)</label><select id="set-cert-l3" class="select"><option value="royal_laurel" selected>إكليل الغار الملكي</option><option value="harvard_diploma">دبلوم هارفارد العاجي</option><option value="harvard_a4_landscape">شهادة طباعة A4 أفقية</option><option value="crystal_slab">لوح الكريستال 2027</option><option value="titanium_medallion">وسام التيتانيوم</option><option value="neon_champion">وسام البطل الرقمي</option><option value="minimal_nordic">المينيمال الأوروبي</option><option value="royal_marble_gold">الرخام الأبيض والذهب (100 معيار)</option><option value="obsidian_prestige">الأسود الملكي والذهب</option><option value="andalus_emerald_gold">الزمرد الأندلسي والذهب</option><option value="girly_pearl_rose">اللؤلؤ والورود (بناتي)</option><option value="girly_purple_stars">البنفسجي والنجوم (بناتي)</option><option value="girly_floral_pastel">الباستيل والزهور (بناتي)</option><option value="boyish_space_hero">بطل الفضاء (صبياني)</option><option value="boyish_sport_blue">الأزرق الرياضي (صبياني)</option><option value="academic_ivory_seal">الشهادة الرسمية العاجية</option><option value="growth_sprout">شهادة التحسّن والنمو</option><option value="quran_gold_mosque">تاج القرآن والمصحف الذهبي</option><option value="damascus_jasmine_gold">الياسمين الدمشقي والذهب</option><option value="turkish_ottoman_blue">الفيروز العثماني المذهّب</option><option value="sunset_crimson_royal">شفق الياقوت والذهب الملكي</option><option value="kids_balloon_sky">منطاد الطموح والسحاب (براعم)</option><option value="kids_rainbow_star">قوس الإبداع والنجوم (براعم)</option><option value="girly_butterfly_lilac">فراشات الخزامى واللؤلؤ (بناتي)</option><option value="boyish_champion_shield">درع الفارس والأبطال (صبياني)</option></select></div>
           <div class="toggle-row"><div><span class="t-lbl">تاريخ هجري وميلادي مزدوج على الشهادات</span></div><label class="switch"><input id="set-hijri" type="checkbox" checked onchange="App.saveSettings()" /><span class="slider"></span></label></div>
           <div class="toggle-row" style="margin-bottom:10px;"><div><span class="t-lbl">ختم تحقق رقمي QR على الشهادات</span></div><label class="switch"><input id="set-qr-cert" type="checkbox" checked onchange="App.saveSettings()" /><span class="slider"></span></label></div>
           <div style="border-top:1px solid var(--border);padding-top:10px;margin:10px 0;">
@@ -1094,6 +1117,10 @@ function buildSettingsSection(): string {
             <button id="btn-bk-settings" class="btn btn-outline btn-xs" type="button" onclick="App.exportBackupMode('settings_only')">⚙️ الإعدادات والسمات فقط</button>
           </div>
           <button id="btn-bk-encrypted" class="btn btn-gold btn-block btn-xs" style="margin-bottom:8px;" type="button" onclick="App.exportEncryptedBackupUI()">🔐 حفظ نسخة مشفّرة بكلمة مرور (AES-256-GCM)</button>
+          <div class="grid-2" style="margin-bottom:8px;">
+            <button id="btn-export-set-code" class="btn btn-outline btn-xs" type="button" onclick="App.exportPortableSettingsUI()">📲 نسخ رمز نقل الإعدادات (بلا أسرار)</button>
+            <button id="btn-import-set-code" class="btn btn-outline btn-xs" type="button" onclick="App.importPortableSettingsUI()">📥 لصق رمز من جهاز آخر</button>
+          </div>
           <div class="field" style="margin-bottom:8px;">
             <label for="set-auto-bk-freq">تكرار النسخ الاحتياطي التلقائي المحلي</label>
             <select id="set-auto-bk-freq" class="select" onchange="App.onChangeAutoBackupFreq(this.value)">
@@ -1123,6 +1150,11 @@ function buildSettingsSection(): string {
 
       <!-- TAB 6: NEON TITAN v4.0 — مركز التحكم الشامل (الصوت، الإشعارات، الاهتزاز، الودجات، 20 أيقونة 3D، الألوان، الحركة) -->
       <div id="set-v-exp" class="set-pane hidden">
+        <!-- 0. Real-Time Hardware & Native Android Capabilities Monitor -->
+        <div id="exp-hw-card" class="card set-card">
+          <div class="card-hd"><h3 class="card-ttl">📱 تشخيص قدرات الجهاز وAndroid الحقيقي</h3><span class="badge b-ok">NEON TITAN v4.0</span></div>
+          <div id="exp-hw-diag"></div>
+        </div>
         <!-- 1. Audio System -->
         <div id="exp-audio-card" class="card set-card">
           <div class="card-hd"><h3 class="card-ttl">🔊 النظام الصوتي المتقدم (6 حزم + ملف مخصّص)</h3><button class="btn btn-gold btn-xs" type="button" onclick="App.testExperienceSound()">▶ اختبار الصوت</button></div>
@@ -1162,6 +1194,12 @@ function buildSettingsSection(): string {
           <div id="exp-ntf-status" class="muted" style="font-size:0.73rem;margin-bottom:8px;">جارٍ فحص حالة الإذن...</div>
           <div class="toggle-row"><div><span class="t-lbl">تفعيل إشعارات التطبيق</span></div><label class="switch"><input id="exp-ntf-en" type="checkbox" checked onchange="App.onExpControlChange()" /><span class="slider"></span></label></div>
           <div class="toggle-row"><div><span class="t-lbl">إظهار الشريط التفاعلي داخل التطبيق</span></div><label class="switch"><input id="exp-ntf-ban" type="checkbox" checked onchange="App.onExpControlChange()" /><span class="slider"></span></label></div>
+          <div class="toggle-row"><div><span class="t-lbl">🌙 ساعات الهدوء الليلية (كتم الصوت والاهتزاز ليلاً)</span></div><label class="switch"><input id="exp-qh-en" type="checkbox" onchange="App.onExpControlChange()" /><span class="slider"></span></label></div>
+          <div class="grid-2" style="margin:6px 0 8px;">
+            <div class="field" style="margin-bottom:0;"><label for="exp-qh-start">بداية الهدوء (ساعة)</label><input id="exp-qh-start" class="input ltr" type="number" min="0" max="23" value="22" onchange="App.onExpControlChange()" /></div>
+            <div class="field" style="margin-bottom:0;"><label for="exp-qh-end">نهاية الهدوء (ساعة)</label><input id="exp-qh-end" class="input ltr" type="number" min="0" max="23" value="7" onchange="App.onExpControlChange()" /></div>
+          </div>
+          <div id="exp-notif-cats-host" style="margin:8px 0;"></div>
           <div class="btn-row" style="margin:8px 0;">
             <button id="exp-ntf-perm-btn" class="btn btn-primary btn-xs" type="button" onclick="App.requestNotifPermissionUI()">🔓 طلب إذن النظام</button>
             <button id="exp-ntf-os-btn" class="btn btn-outline btn-xs" type="button" onclick="App.openOsNotifSettingsUI()">⚙️ قنوات Android</button>
@@ -1212,7 +1250,7 @@ function buildSettingsSection(): string {
         <!-- 4. Live Interactive Widgets -->
         <div id="exp-widget-card" class="card set-card">
           <div class="card-hd"><h3 class="card-ttl">🧩 الودجات التفاعلية للرئيسية (6 أنماط)</h3><span class="badge b-primary">تحديث حي</span></div>
-          <div class="muted" style="font-size:0.71rem;margin-bottom:8px;">مدمج تلقائياً 3 ودجات Android أصلية (<code>AppWidgetProvider</code>: مصغّر، تفاعلي، ليلي 3D) يمكنك إضافتها لشاشة هاتفك الرئيسية، بالإضافة لخيار إظهار الودجات داخل التطبيق.</div>
+          <div class="muted" style="font-size:0.71rem;margin-bottom:8px;">مدمج تلقائياً 6 ودجات Android أصلية (<code>AppWidgetProvider</code>: مصغّر، تفاعلي، ليلي 3D) يمكنك إضافتها لشاشة هاتفك الرئيسية، بالإضافة لخيار إظهار الودجات داخل التطبيق.</div>
           <div class="toggle-row"><div><span class="t-lbl">إظهار شريط الودجات في الرئيسية</span></div><label class="switch"><input id="exp-wid-en" type="checkbox" onchange="App.onExpControlChange()" /><span class="slider"></span></label></div>
           <div class="grid-2" style="margin-top:8px;">
             <div class="field"><label for="exp-wid-style">نمط التصميم</label>
@@ -1242,6 +1280,16 @@ function buildSettingsSection(): string {
         <!-- 6. 3D Depth, Motion, Custom Colors & Presets CRUD -->
         <div id="exp-3d-card" class="card set-card">
           <div class="card-hd"><h3 class="card-ttl">🧊 العمق 3D، الحركة، الألوان، وحفظ السمات</h3></div>
+          <div class="field" style="margin-bottom:8px;"><label for="exp-surf-style">نمط تصميم الأسطح (6 لغات بصرية)</label>
+            <select id="exp-surf-style" class="select" onchange="App.onExpControlChange()">
+              <option value="modern" selected>عصري متوازن (Modern)</option>
+              <option value="premium3d">فاخر ثلاثي الأبعاد بحواف ذهبية (Premium 3D)</option>
+              <option value="glass">زجاجي مصقول خفيف (Glass)</option>
+              <option value="neumorphic">منحوت ناعم (Neumorphic)</option>
+              <option value="material">ماتيريال عصري (Material You)</option>
+              <option value="flat">مسطّح تحريري نقي (Flat Minimal)</option>
+            </select>
+          </div>
           <div class="grid-2">
             <div class="field"><label for="exp-depth-3d">عمق التأثير ثلاثي الأبعاد</label>
               <select id="exp-depth-3d" class="select" onchange="App.onExpControlChange()">
@@ -1271,6 +1319,7 @@ function buildSettingsSection(): string {
             </div>
           </div>
           <div class="toggle-row"><div><span class="t-lbl">تقليل الحركة (إمكانية الوصول)</span></div><label class="switch"><input id="exp-red-mot" type="checkbox" onchange="App.onExpControlChange()" /><span class="slider"></span></label></div>
+          <div class="toggle-row"><div><span class="t-lbl">⚡ وضع الأداء الفائق الخفيف (إلغاء الظلال والحركة لأقصى سرعة)</span></div><label class="switch"><input id="exp-lite-perf" type="checkbox" onchange="App.onExpControlChange()" /><span class="slider"></span></label></div>
           <div class="toggle-row" style="margin-bottom:6px;"><div><span class="t-lbl">تفعيل الألوان المخصّصة أدناه</span></div><label class="switch"><input id="exp-col-en" type="checkbox" onchange="App.onExpControlChange()" /><span class="slider"></span></label></div>
           <div class="exp-color-row">
             <label class="exp-color-pick"><span>الرئيسي</span><input id="exp-col-pri" type="color" value="#B45309" oninput="App.onExpControlChange()" /></label>
@@ -1299,11 +1348,7 @@ function buildSettingsSection(): string {
     <button type="button" class="dock-btn" data-tab="results" onclick="App.goTab('results')">${ICONS.award}<span>النتائج</span><span id="dock-cnt-results" class="dock-badge hidden">0</span></button>
   </nav>
 
-`;
-}
-
-function buildModalsMarkup(): string {
-  return `  <!-- ==================== النوافذ المنبثقة الكاملة ==================== -->
+  <!-- ==================== النوافذ المنبثقة الكاملة ==================== -->
   <div id="modal-award" role="dialog" aria-modal="true" class="modal-bg hidden">
     <div class="modal-sheet">
       <div class="card-hd">
@@ -1320,6 +1365,7 @@ function buildModalsMarkup(): string {
       </div>
 
       <div class="artboard-viewport" style="margin-bottom:6px;"><div id="aw-artboard-host" class="artboard-scaler"></div></div>
+      <div id="aw-layout-status" class="aw-layout-status ok">✅ تخطيط هندسي مضبوط • 0 تداخل • تباين WCAG AAA</div>
       <div class="muted" style="font-size:0.72rem;text-align:center;margin-bottom:8px;">انقر على أي نص فوق الشهادة لتعديله مباشرةً</div>
 
       <div id="aw-pager" class="pager-row hidden" style="margin-bottom:8px;">
@@ -1328,14 +1374,23 @@ function buildModalsMarkup(): string {
         <button class="btn btn-outline btn-xs" type="button" onclick="App.stepAwardPage(1)">الصفحة التالية</button>
       </div>
 
+      <div id="aw-cat-strip" class="h-strip" style="margin-bottom:6px;"></div>
       <div id="aw-arch-strip" class="h-strip" style="margin-bottom:10px;"></div>
 
       <div class="grid-2" style="margin-bottom:8px;">
         <button class="btn btn-success btn-sm" type="button" onclick="App.shareAwardPng()">📲 مشاركة PNG</button>
         <button class="btn btn-primary btn-sm" type="button" onclick="App.downloadAwardPng()">💾 حفظ PNG</button>
       </div>
+      <div class="grid-2" style="margin-bottom:8px;">
+        <button id="aw-btn-free-canvas" class="btn btn-gold btn-sm" type="button" onclick="App.openFreeAwardStudio()">🎨 التصميم الحر (سحب وإفلات)</button>
+        <button id="aw-btn-direct-canvas" class="btn btn-outline btn-sm" type="button" onclick="App.exportAwardDirectCanvas()">⚡ تصدير Canvas مباشر</button>
+      </div>
+      <div class="grid-2" style="margin-bottom:8px;">
+        <button id="aw-btn-pin-default" class="btn btn-outline btn-xs" type="button" onclick="App.pinCurrentAwardTemplate()">📌 اعتماد كقالب افتراضي</button>
+        <button id="aw-btn-wa-parent" class="btn btn-success btn-xs" type="button" onclick="App.shareCurrentAwardToParent()">📲 إرسال تهنئة لولي الأمر</button>
+      </div>
       <div class="grid-2" style="margin-bottom:10px;">
-        <button class="btn btn-gold btn-sm" type="button" onclick="App.exportVectorAwardPdf()">🖨️ PDF للطباعة ∞</button>
+        <button class="btn btn-outline btn-sm" type="button" onclick="App.exportVectorAwardPdf()">🖨️ PDF للطباعة ∞</button>
         <button class="btn btn-outline btn-sm" type="button" onclick="App.openClassroomProjector('award')">📺 عرض السبورة</button>
       </div>
 
@@ -1356,17 +1411,23 @@ function buildModalsMarkup(): string {
           <select id="aw-ratio" class="select" onchange="App.renderAwardNow()"><option value="1:1" selected>1:1 مربع (واتساب)</option><option value="4:5">4:5 عمودي للجوال</option><option value="a4_land">A4 أفقية للطباعة</option></select>
           <div class="toggle-row" style="margin:0;padding:6px 10px;"><div><span class="t-lbl" style="font-size:0.74rem;">إخفاء الرقم (براعم)</span></div><label class="switch"><input id="aw-hide-score" type="checkbox" onchange="App.toggleAwardHideScore()" /><span class="slider"></span></label></div>
         </div>
+        <div class="grid-2" style="margin-top:6px;">
+          <div class="toggle-row" style="margin:0;padding:6px 10px;"><div><span class="t-lbl" style="font-size:0.72rem;">طباعة اقتصادية (توفير حبر)</span></div><label class="switch"><input id="aw-eco-print" type="checkbox" onchange="App.toggleAwardEcoPrint()" /><span class="slider"></span></label></div>
+          <div class="toggle-row" style="margin:0;padding:6px 10px;"><div><span class="t-lbl" style="font-size:0.72rem;">إخفاء التسلسلي وQR</span></div><label class="switch"><input id="aw-hide-meta" type="checkbox" onchange="App.toggleAwardHideMeta()" /><span class="slider"></span></label></div>
+        </div>
       </details>
 
-      <details class="snap-card" style="margin-bottom:8px;">
+      <details id="aw-praise-details" class="snap-card" style="margin-bottom:8px;">
         <summary style="font-weight:900;font-size:0.82rem;cursor:pointer;">✍️ العبارة التحفيزية وتخصيص العنوان</summary>
         <div style="margin-top:8px;">
           <select id="aw-praise-sel" class="select" style="margin-bottom:6px;" onchange="App.applyAwardPraisePreset()">
-            <option value="">عبارة تحفيزية تربوية تلقائية (تمدح الجهد)</option>
-            <option value="إتقانك المنهجي ومثابرتك أثمرا هذه النتيجة المشرّفة؛ نفع الله بك وبعلمك.">امتياز: إتقان ومثابرة</option>
-            <option value="اجتهادك الواعي ومراجعتك المنظّمة حقّقا تقدّماً رائعاً؛ واصل التألّق!">ممتاز: اجتهاد وتقدّم</option>
-            <option value="خطوة بداية شجاعة؛ بمراجعة هادئة لفقرة واحدة سنحتفي بقفزتك القادمة!">تشجيع آمن للانطلاق</option>
+            <option value="">عبارة تربوية ذكية تلقائية (تمدح الجهد وتراعي التذكير والتأنيث)</option>
           </select>
+          <div class="btn-row" style="margin-bottom:6px;">
+            <button id="aw-tpl-quran" class="btn btn-outline btn-xs" type="button" onclick="App.applyAwardQuickTemplate('quran')">📖 قالب إتمام سورة/جزء</button>
+            <button id="aw-tpl-attend" class="btn btn-outline btn-xs" type="button" onclick="App.applyAwardQuickTemplate('attendance')">📅 قالب حضور ومواظبة</button>
+            <button id="aw-btn-stress" class="btn btn-outline btn-xs" type="button" onclick="App.runAwardLongNameStressTest()">🧪 اختبار اسم طويل (48 حرفاً)</button>
+          </div>
           <div class="grid-2" style="margin-bottom:6px;">
             <input id="aw-custom-title" class="input" type="text" placeholder="عنوان الشهادة (اختياري)..." oninput="App.renderAwardNow()" />
             <input id="aw-custom-sub" class="input" type="text" placeholder="ديباجة الإهداء (اختياري)..." oninput="App.renderAwardNow()" />
@@ -1403,6 +1464,8 @@ function buildModalsMarkup(): string {
             <button class="btn btn-outline btn-xs" type="button" onclick="document.getElementById('aw-bg-picker').click()">🖼️ خلفية من الهاتف</button>
             <button id="aw-bg-clr" class="btn btn-danger btn-xs hidden" type="button" onclick="App.clearAwardBackdrop()">إزالة الخلفية</button>
             <button class="btn btn-outline btn-xs" type="button" onclick="App.exportAwardReel()">🎬 فيديو Reels</button>
+            <button id="aw-btn-batch-list" class="btn btn-primary btn-xs" type="button" onclick="App.openBatchPastedAwardsModal()">📦 توليد جماعي من قائمة أسماء</button>
+            <button id="aw-btn-archive" class="btn btn-outline btn-xs" type="button" onclick="App.openAwardArchiveModal()">📜 أرشيف آخر 20 شهادة</button>
             <button class="btn btn-outline btn-xs" type="button" onclick="App.copyNeonAwardPrompt()">📋 نسخ الوصف</button>
           </div>
         </div>
@@ -1487,16 +1550,4 @@ function buildModalsMarkup(): string {
   <button id="btn-exit-focus" class="focus-exit-fab hidden" type="button" onclick="App.toggleFocusMode()">✕ إنهاء وضع التركيز</button>
   <div id="toast" class="toast"></div>
 `;
-}
-
-export function buildShellMarkup(): string {
-  return [
-    buildHeaderAndChrome(),
-    buildHomeSection(),
-    buildStudioSection(),
-    buildExamsSection(),
-    buildResultsSection(),
-    buildSettingsSection(),
-    buildModalsMarkup()
-  ].join('');
 }

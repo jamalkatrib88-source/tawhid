@@ -22,7 +22,7 @@ function shuffleCopy<T>(arr: T[]): T[] {
   return c;
 }
 
-export type ExamPaperStyle = 'royal_official' | 'modern_exec' | 'kids_friendly' | 'bubble_omr';
+export type ExamPaperStyle = 'royal_official' | 'modern_exec' | 'kids_friendly' | 'bubble_omr' | 'two_up_compact';
 
 function renderOmrSheet(title: string, qs: Question[]): string {
   const letters = ['أ', 'ب', 'ج', 'د'];
@@ -101,13 +101,20 @@ export function exportPrintablePaperExam(
     '</ol><footer>إشراف المعلم: ' + esc(appState.settings.signature) + '</footer></section>';
 
   const sheets =
-    mode === 'student'
-      ? renderForm('ورقة الطالب — نموذج (أ)', formA, false)
-      : mode === 'teacher'
-        ? renderForm('نموذج الإجابة الرسمي للمعلم', formA, true)
-        : renderForm('نموذج (أ)', formA, false) +
-          renderForm('نموذج (ب) — أسئلة مخلوطة', formB, false) +
-          renderForm('نموذج الإجابة الرسمي للمعلم', formA, true);
+    paperStyle === 'two_up_compact' && mode !== 'teacher'
+      ? '<div class="two-up-page">' +
+          renderForm('النسخة 1 — ورقة الطالب', formA, false) +
+          '<div class="cut-line">✂ ──────────────────── خط القص ──────────────────── ✂</div>' +
+          renderForm('النسخة 2 — ورقة الطالب', formA, false) +
+        '</div>' +
+        (mode === 'both' ? renderForm('نموذج الإجابة الرسمي للمعلم', formA, true) : '')
+      : mode === 'student'
+        ? renderForm('ورقة الطالب — نموذج (أ)', formA, false)
+        : mode === 'teacher'
+          ? renderForm('نموذج الإجابة الرسمي للمعلم', formA, true)
+          : renderForm('نموذج (أ)', formA, false) +
+            renderForm('نموذج (ب) — أسئلة مخلوطة', formB, false) +
+            renderForm('نموذج الإجابة الرسمي للمعلم', formA, true);
 
   const omrExtra = paperStyle === 'bubble_omr' ? renderOmrSheet(title, formA) : '';
   const styleExtraCss =
@@ -116,7 +123,11 @@ export function exportPrintablePaperExam(
     '.omr-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;}' +
     '.omr-row{display:flex;align-items:center;gap:6px;padding:6px 8px;border:1px solid #CBD5E1;border-radius:8px;}' +
     '.omr-num{font-weight:900;min-width:22px;}' +
-    '.omr-bub{width:22px;height:22px;border-radius:50%;border:1.5px solid #0F172A;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;}';
+    '.omr-bub{width:22px;height:22px;border-radius:50%;border:1.5px solid #0F172A;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;}' +
+    '.two-up-page{page-break-after:always;display:flex;flex-direction:column;gap:8px;}' +
+    '.two-up-page .sheet{page-break-after:auto!important;margin-bottom:0!important;padding:10px 14px!important;font-size:12px;}' +
+    '.two-up-page h1{font-size:15px!important;}.two-up-page li{margin-bottom:6px!important;}' +
+    '.cut-line{text-align:center;font-size:11px;color:#64748B;letter-spacing:1px;padding:2px 0;}';
   const html =
     '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>' + esc(title) + '</title>' +
     '<style>@page{size:A4;margin:14mm;}body{font-family:Cairo,Tahoma,sans-serif;color:#111;margin:0;padding:12px;}' +
