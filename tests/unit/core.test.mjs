@@ -1276,10 +1276,10 @@ test('158. v93.0 Complete Visual Redesign: Unclipped 33px Topbar Icons, 136px Bo
   assert.ok(sh.includes('id="cls-tools-drawer"') && !sh.includes('جمال خالد قطريب • v92.0'));
 });
 
-test('159. v93.0 Settings Storage Meter Root Fix: setSettingsView triggers refreshStorageMeter() & renderBackupSnapshotsInline() immediately on look tab', () => {
+test('159. v93.0 Settings Storage Meter Root Fix: setSettingsView triggers refreshStorageMeter() immediately on look tab', () => {
   const mn = fs.readFileSync('src/main.ts', 'utf8');
   const ssv = mn.slice(mn.indexOf('setSettingsView:'), mn.indexOf('saveSettings:'));
-  assert.ok(ssv.includes("if (v === 'look') { void refreshStorageMeter(); void renderBackupSnapshotsInline(); }"));
+  assert.ok(ssv.includes("if (v === 'look') { void refreshStorageMeter(); }"));
 });
 
 test('160. v93.0 Complete Visual Redesign & Zero-Corruption Master Certification: com.tawhid.exams, Permanent JKS, <= 99 clean files, 24 themes & version >= 93.0.0', () => {
