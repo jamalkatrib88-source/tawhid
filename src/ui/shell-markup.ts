@@ -118,6 +118,8 @@ export function buildShellMarkup(): string {
         </button>
       </div>
 
+      <div id="home-widgets-rack" class="home-widgets-rack hidden"></div>
+
       <!-- 4. INTERACTIVE 3-TAB NOVA HOME DECK (Zero Scroll Clutter, 100% Rich Depth) -->
       <div id="home-deck-tabs" class="nova-deck-tabs" role="tablist">
         <button id="hdeck-t-main" class="nova-tab-btn active" type="button" onclick="App.setHomeDeckTab('main')">🏠 لوحة اليوم</button>
@@ -189,7 +191,6 @@ export function buildShellMarkup(): string {
 
       <!-- PANE 3: SMART INSIGHTS & ORGANIZED TEACHER TOOLS (Zero Clutter on Main Screen!) -->
       <div id="hdeck-v-more" class="hidden">
-        <div id="home-widgets-rack" class="home-widgets-rack hidden"></div>
 
         <details id="home-insights-drawer" open class="drawer" style="margin-bottom:10px;">
           <summary><span>${ICONS.bulb} رؤى وتحليلات ذكية للصف (أوفلاين)</span><span class="badge b-primary">مختصر</span></summary>
