@@ -8,7 +8,6 @@ import '@fontsource/ibm-plex-sans-arabic/600.css';
 import '@fontsource/ibm-plex-sans-arabic/700.css';
 import './styles/components.css';
 import './styles/artboard.css';
-import './cards/cards.css';
 
 import {
   appState, AWARD_ARCHS, type AwardCategoryId, DEFAULTS, LEVEL_NAMING_PRESETS, getActiveLevelMeta, getPreferredExportQuality, resolveExportPixelRatio, resolveGradeLabel, THEMES, $, esc, normAr, debounce,
