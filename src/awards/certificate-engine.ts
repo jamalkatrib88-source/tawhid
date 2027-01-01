@@ -1,7 +1,7 @@
 import { appState, $, normAr } from '../core/state';
 import { buildQrMatrix } from '../core/crypto-qr';
 import type { AwardArchId, StudentResult } from '../core/types';
-import { drawBgPhotoCover, drawSpotlightAndHorizon, drawVectorShield, drawWrappedRtl, fitFontSize, roundRect } from '../studio/renderer';
+import { drawBgPhotoCover, drawSpotlightAndHorizon, drawWrappedRtl, fitFontSize, roundRect } from '../studio/renderer';
 
 
 export const AWARD_HYBRID_SCENES: Array<{ id: string; name: string; prompt: string }> = [
@@ -217,6 +217,150 @@ export function drawJourneyCanvas(
   return { dataUrl, W: outW, H: outH };
 }
 
+interface CertPalette3D {
+  bg0: string;
+  bg1: string;
+  bg2: string;
+  isLight: boolean;
+  frameOuter: string;
+  frameInner: string;
+  gold0: string;
+  gold1: string;
+  gold2: string;
+  sanctuaryBg: string;
+  sanctuaryBorder: string;
+  titleInk: string;
+  nameInk: string;
+  bodyInk: string;
+  mutedInk: string;
+  pillBg: string;
+  pillInk: string;
+  spotlight: string;
+  emeraldRibbon?: string;
+}
+
+function resolveLuxuryCertPalette(arch: AwardArchId, ecoPrint: boolean): CertPalette3D {
+  if (ecoPrint) {
+    return {
+      bg0: '#FFFFFF', bg1: '#FFFFFF', bg2: '#F8FAFC', isLight: true,
+      frameOuter: '#1E293B', frameInner: '#94A3B8',
+      gold0: '#B45309', gold1: '#D97706', gold2: '#78350F',
+      sanctuaryBg: '#FFFFFF', sanctuaryBorder: '#CBD5E1',
+      titleInk: '#0F172A', nameInk: '#0F172A', bodyInk: '#1E293B', mutedInk: '#475569',
+      pillBg: '#F1F5F9', pillInk: '#0F172A', spotlight: 'rgba(180,83,9,0.04)'
+    };
+  }
+  const a = String(arch || 'royal_laurel');
+  if (['emerald_islamic', 'andalus_geometric', 'damascus_jasmine_gold', 'gold_crest'].includes(a)) {
+    return {
+      bg0: '#0A5C44', bg1: '#063E2E', bg2: '#022118', isLight: false,
+      frameOuter: '#F5C451', frameInner: 'rgba(245,196,81,0.52)',
+      gold0: '#FFF7D6', gold1: '#F5C451', gold2: '#C58A24',
+      sanctuaryBg: 'rgba(4, 34, 25, 0.72)', sanctuaryBorder: 'rgba(245,196,81,0.55)',
+      titleInk: '#FFFFFF', nameInk: '#FEF08A', bodyInk: '#F1F5F9', mutedInk: '#A7F3D0',
+      pillBg: 'rgba(245,196,81,0.16)', pillInk: '#FEF3C7', spotlight: 'rgba(245,196,81,0.22)'
+    };
+  }
+  if (['harvard_diploma', 'harvard_a4_landscape', 'royal_marble_gold', 'academic_ivory_seal', 'minimal_nordic', 'sunset_crimson_royal'].includes(a)) {
+    return {
+      bg0: '#FFFDF9', bg1: '#F7F0E4', bg2: '#EAE0CE', isLight: true,
+      frameOuter: '#6B0F1A', frameInner: '#C48F26',
+      gold0: '#8A5A10', gold1: '#C8942E', gold2: '#5C3B06',
+      sanctuaryBg: 'rgba(255, 255, 255, 0.90)', sanctuaryBorder: 'rgba(196, 143, 38, 0.55)',
+      titleInk: '#5C0E1B', nameInk: '#5C0E1B', bodyInk: '#26170A', mutedInk: '#6B5340',
+      pillBg: 'rgba(107, 15, 26, 0.08)', pillInk: '#5C0E1B', spotlight: 'rgba(217,119,6,0.11)'
+    };
+  }
+  if (['sprout_garden', 'growth_sprout', 'kids_balloon_sky', 'kids_rainbow_star'].includes(a)) {
+    return {
+      bg0: '#FFFDF4', bg1: '#ECFDF5', bg2: '#FEF9C3', isLight: true,
+      frameOuter: '#0F766E', frameInner: '#D97706',
+      gold0: '#B45309', gold1: '#F59E0B', gold2: '#92400E',
+      sanctuaryBg: 'rgba(255, 255, 255, 0.92)', sanctuaryBorder: 'rgba(15, 118, 110, 0.42)',
+      titleInk: '#065F46', nameInk: '#9A3412', bodyInk: '#1E293B', mutedInk: '#475569',
+      pillBg: 'rgba(22, 163, 74, 0.12)', pillInk: '#065F46', spotlight: 'rgba(245,158,11,0.16)'
+    };
+  }
+  if (['girly_pearl_rose', 'girly_purple_stars', 'girly_floral_pastel', 'girly_butterfly_lilac'].includes(a)) {
+    return {
+      bg0: '#FFF9FB', bg1: '#FDF2F8', bg2: '#FCE7F3', isLight: true,
+      frameOuter: '#9D174D', frameInner: '#D97706',
+      gold0: '#9D174D', gold1: '#D97706', gold2: '#831843',
+      sanctuaryBg: 'rgba(255, 255, 255, 0.92)', sanctuaryBorder: 'rgba(190, 24, 93, 0.36)',
+      titleInk: '#831843', nameInk: '#9D174D', bodyInk: '#2D1722', mutedInk: '#6B4256',
+      pillBg: 'rgba(190, 24, 93, 0.10)', pillInk: '#831843', spotlight: 'rgba(236,72,153,0.10)'
+    };
+  }
+  if (['boyish_sport_blue', 'turkish_ottoman_blue', 'skill_badge'].includes(a)) {
+    return {
+      bg0: '#FFFDF9', bg1: '#FBF3E6', bg2: '#F2E3CA', isLight: true,
+      frameOuter: '#8B3F0C', frameInner: '#D97706',
+      gold0: '#8B3F0C', gold1: '#D97706', gold2: '#7C2D12',
+      sanctuaryBg: 'rgba(255, 253, 249, 0.94)', sanctuaryBorder: 'rgba(180, 114, 42, 0.48)',
+      titleInk: '#7C2D12', nameInk: '#8B3F0C', bodyInk: '#26170A', mutedInk: '#705338',
+      pillBg: 'rgba(184, 90, 20, 0.11)', pillInk: '#7C2D12', spotlight: 'rgba(217,119,6,0.14)',
+      emeraldRibbon: '#16A34A'
+    };
+  }
+  return {
+    bg0: '#17305C', bg1: '#0B1933', bg2: '#050B18', isLight: false,
+    frameOuter: '#F5C451', frameInner: 'rgba(245,196,81,0.52)',
+    gold0: '#FFF7D6', gold1: '#F5C451', gold2: '#C58A24',
+    sanctuaryBg: 'rgba(9, 20, 42, 0.78)', sanctuaryBorder: 'rgba(245,196,81,0.54)',
+    titleInk: '#FFFFFF', nameInk: '#FDE68A', bodyInk: '#F8FAFC', mutedInk: '#CBD5E1',
+    pillBg: 'rgba(245,196,81,0.16)', pillInk: '#FEF3C7', spotlight: 'rgba(245,196,81,0.22)'
+  };
+}
+
+function drawIslamicRosetteCorner(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, color: string): void {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.6;
+  ctx.globalAlpha = 0.75;
+  for (let k = 0; k < 2; k++) {
+    ctx.rotate((k * Math.PI) / 4);
+    ctx.strokeRect(-r * 0.65, -r * 0.65, r * 1.3, r * 1.3);
+  }
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.30, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.12, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawLuxuryCrestSeal(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, goldGrad: CanvasGradient, isLight: boolean): void {
+  ctx.save();
+  ctx.shadowColor = isLight ? 'rgba(120,62,16,0.22)' : 'rgba(245,196,81,0.38)';
+  ctx.shadowBlur = 18;
+  ctx.fillStyle = goldGrad;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  ctx.fillStyle = isLight ? '#FFFDF9' : '#0A1933';
+  ctx.beginPath();
+  ctx.arc(cx, cy, r - 5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = goldGrad;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r - 9, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.fillStyle = goldGrad;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '900 ' + Math.round(r * 0.95) + 'px sans-serif';
+  ctx.fillText('★', cx, cy + 2);
+  ctx.restore();
+}
+
 export function drawCertificateCanvas(
   target: StudentResult,
   arch: AwardArchId,
@@ -230,127 +374,229 @@ export function drawCertificateCanvas(
   const H = isLandscapeA4 ? 1060 : (is45 ? 1350 : 1080);
 
   const cv = document.createElement('canvas');
-  cv.width = Math.round(W * scale); cv.height = Math.round(H * scale);
+  cv.width = Math.round(W * scale);
+  cv.height = Math.round(H * scale);
   const ctx = cv.getContext('2d')!;
   ctx.imageSmoothingEnabled = true;
-  ctx.save(); ctx.scale(scale, scale);
+  ctx.save();
+  ctx.scale(scale, scale);
 
   const fam = 'Cairo, Tahoma, sans-serif';
+  const amiri = 'Amiri, Cairo, serif';
   const pct = Math.max(0, Math.min(100, Number(target.percentage) || 0));
   const customNote = ($<HTMLInputElement>('aw-note')?.value) || '';
   const praise = calibratedPedagogicalPraise(pct, customNote, target.studentName, target.levelId);
-  const isIvory = arch === 'harvard_diploma' || isLandscapeA4 || arch === 'royal_marble_gold' || arch === 'academic_ivory_seal' || arch === 'minimal_nordic' || arch === 'girly_pearl_rose' || arch === 'girly_purple_stars' || arch === 'girly_floral_pastel' || arch === 'boyish_sport_blue' || arch === 'skill_badge' || arch === 'damascus_jasmine_gold' || arch === 'turkish_ottoman_blue' || arch === 'sunset_crimson_royal' || arch === 'kids_balloon_sky' || arch === 'kids_rainbow_star' || arch === 'girly_butterfly_lilac' || appState.awardEcoPrint;
-  const isSprout = arch === 'sprout_garden' || arch === 'growth_sprout';
-  const isLight = isIvory || isSprout;
+  const pal = resolveLuxuryCertPalette(arch, Boolean(appState.awardEcoPrint));
 
   const gold = ctx.createLinearGradient(80, 0, W - 80, H);
-  if (isLight) { gold.addColorStop(0, '#784F0B'); gold.addColorStop(0.5, '#C48F26'); gold.addColorStop(1, '#5C3B06'); }
-  else { gold.addColorStop(0, '#FFF5CC'); gold.addColorStop(0.5, '#F5C451'); gold.addColorStop(1, '#C8942E'); }
+  gold.addColorStop(0, pal.gold0);
+  gold.addColorStop(0.5, pal.gold1);
+  gold.addColorStop(1, pal.gold2);
 
-  if (appState.awardBgImg) {
-    drawBgPhotoCover(ctx, appState.awardBgImg, W, H, 0.56);
-  } else if (isIvory) {
-    const g = ctx.createRadialGradient(W / 2, H * 0.28, 30, W / 2, H / 2, Math.max(W, H) * 0.8);
-    g.addColorStop(0, '#FFFDF8'); g.addColorStop(0.6, '#F5EFE2'); g.addColorStop(1, '#E6DBC6');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  } else if (isSprout) {
-    const g = ctx.createLinearGradient(0, 0, W, H);
-    g.addColorStop(0, '#ECFDF5'); g.addColorStop(0.5, '#FEF9C3'); g.addColorStop(1, '#E0F2FE');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  if (appState.awardBgImg && !appState.awardEcoPrint) {
+    drawBgPhotoCover(ctx, appState.awardBgImg, W, H, 0.45);
   } else {
-    const g = ctx.createRadialGradient(W / 2, H * 0.14, 20, W / 2, H / 2, Math.max(W, H) * 0.85);
-    g.addColorStop(0, arch === 'titanium_medallion' ? '#1E2436' : '#16356C');
-    g.addColorStop(0.55, '#081226'); g.addColorStop(1, '#040812');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    const bgG = ctx.createRadialGradient(W / 2, H * 0.16, 30, W / 2, H * 0.52, Math.max(W, H) * 0.85);
+    bgG.addColorStop(0, pal.bg0);
+    bgG.addColorStop(0.58, pal.bg1);
+    bgG.addColorStop(1, pal.bg2);
+    ctx.fillStyle = bgG;
+    ctx.fillRect(0, 0, W, H);
   }
 
-  if (!isLight) drawSpotlightAndHorizon(ctx, W, H, arch === 'crystal_slab' ? '#E879F9' : '#F5C451');
+  if (!appState.awardEcoPrint) {
+    const spot = ctx.createRadialGradient(W / 2, 120, 10, W / 2, 140, W * 0.52);
+    spot.addColorStop(0, pal.spotlight);
+    spot.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = spot;
+    ctx.fillRect(0, 0, W, H);
+  }
 
-  const txtCol = (isLight && !appState.awardBgImg) ? (isIvory ? '#5C0E1B' : '#064E3B') : '#FFFFFF';
-  const subCol = (isLight && !appState.awardBgImg) ? '#5A4A3E' : '#CBD5E1';
+  ctx.strokeStyle = pal.frameOuter;
+  ctx.lineWidth = pal.isLight ? 4.5 : 3;
+  roundRect(ctx, 26, 26, W - 52, H - 52, 28);
+  ctx.stroke();
 
-  ctx.strokeStyle = (isIvory && !appState.awardBgImg) ? '#5C0E1B' : gold;
-  ctx.lineWidth = isIvory ? 5 : 2.6;
-  roundRect(ctx, 28, 28, W - 56, H - 56, 30); ctx.stroke();
-  ctx.strokeStyle = gold; ctx.lineWidth = 1.4;
-  roundRect(ctx, 42, 42, W - 84, H - 84, 22); ctx.stroke();
+  ctx.strokeStyle = pal.frameInner;
+  ctx.lineWidth = 1.6;
+  roundRect(ctx, 40, 40, W - 80, H - 80, 20);
+  ctx.stroke();
 
-  ctx.direction = 'rtl'; ctx.textAlign = 'center';
-  drawVectorShield(ctx, W / 2, 92, 30, (isIvory && !appState.awardBgImg) ? '#5C0E1B' : 'rgba(245,196,81,0.16)', gold);
-  ctx.fillStyle = (isIvory && !appState.awardBgImg) ? '#FDE68A' : '#F5C451';
-  ctx.font = '900 24px sans-serif'; ctx.fillText('★', W / 2, 100);
-  ctx.fillStyle = txtCol; ctx.font = '900 36px ' + fam; ctx.fillText(appState.settings.schoolName, W / 2, 166);
-  ctx.fillStyle = (isLight && !appState.awardBgImg) ? '#9B6E18' : '#7DD3FC'; ctx.font = '800 18px ' + fam;
-  ctx.fillText(isLandscapeA4 ? 'شهادة تفوّق وامتياز رسمية معتمدة للطباعة (A4)' : 'شهادة تفوّق وامتياز أكاديمي معتمدة • 2027', W / 2, 198);
-
-  const boxY = is45 ? 236 : 218;
-  const boxH = is45 ? 920 : (isLandscapeA4 ? 660 : 695);
-  const boxX = isLandscapeA4 ? 104 : 74;
-  if (appState.awardBgImg) {
-    // HYBRID AWARD MODE: Soft cinematic translucent veil — preserves 3D AI art beauty with 100% crisp Arabic contrast!
-    ctx.fillStyle = 'rgba(7, 16, 32, 0.48)';
-    roundRect(ctx, boxX, boxY, W - boxX * 2, boxH, 34);
+  if (pal.emeraldRibbon) {
+    ctx.fillStyle = pal.emeraldRibbon;
+    roundRect(ctx, 84, 40, W - 168, 6, 3);
     ctx.fill();
-  } else {
-    ctx.fillStyle = isLight ? 'rgba(255,255,255,0.85)' : 'rgba(13, 24, 48, 0.74)';
-    ctx.strokeStyle = gold; ctx.lineWidth = 2.4;
-    roundRect(ctx, boxX, boxY, W - boxX * 2, boxH, 32); ctx.fill(); ctx.stroke();
   }
 
-  const ringY = boxY + (is45 ? 136 : 108), ringR = is45 ? 84 : 70;
-  ctx.beginPath(); ctx.arc(W / 2, ringY, ringR, 0, Math.PI * 2);
-  ctx.strokeStyle = 'rgba(148,163,184,0.22)'; ctx.lineWidth = 10; ctx.stroke();
-  ctx.beginPath(); ctx.arc(W / 2, ringY, ringR, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (pct / 100));
-  ctx.strokeStyle = arch === 'crystal_slab' ? '#38BDF8' : gold; ctx.lineWidth = 11; ctx.lineCap = 'round'; ctx.stroke();
-  ctx.fillStyle = txtCol; ctx.font = '900 ' + (appState.awardHideScore ? 26 : 38) + 'px ' + fam;
-  ctx.fillText(appState.awardHideScore ? (target.gradeLabel || 'متميز') : (pct + '%'), W / 2, ringY + 12);
+  if (!appState.awardEcoPrint) {
+    const cornerCol = pal.isLight ? pal.frameInner : pal.gold1;
+    drawIslamicRosetteCorner(ctx, 68, 68, 18, cornerCol);
+    drawIslamicRosetteCorner(ctx, W - 68, 68, 18, cornerCol);
+    drawIslamicRosetteCorner(ctx, 68, H - 68, 18, cornerCol);
+    drawIslamicRosetteCorner(ctx, W - 68, H - 68, 18, cornerCol);
+  }
 
-  const nameY = ringY + ringR + (is45 ? 84 : 66);
-  const nFs = fitFontSize(ctx, target.studentName || '', W - boxX * 2 - 80, 56, 30, 900, fam);
-  ctx.fillStyle = (isIvory && !appState.awardBgImg) ? '#5C0E1B' : (isSprout && !appState.awardBgImg ? '#064E3B' : '#FDE68A');
-  ctx.font = '900 ' + nFs + 'px ' + fam; ctx.fillText(target.studentName || '', W / 2, nameY);
+  ctx.direction = 'rtl';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
 
-  const examY = nameY + (is45 ? 60 : 46);
-  const eFs = fitFontSize(ctx, target.examTitle || '', W - boxX * 2 - 80, 26, 18, 800, fam);
-  ctx.fillStyle = txtCol; ctx.font = '800 ' + eFs + 'px ' + fam; ctx.fillText(target.examTitle || '', W / 2, examY);
+  if (appState.cachedLogoImg) {
+    ctx.save();
+    roundRect(ctx, W / 2 - 36, 56, 72, 72, 18);
+    ctx.clip();
+    ctx.drawImage(appState.cachedLogoImg, W / 2 - 36, 56, 72, 72);
+    ctx.restore();
+    ctx.strokeStyle = gold;
+    ctx.lineWidth = 2.4;
+    roundRect(ctx, W / 2 - 36, 56, 72, 72, 18);
+    ctx.stroke();
+  } else {
+    drawLuxuryCrestSeal(ctx, W / 2, 92, 34, gold, pal.isLight);
+  }
 
-  const infoY = examY + 34;
-  const infoStr = (appState.awardHideScore ? '' : ('الدرجة: ' + target.score + '/' + target.totalPoints + '  •  ')) + (target.gradeLabel || '');
-  ctx.fillStyle = (isLight && !appState.awardBgImg) ? 'rgba(184,134,40,0.12)' : 'rgba(255,255,255,0.08)';
-  roundRect(ctx, boxX + 70, infoY, W - (boxX + 70) * 2, 48, 14); ctx.fill();
-  ctx.fillStyle = txtCol; ctx.font = '800 20px ' + fam; ctx.fillText(infoStr, W / 2, infoY + 31);
+  ctx.fillStyle = pal.titleInk;
+  ctx.font = '700 40px ' + amiri;
+  ctx.fillText(appState.settings.schoolName || 'مدرسة التوحيد', W / 2, 156, W - 260);
 
-  drawWrappedRtl(ctx, praise, W / 2, infoY + 86, W - boxX * 2 - 110, 23, 36, subCol, 'center', 700, 3, fam);
-  const starCnt = pct >= 95 ? 5 : (pct >= 85 ? 4 : (pct >= 70 ? 3 : 2));
-  ctx.fillStyle = '#F5C451'; ctx.font = '900 30px sans-serif';
-  ctx.fillText('★ '.repeat(starCnt).trim(), W / 2, boxY + boxH - 44);
+  ctx.fillStyle = pal.mutedInk;
+  ctx.font = '800 18px ' + fam;
+  const subLabel = appState.awardHideMeta
+    ? 'بطاقة تكريم وتشجيع تربوية'
+    : (isLandscapeA4 ? 'شهادة تفوّق وامتياز رسمية معتمدة للطباعة (A4)' : 'شهادة تفوّق وامتياز أكاديمي معتمدة • 2027');
+  ctx.fillText(subLabel, W / 2, 192, W - 260);
+
+  ctx.strokeStyle = pal.frameInner;
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(W / 2 - 170, 214);
+  ctx.lineTo(W / 2 + 170, 214);
+  ctx.stroke();
 
   if (appState.settings.showQrVerifyOnCert && !appState.awardHideMeta) {
     const verifyPayload = 'TW27|' + (target.submissionId || 'CERT') + '|' + pct + '%|' + (target.examId || 'EX');
-    drawMiniQrSeal(ctx, verifyPayload, 56, 52, 74);
+    drawMiniQrSeal(ctx, verifyPayload, 102, 56, 70);
   }
-  const footY = H - 78;
-  ctx.strokeStyle = isLight ? 'rgba(180,114,42,0.28)' : 'rgba(245,196,81,0.26)';
-  ctx.lineWidth = 1.4;
-  ctx.beginPath(); ctx.moveTo(74, footY - 30); ctx.lineTo(W - 74, footY - 30); ctx.stroke();
 
-  ctx.textAlign = 'right'; ctx.fillStyle = subCol; ctx.font = '700 18px ' + fam;
-  ctx.fillText(formatDualDate(), W - 78, footY);
+  const boxX = isLandscapeA4 ? 114 : 74;
+  const boxY = is45 ? 236 : 230;
+  const footY = H - 76;
+  const boxH = Math.max(460, footY - 46 - boxY);
 
-  if (appState.cachedSigImg) {
-    ctx.drawImage(appState.cachedSigImg, 78, footY - 56, 170, 44);
+  if (!appState.awardEcoPrint) {
+    ctx.save();
+    ctx.shadowColor = pal.isLight ? 'rgba(120,62,16,0.10)' : 'rgba(0,0,0,0.42)';
+    ctx.shadowBlur = 28;
+    ctx.shadowOffsetY = 10;
+    ctx.fillStyle = pal.sanctuaryBg;
+    roundRect(ctx, boxX, boxY, W - boxX * 2, boxH, 30);
+    ctx.fill();
+    ctx.restore();
+  } else {
+    ctx.fillStyle = pal.sanctuaryBg;
+    roundRect(ctx, boxX, boxY, W - boxX * 2, boxH, 30);
+    ctx.fill();
   }
-  ctx.textAlign = 'left'; ctx.fillStyle = (isIvory && !appState.awardBgImg) ? '#5C0E1B' : '#F5C451';
-  ctx.font = '900 26px Amiri, ' + fam; ctx.fillText(appState.settings.signature, 78, footY + 2);
+  ctx.strokeStyle = pal.sanctuaryBorder;
+  ctx.lineWidth = 2;
+  roundRect(ctx, boxX, boxY, W - boxX * 2, boxH, 30);
+  ctx.stroke();
 
-  if (appState.cachedLogoImg) {
-    ctx.save(); roundRect(ctx, W - 134, 54, 70, 70, 16); ctx.clip();
-    ctx.drawImage(appState.cachedLogoImg, W - 134, 54, 70, 70); ctx.restore();
-  }
+  const ringR = is45 ? 82 : (isLandscapeA4 ? 64 : 70);
+  const ringY = boxY + ringR + (is45 ? 52 : 36);
+
+  ctx.save();
+  ctx.shadowColor = pal.isLight ? 'rgba(180,83,9,0.22)' : 'rgba(245,196,81,0.34)';
+  ctx.shadowBlur = 20;
+  ctx.beginPath();
+  ctx.arc(W / 2, ringY, ringR + 8, 0, Math.PI * 2);
+  ctx.fillStyle = pal.isLight ? 'rgba(217,119,6,0.07)' : 'rgba(245,196,81,0.09)';
+  ctx.fill();
+  ctx.restore();
+
+  ctx.beginPath();
+  ctx.arc(W / 2, ringY, ringR, 0, Math.PI * 2);
+  ctx.strokeStyle = pal.isLight ? 'rgba(148,163,184,0.28)' : 'rgba(255,255,255,0.14)';
+  ctx.lineWidth = 10;
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(W / 2, ringY, ringR, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (pct / 100));
+  ctx.strokeStyle = gold;
+  ctx.lineWidth = 11;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+
+  ctx.fillStyle = pal.titleInk;
+  ctx.font = '900 ' + (appState.awardHideScore ? 26 : 38) + 'px ' + fam;
+  ctx.fillText(appState.awardHideScore ? (target.gradeLabel || 'متميز') : (pct + '%'), W / 2, ringY + 2);
+
+  const introY = ringY + ringR + (is45 ? 48 : 34);
+  ctx.fillStyle = pal.mutedInk;
+  ctx.font = '700 18px ' + fam;
+  ctx.fillText('تُمنح هذه الشهادة تقديراً للجهد المخلص والأداء المتميّز إلى:', W / 2, introY, W - boxX * 2 - 80);
+
+  const nameY = introY + (is45 ? 58 : 48);
+  const nFs = fitFontSize(ctx, target.studentName || '', W - boxX * 2 - 90, 56, 30, 900, amiri);
+  ctx.fillStyle = pal.nameInk;
+  ctx.font = '700 ' + nFs + 'px ' + amiri;
+  ctx.fillText(target.studentName || 'الطالب المتميّز', W / 2, nameY, W - boxX * 2 - 90);
+
+  ctx.strokeStyle = gold;
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(W / 2 - 120, nameY + 34);
+  ctx.lineTo(W / 2 + 120, nameY + 34);
+  ctx.stroke();
+
+  const examY = nameY + (is45 ? 74 : 62);
+  const eFs = fitFontSize(ctx, target.examTitle || '', W - boxX * 2 - 90, 26, 18, 800, fam);
+  ctx.fillStyle = pal.bodyInk;
+  ctx.font = '800 ' + eFs + 'px ' + fam;
+  ctx.fillText(target.examTitle || 'اختبار مدرسة التوحيد', W / 2, examY, W - boxX * 2 - 90);
+
+  const pillY = examY + (is45 ? 36 : 26);
+  const infoStr = (appState.awardHideScore ? '' : ('الدرجة: ' + target.score + ' / ' + target.totalPoints + '  •  ')) + (target.gradeLabel || 'ممتاز بامتياز');
+  const pillW = Math.min(W - boxX * 2 - 110, 560);
+  ctx.fillStyle = pal.pillBg;
+  roundRect(ctx, W / 2 - pillW / 2, pillY, pillW, 46, 23);
+  ctx.fill();
+  ctx.strokeStyle = pal.sanctuaryBorder;
+  ctx.lineWidth = 1.2;
+  roundRect(ctx, W / 2 - pillW / 2, pillY, pillW, 46, 23);
+  ctx.stroke();
+  ctx.fillStyle = pal.pillInk;
+  ctx.font = '800 20px ' + fam;
+  ctx.fillText(infoStr, W / 2, pillY + 24, pillW - 30);
+
+  const praiseY = pillY + (is45 ? 88 : 74);
+  drawWrappedRtl(ctx, praise, W / 2, praiseY, W - boxX * 2 - 110, 22, 36, pal.bodyInk, 'center', 700, 3, fam);
+
+  const starCnt = pct >= 95 ? 5 : (pct >= 85 ? 4 : (pct >= 70 ? 3 : 2));
+  ctx.fillStyle = pal.gold1;
+  ctx.font = '900 30px sans-serif';
+  ctx.fillText('★  '.repeat(starCnt).trim(), W / 2, boxY + boxH - 36);
+
+  ctx.strokeStyle = pal.frameInner;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(96, footY - 26);
+  ctx.lineTo(W - 96, footY - 26);
+  ctx.stroke();
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = pal.mutedInk;
+  ctx.font = '700 18px ' + fam;
+  ctx.fillText(formatDualDate(), W - 102, footY);
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = pal.isLight ? pal.titleInk : pal.gold1;
+  ctx.font = '700 28px ' + amiri;
+  ctx.fillText(appState.settings.signature || 'جمال خالد قطريب', 102, footY);
 
   ctx.restore();
   const outW = cv.width, outH = cv.height;
-  const dataUrl = mime === 'image/jpeg' ? cv.toDataURL('image/jpeg', 0.96) : cv.toDataURL('image/png');
-  cv.width = 0; cv.height = 0;
+  const dataUrl = mime === 'image/jpeg' ? cv.toDataURL('image/jpeg', 0.94) : cv.toDataURL('image/png');
+  cv.width = 0;
+  cv.height = 0;
   return { dataUrl, W: outW, H: outH };
 }

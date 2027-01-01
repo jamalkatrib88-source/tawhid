@@ -1,9 +1,9 @@
 {
   "name": "tawhid-os-2027",
-  "version": "110.0.0",
+  "version": "111.0.0",
   "private": true,
   "type": "module",
-  "description": "مدرسة التوحيد — Tawhid OS 2027 v110.0 Hybrid Creative AI Engine (Smart Separation) Certified Edition (AI 3D Scene + Crisp Borderless Arabic Editorial Typography for BOTH Educational Cards & Award Certificates + 4 Card Hybrid Scenes + 4 Award Hybrid Scenes + Strict Sharia Zero-Living-Beings Policy + 100% WYSIWYG Canvas 2D Parity + 242 Unit & 41 E2E Tests)",
+  "description": "مدرسة التوحيد — Tawhid OS 2027 v111.0 Focused 3-Pillar Flagship & 100-Expert Luxury WYSIWYG Award Certificates Certified Edition (Removed Educational Cards Tab & Clutter for Laser Focus on Exams + Student Portal + Reports + Museum-Grade 100% WYSIWYG 3D Islamic Award Certificates with 6 Luxury Palettes + ZERO pollinations.ai Watermark + Zero Scribble Overlap + Clean 2-Button Award Modal + Strict Sharia Compliance)",
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",

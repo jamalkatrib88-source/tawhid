@@ -354,51 +354,6 @@ export async function generateImageWithGemini(
     }
   }
 
-  if (onProgress) {
-    onProgress('جارٍ التوليد عبر محرك الصور الفني السريع (Flux)...');
-  }
-  const dims =
-    ratio === '1:1'
-      ? { w: 1024, h: 1024 }
-      : ratio === '16:9'
-        ? { w: 1280, h: 720 }
-        : ratio === '9:16'
-          ? { w: 720, h: 1280 }
-          : ratio === '2:3'
-            ? { w: 832, h: 1248 }
-            : { w: 960, h: 1200 };
-
-  const engineModel = opts.freeEngineModel || 'flux';
-  const url =
-    'https://image.pollinations.ai/prompt/' +
-    encodeURIComponent(fullPrompt.slice(0, 1100)) +
-    '?width=' +
-    dims.w +
-    '&height=' +
-    dims.h +
-    '&model=' +
-    encodeURIComponent(engineModel) +
-    '&nologo=true&enhance=true&seed=' +
-    seed;
-
-  try {
-    const res = await fetchTimeout(url, { method: 'GET' }, 48000);
-    if (res.ok) {
-      const blob = await res.blob();
-      if (blob.size > 4000) {
-        const dataUrl = await new Promise<string>((resolve, reject) => {
-          const r = new FileReader();
-          r.onload = () => resolve(String(r.result || ''));
-          r.onerror = reject;
-          r.readAsDataURL(blob);
-        });
-        return { dataUrl, provider: 'Flux Studio (' + engineModel + ')', seed };
-      }
-    }
-  } catch (err) {
-    recordAppError('pollinations', err);
-  }
-
   throw new Error(
     'تعذّر توليد الصورة مباشرة (' +
       (geminiErr || 'الخدمة مشغولة') +
