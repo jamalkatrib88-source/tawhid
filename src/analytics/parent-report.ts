@@ -1,6 +1,9 @@
 import { appState, DEFAULTS, $, esc, getActiveLevelMeta, normAr, resolveGradeLabel, saveWaDispatchedOnly } from '../core/state';
 import { copyText, setBusy, shareBase64File, sharePlainText, toast } from '../core/native-bridge';
 import { roundRect } from '../studio/renderer';
+import { utf8ToBase64 } from '../core/crypto-qr';
+import { buildCumulativeDirectory } from './student-directory';
+import { formatDualDate } from '../awards/certificate-engine';
 import type { StudentResult } from '../core/types';
 
 function makeBtn(label: string, cls: string, fn: () => void): HTMLButtonElement {
@@ -501,6 +504,12 @@ export function openWhatsAppDispatchQueue(list: StudentResult[]): void {
           shareParentReport(r);
           draw();
         }),
+        makeBtn('🔗 رابط المتابعة', 'btn-primary btn-xs', () => {
+          appState.waDispatched[dk] = new Date().toISOString().slice(0, 10);
+          saveWaDispatchedOnly();
+          shareParentLongitudinalLink(r.studentName, 'share');
+          draw();
+        }),
         makeBtn('بطاقة الأخطاء PNG', 'btn-gold btn-xs', () => void shareStudentMistakesCard(r))
       );
       card.appendChild(br);
@@ -509,4 +518,89 @@ export function openWhatsAppDispatchQueue(list: StudentResult[]): void {
   };
   draw();
   $('modal-sheet')?.classList.remove('hidden');
+}
+
+/**
+ * v98.0 Read-Only Longitudinal Parent Portal Link Builder:
+ * Encodes ONLY this single student's summary, exam trajectory, attendance & stars
+ * into a URL-safe compact snapshot token (?parent_card=...) opened by docs/index.html.
+ * Zero access to admin keys, teacher settings, or any other student!
+ */
+export function buildParentLongitudinalPortalUrl(studentName: string): string {
+  const norm = normAr(studentName);
+  const allDir = buildCumulativeDirectory(appState.results, 'avg', '');
+  const rankIdx = allDir.findIndex((x) => x.norm === norm);
+  const entry = rankIdx >= 0 ? allDir[rankIdx] : null;
+  const histDesc = (appState.results || []).filter((r) => normAr(r.studentName) === norm);
+  const histChrono = histDesc.slice().reverse().slice(-8);
+
+  let pres = 0, abs = 0, merits = 0;
+  (appState.attendance || []).forEach((rec) => {
+    if (rec.present?.some((x) => normAr(x) === norm)) pres++;
+    if (rec.absent?.some((x) => normAr(x) === norm)) abs++;
+    Object.entries(rec.merits || {}).forEach(([k, v]) => {
+      if (normAr(k) === norm) merits += Number(v) || 0;
+    });
+  });
+
+  const lvId = entry?.levelId || appState.levelOverrides[norm] || 'L2';
+  const lvLabel = getActiveLevelMeta().find((m) => m.id === lvId)?.label || lvId;
+  const avg = entry?.avgPct ?? (histChrono.length ? Math.round(histChrono.reduce((s, r) => s + (Number(r.percentage) || 0), 0) / histChrono.length) : 0);
+  const prof = appState.studentProfiles[norm] || {};
+
+  const payload = {
+    v: 1,
+    sc: String(appState.settings.schoolName || DEFAULTS.schoolName).slice(0, 40),
+    sg: String(appState.settings.signature || DEFAULTS.signature).slice(0, 36),
+    dt: formatDualDate().slice(0, 44),
+    nm: String(studentName || '').slice(0, 42),
+    lv: String(lvLabel).slice(0, 32),
+    av: avg,
+    gr: resolveGradeLabel(avg).slice(0, 24),
+    rk: rankIdx >= 0 ? (rankIdx + 1) : 0,
+    ts: allDir.length,
+    pr: pres,
+    ab: abs,
+    mr: merits,
+    nt: String(prof.note || '').slice(0, 120),
+    ex: histChrono.map((r) => [
+      String(r.examTitle || 'اختبار').slice(0, 34),
+      Number(r.score) || 0,
+      Number(r.totalPoints) || 10,
+      Math.round(Number(r.percentage) || 0)
+    ])
+  };
+
+  const b64Url = utf8ToBase64(JSON.stringify(payload))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+
+  let base = String(appState.settings.portalUrl || DEFAULTS.portalUrl).trim();
+  if (!base.endsWith('/')) base += '/';
+  return base + '?parent_card=' + b64Url;
+}
+
+export function shareParentLongitudinalLink(studentName: string, mode: 'share' | 'copy' = 'share'): void {
+  const url = buildParentLongitudinalPortalUrl(studentName);
+  if (mode === 'copy') {
+    void copyText(url, '✅ تم نسخ رابط متابعة ولي الأمر (مقروء فقط لهذا الطالب).');
+    return;
+  }
+  const norm = normAr(studentName);
+  const prof = appState.studentProfiles[norm];
+  const phone = cleanWhatsAppPhone(prof?.parentPhone);
+  const greet = prof?.parentName ? ('السلام عليكم ' + prof.parentName + ' الكريم،') : 'السلام عليكم ولي أمر الطالب الكريم،';
+  const msg =
+    greet + '\n' +
+    'نضع بين أيديكم رابط المتابعة التراكمية الحية لابنكم/ابنتكم *' + studentName + '* في *' + (appState.settings.schoolName || DEFAULTS.schoolName) + '* (يعرض المسار عبر الاختبارات والحضور ونجوم التميّز):\n\n' +
+    url + '\n\n' +
+    'إشراف: ' + (appState.settings.signature || DEFAULTS.signature);
+
+  if (phone) {
+    window.open('https://wa.me/' + phone + '?text=' + encodeURIComponent(msg), '_blank', 'noopener,noreferrer');
+    toast('✅ تم فتح واتساب ولي الأمر مع رابط المتابعة الطولية!', 'ok');
+  } else {
+    void sharePlainText('رابط متابعة الطالب: ' + studentName, msg);
+  }
 }

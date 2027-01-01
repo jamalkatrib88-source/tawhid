@@ -1,9 +1,9 @@
 {
   "name": "tawhid-os-2027",
-  "version": "96.0.0",
+  "version": "101.0.0",
   "private": true,
   "type": "module",
-  "description": "مدرسة التوحيد — Tawhid OS 2027 v96.0 Complete 10-Track Flagship Master Certified Edition (Zero-Corruption Pure Canvas 2D Card Studio Mobile Export + Streaming Multi-Slide Card Batch Image Share + Real-Time Cloud Sync & Latency Inspector Card + Executive 4-Card Admin Hub + Native Java FileProvider ClipData Share + Student SVG Rings + In-Page Executive Charts + Warm Light Reports + 24 Themes + 23 3D Icons + 172 Unit & 27 E2E Tests)",
+  "description": "مدرسة التوحيد — Tawhid OS 2027 v101.0 Apex 5-Rules Mastery Certified Edition (3D Class Goal Benchmark Bar + Student Portal Calm Warm-Ivory Reading Mode + Live Question-Type Chips & Bank Counter + 1-Tap Mark Remaining Absent & Daily Absence Alert + Teacher Command Guide Modal + Student Target Score Simulator + Time-vs-Accuracy 4-Quadrant Psychometrics + Engine #16 Term Executive Portfolio HD Card + 197 Unit & 32 E2E Tests)",
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",

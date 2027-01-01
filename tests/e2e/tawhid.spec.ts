@@ -743,4 +743,130 @@ test.describe('Tawhid OS 2027 v78.2 NEON TITAN v4.0 Final Audited Edition Experi
     await expect(page.locator('#cs-btn-share-deck-imgs')).toBeVisible();
     expect(errors).toEqual([]);
   });
+
+  test('v97.0 5-Rules Master Upgrade: Next-Best-Action Card, 3D Classroom Leaderboard, Bloom Taxonomy Matrix & Leitner Spaced Review work with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+
+    // 1. Home Next-Best-Action Card & Classroom Leaderboard Projector Modal
+    await expect(page.locator('#home-next-action-card')).toBeVisible();
+    await expect(page.locator('#btn-home-leaderboard')).toBeVisible();
+    await page.click('#btn-home-leaderboard');
+    await expect(page.locator('#classroom-lb-stage')).toBeVisible();
+    await page.keyboard.press('Escape');
+
+    // 2. Exam Builder Step 2 -> Live Bloom Taxonomy Balance Bar activates on manual question
+    await page.click('.dock-btn[data-tab="exams"]');
+    await page.click('#ex-s2-btn');
+    await page.click('button:has-text("+ سؤال يدوي")');
+    await expect(page.locator('#ex-bloom-bar')).toBeVisible();
+    await expect(page.locator('#ex-bloom-verdict')).toBeVisible();
+
+    // 3. Reports Hub -> Leitner Spaced Review & Leaderboard buttons visible
+    await page.click('.dock-btn[data-tab="results"]');
+    await page.click('#res-t-analytics');
+    await expect(page.locator('#rep-hub-leitner')).toBeVisible();
+    await expect(page.locator('#rep-hub-leaderboard')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('v98.0 Final All-Waves Master: Bloom Auto-Balancer Button, Exam Coverage Matrix in Pre-Flight & Parent Longitudinal Link work with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+
+    // 1. Exam Builder -> Add manual question -> verify #btn-bloom-deepen + Pre-Flight Coverage Matrix table
+    await page.click('.dock-btn[data-tab="exams"]');
+    await page.fill('#ex-title', 'اختبار تجريبي v98');
+    await page.click('#ex-s2-btn');
+    await page.click('button:has-text("+ سؤال يدوي")');
+    await expect(page.locator('#btn-bloom-deepen')).toBeVisible();
+    await page.click('#ex-s3-btn');
+    await page.click('button:has-text("فحص جاهزية الاختبار")');
+    await expect(page.locator('#ms-body')).toContainText('مصفوفة تغطية الاختبار');
+    await page.keyboard.press('Escape');
+
+    // 2. Judge Demo Mode -> Open Student Profile -> Verify Parent Portal Link buttons
+    await page.click('.dock-btn[data-tab="home"]');
+    await page.click('#home-tools-drawer summary');
+    await page.click('button:has-text("وضع التحكيم")');
+    await page.click('.dock-btn[data-tab="results"]');
+    await page.click('#res-t-classes');
+    await page.locator('.stu-card-top').first().click();
+    await expect(page.locator('#ms-body')).toContainText('رابط ولي الأمر');
+    await page.keyboard.press('Escape');
+    expect(errors).toEqual([]);
+  });
+
+  test('v99.0 Crown 5-Rules Master: Step-1 Live Estimator, Psychometric Question Filter, Weekly Digest Buttons & LMS Stars Podium work with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+
+    // 1. Exam Step 1 Live Time/Count Estimator
+    await page.click('.dock-btn[data-tab="exams"]');
+    await expect(page.locator('#ex-step1-est')).toBeVisible();
+    await page.fill('#ex-qcount', '12');
+    await expect(page.locator('#ex-step1-est')).toContainText('12');
+
+    // 2. Results -> Analytics -> Weekly Digest Buttons & Psychometric Difficulty Filter Strip
+    await page.click('.dock-btn[data-tab="results"]');
+    await page.click('#res-t-analytics');
+    await expect(page.locator('#btn-exec-digest-img')).toBeVisible();
+    await expect(page.locator('#btn-exec-digest-txt')).toBeVisible();
+    await expect(page.locator('#psycho-filter-bar .chip-btn')).toHaveCount(3);
+    await page.click('#psycho-filter-bar .chip-btn[data-pf="weak"]');
+    await expect(page.locator('#psycho-filter-bar .chip-btn[data-pf="weak"]')).toHaveClass(/active/);
+    await page.click('#psycho-filter-bar .chip-btn[data-pf="all"]');
+    expect(errors).toEqual([]);
+  });
+
+  test('v100.0 Centennial 5-Rules Master: Quick Theme Swatches in Bolt Menu, LMS Attendance Honor Button, Subjects Matrix Hub & Statistical Rigor Bar work with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+
+    // 1. Quick-Bolt Menu -> 4 Curated Quick Theme Swatches visible & switchable
+    await page.click('#btn-quick-bolt-fab');
+    await expect(page.locator('#bolt-theme-strip .bolt-th-btn')).toHaveCount(4);
+    await page.locator('#bolt-theme-strip .bolt-th-btn').nth(1).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'teal-mosque');
+
+    // 2. Results -> LMS Attendance Honor Card Button + Analytics New Report Engines (#14 & #15)
+    await page.click('.dock-btn[data-tab="results"]');
+    await page.click('#res-t-lms');
+    await expect(page.locator('#btn-lms-share-card')).toBeVisible();
+    await page.click('#res-t-analytics');
+    await expect(page.locator('#rep-hub-att')).toBeVisible();
+    await expect(page.locator('#rep-hub-subjects')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('v101.0 Apex 5-Rules Master: Teacher Command Guide, LMS Absence Quick-Actions, Step-2 Type Chips & Term Executive Report Hub work with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+
+    // 1. Quick-Bolt Menu -> Open Teacher Command Guide Modal
+    await page.click('#btn-quick-bolt-fab');
+    await page.locator('#ms-body .rep-hub-btn:has-text("دليل المعلم")').click();
+    await expect(page.locator('#ms-title')).toContainText('دليل المعلم السريع');
+    await page.keyboard.press('Escape');
+
+    // 2. Exam Builder Step 2 -> Add manual question -> Live Question-Type Chips appear
+    await page.click('.dock-btn[data-tab="exams"]');
+    await page.click('#ex-s2-btn');
+    await page.click('button:has-text("+ سؤال يدوي")');
+    await expect(page.locator('#ex-q-type-chips')).toBeVisible();
+
+    // 3. Results -> LMS Bulk Absence Buttons & Analytics Term Executive Portfolio Hub Button
+    await page.click('.dock-btn[data-tab="results"]');
+    await page.click('#res-t-lms');
+    await expect(page.locator('#btn-lms-mark-abs')).toBeVisible();
+    await expect(page.locator('#btn-lms-abs-wa')).toBeVisible();
+    await page.click('#res-t-analytics');
+    await expect(page.locator('#rep-hub-term')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
 });

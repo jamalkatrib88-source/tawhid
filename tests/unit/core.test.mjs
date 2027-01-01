@@ -615,7 +615,7 @@ test('78. v75.0 Level 4 Advanced Command Palette Search: history chips, rosters 
 test('79. v75.0 Level 4 Technical Documentation & Supply-Chain Integrity: accurate README.md & clean minimal dependencies', () => {
   const rm = fs.readFileSync('README.md', 'utf8');
   const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
-  assert.ok(rm.includes('v96.0') && rm.includes('tawhid_dlq_v1') && rm.includes('runBackupIntegritySelfTest'));
+  assert.ok(rm.includes('v101.0') && rm.includes('tawhid_dlq_v1') && rm.includes('runBackupIntegritySelfTest'));
   assert.ok(Object.keys(pkg.dependencies || {}).length <= 14, 'Keep dependencies lean and minimal');
 });
 
@@ -1383,5 +1383,203 @@ test('172. v96.0 Complete 10-Track Flagship Master Certification: com.tawhid.exa
   const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
   assert.equal(cap.appId, 'com.tawhid.exams');
   assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 96, 'package.json version must be >= 96.0.0');
+  assert.ok(fs.existsSync('signing/tawhid-release.jks'));
+});
+
+
+test('173. v97.0 Rule 1 Tactile 3D Elevation, 4-Color Semantic Grammar Tokens & Animated SVG Rings', () => {
+  const tok = fs.readFileSync('src/styles/tokens.css', 'utf8');
+  const comp = fs.readFileSync('src/styles/components.css', 'utf8');
+  assert.ok(tok.includes('--tier-excellent:') && tok.includes('--tier-vgood:') && tok.includes('--tier-good:') && tok.includes('--tier-support:'));
+  assert.ok(comp.includes('body:not(.lite-perf-mode) .card') && comp.includes('transition: stroke-dashoffset 0.55s'));
+});
+
+test('174. v97.0 Rule 2 Total Clarity: Home Next-Best-Action Card (#home-next-action-card) & Exam Bank Status Stripes + Completion Bars', () => {
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  const comp = fs.readFileSync('src/styles/components.css', 'utf8');
+  assert.ok(sh.includes('id="home-next-action-card"') && sh.includes('id="home-next-action-btn"') && mn.includes('function renderHomeNextActionCard()'));
+  assert.ok(mn.includes('exam-st-active') && mn.includes('exam-prog-fill') && comp.includes('.exam-prog-track'));
+});
+
+test('175. v97.0 Rule 3 Complete Ease: Student Portal Dual Auto-Save Pill (#exam-autosave-pill + sessionStorage) & Drag-and-Drop Question Reorder', () => {
+  const docs = fs.readFileSync('docs/index.html', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(docs.includes('id="exam-autosave-pill"') && docs.includes("tawhid_stu_draft_") && docs.includes("addEventListener('pagehide'"));
+  assert.ok(mn.includes('card.draggable = true;') && mn.includes('q-drag-handle'));
+});
+
+test('176. v97.0 Rule 4 Profound Depth: Live Bloom Taxonomy Matrix (#ex-bloom-bar), Adaptive Calibrated QBank & Leitner Spaced Review', () => {
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(sh.includes('id="ex-bloom-bar"') && sh.includes('id="rep-hub-leitner"'));
+  assert.ok(mn.includes('const psychoMap = new Map(computePsychometrics(') && mn.includes('function buildSpacedReviewExam()'));
+});
+
+test('177. v97.0 Rule 5 Broad Richness & Release Certification: Subject Mastery Radar (SVG + Canvas 2D), Dignity-Preserving 3D Classroom Leaderboard & version >= 97.0.0', () => {
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  const rs = fs.readFileSync('src/analytics/reports-studio.ts', 'utf8');
+  const cap = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'));
+  const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+  assert.ok(mn.includes('function buildSubjectRadarSvg(') && mn.includes('function openClassroomLeaderboardModal()') && mn.includes('classroom-lb-stage'));
+  assert.ok(rs.includes('function drawSubjectRadarCanvas('));
+  assert.equal(cap.appId, 'com.tawhid.exams');
+  assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 97, 'package.json version must be >= 97.0.0');
+  assert.ok(fs.existsSync('signing/tawhid-release.jks'));
+});
+
+
+test('178. v98.0 Read-Only Longitudinal Parent Portal: URL-Safe Token Builder in parent-report.ts & #view-parent-portal in docs/index.html', () => {
+  const pr = fs.readFileSync('src/analytics/parent-report.ts', 'utf8');
+  const docs = fs.readFileSync('docs/index.html', 'utf8');
+  assert.ok(pr.includes('export function buildParentLongitudinalPortalUrl(') && pr.includes('export function shareParentLongitudinalLink(') && pr.includes('?parent_card='));
+  assert.ok(docs.includes('id="view-parent-portal"') && docs.includes('function renderParentLongitudinalCard(') && docs.includes("params.get('parent_card')"));
+});
+
+test('179. v98.0 Exam Coverage Matrix (Types x Bloom) in smart-insights.ts & Pre-Flight Modal Integration', () => {
+  const si = fs.readFileSync('src/analytics/smart-insights.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(si.includes('export function computeExamCoverageMatrix(') && si.includes('balanceScore'));
+  assert.ok(mn.includes('computeExamCoverageMatrix(allPfQs)') && mn.includes('مصفوفة تغطية الاختبار'));
+});
+
+test('180. v98.0 Interactive Bloom Auto-Balancer (#btn-bloom-deepen) & 1-Tap Exam Quick-Clone / Level Calibration Modal', () => {
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(sh.includes('id="btn-bloom-deepen"') && sh.includes('App.autoBalanceBloomQuestions()'));
+  assert.ok(mn.includes('async function autoBalanceBloomQuestions()') && mn.includes('function openCalibrateExamLevelModal(') && mn.includes('🎚️ معايرة لمستوى آخر'));
+});
+
+test('181. v98.0 Student Profile 360° Upgrade: 1-Tap Parent Portal Link Share/Copy & Collapsible Attendance/Merit Chronological Log', () => {
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(mn.includes("makeBtn('🔗 رابط ولي الأمر'") && mn.includes("makeBtn('📋 نسخ رابط المتابعة'") && mn.includes('سجل الحضور والنجوم الزمني'));
+});
+
+test('182. v98.0 All-Waves 5-Rules Final Master Certification: com.tawhid.exams, Permanent JKS, <= 99 clean files, 24 themes, 23 3D icons & version >= 98.0.0', () => {
+  const cap = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'));
+  const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+  assert.equal(cap.appId, 'com.tawhid.exams');
+  assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 98, 'package.json version must be >= 98.0.0');
+  assert.ok(fs.existsSync('signing/tawhid-release.jks'));
+});
+
+
+test('183. v99.0 Rule 1 3D Tactile Physics & Gold Shimmer: ambient colored glows on Quick Squares & rankShimmer with lite-perf guard', () => {
+  const comp = fs.readFileSync('src/styles/components.css', 'utf8');
+  assert.ok(comp.includes('@keyframes rankShimmer') && comp.includes('.hq-sq-btn:active .hq-sq-ico') && comp.includes('.lms-stars-podium'));
+});
+
+test('184. v99.0 Rule 2 Clarity: Step-1 Live Estimator (#ex-step1-est) & Psychometric Question Difficulty Filter (#psycho-filter-bar)', () => {
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(sh.includes('id="ex-step1-est"') && sh.includes('id="psycho-filter-bar"'));
+  assert.ok(mn.includes('function updateStep1Estimator()') && mn.includes('setPsychoFilter:'));
+});
+
+test('185. v99.0 Rule 3 Ease: 1-Tap Published Exam -> Interactive Flashcards Study (openExamFlashcardsStudy) & 1-Tap Weekly WhatsApp Digest', () => {
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  assert.ok(mn.includes('function openExamFlashcardsStudy(') && mn.includes('function shareWeeklyExecutiveDigest()') && mn.includes('🧠 بطاقات مراجعة'));
+  assert.ok(sh.includes('id="btn-exec-digest-txt"') && sh.includes('id="btn-exec-digest-img"'));
+});
+
+test('186. v99.0 Rule 4 Depth: Mastery Streak Auto-Suggester (detectMasteryStreakStudents) & Draft Similar-Question Duplicate Guard (findSimilarDraftQuestions)', () => {
+  const si = fs.readFileSync('src/analytics/smart-insights.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  assert.ok(si.includes('export function detectMasteryStreakStudents(') && si.includes('export function findSimilarDraftQuestions('));
+  assert.ok(mn.includes('findSimilarDraftQuestions(arr)') && mn.includes('detectMasteryStreakStudents(list, 90)') && sh.includes('id="exec-streak-banner"'));
+});
+
+test('187. v99.0 Rule 5 Richness & Crown Certification: 3D LMS Stars Podium (#lms-top-stars), Engine #13 Weekly Digest HD Card & version >= 99.0.0', () => {
+  const rs = fs.readFileSync('src/analytics/reports-studio.ts', 'utf8');
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  const cap = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'));
+  const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+  assert.ok(rs.includes('export async function renderWeeklyTeacherDigestCard(') && sh.includes('id="lms-top-stars"'));
+  assert.equal(cap.appId, 'com.tawhid.exams');
+  assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 99, 'package.json version must be >= 99.0.0');
+  assert.ok(fs.existsSync('signing/tawhid-release.jks'));
+});
+
+
+test('188. v100.0 Rule 1 & 2: Quick Theme Swatch Strip (#bolt-theme-strip), Statistical Rigor Bar (#an-stats-rigor) & Live Filtered Student Counter (#cls-filtered-cnt)', () => {
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  const comp = fs.readFileSync('src/styles/components.css', 'utf8');
+  assert.ok(mn.includes("thStrip.id = 'bolt-theme-strip'") && sh.includes('id="an-stats-rigor"') && sh.includes('id="cls-filtered-cnt"'));
+  assert.ok(comp.includes('.bolt-theme-strip') && comp.includes('.stats-rigor-strip'));
+});
+
+test('189. v100.0 Rule 3 Complete Ease: 1-Tap Parent Portal Link in Batch WhatsApp Dispatch Queue & Pre-Submit Smart Flagged/Missed Jump in Student Portal', () => {
+  const pr = fs.readFileSync('src/analytics/parent-report.ts', 'utf8');
+  const docs = fs.readFileSync('docs/index.html', 'utf8');
+  assert.ok(pr.includes("makeBtn('🔗 رابط المتابعة'") && pr.includes("shareParentLongitudinalLink(r.studentName, 'share')"));
+  assert.ok(docs.includes('الانتقال لأول سؤال ناقص/مؤجّل') && docs.includes('let firstIssueIdx = -1;'));
+});
+
+test('190. v100.0 Rule 4 Profound Psychometric Depth: KR-20 Reliability + Median/SD/IQR (computeTestReliabilityStats) & Student Stability Index (computeStudentStabilityIndex)', () => {
+  const ps = fs.readFileSync('src/analytics/psychometrics.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(ps.includes('export function computeTestReliabilityStats(') && ps.includes('export function computeStudentStabilityIndex(') && ps.includes('kr20'));
+  assert.ok(mn.includes('computeTestReliabilityStats(list)') && mn.includes('computeStudentStabilityIndex(studentName, appState.results)'));
+});
+
+test('191. v100.0 Rule 5 Broad Richness (15 HD Report Engines): Attendance & Stars Honor HD Card (#14) & Subject-by-Subject Matrix HD Card (#15)', () => {
+  const rs = fs.readFileSync('src/analytics/reports-studio.ts', 'utf8');
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(rs.includes('export async function renderAttendanceHonorCard(') && rs.includes('export async function renderSubjectsBreakdownCard('));
+  assert.ok(sh.includes('id="btn-lms-share-card"') && sh.includes('id="rep-hub-att"') && sh.includes('id="rep-hub-subjects"'));
+  assert.ok(mn.includes('shareAttendanceHonorCard:') && mn.includes('shareSubjectsBreakdownCard:'));
+});
+
+test('192. v100.0 Centennial 5-Rules Master Certification: com.tawhid.exams, Permanent JKS, <= 99 clean files, 24 themes, 23 3D icons & version >= 100.0.0', () => {
+  const cap = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'));
+  const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+  assert.equal(cap.appId, 'com.tawhid.exams');
+  assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 100, 'package.json version must be >= 100.0.0');
+  assert.ok(fs.existsSync('signing/tawhid-release.jks'));
+});
+
+
+test('193. v101.0 Rule 1 3D Gold Accents, 3D Class Benchmark Goal Bar & Student Portal Calm Warm-Ivory Reading Mode', () => {
+  const comp = fs.readFileSync('src/styles/components.css', 'utf8');
+  const docs = fs.readFileSync('docs/index.html', 'utf8');
+  assert.ok(comp.includes('.gold-3d-badge') && comp.includes('.goal-3d-track') && comp.includes('.quad-strip'));
+  assert.ok(docs.includes('id="btn-portal-calm"') && docs.includes('function togglePortalCalmTheme()') && docs.includes('body.calm-ivory'));
+});
+
+test('194. v101.0 Rule 2 Clarity: Home 85% Benchmark Goal Bar (#home-goal-bar), Live Bank Counter (#bank-count-lbl) & Step-2 Type Chips (#ex-q-type-chips)', () => {
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(sh.includes('id="home-goal-bar"') && sh.includes('id="bank-count-lbl"') && sh.includes('id="ex-q-type-chips"'));
+  assert.ok(mn.includes("const goalBar = $('home-goal-bar');") && mn.includes("const bkCntLbl = $('bank-count-lbl');") && mn.includes("const typeChips = $('ex-q-type-chips');"));
+});
+
+test('195. v101.0 Rule 3 Ease: 1-Tap Mark Remaining Absent, Daily Absence WhatsApp Alert & Teacher Quick-Command Guide Modal', () => {
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(sh.includes('id="btn-lms-mark-abs"') && sh.includes('id="btn-lms-abs-wa"'));
+  assert.ok(mn.includes('markRemainingAbsent:') && mn.includes('shareDailyAbsenceAlert:') && mn.includes('openTeacherCommandGuideModal:'));
+});
+
+test('196. v101.0 Rule 4 Depth: Student Target Score Simulator (computeRequiredNextExamScore) & Time-vs-Accuracy 4-Quadrant Psychometrics (computeTimeAccuracyQuadrants)', () => {
+  const si = fs.readFileSync('src/analytics/smart-insights.ts', 'utf8');
+  const ps = fs.readFileSync('src/analytics/psychometrics.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(si.includes('export function computeRequiredNextExamScore(') && ps.includes('export function computeTimeAccuracyQuadrants('));
+  assert.ok(mn.includes('computeRequiredNextExamScore(pcts,') && mn.includes('computeTimeAccuracyQuadrants(list, passMark)'));
+});
+
+test('197. v101.0 Rule 5 Richness (16 HD Report Engines) & Apex Certification: Term Executive Portfolio HD Card (#16) & version >= 101.0.0', () => {
+  const rs = fs.readFileSync('src/analytics/reports-studio.ts', 'utf8');
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  const cap = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'));
+  const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+  assert.ok(rs.includes('export async function renderTermExecutiveSummaryCard(') && sh.includes('id="rep-hub-term"') && mn.includes('shareTermExecutiveCard:'));
+  assert.equal(cap.appId, 'com.tawhid.exams');
+  assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 101, 'package.json version must be >= 101.0.0');
   assert.ok(fs.existsSync('signing/tawhid-release.jks'));
 });

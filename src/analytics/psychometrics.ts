@@ -159,3 +159,162 @@ export function buildSkillsHeatmap(results: StudentResult[], maxStudents = 10, m
   }));
   return { skills, rows };
 }
+
+export interface TestReliabilityStats {
+  count: number;
+  mean: number;
+  median: number;
+  stdDev: number;
+  minPct: number;
+  maxPct: number;
+  iqr: number;
+  kr20: number | null;
+  verdictAr: string;
+}
+
+export function computeTestReliabilityStats(results: StudentResult[]): TestReliabilityStats {
+  const pcts = (results || [])
+    .map((r) => Math.max(0, Math.min(100, Number(r.percentage) || 0)))
+    .sort((a, b) => a - b);
+  const n = pcts.length;
+  if (!n) {
+    return { count: 0, mean: 0, median: 0, stdDev: 0, minPct: 0, maxPct: 0, iqr: 0, kr20: null, verdictAr: 'بانتظار بيانات' };
+  }
+  const mean = pcts.reduce((s, v) => s + v, 0) / n;
+  const mid = Math.floor(n / 2);
+  const median = n % 2 === 1 ? pcts[mid] : (pcts[mid - 1] + pcts[mid]) / 2;
+  const q1 = pcts[Math.floor(n * 0.25)];
+  const q3 = pcts[Math.min(n - 1, Math.floor(n * 0.75))];
+  const variance = pcts.reduce((s, v) => s + Math.pow(v - mean, 2), 0) / n;
+  const stdDev = Math.sqrt(variance);
+
+  // Kuder-Richardson 20 (KR-20) from dichotomously scored review items when >= 3 students & >= 3 shared questions
+  let kr20: number | null = null;
+  const withRev = (results || []).filter((r) => Array.isArray(r.review) && r.review.length >= 3);
+  if (withRev.length >= 3) {
+    const qMap = new Map<string, { ok: number; tot: number }>();
+    withRev.forEach((r) => {
+      (r.review || []).forEach((it) => {
+        const k = normAr(it.text || '');
+        if (!k) return;
+        const cur = qMap.get(k) || { ok: 0, tot: 0 };
+        cur.tot++;
+        if (it.isCorrect) cur.ok++;
+        qMap.set(k, cur);
+      });
+    });
+    const sharedQs = Array.from(qMap.values()).filter((q) => q.tot >= 3);
+    const kCount = sharedQs.length;
+    if (kCount >= 3) {
+      const sumPq = sharedQs.reduce((s, q) => {
+        const p = q.ok / q.tot;
+        return s + p * (1 - p);
+      }, 0);
+      const rawScores = withRev.map((r) => (r.review || []).filter((it) => it.isCorrect).length);
+      const rawMean = rawScores.reduce((s, v) => s + v, 0) / rawScores.length;
+      const rawVar = rawScores.reduce((s, v) => s + Math.pow(v - rawMean, 2), 0) / rawScores.length;
+      if (rawVar > 0.01) {
+        const rawKr = (kCount / (kCount - 1)) * (1 - sumPq / rawVar);
+        kr20 = Math.round(Math.max(-1, Math.min(1, rawKr)) * 100) / 100;
+      }
+    }
+  }
+
+  const verdictAr =
+    kr20 !== null
+      ? (kr20 >= 0.75 ? 'ثبات قياسي عالٍ ✓' : (kr20 >= 0.55 ? 'ثبات جيد ومقبول' : 'يُنصح بتنويع صعوبة الأسئلة'))
+      : (stdDev <= 12 ? 'تجانس صفّي عالٍ ✓' : (stdDev <= 22 ? 'توزيع طبيعي متوازن' : 'تفاوت واسع بين المستويات'));
+
+  return {
+    count: n,
+    mean: Math.round(mean),
+    median: Math.round(median),
+    stdDev: Math.round(stdDev * 10) / 10,
+    minPct: Math.round(pcts[0]),
+    maxPct: Math.round(pcts[n - 1]),
+    iqr: Math.round(q3 - q1),
+    kr20,
+    verdictAr
+  };
+}
+
+export interface StudentStabilityIndex {
+  examCount: number;
+  stdDev: number;
+  stabilityPct: number;
+  labelAr: string;
+  tone: 'ok' | 'warn' | 'bad';
+}
+
+export function computeStudentStabilityIndex(studentName: string, results: StudentResult[]): StudentStabilityIndex {
+  const key = normAr(studentName);
+  const pcts = (results || [])
+    .filter((r) => normAr(r.studentName) === key)
+    .map((r) => Math.max(0, Math.min(100, Number(r.percentage) || 0)));
+  const n = pcts.length;
+  if (n < 2) {
+    return { examCount: n, stdDev: 0, stabilityPct: 100, labelAr: 'اختبار واحد (بانتظار التراكم)', tone: 'ok' };
+  }
+  const mean = pcts.reduce((s, v) => s + v, 0) / n;
+  const sd = Math.sqrt(pcts.reduce((s, v) => s + Math.pow(v - mean, 2), 0) / n);
+  const stabilityPct = Math.max(0, Math.min(100, Math.round(100 - sd * 2.2)));
+  const latest = pcts[0];
+  const oldest = pcts[n - 1];
+  if (sd <= 8 && mean >= 80) return { examCount: n, stdDev: Math.round(sd * 10) / 10, stabilityPct, labelAr: 'ثابت متمكّن ✓', tone: 'ok' };
+  if (latest - oldest >= 10) return { examCount: n, stdDev: Math.round(sd * 10) / 10, stabilityPct, labelAr: 'متصاعد بثبات ↗', tone: 'ok' };
+  if (sd <= 14) return { examCount: n, stdDev: Math.round(sd * 10) / 10, stabilityPct, labelAr: 'مستقر الأداء', tone: 'ok' };
+  return { examCount: n, stdDev: Math.round(sd * 10) / 10, stabilityPct, labelAr: 'متذبذب يحتاج استقراراً', tone: 'warn' };
+}
+
+export interface TimeAccuracyQuadrants {
+  totalWithTime: number;
+  medianTimeSec: number;
+  fastHigh: number;
+  steadyHigh: number;
+  rushedLow: number;
+  slowLow: number;
+  rushedNames: string[];
+  summaryAr: string;
+}
+
+export function computeTimeAccuracyQuadrants(
+  results: StudentResult[],
+  passMark = 60
+): TimeAccuracyQuadrants {
+  const valid = (results || []).filter((r) => (Number(r.timeSpentSec) || 0) > 0);
+  const n = valid.length;
+  if (!n) {
+    return {
+      totalWithTime: 0, medianTimeSec: 0, fastHigh: 0, steadyHigh: 0, rushedLow: 0, slowLow: 0,
+      rushedNames: [], summaryAr: 'ستظهر مصفوفة السرعة والدقة فور توفر أزمنة الإجابة.'
+    };
+  }
+  const times = valid.map((r) => Number(r.timeSpentSec) || 0).sort((a, b) => a - b);
+  const mid = Math.floor(n / 2);
+  const medianTimeSec = Math.round(n % 2 === 1 ? times[mid] : (times[mid - 1] + times[mid]) / 2);
+  const highCut = Math.max(passMark, 75);
+
+  let fastHigh = 0, steadyHigh = 0, rushedLow = 0, slowLow = 0;
+  const rushedNames: string[] = [];
+
+  valid.forEach((r) => {
+    const t = Number(r.timeSpentSec) || 0;
+    const p = Number(r.percentage) || 0;
+    const isFast = t <= medianTimeSec;
+    const isHigh = p >= highCut;
+    if (isFast && isHigh) fastHigh++;
+    else if (!isFast && isHigh) steadyHigh++;
+    else if (isFast && !isHigh) {
+      rushedLow++;
+      if (rushedNames.length < 4 && r.studentName) rushedNames.push(r.studentName);
+    } else {
+      slowLow++;
+    }
+  });
+
+  const summaryAr = rushedLow > 0
+    ? ('تنبيه تسرّع: ' + rushedLow + ' ورقة أُنهيت سريعاً بدرجة دون ' + highCut + '% — يُنصح بتذكير الطلاب بالتأنّي والمراجعة.')
+    : ('توازن ممتاز بين السرعة والدقة (' + (fastHigh + steadyHigh) + ' ورقة متقنة من ' + n + ').');
+
+  return { totalWithTime: n, medianTimeSec, fastHigh, steadyHigh, rushedLow, slowLow, rushedNames, summaryAr };
+}

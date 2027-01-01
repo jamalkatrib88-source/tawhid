@@ -486,6 +486,28 @@
     .scratch-box { background: #FFFFFF; color: #0B1F3A; border-radius: 22px; padding: 14px; width: 100%; max-width: 460px; }
     .scratch-box canvas { width: 100%; height: 260px; border: 2px dashed #CBD5E1; border-radius: 14px; touch-action: none; display: block; margin: 8px 0; }
 
+    body.calm-ivory {
+      background: #F6EFE2;
+      color: #2A180B;
+    }
+    body.calm-ivory .card {
+      background: #FFFDF9;
+      border-color: rgba(180, 114, 42, 0.28);
+      box-shadow: 0 6px 20px rgba(120, 62, 16, 0.08);
+    }
+    body.calm-ivory .option-btn {
+      background: #FAF2E6;
+      border-color: rgba(180, 114, 42, 0.28);
+      color: #2A180B;
+    }
+    body.calm-ivory .option-btn.selected {
+      background: rgba(184, 90, 20, 0.14);
+      border-color: #B85A14;
+      color: #2A180B;
+    }
+    body.calm-ivory .top-banner {
+      background: linear-gradient(135deg, #8B3F0C 0%, #B85A14 100%);
+    }
     .q-text, .option-btn, .opt-text { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   </style>
 </head>
@@ -495,6 +517,7 @@
     <div class="a11y-bar">
       <button id="btn-a11y-contrast" class="a11y-btn" type="button">A+ خط كبير</button>
       <button id="btn-night-mode" class="a11y-btn" type="button">الوضع الليلي</button>
+      <button id="btn-portal-calm" class="a11y-btn" type="button" onclick="togglePortalCalmTheme()">📖 قراءة دافئة</button>
       <button id="btn-sfx-toggle" class="a11y-btn" type="button">المؤثرات</button>
       <button id="btn-scratch" class="a11y-btn" type="button" onclick="document.getElementById('scratch-modal').classList.remove('hidden')">مسوّدة حل</button>
     </div>
@@ -521,6 +544,23 @@
         <div class="spinner"></div>
         <p class="muted" id="loading-text">جارٍ تجهيز بوابة الاختبار...</p>
       </div>
+    </section>
+
+        <section id="view-parent-portal" class="card hidden" aria-label="بوابة متابعة ولي الأمر">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <span class="exam-pill" id="pp-badge">بوابة متابعة ولي الأمر (قراءة فقط)</span>
+        <span class="muted" id="pp-date" style="font-size:0.74rem;font-weight:800;"></span>
+      </div>
+      <h2 class="section-title" id="pp-student-name" style="margin-bottom:4px;">ملف الطالب</h2>
+      <p class="muted" id="pp-student-meta" style="margin-bottom:14px;font-weight:800;"></p>
+      <div id="pp-kpi-grid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px;"></div>
+      <div id="pp-curve-wrap" style="background:rgba(180,114,42,0.06);border:1px solid rgba(180,114,42,0.22);border-radius:16px;padding:12px;margin-bottom:14px;"></div>
+      <div id="pp-exams-list" style="margin-bottom:14px;"></div>
+      <div id="pp-note-box" class="alert alert-ok hidden" style="margin-bottom:14px;"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-primary" type="button" style="flex:1;" onclick="window.print()">🖨️ طباعة / حفظ التقرير PDF</button>
+      </div>
+      <div id="pp-footer-sign" class="muted" style="text-align:center;margin-top:12px;font-size:0.78rem;font-weight:800;"></div>
     </section>
 
     <section id="view-code" class="card hidden">
@@ -611,7 +651,7 @@
 
     <section id="view-exam" class="card hidden">
       <div class="exam-hud">
-        <span class="q-counter" id="q-counter">السؤال 1 من 10</span>
+        <span class="q-counter" id="q-counter">السؤال 1 من 10</span><span id="exam-autosave-pill" style="font-size:0.70rem;font-weight:800;color:#15803D;background:rgba(22,163,74,0.12);border:1px solid rgba(22,163,74,0.32);padding:3px 8px;border-radius:999px;">💾 محفوظ تلقائياً</span>
         <span class="lv-active-pill hidden" id="exam-level-pill"></span><button id="btn-flag-q" class="a11y-btn hidden" type="button" style="border-radius:999px;padding:4px 10px;font-size:0.74rem;" onclick="toggleFlagCurrentQuestion()">🚩 علّم للمراجعة</button>
         <span class="timer-pill" id="timer-pill">⏱ 15:00</span><div id="q-timer-pill" class="timer-pill hidden" style="background:#D97706;">⏳ --ث</div>
       </div>
@@ -1066,7 +1106,7 @@
 
       function showView(viewId) {
         stopAudioRead();
-        ['view-loading', 'view-code', 'view-error', 'view-start', 'view-warmup', 'view-exam', 'view-retry-submit', 'view-result'].forEach((v) => {
+        ['view-loading', 'view-parent-portal', 'view-code', 'view-error', 'view-start', 'view-warmup', 'view-exam', 'view-retry-submit', 'view-result'].forEach((v) => {
           $(v).classList.toggle('hidden', v !== viewId);
         });
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1130,9 +1170,108 @@
         return await res.json();
       }
 
+      function decodeParentCardToken(rawTok) {
+        try {
+          let b64 = String(rawTok || '').replace(/-/g, '+').replace(/_/g, '/');
+          while (b64.length % 4) b64 += '=';
+          const bin = typeof atob === 'function' ? atob(b64) : '';
+          if (!bin) return null;
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          const jsonStr = typeof TextDecoder === 'function'
+            ? new TextDecoder().decode(bytes)
+            : decodeURIComponent(escape(bin));
+          const obj = JSON.parse(jsonStr);
+          return obj && typeof obj === 'object' && obj.nm ? obj : null;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function renderParentLongitudinalCard(rawTok) {
+        const d = decodeParentCardToken(rawTok);
+        if (!d) {
+          showError('رابط المتابعة غير مكتمل', 'تعذّر قراءة رابط متابعة ولي الأمر — اطلب من المعلم إعادة إرسال الرابط كاملاً.');
+          return;
+        }
+        const setT = (id, v) => { const el = $(id); if (el) el.textContent = v; };
+        setT('pp-badge', (d.sc || 'مدرسة التوحيد') + ' • متابعة ولي الأمر');
+        setT('pp-date', d.dt || '');
+        setT('pp-student-name', d.nm || 'الطالب');
+        setT('pp-student-meta', (d.lv || '') + ' • التقدير العام: ' + (d.gr || '') + (d.rk ? (' • الترتيب #' + d.rk + (d.ts ? (' من ' + d.ts) : '')) : ''));
+        setT('pp-footer-sign', 'إشراف: ' + (d.sg || 'المعلم المشرف') + ' • رابط مقروء فقط خاص بولي الأمر');
+
+        const kpi = $('pp-kpi-grid');
+        if (kpi) {
+          const avgCol = (Number(d.av) || 0) >= 85 ? '#16A34A' : ((Number(d.av) || 0) >= 60 ? '#D97706' : '#DC2626');
+          const boxes = [
+            ['المعدل التراكمي', String(Number(d.av) || 0) + '%', avgCol],
+            ['عدد الاختبارات', String(Array.isArray(d.ex) ? d.ex.length : 0), '#1D4ED8'],
+            ['الحضور / الغياب', String(Number(d.pr) || 0) + ' / ' + String(Number(d.ab) || 0), '#0F766E'],
+            ['نجوم التميّز', String(Number(d.mr) || 0) + ' ⭐', '#B45309']
+          ];
+          kpi.innerHTML = boxes.map((bx) =>
+            '<div style="background:#FFFDF9;border:1.5px solid rgba(180,114,42,0.22);border-radius:14px;padding:10px;text-align:center;">' +
+            '<div style="font-size:0.74rem;color:#705338;font-weight:800;margin-bottom:3px;">' + esc(bx[0]) + '</div>' +
+            '<div style="font-size:1.18rem;font-weight:900;color:' + bx[2] + ';">' + esc(bx[1]) + '</div></div>'
+          ).join('');
+        }
+
+        const curve = $('pp-curve-wrap');
+        const exArr = Array.isArray(d.ex) ? d.ex : [];
+        if (curve) {
+          if (exArr.length >= 2) {
+            const W = 320, H = 120, padX = 24, padY = 22;
+            const pts = exArr.map((it, idx) => {
+              const x = padX + (idx * (W - padX * 2)) / Math.max(1, exArr.length - 1);
+              const pct = Math.max(0, Math.min(100, Number(it[3]) || 0));
+              const y = H - padY - (pct / 100) * (H - padY * 2);
+              return { x, y, pct };
+            });
+            const poly = pts.map((p) => p.x.toFixed(1) + ',' + p.y.toFixed(1)).join(' ');
+            curve.innerHTML =
+              '<div style="font-size:0.80rem;font-weight:900;margin-bottom:6px;color:#26170A;">📈 منحنى تطور الأداء عبر الاختبارات</div>' +
+              '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block;" aria-hidden="true">' +
+              '<line x1="' + padX + '" y1="' + (H - padY - 0.85 * (H - padY * 2)).toFixed(1) + '" x2="' + (W - padX) + '" y2="' + (H - padY - 0.85 * (H - padY * 2)).toFixed(1) + '" stroke="#DC2626" stroke-width="1.2" stroke-dasharray="4 3"/>' +
+              '<polyline fill="none" stroke="#B85A14" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" points="' + poly + '"/>' +
+              pts.map((p) => '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="4.5" fill="' + (p.pct >= 85 ? '#16A34A' : '#B85A14') + '"/><text x="' + p.x.toFixed(1) + '" y="' + Math.max(12, p.y - 9).toFixed(1) + '" text-anchor="middle" font-size="10" font-weight="900" fill="#26170A">' + p.pct + '%</text>').join('') +
+              '</svg>';
+          } else {
+            curve.innerHTML = '<div class="muted" style="text-align:center;font-size:0.8rem;font-weight:700;">سيظهر منحنى التطور تلقائياً بعد تقديم الطالب لاختبارَين فأكثر.</div>';
+          }
+        }
+
+        const listEl = $('pp-exams-list');
+        if (listEl) {
+          listEl.innerHTML = exArr.length
+            ? '<div style="font-size:0.82rem;font-weight:900;margin-bottom:6px;">📋 سجل الاختبارات التفصيلي</div>' +
+              exArr.slice().reverse().map((it, i) => {
+                const pct = Number(it[3]) || 0;
+                const col = pct >= 85 ? '#16A34A' : (pct >= 60 ? '#D97706' : '#DC2626');
+                return '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;border-radius:12px;border:1px solid rgba(180,114,42,0.20);background:#FFFDF9;margin-bottom:6px;">' +
+                  '<span style="font-size:0.82rem;font-weight:800;">' + (i + 1) + '. ' + esc(String(it[0] || 'اختبار')) + '</span>' +
+                  '<span style="font-size:0.84rem;font-weight:900;color:' + col + ';white-space:nowrap;">' + pct + '% (' + Number(it[1] || 0) + '/' + Number(it[2] || 10) + ')</span></div>';
+              }).join('')
+            : '<div class="muted" style="text-align:center;">لا توجد اختبارات مسجّلة بعد.</div>';
+        }
+
+        const ntBox = $('pp-note-box');
+        if (ntBox) {
+          if (d.nt && String(d.nt).trim()) {
+            ntBox.textContent = '👨‍🏫 ملاحظة المعلم: ' + String(d.nt).trim();
+            ntBox.classList.remove('hidden');
+          } else {
+            ntBox.classList.add('hidden');
+          }
+        }
+        showView('view-parent-portal');
+      }
+
       async function init() {
         detectInAppBrowser();
         const params = new URLSearchParams(window.location.search);
+        const parentCardTok = (params.get('parent_card') || '').trim();
+        if (parentCardTok) { renderParentLongitudinalCard(parentCardTok); return; }
         const id = (params.get('id') || params.get('exam') || '').trim().toUpperCase();
         state.teacherPreview = params.get('preview') === 'teacher' || params.get('preview') === '1';
         if (state.teacherPreview) {
@@ -1223,7 +1362,7 @@
           }
 
           // استئناف جلسة محلية مع إعادة مزامنة المؤقت مع الخادم (إغلاق العيب #6)
-          const savedSessionRaw = safeGet(sessionKey(state.examId));
+          const savedSessionRaw = safeGet(sessionKey(state.examId)) || (function(){ try { return sessionStorage.getItem('tawhid_stu_draft_' + state.examId); } catch (_) { return null; } })();
           if (savedSessionRaw) {
             try {
               const saved = JSON.parse(savedSessionRaw);
@@ -1255,7 +1394,7 @@
                 showToast('تم استئناف اختبارك من حيث توقفت.');
                 return;
               }
-            } catch (_) { safeRemove(sessionKey(state.examId)); }
+            } catch (_) { safeRemove(sessionKey(state.examId)); try { sessionStorage.removeItem('tawhid_stu_draft_' + state.examId); } catch (_) {} }
           }
 
           const ac = state.exam.antiCheat || {};
@@ -1553,7 +1692,15 @@
         }
       }
 
-      function persistSession() { if (state.session) safeSet(sessionKey(state.examId), JSON.stringify(state.session)); }
+      function persistSession() {
+        if (!state.session) return;
+        const raw = JSON.stringify(state.session);
+        safeSet(sessionKey(state.examId), raw);
+        try { sessionStorage.setItem('tawhid_stu_draft_' + state.examId, raw); } catch (_) {}
+        const sp = $('exam-autosave-pill');
+        if (sp) sp.textContent = '💾 محفوظ تلقائياً ✓';
+      }
+      window.addEventListener('pagehide', () => { persistSession(); });
       let __baseViewportH = window.innerHeight || 700;
       let __baseViewportW = window.innerWidth || 380;
       function activateExamLock() {
@@ -1977,21 +2124,42 @@
           playTransitionSfx(); s.currentIndex += 1; persistSession(); renderCurrentQuestion(); window.scrollTo({ top: 0, behavior: 'smooth' });
         } else {
           const totalQ = s.questions.length;
-          const answeredQ = s.questions.filter((qq) => {
+          const ac = (state.exam && state.exam.antiCheat) || {};
+          const canJumpBack = Boolean(ac.allowBackNav || state.teacherPreview);
+          let firstIssueIdx = -1;
+          let answeredQ = 0;
+          let flaggedQ = 0;
+          const flagMap = s.flagged || {};
+          s.questions.forEach((qq, qi) => {
             const v = s.answers[qq.id];
-            return v !== undefined && v !== null && String(v).trim() !== '';
-          }).length;
+            const hasAns = v !== undefined && v !== null && String(v).trim() !== '';
+            if (hasAns) answeredQ++;
+            else if (firstIssueIdx === -1) firstIssueIdx = qi;
+            if (flagMap[qq.id]) {
+              flaggedQ++;
+              if (firstIssueIdx === -1) firstIssueIdx = qi;
+            }
+          });
           const missedQ = Math.max(0, totalQ - answeredQ);
-          const summaryMsg = missedQ > 0
-            ? ('أجبت على ' + answeredQ + ' من أصل ' + totalQ + ' سؤالاً (تبقّى ' + missedQ + ' بدون إجابة). هل تريد التسليم الآن أم المراجعة؟')
+          const flagNote = flaggedQ > 0 ? (' • أسئلة مُعلّمة للمراجعة: ' + flaggedQ) : '';
+          const summaryMsg = (missedQ > 0 || flaggedQ > 0)
+            ? ('أجبت على ' + answeredQ + ' من أصل ' + totalQ + ' سؤالاً' + (missedQ > 0 ? (' (تبقّى ' + missedQ + ' بدون إجابة)') : '') + flagNote + '. هل تريد التسليم الآن أم المراجعة؟')
             : ('أحسنت! أجبت على جميع الأسئلة (' + answeredQ + ' من ' + totalQ + '). هل أنت مستعد للتسليم النهائي؟');
+          const modalBtns = [];
+          if (canJumpBack && firstIssueIdx >= 0 && firstIssueIdx !== s.currentIndex) {
+            modalBtns.push({
+              label: '🚩 الانتقال لأول سؤال ناقص/مؤجّل (#' + (firstIssueIdx + 1) + ')',
+              cls: 'btn-outline',
+              onClick: () => { s.currentIndex = firstIssueIdx; persistSession(); renderCurrentQuestion(); }
+            });
+          } else {
+            modalBtns.push({ label: 'مراجعة هذا السؤال', cls: 'btn-outline' });
+          }
+          modalBtns.push({ label: 'نعم، سلّم الآن', cls: 'btn-success', onClick: () => submitCurrentExam('') });
           openModal({
-            icon: missedQ > 0 ? '⚠️' : '📨', title: 'تأكيد تسليم الاختبار',
+            icon: (missedQ > 0 || flaggedQ > 0) ? '⚠️' : '📨', title: 'تأكيد تسليم الاختبار',
             text: summaryMsg,
-            buttons: [
-              { label: 'مراجعة هذا السؤال', cls: 'btn-outline' },
-              { label: 'نعم، سلّم الآن', cls: 'btn-success', onClick: () => submitCurrentExam('') }
-            ]
+            buttons: modalBtns
           });
         }
       }
@@ -2060,7 +2228,7 @@
             const dryRes = await apiPost({ ...payload, studentName: payload.studentName || 'معاينة المعلم', dryRun: true });
             if (dryRes && dryRes.ok && dryRes.result) {
               state.isSubmitting = false;
-              safeRemove(sessionKey(state.examId));
+              safeRemove(sessionKey(state.examId)); try { sessionStorage.removeItem('tawhid_stu_draft_' + state.examId); } catch (_) {}
               renderResultScreen({
                 ...dryRes.result,
                 scoreHidden: false,
@@ -2074,7 +2242,7 @@
             failReason = err && err.message ? String(err.message) : 'تعذّر الاتصال بالخادم';
           }
           state.isSubmitting = false;
-          safeRemove(sessionKey(state.examId));
+          safeRemove(sessionKey(state.examId)); try { sessionStorage.removeItem('tawhid_stu_draft_' + state.examId); } catch (_) {}
           renderResultScreen({
             studentName: s.studentName || 'معاينة المعلم',
             levelId: s.levelId, levelLabel: s.levelLabel,
@@ -2092,7 +2260,7 @@
           if (!data || !data.ok) {
             state.isSubmitting = false;
             if (data && (data.error === 'ALREADY_SUBMITTED' || data.error === 'DEVICE_LIMIT_REACHED' || data.error === 'OVERTIME_REJECTED')) {
-              safeRemove(sessionKey(state.examId));
+              safeRemove(sessionKey(state.examId)); try { sessionStorage.removeItem('tawhid_stu_draft_' + state.examId); } catch (_) {}
               showError('تعذّر التسليم', data.message || 'تم استلام إجابتك مسبقاً.');
               return;
             }
@@ -2102,7 +2270,7 @@
           }
 
           s.submitted = true;
-          safeRemove(sessionKey(state.examId));
+          safeRemove(sessionKey(state.examId)); try { sessionStorage.removeItem('tawhid_stu_draft_' + state.examId); } catch (_) {}
           if (data.result && data.result.maxPerDevice === 1 && !data.result.practiceMode) {
             safeSet(resultKey(state.examId), JSON.stringify(data.result));
           }
@@ -2690,8 +2858,23 @@
           try { localStorage.setItem('tawhid_pref_contrast', '0'); } catch (_) {}
         }
       };
+      function togglePortalCalmTheme() {
+        document.body.classList.remove('night-mode');
+        const on = document.body.classList.toggle('calm-ivory');
+        safeSet('tawhid_portal_calm', on ? '1' : '0');
+        safeSet('tawhid_portal_night', '0');
+        if ($('btn-portal-calm')) $('btn-portal-calm').textContent = on ? '📖 دافئ ✓' : '📖 قراءة دافئة';
+        if ($('btn-night-mode')) $('btn-night-mode').textContent = '🌙 ليلي';
+      }
+      if (safeGet('tawhid_portal_calm') === '1') {
+        document.body.classList.add('calm-ivory');
+        if ($('btn-portal-calm')) $('btn-portal-calm').textContent = '📖 دافئ ✓';
+      }
       if ($('btn-night-mode')) {
         $('btn-night-mode').onclick = () => {
+          document.body.classList.remove('calm-ivory');
+          safeSet('tawhid_portal_calm', '0');
+          if ($('btn-portal-calm')) $('btn-portal-calm').textContent = '📖 قراءة دافئة';
           const on = document.body.classList.toggle('night-mode');
           $('btn-night-mode').textContent = on ? '☀️ نهاري' : '🌙 ليلي';
           try { localStorage.setItem('tawhid_pref_night', on ? '1' : '0'); } catch (_) {}

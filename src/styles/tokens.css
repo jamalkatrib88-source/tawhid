@@ -20,6 +20,10 @@
   --warn-bg: rgba(245, 158, 11, 0.14);
   --danger: #F43F5E;
   --danger-bg: rgba(244, 63, 94, 0.14);
+  --tier-excellent: #16A34A;
+  --tier-vgood: #2563EB;
+  --tier-good: #D97706;
+  --tier-support: #DC2626;
   --nav-bg: #0A1222;
   --hdr-bg: linear-gradient(135deg, #0D1B38 0%, #152B56 100%);
   --hdr-text: #FFFFFF;

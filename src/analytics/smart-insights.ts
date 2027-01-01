@@ -283,3 +283,203 @@ export function interpretNaturalArabicQuery(
 
   return null;
 }
+
+export interface ExamCoverageRow {
+  typeKey: string;
+  typeLabel: string;
+  remember: number;
+  understand: number;
+  apply: number;
+  higher: number;
+  total: number;
+  points: number;
+}
+
+export interface ExamCoverageMatrix {
+  rows: ExamCoverageRow[];
+  totalQuestions: number;
+  totalPoints: number;
+  balanceScore: number;
+  adviceAr: string;
+}
+
+export function computeExamCoverageMatrix(
+  questions: Array<{ type?: string; bloom?: string; points?: number }>
+): ExamCoverageMatrix {
+  const typeMeta: Array<[string, string]> = [
+    ['mcq', 'اختيار من متعدد'],
+    ['tf', 'صح أو خطأ'],
+    ['short', 'إجابة قصيرة'],
+    ['order', 'ترتيب تسلسلي'],
+    ['match', 'مطابقة أزواج']
+  ];
+  const map = new Map<string, ExamCoverageRow>();
+  typeMeta.forEach(([k, lbl]) => {
+    map.set(k, { typeKey: k, typeLabel: lbl, remember: 0, understand: 0, apply: 0, higher: 0, total: 0, points: 0 });
+  });
+
+  let cRem = 0, cUnd = 0, cApp = 0, cHi = 0, totalPoints = 0;
+  (questions || []).forEach((q) => {
+    const tk = String(q.type || 'mcq');
+    const row = map.get(tk) || map.get('mcq')!;
+    const pts = Math.max(1, Number(q.points) || 1);
+    const b = String(q.bloom || '');
+    if (/تحليل|تقويم|ابتكار|تركيب|عليا/.test(b)) { row.higher++; cHi++; }
+    else if (/تطبيق/.test(b)) { row.apply++; cApp++; }
+    else if (/فهم|استيعاب/.test(b)) { row.understand++; cUnd++; }
+    else { row.remember++; cRem++; }
+    row.total++;
+    row.points += pts;
+    totalPoints += pts;
+  });
+
+  const rows = Array.from(map.values()).filter((r) => r.total > 0);
+  const n = (questions || []).length;
+  const activeBuckets = [cRem, cUnd, cApp, cHi].filter((c) => c > 0).length;
+  const remPct = n ? Math.round((cRem / n) * 100) : 0;
+  const diversityBonus = Math.min(40, rows.length * 15);
+  const cognitiveBonus = Math.min(60, activeBuckets * 18 + (remPct <= 60 ? 12 : 0));
+  const balanceScore = n ? Math.max(25, Math.min(100, diversityBonus + cognitiveBonus)) : 0;
+  const adviceAr =
+    n === 0 ? 'أضف أسئلة لحساب مصفوفة التغطية.'
+    : remPct >= 70 && n >= 4 ? 'الاختبار يميل للحفظ (' + remPct + '% تذكّر) — اضغط «تعميق سؤالَين للفهم» لتحسين التوازن.'
+    : rows.length === 1 && n >= 6 ? 'جميع الأسئلة من نمط واحد — تنويع نمط ثانٍ يرفع دقة القياس.'
+    : 'توزيع متوازن بين أنماط الأسئلة ومستويات بلوم (' + balanceScore + '%).';
+
+  return { rows, totalQuestions: n, totalPoints, balanceScore, adviceAr };
+}
+
+export interface MasteryStreakStudent {
+  studentName: string;
+  streakCount: number;
+  avgPct: number;
+  latestPct: number;
+  levelId: string;
+}
+
+export function detectMasteryStreakStudents(
+  results: StudentResult[],
+  thresholdPct = 90
+): MasteryStreakStudent[] {
+  const byNorm = new Map<string, StudentResult[]>();
+  (results || []).forEach((r) => {
+    const k = normAr(r.studentName);
+    if (!k) return;
+    const arr = byNorm.get(k) || [];
+    arr.push(r);
+    byNorm.set(k, arr);
+  });
+
+  const out: MasteryStreakStudent[] = [];
+  byNorm.forEach((list) => {
+    if (list.length < 2) return;
+    // list is newest-first; count consecutive exams from latest >= thresholdPct
+    let streak = 0;
+    for (let i = 0; i < list.length; i++) {
+      if ((Number(list[i].percentage) || 0) >= thresholdPct) streak++;
+      else break;
+    }
+    if (streak >= 2) {
+      const avg = Math.round(list.reduce((s, x) => s + (Number(x.percentage) || 0), 0) / list.length);
+      out.push({
+        studentName: list[0].studentName,
+        streakCount: streak,
+        avgPct: avg,
+        latestPct: Math.round(Number(list[0].percentage) || 0),
+        levelId: list[0].levelId || 'L2'
+      });
+    }
+  });
+
+  return out.sort((a, b) => (b.streakCount - a.streakCount) || (b.avgPct - a.avgPct));
+}
+
+export interface SimilarDraftPair {
+  idxA: number;
+  idxB: number;
+  similarityPct: number;
+  snippetA: string;
+}
+
+function arabicWordSet(raw: string): Set<string> {
+  const words = normAr(raw).split(/\s+/).filter((w) => w.length >= 2);
+  const out = new Set<string>();
+  for (let i = 0; i < words.length; i++) {
+    out.add(words[i]);
+    if (i + 1 < words.length) out.add(words[i] + '_' + words[i + 1]);
+  }
+  return out;
+}
+
+export function findSimilarDraftQuestions(
+  questions: Array<{ text?: string }>,
+  minSimilarity = 0.72
+): SimilarDraftPair[] {
+  const sets = (questions || []).map((q) => arabicWordSet(String(q.text || '')));
+  const pairs: SimilarDraftPair[] = [];
+  for (let i = 0; i < sets.length; i++) {
+    if (sets[i].size < 3) continue;
+    for (let j = i + 1; j < sets.length; j++) {
+      if (sets[j].size < 3) continue;
+      let inter = 0;
+      sets[i].forEach((tok) => { if (sets[j].has(tok)) inter++; });
+      const union = sets[i].size + sets[j].size - inter;
+      const sim = union > 0 ? inter / union : 0;
+      if (sim >= minSimilarity) {
+        pairs.push({
+          idxA: i,
+          idxB: j,
+          similarityPct: Math.round(sim * 100),
+          snippetA: String(questions[i].text || '').slice(0, 44)
+        });
+      }
+    }
+  }
+  return pairs;
+}
+
+export interface TargetScoreSimulation {
+  currentAvg: number;
+  examCount: number;
+  targetPct: number;
+  targetLabel: string;
+  requiredNextPct: number;
+  achievableInOne: boolean;
+  summaryAr: string;
+}
+
+export function computeRequiredNextExamScore(
+  currentPcts: number[],
+  passMark = 60
+): TargetScoreSimulation {
+  const clean = (currentPcts || []).map((v) => Math.max(0, Math.min(100, Number(v) || 0)));
+  const n = clean.length;
+  if (!n) {
+    return {
+      currentAvg: 0, examCount: 0, targetPct: 85, targetLabel: 'الامتياز (85%)',
+      requiredNextPct: 85, achievableInOne: true,
+      summaryAr: 'بانتظار أول اختبار لتحديد الهدف القادم.'
+    };
+  }
+  const sum = clean.reduce((s, v) => s + v, 0);
+  const avg = Math.round(sum / n);
+  const targetPct = avg < passMark ? passMark : (avg < 85 ? 85 : (avg < 90 ? 90 : (avg < 95 ? 95 : 100)));
+  const targetLabel =
+    targetPct === passMark ? ('النجاح (' + passMark + '%)')
+    : targetPct === 85 ? 'الامتياز (85%)'
+    : targetPct === 90 ? 'التميّز (90%)'
+    : targetPct === 95 ? 'النخبة (95%)'
+    : 'العلامة الكاملة (100%)';
+
+  const rawNeed = Math.ceil(targetPct * (n + 1) - sum);
+  const requiredNextPct = Math.max(0, rawNeed);
+  const achievableInOne = requiredNextPct <= 100;
+  const summaryAr =
+    avg >= 95
+      ? ('في القمة (<bdi dir="ltr">' + avg + '%</bdi>) — المحافظة على <bdi dir="ltr">95%+</bdi> تُبقيه في الصدارة.')
+      : achievableInOne
+        ? ('لبلوغ ' + targetLabel + ' يحتاج <bdi dir="ltr">' + requiredNextPct + '%</bdi> في الاختبار القادم.')
+        : ('لبلوغ ' + targetLabel + ' يحتاج <bdi dir="ltr">95%+</bdi> في الاختبارَين القادمين تدريجياً.');
+
+  return { currentAvg: avg, examCount: n, targetPct, targetLabel, requiredNextPct, achievableInOne, summaryAr };
+}

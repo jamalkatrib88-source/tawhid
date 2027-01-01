@@ -13,7 +13,8 @@ import { csvSafeCell, dataUrlToUint8 } from '../core/crypto-qr';
 import { ensureFontsLoaded, roundRect } from '../studio/renderer';
 import { formatDualDate } from '../awards/certificate-engine';
 import { buildCumulativeDirectory, computeLevelComparisonStats } from './student-directory';
-import { computePsychometrics, detectAtRiskStudents } from './psychometrics';
+import { computePsychometrics, computeTestReliabilityStats, computeTimeAccuracyQuadrants, detectAtRiskStudents } from './psychometrics';
+import { detectMasteryStreakStudents } from './smart-insights';
 import type { LevelId, StudentResult } from '../core/types';
 
 export type ReportStudioTab = 'student' | 'batch' | 'compare' | 'level' | 'exam' | 'all';
@@ -501,6 +502,90 @@ export async function renderStudentProgressReportCard(studentName: string, seria
 /**
  * 1B. FULL STUDENT EXECUTIVE DOSSIER CARD (Everything about ONE Student: Level Rank, Benchmark, Strengths/Weaknesses, Attendance, Mistakes Count, Notes!)
  */
+
+function drawSubjectRadarCanvas(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  radius: number,
+  axes: Array<{ label: string; studentPct: number; classPct: number }>
+): void {
+  const n = axes.length;
+  if (n < 3) return;
+  const pal = getReportPalette();
+  ctx.save();
+  // Concentric polygon webs (25%, 50%, 75%, 100%)
+  [0.25, 0.5, 0.75, 1].forEach((lvl) => {
+    ctx.strokeStyle = pal.gridLine;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const ang = -Math.PI / 2 + (i * Math.PI * 2) / n;
+      const x = cx + Math.cos(ang) * radius * lvl;
+      const y = cy + Math.sin(ang) * radius * lvl;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.stroke();
+  });
+
+  // Spokes + axis labels
+  for (let i = 0; i < n; i++) {
+    const ang = -Math.PI / 2 + (i * Math.PI * 2) / n;
+    ctx.strokeStyle = pal.gridLine;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.cos(ang) * radius, cy + Math.sin(ang) * radius);
+    ctx.stroke();
+
+    const lx = cx + Math.cos(ang) * (radius + 24);
+    const ly = cy + Math.sin(ang) * (radius + 20);
+    ctx.direction = 'rtl';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = pal.muted;
+    ctx.font = '800 13px Cairo, sans-serif';
+    ctx.fillText(axes[i].label.slice(0, 14), lx, ly, 120);
+  }
+
+  // Class average polygon (dashed amber)
+  ctx.setLineDash([5, 4]);
+  ctx.strokeStyle = pal.amber;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const ang = -Math.PI / 2 + (i * Math.PI * 2) / n;
+    const r = radius * (Math.max(5, Math.min(100, axes[i].classPct)) / 100);
+    const x = cx + Math.cos(ang) * r;
+    const y = cy + Math.sin(ang) * r;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Student polygon (solid filled blue/green)
+  ctx.fillStyle = pal.isLight ? 'rgba(22, 163, 74, 0.22)' : 'rgba(56, 189, 248, 0.26)';
+  ctx.strokeStyle = pal.isLight ? '#15803D' : '#38BDF8';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const ang = -Math.PI / 2 + (i * Math.PI * 2) / n;
+    const r = radius * (Math.max(5, Math.min(100, axes[i].studentPct)) / 100);
+    const x = cx + Math.cos(ang) * r;
+    const y = cy + Math.sin(ang) * r;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
 export async function renderStudentFullDossierCard(studentName: string, opts: ReportRenderOpts = {}): Promise<RenderedReportCard> {
   await ensureFontsLoaded();
   const W = 1080, H = opts.ratio === '1:1' ? 1080 : 1350;
@@ -565,7 +650,7 @@ export async function renderStudentFullDossierCard(studentName: string, opts: Re
 
   const drawBar = (lbl: string, val: number, col: string, ry: number) => {
     ctx.textAlign = 'right';
-    ctx.fillStyle = '#E2E8F0';
+    ctx.fillStyle = getReportPalette().ink;
     ctx.font = '800 18px Cairo, sans-serif';
     ctx.fillText(lbl, W - 82, ry);
     const bx = 170, bw = W - 430;
@@ -583,8 +668,53 @@ export async function renderStudentFullDossierCard(studentName: string, opts: Re
     ctx.font = '900 20px Cairo, sans-serif';
     ctx.fillText(val + '%', 82, ry);
   };
-  drawBar('معدل الطالب', avg, '#38BDF8', bmY + 88);
-  drawBar('متوسط المستوى', lvAvg, '#F5C451', bmY + 138);
+  const radarAxes: Array<{ label: string; studentPct: number; classPct: number }> = [];
+  const examById = new Map(appState.exams.map((e) => [e.examId, e]));
+  const subjMap = new Map<string, { sSum: number; sCnt: number; cSum: number; cCnt: number }>();
+  hist.forEach((h) => {
+    const exObj = examById.get(h.examId);
+    const key = (exObj?.subject && exObj.subject !== 'عام' ? exObj.subject : (h.examTitle || 'اختبار')).slice(0, 16);
+    const cur = subjMap.get(key) || { sSum: 0, sCnt: 0, cSum: 0, cCnt: 0 };
+    cur.sSum += Number(h.percentage) || 0;
+    cur.sCnt += 1;
+    subjMap.set(key, cur);
+  });
+  if (subjMap.size >= 3) {
+    subjMap.forEach((v, k) => {
+      const peers = appState.results.filter((r) => {
+        const eo = examById.get(r.examId);
+        const rk = (eo?.subject && eo.subject !== 'عام' ? eo.subject : (r.examTitle || 'اختبار')).slice(0, 16);
+        return rk === k;
+      });
+      const cAvg = peers.length ? Math.round(peers.reduce((s, r) => s + (Number(r.percentage) || 0), 0) / peers.length) : lvAvg;
+      radarAxes.push({ label: k, studentPct: Math.round(v.sSum / Math.max(1, v.sCnt)), classPct: cAvg });
+    });
+  }
+  if (radarAxes.length >= 3) {
+    drawSubjectRadarCanvas(ctx, 210, bmY + 96, 56, radarAxes.slice(0, 5));
+    // Compact benchmark bars on right side of the box
+    const drawHalfBar = (lbl: string, val: number, col: string, ry: number) => {
+      ctx.textAlign = 'right';
+      ctx.fillStyle = getReportPalette().ink;
+      ctx.font = '800 17px Cairo, sans-serif';
+      ctx.fillText(lbl + ': ' + val + '%', W - 82, ry);
+      const bx = 390, bw = W - 472;
+      ctx.fillStyle = getReportPalette().isLight ? 'rgba(180,114,42,0.14)' : 'rgba(255,255,255,0.08)';
+      roundRect(ctx, bx, ry + 14, bw, 14, 7);
+      ctx.fill();
+      if (val > 0) {
+        ctx.fillStyle = col;
+        const fw = Math.max(14, Math.round((bw * Math.min(100, val)) / 100));
+        roundRect(ctx, bx + bw - fw, ry + 14, fw, 14, 7);
+        ctx.fill();
+      }
+    };
+    drawHalfBar('معدل الطالب', avg, '#16A34A', bmY + 72);
+    drawHalfBar('متوسط المستوى', lvAvg, '#D97706', bmY + 124);
+  } else {
+    drawBar('معدل الطالب', avg, '#38BDF8', bmY + 88);
+    drawBar('متوسط المستوى', lvAvg, '#F5C451', bmY + 138);
+  }
 
   // Detailed Diagnosis Grid (Strengths, Weaknesses, Attendance, Integrity, Teacher Notes)
   const diagY = 574;
@@ -1589,6 +1719,507 @@ export function exportFullPrintableReportsBooklet(): void {
 /**
  * 12. UNIFIED ZERO-CRASH VISUAL REPORTS, COMPARISONS & STREAMING BATCH SHARE STUDIO MODAL
  */
+
+/**
+ * 13. EXECUTIVE WEEKLY/MONTHLY SCHOOL DIGEST HD CARD (Pure Canvas 2D — Light/Dark Adaptive!)
+ * Summarizes school-wide KPIs, L1/L2/L3 snapshot, 90%+ Mastery Streak Champions & Top Pedagogical Action!
+ */
+export async function renderWeeklyTeacherDigestCard(opts: ReportRenderOpts = {}): Promise<RenderedReportCard> {
+  await ensureFontsLoaded();
+  const W = 1080, H = opts.ratio === '1:1' ? 1080 : 1350;
+  const { cv, ctx } = makeHdCanvas(W, H, opts.scale);
+  const pal = getReportPalette(opts.theme);
+  const passMark = Number(appState.settings.defaultPassMark || 60);
+  const allDir = buildCumulativeDirectory(appState.results, 'avg', '');
+  const lvStats = computeLevelComparisonStats(appState.results);
+  const streaks = detectMasteryStreakStudents(appState.results, 90);
+  const needHelp = allDir.filter((s) => s.avgPct < passMark);
+  const overallAvg = allDir.length ? Math.round(allDir.reduce((s, x) => s + x.avgPct, 0) / allDir.length) : 0;
+  const passRate = allDir.length ? Math.round((allDir.filter((x) => x.avgPct >= passMark).length / allDir.length) * 100) : 0;
+
+  drawReportShell(
+    ctx, W, H, 'الملخص التنفيذي الشامل للمدرسة',
+    'التقرير القيادي الموجز للأداء العام',
+    'الطلاب: ' + allDir.length + '  •  الاختبارات: ' + appState.exams.length + '  •  الأوراق: ' + appState.results.length,
+    '#8B3F0C', '#C96A1B'
+  );
+
+  drawKpiRow(ctx, 242, W, [
+    { label: 'متوسط المدرسة', value: overallAvg + '%', color: overallAvg >= 85 ? '#34D399' : '#F5C451' },
+    { label: 'نسبة النجاح', value: passRate + '%', color: '#34D399' },
+    { label: 'سلسلة إتقان 90%+', value: String(streaks.length), color: '#38BDF8' },
+    { label: 'قائمة المتابعة', value: String(needHelp.length), color: needHelp.length ? '#FB7185' : '#34D399' }
+  ]);
+
+  // 3-Level Compact Horizontal Strip
+  const lvY = 374;
+  ctx.fillStyle = pal.cardBg;
+  ctx.strokeStyle = pal.cardBorder;
+  ctx.lineWidth = 1.5;
+  roundRect(ctx, 56, lvY, W - 112, 198, 22);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.direction = 'rtl';
+  ctx.textAlign = 'right';
+  ctx.fillStyle = pal.ink;
+  ctx.font = '900 20px Cairo, sans-serif';
+  ctx.fillText('📊 مقارنة سريعة بين المستويات الثلاثة', W - 82, lvY + 32);
+
+  const lvCols = ['#16A34A', '#2563EB', '#D97706'];
+  lvStats.forEach((lv, idx) => {
+    const ry = lvY + 78 + idx * 42;
+    ctx.textAlign = 'right';
+    ctx.fillStyle = pal.ink;
+    ctx.font = '800 17px Cairo, sans-serif';
+    ctx.fillText(lv.label.slice(0, 18) + ' (' + lv.uniqueStudents + ')', W - 82, ry);
+    const bx = 175, bw = W - 475;
+    ctx.fillStyle = pal.isLight ? 'rgba(180,114,42,0.14)' : 'rgba(255,255,255,0.09)';
+    roundRect(ctx, bx, ry - 9, bw, 18, 9);
+    ctx.fill();
+    if (lv.avgPct > 0) {
+      ctx.fillStyle = lvCols[idx % 3];
+      const fw = Math.max(18, Math.round((bw * Math.min(100, lv.avgPct)) / 100));
+      roundRect(ctx, bx + bw - fw, ry - 9, fw, 18, 9);
+      ctx.fill();
+    }
+    ctx.textAlign = 'left';
+    ctx.fillStyle = lvCols[idx % 3];
+    ctx.font = '900 18px Cairo, sans-serif';
+    ctx.fillText(lv.avgPct + '% • نجاح ' + lv.passRate + '%', 78, ry);
+  });
+
+  // Mastery Streak Champions Box (90%+ consecutive!)
+  const chY = 594;
+  const chH = H === 1080 ? 220 : 374;
+  ctx.fillStyle = pal.cardBg;
+  ctx.strokeStyle = pal.cardBorder;
+  ctx.lineWidth = 1.5;
+  roundRect(ctx, 56, chY, W - 112, chH, 22);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = pal.isLight ? '#9A4A0F' : '#FDE68A';
+  ctx.font = '900 20px Cairo, sans-serif';
+  ctx.fillText('🏆 فرسان الإتقان المتواصل (90%+ في اختبارَين متتاليين فأكثر)', W - 82, chY + 34);
+
+  const showList = streaks.length ? streaks : allDir.slice(0, 5).map((s) => ({
+    studentName: s.displayName, streakCount: s.examCount, avgPct: s.avgPct, latestPct: s.avgPct, levelId: s.levelId
+  }));
+  const maxShow = H === 1080 ? 3 : 5;
+  if (!showList.length) {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = pal.muted;
+    ctx.font = '700 20px Cairo, sans-serif';
+    ctx.fillText('ستظهر قائمة الأبطال تلقائياً فور توفر نتائج الطلاب.', W / 2, chY + chH / 2);
+  } else {
+    const medals = ['🥇', '🥈', '🥉', '🌟', '⭐'];
+    showList.slice(0, maxShow).forEach((st, idx) => {
+      const ry = chY + 84 + idx * 54;
+      if (ry > chY + chH - 22) return;
+      ctx.fillStyle = idx < 3 ? pal.rowAlt : 'transparent';
+      roundRect(ctx, 74, ry - 20, W - 148, 44, 12);
+      ctx.fill();
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = pal.ink;
+      ctx.font = '800 19px Cairo, sans-serif';
+      ctx.fillText((medals[idx] || ((idx + 1) + '.')) + '  ' + maskStudentLabel(st.studentName, idx, opts.privacyMask).slice(0, 30), W - 92, ry);
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = pal.green;
+      ctx.font = '900 19px Cairo, sans-serif';
+      ctx.fillText(st.avgPct + '%  (' + st.streakCount + '× ' + st.levelId + ')', 92, ry);
+    });
+  }
+
+  // Executive Recommendation Banner
+  const recY = chY + chH + 18;
+  const recH = Math.max(92, H - 122 - recY);
+  ctx.fillStyle = pal.isLight ? 'rgba(22, 163, 74, 0.10)' : 'rgba(16, 185, 129, 0.14)';
+  ctx.strokeStyle = pal.green;
+  ctx.lineWidth = 1.5;
+  roundRect(ctx, 56, recY, W - 112, recH, 20);
+  ctx.fill();
+  ctx.stroke();
+
+  const summaryAdvice = needHelp.length
+    ? ('يُوصى بفتح اختبار مراجعة متباعدة (Leitner) لدعم ' + needHelp.length + ' طالب دون ' + passMark + '% وتكريم ' + streaks.length + ' متفوّق.')
+    : ('أداء صفّي متميّز بنسبة نجاح ' + passRate + '% — يُوصى بمواصلة التحدي التطبيقي وتكريم فرسان السلسلة الذهبية.');
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = pal.green;
+  ctx.font = '900 18px Cairo, sans-serif';
+  ctx.fillText('🧭 التوصية التنفيذية للأسبوع:', W - 82, recY + 32);
+  ctx.fillStyle = pal.ink;
+  ctx.font = '700 18px Cairo, sans-serif';
+  ctx.fillText(summaryAdvice, W - 82, recY + 68, W - 164);
+
+  return finalizeCanvasCard(cv, 'الملخص_التنفيذي_للمدرسة', 'الملخص التنفيذي الشامل للمدرسة', W, H);
+}
+
+
+/**
+ * 14. ATTENDANCE & BEHAVIORAL STARS HONOR ROLL HD CARD (Pure Canvas 2D — Light/Dark Adaptive!)
+ */
+export async function renderAttendanceHonorCard(opts: ReportRenderOpts = {}): Promise<RenderedReportCard> {
+  await ensureFontsLoaded();
+  const W = 1080, H = opts.ratio === '1:1' ? 1080 : 1350;
+  const { cv, ctx } = makeHdCanvas(W, H, opts.scale);
+  const pal = getReportPalette(opts.theme);
+
+  const map = new Map<string, { name: string; pres: number; abs: number; late: number; stars: number }>();
+  (appState.attendance || []).forEach((rec) => {
+    const touch = (nm: string) => {
+      const k = normAr(nm);
+      if (!k) return null;
+      if (!map.has(k)) map.set(k, { name: nm, pres: 0, abs: 0, late: 0, stars: 0 });
+      return map.get(k)!;
+    };
+    (rec.present || []).forEach((nm) => { const e = touch(nm); if (e) e.pres++; });
+    (rec.absent || []).forEach((nm) => { const e = touch(nm); if (e) e.abs++; });
+    (rec.late || []).forEach((nm) => { const e = touch(nm); if (e) e.late++; });
+    Object.entries(rec.merits || {}).forEach(([nm, v]) => { const e = touch(nm); if (e) e.stars += Number(v) || 0; });
+  });
+
+  const ranked = Array.from(map.values())
+    .sort((a, b) => (b.stars - a.stars) || (b.pres - a.pres))
+    .slice(0, H === 1080 ? 7 : 10);
+  const totalSessions = (appState.attendance || []).length;
+  const totalStars = Array.from(map.values()).reduce((s, x) => s + x.stars, 0);
+
+  drawReportShell(
+    ctx, W, H, 'لوحة شرف المواظبة والنجوم السلوكية',
+    'فرسان الحضور والانضباط والتميّز',
+    'جلسات التحضير: ' + totalSessions + '  •  إجمالي نجوم التميّز: ' + totalStars + ' ⭐',
+    '#0F766E', '#B45309'
+  );
+
+  drawKpiRow(ctx, 242, W, [
+    { label: 'الطلاب المرصودون', value: String(map.size), color: '#38BDF8' },
+    { label: 'جلسات التحضير', value: String(totalSessions), color: '#34D399' },
+    { label: 'إجمالي النجوم', value: totalStars + ' ⭐', color: '#F5C451' }
+  ]);
+
+  const boxY = 374, boxH = H - 500;
+  ctx.fillStyle = pal.cardBg;
+  ctx.strokeStyle = pal.cardBorder;
+  ctx.lineWidth = 1.5;
+  roundRect(ctx, 56, boxY, W - 112, boxH, 24);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.direction = 'rtl';
+  ctx.textAlign = 'right';
+  ctx.fillStyle = pal.isLight ? '#9A4A0F' : '#FDE68A';
+  ctx.font = '900 21px Cairo, sans-serif';
+  ctx.fillText('⭐ ترتيب أبطال المواظبة والتميّز السلوكي', W - 82, boxY + 34);
+
+  const medals = ['🥇', '🥈', '🥉'];
+  if (!ranked.length) {
+    ctx.textAlign = 'center';
+    ctx.fillStyle = pal.muted;
+    ctx.font = '700 21px Cairo, sans-serif';
+    ctx.fillText('سجّل الحضور أو امنح نجوم التميّز من تبويب «الحضور» لتظهر لوحة الشرف هنا.', W / 2, boxY + boxH / 2);
+  } else {
+    ranked.forEach((st, idx) => {
+      const ry = boxY + 84 + idx * 66;
+      if (ry > boxY + boxH - 26) return;
+      ctx.fillStyle = idx < 3 ? pal.rowAlt : 'transparent';
+      roundRect(ctx, 74, ry - 24, W - 148, 54, 14);
+      ctx.fill();
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = pal.ink;
+      ctx.font = (idx < 3 ? '900' : '800') + ' 20px Cairo, sans-serif';
+      const rk = idx < 3 ? medals[idx] : ((idx + 1) + '.');
+      ctx.fillText(rk + '  ' + maskStudentLabel(st.name, idx, opts.privacyMask).slice(0, 30), W - 92, ry - 2);
+      ctx.fillStyle = pal.muted;
+      ctx.font = '700 14px Cairo, sans-serif';
+      const totDays = st.pres + st.abs + st.late;
+      const rate = totDays > 0 ? Math.round((st.pres / totDays) * 100) : 100;
+      ctx.fillText('حضور: ' + st.pres + ' يوم • غياب: ' + st.abs + ' • التزام ' + rate + '%', W - 92, ry + 20);
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = pal.amber;
+      ctx.font = '900 23px Cairo, sans-serif';
+      ctx.fillText(st.stars + ' ⭐', 92, ry + 4);
+    });
+  }
+
+  return finalizeCanvasCard(cv, 'لوحة_الحضور_والنجوم', 'لوحة شرف المواظبة والنجوم السلوكية', W, H);
+}
+
+/**
+ * 15. SUBJECT-BY-SUBJECT SCHOOL PERFORMANCE MATRIX HD CARD (Pure Canvas 2D — Light/Dark Adaptive!)
+ */
+export async function renderSubjectsBreakdownCard(opts: ReportRenderOpts = {}): Promise<RenderedReportCard> {
+  await ensureFontsLoaded();
+  const W = 1080, H = opts.ratio === '1:1' ? 1080 : 1350;
+  const { cv, ctx } = makeHdCanvas(W, H, opts.scale);
+  const pal = getReportPalette(opts.theme);
+  const passMark = Number(appState.settings.defaultPassMark || 60);
+
+  const examSubj = new Map<string, string>();
+  (appState.exams || []).forEach((e) => examSubj.set(e.examId, (e.subject || 'عام').trim() || 'عام'));
+
+  const bySubj = new Map<string, { subject: string; sumPct: number; count: number; passed: number; exams: Set<string> }>();
+  (appState.results || []).forEach((r) => {
+    const subj = examSubj.get(r.examId) || 'عام';
+    const cur = bySubj.get(subj) || { subject: subj, sumPct: 0, count: 0, passed: 0, exams: new Set<string>() };
+    const p = Number(r.percentage) || 0;
+    cur.sumPct += p;
+    cur.count++;
+    if (p >= passMark) cur.passed++;
+    cur.exams.add(r.examId);
+    bySubj.set(subj, cur);
+  });
+
+  const rows = Array.from(bySubj.values())
+    .map((x) => ({
+      subject: x.subject,
+      avg: Math.round(x.sumPct / Math.max(1, x.count)),
+      passRate: Math.round((x.passed / Math.max(1, x.count)) * 100),
+      papers: x.count,
+      examCnt: x.exams.size
+    }))
+    .sort((a, b) => b.avg - a.avg);
+
+  drawReportShell(
+    ctx, W, H, 'مصفوفة أداء المواد الدراسية',
+    'تحليل ومقارنة الأداء حسب المادة',
+    'المواد المرصودة: ' + rows.length + '  •  إجمالي أوراق الاختبارات: ' + appState.results.length,
+    '#1D4ED8', '#0F766E'
+  );
+
+  const boxY = 248, boxH = H - 376;
+  ctx.fillStyle = pal.cardBg;
+  ctx.strokeStyle = pal.cardBorder;
+  ctx.lineWidth = 1.5;
+  roundRect(ctx, 56, boxY, W - 112, boxH, 24);
+  ctx.fill();
+  ctx.stroke();
+
+  if (!rows.length) {
+    ctx.direction = 'rtl';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = pal.muted;
+    ctx.font = '700 22px Cairo, sans-serif';
+    ctx.fillText('ستظهر مصفوفة مقارنة المواد فور وصول نتائج الاختبارات.', W / 2, boxY + boxH / 2);
+  } else {
+    const maxShow = H === 1080 ? 6 : 8;
+    const step = Math.min(110, Math.floor((boxH - 44) / Math.max(1, Math.min(maxShow, rows.length))));
+    const barCols = ['#16A34A', '#2563EB', '#D97706', '#7C3AED', '#0F766E'];
+    rows.slice(0, maxShow).forEach((row, idx) => {
+      const ry = boxY + 28 + idx * step;
+      ctx.fillStyle = idx % 2 === 0 ? pal.rowAlt : 'transparent';
+      roundRect(ctx, 74, ry, W - 148, step - 12, 16);
+      ctx.fill();
+
+      const col = barCols[idx % barCols.length];
+      ctx.direction = 'rtl';
+      ctx.textAlign = 'right';
+      ctx.fillStyle = pal.ink;
+      ctx.font = '900 21px Cairo, sans-serif';
+      ctx.fillText((idx + 1) + '. ' + row.subject.slice(0, 28), W - 94, ry + 26);
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = col;
+      ctx.font = '900 24px Cairo, sans-serif';
+      ctx.fillText(row.avg + '%', 94, ry + 26);
+
+      const bx = 94, bw = W - 188, by = ry + 52;
+      ctx.fillStyle = pal.isLight ? 'rgba(180,114,42,0.14)' : 'rgba(255,255,255,0.09)';
+      roundRect(ctx, bx, by, bw, 16, 8);
+      ctx.fill();
+      if (row.avg > 0) {
+        ctx.fillStyle = col;
+        const fw = Math.max(18, Math.round((bw * Math.min(100, row.avg)) / 100));
+        roundRect(ctx, bx + bw - fw, by, fw, 16, 8);
+        ctx.fill();
+      }
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = pal.muted;
+      ctx.font = '700 14px Cairo, sans-serif';
+      ctx.fillText(row.examCnt + ' اختبار • ' + row.papers + ' ورقة • نسبة النجاح: ' + row.passRate + '%', W - 94, ry + 84);
+    });
+  }
+
+  return finalizeCanvasCard(cv, 'مصفوفة_أداء_المواد', 'مصفوفة مقارنة المواد الدراسية', W, H);
+}
+
+
+/**
+ * 16. COMPREHENSIVE TERM EXECUTIVE PORTFOLIO HD CARD (Pure Canvas 2D — Light/Dark Adaptive!)
+ * Unites School KPIs + KR-20 Reliability + L1/L2/L3 Levels + Time-vs-Accuracy Quadrants + Top 3 Champions + Attendance!
+ */
+export async function renderTermExecutiveSummaryCard(opts: ReportRenderOpts = {}): Promise<RenderedReportCard> {
+  await ensureFontsLoaded();
+  const W = 1080, H = opts.ratio === '1:1' ? 1080 : 1350;
+  const { cv, ctx } = makeHdCanvas(W, H, opts.scale);
+  const pal = getReportPalette(opts.theme);
+  const passMark = Number(appState.settings.defaultPassMark || 60);
+  const allDir = buildCumulativeDirectory(appState.results, 'avg', '');
+  const lvStats = computeLevelComparisonStats(appState.results);
+  const rel = computeTestReliabilityStats(appState.results);
+  const quad = computeTimeAccuracyQuadrants(appState.results, passMark);
+  const overallAvg = allDir.length ? Math.round(allDir.reduce((s, x) => s + x.avgPct, 0) / allDir.length) : 0;
+  const passRate = allDir.length ? Math.round((allDir.filter((x) => x.avgPct >= passMark).length / allDir.length) * 100) : 0;
+  const totalStars = (appState.attendance || []).reduce(
+    (sum, rec) => sum + Object.values(rec.merits || {}).reduce((s2, v) => s2 + (Number(v) || 0), 0),
+    0
+  );
+
+  drawReportShell(
+    ctx, W, H, 'الحصاد الفصلي التنفيذي الشامل',
+    'التقرير الفصلي الموحّد — ' + (appState.settings.schoolName || 'مدرسة التوحيد'),
+    allDir.length + ' طالب • ' + appState.exams.length + ' اختبار • ' + appState.results.length + ' ورقة • ' + (appState.attendance || []).length + ' جلسة حضور',
+    '#7C2D12', '#B45309'
+  );
+
+  drawKpiRow(ctx, 242, W, [
+    { label: 'متوسط المدرسة', value: overallAvg + '%', color: overallAvg >= 85 ? '#34D399' : '#F5C451' },
+    { label: 'النجاح / الوسيط', value: passRate + '% • ' + rel.median + '%', color: '#34D399' },
+    { label: 'الثبات / SD', value: (rel.kr20 !== null ? ('KR ' + rel.kr20) : ('SD ' + rel.stdDev)), color: '#38BDF8' },
+    { label: 'نجوم التميّز', value: totalStars + ' ⭐', color: '#FDE68A' }
+  ]);
+
+  // Levels Snapshot Box
+  const lvY = 374;
+  ctx.fillStyle = pal.cardBg;
+  ctx.strokeStyle = pal.cardBorder;
+  ctx.lineWidth = 1.5;
+  roundRect(ctx, 56, lvY, W - 112, 186, 22);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.direction = 'rtl';
+  ctx.textAlign = 'right';
+  ctx.fillStyle = pal.ink;
+  ctx.font = '900 19px Cairo, sans-serif';
+  ctx.fillText('🎯 حصاد المستويات الثلاثة (L1 / L2 / L3)', W - 82, lvY + 30);
+
+  const lvCols = ['#16A34A', '#2563EB', '#D97706'];
+  lvStats.forEach((lv, idx) => {
+    const ry = lvY + 72 + idx * 40;
+    ctx.textAlign = 'right';
+    ctx.fillStyle = pal.ink;
+    ctx.font = '800 17px Cairo, sans-serif';
+    ctx.fillText(lv.label.slice(0, 18) + ' (' + lv.uniqueStudents + ')', W - 82, ry);
+    const bx = 180, bw = W - 480;
+    ctx.fillStyle = pal.isLight ? 'rgba(180,114,42,0.14)' : 'rgba(255,255,255,0.09)';
+    roundRect(ctx, bx, ry - 8, bw, 16, 8);
+    ctx.fill();
+    if (lv.avgPct > 0) {
+      ctx.fillStyle = lvCols[idx % 3];
+      const fw = Math.max(16, Math.round((bw * Math.min(100, lv.avgPct)) / 100));
+      roundRect(ctx, bx + bw - fw, ry - 8, fw, 16, 8);
+      ctx.fill();
+    }
+    ctx.textAlign = 'left';
+    ctx.fillStyle = lvCols[idx % 3];
+    ctx.font = '900 17px Cairo, sans-serif';
+    ctx.fillText(lv.avgPct + '% • نجاح ' + lv.passRate + '%', 78, ry);
+  });
+
+  // Time-vs-Accuracy Quadrants 4-Tile Strip
+  const qY = 580;
+  ctx.fillStyle = pal.cardBg;
+  ctx.strokeStyle = pal.cardBorder;
+  ctx.lineWidth = 1.5;
+  roundRect(ctx, 56, qY, W - 112, 164, 22);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = pal.ink;
+  ctx.font = '900 19px Cairo, sans-serif';
+  ctx.fillText('⏱️ مصفوفة السرعة مقابل الدقة (الوسيط الزمني: ' + Math.round(quad.medianTimeSec / 60) + ' دقيقة)', W - 82, qY + 30);
+
+  const qBoxes = [
+    { lbl: '⚡ سريع ومتقن', v: String(quad.fastHigh), col: '#16A34A' },
+    { lbl: '🎯 متأنٍ ومتقن', v: String(quad.steadyHigh), col: '#2563EB' },
+    { lbl: '🏃 متسرّع', v: String(quad.rushedLow), col: '#D97706' },
+    { lbl: '🧩 يحتاج دعماً', v: String(quad.slowLow), col: '#DC2626' }
+  ];
+  const qbW = Math.floor((W - 160 - 36) / 4);
+  qBoxes.forEach((qb, idx) => {
+    const qx = W - 80 - qbW - idx * (qbW + 12);
+    ctx.fillStyle = pal.rowAlt;
+    roundRect(ctx, qx, qY + 56, qbW, 88, 14);
+    ctx.fill();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = qb.col;
+    ctx.font = '900 28px Cairo, sans-serif';
+    ctx.fillText(qb.v, qx + qbW / 2, qY + 88);
+    ctx.fillStyle = pal.muted;
+    ctx.font = '800 15px Cairo, sans-serif';
+    ctx.fillText(qb.lbl, qx + qbW / 2, qY + 124, qbW - 10);
+  });
+
+  // Top 3 Champions Honor Strip (on 4:5 taller canvas)
+  if (H > 1120) {
+    const topY = 764;
+    ctx.fillStyle = pal.cardBg;
+    ctx.strokeStyle = pal.cardBorder;
+    ctx.lineWidth = 1.5;
+    roundRect(ctx, 56, topY, W - 112, 294, 22);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = pal.isLight ? '#9A4A0F' : '#FDE68A';
+    ctx.font = '900 20px Cairo, sans-serif';
+    ctx.fillText('🏆 فرسان الصدارة للفصل الدراسي', W - 82, topY + 34);
+
+    const medals = ['🥇', '🥈', '🥉', '🌟'];
+    const tops = allDir.slice(0, 4);
+    if (!tops.length) {
+      ctx.textAlign = 'center';
+      ctx.fillStyle = pal.muted;
+      ctx.font = '700 20px Cairo, sans-serif';
+      ctx.fillText('ستظهر لوحة الصدارة فور توفر النتائج.', W / 2, topY + 150);
+    } else {
+      tops.forEach((st, idx) => {
+        const ry = topY + 84 + idx * 54;
+        ctx.fillStyle = idx === 0 ? pal.rowAlt : 'transparent';
+        roundRect(ctx, 74, ry - 20, W - 148, 44, 12);
+        ctx.fill();
+        ctx.textAlign = 'right';
+        ctx.fillStyle = pal.ink;
+        ctx.font = (idx === 0 ? '900' : '800') + ' 19px Cairo, sans-serif';
+        ctx.fillText(medals[idx] + '  ' + maskStudentLabel(st.displayName, idx, opts.privacyMask).slice(0, 32), W - 92, ry);
+        ctx.textAlign = 'left';
+        ctx.fillStyle = pal.green;
+        ctx.font = '900 20px Cairo, sans-serif';
+        ctx.fillText(st.avgPct + '% (' + st.examCount + ' اختبارات)', 92, ry);
+      });
+    }
+  }
+
+  // Final Executive Summary Strip
+  const sumY = H > 1120 ? 1078 : 764;
+  const sumH = Math.max(96, H - 122 - sumY);
+  ctx.fillStyle = pal.isLight ? 'rgba(22, 163, 74, 0.10)' : 'rgba(16, 185, 129, 0.14)';
+  ctx.strokeStyle = pal.green;
+  ctx.lineWidth = 1.5;
+  roundRect(ctx, 56, sumY, W - 112, sumH, 20);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = pal.green;
+  ctx.font = '900 18px Cairo, sans-serif';
+  ctx.fillText('🎓 الخلاصة القيادية • ' + rel.verdictAr, W - 82, sumY + 34);
+  ctx.fillStyle = pal.ink;
+  ctx.font = '700 17px Cairo, sans-serif';
+  ctx.fillText(quad.summaryAr.slice(0, 86), W - 82, sumY + 72, W - 164);
+
+  return finalizeCanvasCard(cv, 'الحصاد_الفصلي_التنفيذي', 'الحصاد الفصلي التنفيذي الشامل', W, H);
+}
+
 export function openVisualReportsStudioModal(initial: {
   tab?: ReportStudioTab;
   studentName?: string;

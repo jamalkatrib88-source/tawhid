@@ -1563,4 +1563,420 @@ body.lite-perf-mode .page {
   box-shadow: 0 4px 14px rgba(184, 90, 20, 0.14);
 }
 
+/* ==================== v97.0 5-RULES FLAGSHIP PEDAGOGICAL & 3D MASTER SYSTEM ==================== */
+body:not(.lite-perf-mode) .card,
+body:not(.lite-perf-mode) .stu-card-pro,
+body:not(.lite-perf-mode) .home-priority-card,
+body:not(.lite-perf-mode) .set-admin-card {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.65) inset, 0 4px 16px rgba(120, 62, 16, 0.08), 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+body:not(.lite-perf-mode) .kpi-box-click {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 3px 10px rgba(120, 62, 16, 0.07);
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s;
+}
+body:not(.lite-perf-mode) .kpi-box-click:active {
+  transform: translateY(1px) scale(0.985);
+}
+.pulse-ring-fg,
+.stu-ring-fg {
+  transition: stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.home-next-action-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 13px;
+  border-radius: 16px;
+  margin-bottom: 12px;
+  border: 1.5px solid var(--primary);
+  background: linear-gradient(135deg, var(--surface) 0%, var(--surface-2) 100%);
+  box-shadow: 0 4px 14px rgba(184, 90, 20, 0.12);
+}
+.home-next-action-card.tone-ok   { border-color: var(--tier-excellent); }
+.home-next-action-card.tone-warn { border-color: var(--tier-good); }
+.home-next-action-card.tone-bad  { border-color: var(--tier-support); }
+.hna-body { min-width: 0; flex: 1; }
+.hna-kicker {
+  font-size: 0.67rem;
+  font-weight: 900;
+  color: var(--primary);
+  margin-bottom: 2px;
+}
+.hna-text {
+  font-size: 0.79rem;
+  font-weight: 800;
+  color: var(--text);
+  line-height: 1.4;
+}
+.item-card.exam-st-active   { border-right: 4px solid var(--tier-excellent); }
+.item-card.exam-st-closed   { border-right: 4px solid var(--muted); }
+.item-card.exam-st-archived { border-right: 4px solid var(--tier-good); }
+.exam-prog-wrap {
+  margin: 6px 0 8px;
+}
+.exam-prog-lbl {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.70rem;
+  font-weight: 800;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.exam-prog-track {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.exam-prog-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--primary) 0%, var(--tier-excellent) 100%);
+  transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.bloom-bar-card {
+  padding: 9px 11px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  margin-bottom: 10px;
+}
+.bloom-bar-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.74rem;
+  font-weight: 900;
+  margin-bottom: 6px;
+}
+.bloom-stack {
+  display: flex;
+  height: 9px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--surface-3);
+  margin-bottom: 6px;
+}
+.bloom-seg-rem { background: var(--tier-good); }
+.bloom-seg-und { background: var(--tier-vgood); }
+.bloom-seg-app { background: var(--tier-excellent); }
+.bloom-seg-hi  { background: #7C3AED; }
+.bloom-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.69rem;
+  font-weight: 800;
+  color: var(--muted);
+}
+.q-drag-handle {
+  cursor: grab;
+  padding: 2px 6px;
+  border-radius: 7px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 0.74rem;
+  font-weight: 900;
+  color: var(--muted);
+  user-select: none;
+}
+.q-card.q-dragging {
+  opacity: 0.55;
+  border-style: dashed;
+  border-color: var(--primary);
+}
+.radar-card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 10px;
+  margin-bottom: 10px;
+  text-align: center;
+}
+.radar-card-ttl {
+  font-size: 0.78rem;
+  font-weight: 900;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+.lb-stage {
+  background: linear-gradient(155deg, #2B1508 0%, #5C2C0C 52%, #1E293B 100%);
+  border: 2px solid #F5C451;
+  border-radius: 22px;
+  padding: 16px 14px;
+  color: #FFFFFF;
+  margin-bottom: 10px;
+}
+.lb-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.lb-podium-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  margin-bottom: 7px;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+.lb-podium-row.rank-1 {
+  background: linear-gradient(135deg, rgba(245, 196, 81, 0.28) 0%, rgba(217, 119, 6, 0.20) 100%);
+  border-color: rgba(245, 196, 81, 0.65);
+}
+.lb-rank-badge {
+  font-size: 1.15rem;
+  flex-shrink: 0;
+}
+.lb-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.92rem;
+  font-weight: 900;
+  color: #FFFFFF;
+}
+.lb-score {
+  font-size: 0.96rem;
+  font-weight: 900;
+  color: #FEF3C7;
+  background: rgba(16, 185, 129, 0.26);
+  border: 1px solid rgba(52, 211, 153, 0.55);
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+/* ==================== v99.0 CROWN 5-RULES: 3D TACTILE PHYSICS, GOLD SHIMMER & LMS PODIUM ==================== */
+.hq-sq-btn {
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.hq-sq-btn:active .hq-sq-ico {
+  transform: translateY(2px) scale(0.93);
+}
+body:not(.lite-perf-mode) .hq-sq-ico {
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s;
+  border-top: 1.5px solid rgba(255, 255, 255, 0.42);
+}
+body:not(.lite-perf-mode) .hq-sq-ico.sq-green  { box-shadow: 0 8px 18px rgba(22, 163, 74, 0.30); }
+body:not(.lite-perf-mode) .hq-sq-ico.sq-blue   { box-shadow: 0 8px 18px rgba(37, 99, 235, 0.30); }
+body:not(.lite-perf-mode) .hq-sq-ico.sq-purple { box-shadow: 0 8px 18px rgba(124, 58, 237, 0.30); }
+body:not(.lite-perf-mode) .hq-sq-ico.sq-amber  { box-shadow: 0 8px 18px rgba(217, 119, 6, 0.32); }
+
+@keyframes rankShimmer {
+  0%, 100% { border-color: rgba(245, 196, 81, 0.55); box-shadow: 0 4px 14px rgba(217, 119, 6, 0.16); }
+  50%      { border-color: rgba(245, 196, 81, 0.95); box-shadow: 0 6px 20px rgba(217, 119, 6, 0.30); }
+}
+body:not(.lite-perf-mode):not(.reduced-motion) .podium-mini-item.rank-1,
+body:not(.lite-perf-mode):not(.reduced-motion) .lb-podium-row.rank-1 {
+  animation: rankShimmer 3.2s ease-in-out infinite;
+}
+.lms-stars-podium {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin-bottom: 10px;
+}
+.lms-star-card {
+  background: linear-gradient(145deg, var(--surface) 0%, var(--surface-2) 100%);
+  border: 1.5px solid var(--border);
+  border-radius: 15px;
+  padding: 9px 7px;
+  text-align: center;
+  cursor: pointer;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 4px 12px rgba(120, 62, 16, 0.08);
+}
+.lms-star-card.star-1 {
+  border-color: var(--accent);
+}
+.lms-star-medal { font-size: 1.15rem; line-height: 1.2; }
+.lms-star-name {
+  font-size: 0.74rem;
+  font-weight: 900;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin: 3px 0;
+}
+.lms-star-pts {
+  font-size: 0.72rem;
+  font-weight: 900;
+  color: var(--primary);
+}
+.step1-est-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 11px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px dashed var(--accent);
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: var(--text);
+  margin-bottom: 10px;
+}
+.streak-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(22, 163, 74, 0.10) 0%, rgba(217, 119, 6, 0.10) 100%);
+  border: 1.5px solid rgba(22, 163, 74, 0.35);
+  margin-top: 10px;
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+/* ==================== v100.0 CENTENNIAL 5-RULES: STATISTICAL RIGOR & 1-TAP THEME STRIP ==================== */
+.stats-rigor-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 13px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  margin-top: 9px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--text);
+}
+.rigor-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.rigor-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 0.69rem;
+  font-weight: 800;
+  color: var(--muted);
+}
+.bolt-theme-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+}
+.bolt-th-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 4px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.68rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+.bolt-th-btn.active {
+  border-color: var(--primary);
+  box-shadow: 0 3px 10px rgba(184, 90, 20, 0.22);
+}
+.bolt-th-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.75);
+}
+body:not(.lite-perf-mode) .rep-hub-btn:active,
+body:not(.lite-perf-mode) .exec-lv-btn:active {
+  transform: translateY(1px) scale(0.98);
+}
+
+/* ==================== v101.0 APEX 5-RULES: 3D GOAL BAR, QUADRANT STRIP & GOLD 3D BADGES ==================== */
+.gold-3d-badge {
+  background: linear-gradient(135deg, #FEF3C7 0%, #F5C451 55%, #D97706 100%);
+  color: #2A180B;
+  border: 1px solid rgba(180, 83, 9, 0.45);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.75) inset, 0 3px 10px rgba(180, 83, 9, 0.24);
+  font-weight: 900;
+}
+.goal-3d-wrap {
+  margin-top: 10px;
+  padding: 9px 11px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.goal-3d-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.73rem;
+  font-weight: 900;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+.goal-3d-track {
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.10) inset;
+}
+.goal-3d-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #B85A14 0%, #F59E0B 50%, #16A34A 100%);
+  transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.goal-3d-mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 85%;
+  width: 2px;
+  background: #DC2626;
+}
+.quad-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+.quad-tile {
+  padding: 8px 10px;
+  border-radius: 13px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+.quad-tile strong {
+  font-size: 0.94rem;
+  font-weight: 900;
+}
+.quad-tile.q-ok   strong { color: var(--tier-excellent); }
+.quad-tile.q-blue strong { color: var(--tier-vgood); }
+.quad-tile.q-warn strong { color: var(--tier-good); }
+.quad-tile.q-bad  strong { color: var(--tier-support); }
+
 .hidden { display: none !important; }
