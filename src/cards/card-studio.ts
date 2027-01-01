@@ -247,7 +247,8 @@ function renderCardDesignSwatches(): void {
     });
   }
   const rBar = $('cs-readability-bar');
-  if (rBar) {
+  const sl = activeDeck.slides[activeSlideIdx] || activeDeck.slides[0];
+  if (rBar && sl) {
     const h = evaluateCardSlideHealth(sl);
     rBar.className = 'cs-readability-bar tone-' + h.tone;
     rBar.innerHTML = '<span>' + esc(h.summaryAr) + '</span>';
