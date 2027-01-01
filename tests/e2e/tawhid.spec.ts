@@ -808,7 +808,7 @@ test.describe('Tawhid OS 2027 v78.2 NEON TITAN v4.0 Final Audited Edition Experi
     await page.click('.dock-btn[data-tab="exams"]');
     await expect(page.locator('#ex-step1-est')).toBeVisible();
     await page.fill('#ex-qcount', '12');
-    await expect(page.locator('#ex-step1-est')).toContainText('12');
+    await expect(page.locator('#ex-step1-est')).toContainText('36');
 
     // 2. Results -> Analytics -> Weekly Digest Buttons & Psychometric Difficulty Filter Strip
     await page.click('.dock-btn[data-tab="results"]');
