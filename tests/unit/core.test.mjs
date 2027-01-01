@@ -182,12 +182,13 @@ test('22. src/main.ts preserves all 14 core module imports (zero TS2304 risk)', 
   }
 });
 
-test('23. boot() invokes initCardStudio() and goTab() renders Card Studio on studio tab switch', () => {
+test('23. boot() initializes focused 3-tab app cleanly without Card Studio clutter', () => {
   const mn = fs.readFileSync('src/main.ts', 'utf8');
   const gt = mn.slice(mn.indexOf('function goTab('), mn.indexOf('function closeModal('));
-  assert.ok(gt.includes("if (tabId === 'studio') renderCardStudioUI();"), 'goTab must call renderCardStudioUI()');
+  assert.ok(!gt.includes("if (tabId === 'studio')"), 'goTab must not reference removed studio tab');
+  assert.ok(!mn.includes("import './cards/cards.css';"), 'main.ts must not import removed cards.css');
   const bt = mn.slice(mn.indexOf('async function boot()'));
-  assert.ok(bt.includes('void initCardStudio();'), 'boot() must invoke initCardStudio()');
+  assert.ok(bt.includes('renderAllData();') && bt.includes('initExperienceEngine()'), 'boot() must initialize core views and experience engine');
 });
 
 test('24. Stage 1 Security: removes unsafe-eval from index.html CSP & enforces noopener,noreferrer on ALL window.open calls', () => {
@@ -379,11 +380,11 @@ test('47. v72.0 Release Integrity: com.tawhid.exams appId preserved, <= 99 files
   assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 73, 'package.json version must be >= 73.0.0');
 });
 
-test('48. v73.0 Elite Level 2 WYSIWYG Award Inline Edit: attaches data-aw-field paste & input sync inside mountLiveCertificate', () => {
+test('48. v111.0 100% WYSIWYG Luxury Award Preview: mountLiveCertificate renders exact Canvas 2D export image inside #aw-artboard-root', () => {
   const oc = fs.readFileSync('src/awards/optical-certificate.ts', 'utf8');
-  const mlc = oc.slice(oc.indexOf('export function mountLiveCertificate'));
+  const mlc = oc.slice(oc.indexOf('export function mountLiveCertificate'), oc.indexOf('export async function captureOpticalCertificate'));
   assert.ok(oc.includes('data-aw-field="studentName"') && oc.includes('data-aw-field="praise"'));
-  assert.ok(mlc.includes('.ab-editable[data-aw-field]') && mlc.includes("addEventListener('paste'") && mlc.includes("addEventListener('input'"));
+  assert.ok(mlc.includes('id="aw-wysiwyg-img"') && mlc.includes('drawCertificateCanvas(') && mlc.includes('data-aw-wysiwyg="1"'));
 });
 
 test('49. v73.0 Elite Level 2 WCAG Auto-Contrast for Custom Colors: computes luminance & sets safe --text/--muted/--primary-txt', () => {
