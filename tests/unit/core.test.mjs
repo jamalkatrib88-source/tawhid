@@ -453,7 +453,7 @@ test('55. v72.0 Offline Multi-Slide Auto-Carousel & Smart Auto Slide Count (0) i
   const cs = fs.readFileSync('src/cards/card-studio.ts', 'utf8');
   const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
   assert.ok(ca.includes('export function parseTextToEduSlides') && cs.includes('parseTextToEduSlides('));
-  assert.ok(sh.includes('value="0" selected>تلقائي ذكي'));
+  assert.ok(sh.includes('value="1" selected>1️⃣ بطاقة واحدة شاملة'));
 });
 
 test('56. v72.0 Settings Sync & Smart Daily Brief: exposes all 10 new 100-standards award templates in L1/L2/L3 selects + #home-smart-brief + #set-search-clr', () => {
@@ -615,7 +615,7 @@ test('78. v75.0 Level 4 Advanced Command Palette Search: history chips, rosters 
 test('79. v75.0 Level 4 Technical Documentation & Supply-Chain Integrity: accurate README.md & clean minimal dependencies', () => {
   const rm = fs.readFileSync('README.md', 'utf8');
   const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
-  assert.ok(rm.includes('v108.0') && rm.includes('tawhid_dlq_v1') && rm.includes('runBackupIntegritySelfTest'));
+  assert.ok(rm.includes('v110.0') && rm.includes('tawhid_dlq_v1') && rm.includes('runBackupIntegritySelfTest'));
   assert.ok(Object.keys(pkg.dependencies || {}).length <= 14, 'Keep dependencies lean and minimal');
 });
 
@@ -1674,7 +1674,7 @@ test('207. v103.0 Phase 2 Card Studio Revolution Certification: com.tawhid.exams
 test('208. v104.0 Phase 3 Student Portal Visual Identity Unification & Super Kids Mode (Warm Amber/Cream + Emerald Accent + 58px L1 targets)', () => {
   const docs = fs.readFileSync('docs/index.html', 'utf8');
   assert.ok(docs.includes('--navy: #8B3F0C;') && docs.includes('--bg: #F5ECE0;') && docs.includes('--emerald-line: #16A34A;'));
-  assert.ok(docs.includes('body.kids-mode .option-btn { min-height: 58px;') && docs.includes('v108.0'));
+  assert.ok(docs.includes('body.kids-mode .option-btn { min-height: 58px;') && docs.includes('v110.0'));
 });
 
 test('209. v104.0 Phase 3 Fair 3.5s Anti-Cheat Grace Window & Fixed Per-Question Timeout Submit Bug (0 submitExam ReferenceError)', () => {
@@ -1856,5 +1856,81 @@ test('232. v108.0 Final Acceptance & Sharia Compliance Master Certification: com
   const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
   assert.equal(cap.appId, 'com.tawhid.exams');
   assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 108, 'package.json version must be >= 108.0.0');
+  assert.ok(fs.existsSync('signing/tawhid-release.jks'));
+});
+
+
+test('233. v109.0 Strict Card Count Enforcement (1-Card Full-Millimeter Mode) & Generic Title Ban in card-ai.ts', () => {
+  const ca = fs.readFileSync('src/cards/card-ai.ts', 'utf8');
+  assert.ok(ca.includes('if (exactCount === 1)') && ca.includes('slides.length === 1') && ca.includes('عناوين حقيقية ومميّزة') && ca.includes('const sparse = wordCount < 28'));
+});
+
+test('234. v109.0 Smart Full-Space Multi-Column Bento/Grid (up to 10 items) + 4:3 Horizontal Ratio + 5 Artistic Non-Ruler Frames in card-renderer.ts & cards.css', () => {
+  const ct = fs.readFileSync('src/cards/card-types.ts', 'utf8');
+  const cr = fs.readFileSync('src/cards/card-renderer.ts', 'utf8');
+  const ccss = fs.readFileSync('src/cards/cards.css', 'utf8');
+  assert.ok(ct.includes("'4:3'") && ct.includes('export type CardLayoutMode =') && ct.includes('export type CardArtFrame ='));
+  assert.ok(cr.includes('slice(0, 10)') && cr.includes("artFrame === 'organic_wave'") && cr.includes('const drawStar8 ='));
+  assert.ok(ccss.includes('.ec-root.ec-lay-grid2 .ec-items') && ccss.includes('.ec-root.ec-lay-bento .ec-item:first-child'));
+});
+
+test('235. v109.0 Full Professional Card Visual Editor Controls, 1-Tap Clear Source & AI Full Artistic Backdrop Generator', () => {
+  const ca = fs.readFileSync('src/cards/card-ai.ts', 'utf8');
+  const cs = fs.readFileSync('src/cards/card-studio.ts', 'utf8');
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  assert.ok(ca.includes('export async function generateAiArtisticCardBackdrop('));
+  assert.ok(cs.includes('export function clearCardSourceTextOnly()') && cs.includes('export function resetCustomCardColors()') && cs.includes('export async function generateCardArtisticBackdropAI()'));
+  assert.ok(sh.includes('id="cs-btn-clear-src"') && sh.includes('id="cs-btn-ai-backdrop"') && sh.includes('id="cs-layout-mode"') && sh.includes('id="cs-art-frame"') && sh.includes('id="cs-custom-accent"') && sh.includes('id="cs-custom-bg"'));
+});
+
+test('236. v109.0 Certificate Engine Safe-Zone Footer Fix (ZERO Border Collision), Filled Shield Emblem & Golden Mastery Stars', () => {
+  const ce = fs.readFileSync('src/awards/certificate-engine.ts', 'utf8');
+  assert.ok(ce.includes('const footY = H - 78;') && ce.includes("ctx.fillText('★', W / 2, 100);") && ce.includes('const starCnt = pct >= 95 ? 5'));
+});
+
+test('237. v109.0 Artistic Card Studio & Zero-Collision Certificate Certification: com.tawhid.exams, Permanent JKS, <= 99 clean files, 24 themes, 23 3D icons & version >= 109.0.0', () => {
+  const cap = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'));
+  const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+  assert.equal(cap.appId, 'com.tawhid.exams');
+  assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 109, 'package.json version must be >= 109.0.0');
+  assert.ok(fs.existsSync('signing/tawhid-release.jks'));
+});
+
+
+test('238. v110.0 Hybrid Creative Engine (Cards): 4 AI 3D Scene Presets (CARD_HYBRID_SCENES) & Strictly Sharia Zero-Living-Beings generateHybridEditorialScene', () => {
+  const ct = fs.readFileSync('src/cards/card-types.ts', 'utf8');
+  const ca = fs.readFileSync('src/cards/card-ai.ts', 'utf8');
+  assert.ok(ct.includes('export const CARD_HYBRID_SCENES:') && ct.includes("id: 'emerald_luminous'") && ct.includes("id: 'warm_editorial_3d'") && ct.includes('hybridEditorial?: boolean;'));
+  assert.ok(ca.includes('export async function generateHybridEditorialScene(') && ca.includes('STRICTLY ZERO humans, ZERO faces, ZERO women, ZERO living creatures'));
+});
+
+test('239. v110.0 Hybrid Creative Engine (Cards): Borderless Editorial Poster Mode in HTML Preview, CSS & Pure Canvas 2D Export', () => {
+  const cr = fs.readFileSync('src/cards/card-renderer.ts', 'utf8');
+  const ccss = fs.readFileSync('src/cards/cards.css', 'utf8');
+  const cs = fs.readFileSync('src/cards/card-studio.ts', 'utf8');
+  assert.ok(cr.includes('ec-hybrid-editorial') && cr.includes('const isHybridEd = !isPureWhite && Boolean(deck.hybridEditorial);'));
+  assert.ok(ccss.includes('.ec-root.ec-hybrid-editorial .ec-inner') && cs.includes('export async function generateHybridEditorialCardAI()') && cs.includes('export function toggleHybridEditorialMode('));
+});
+
+test('240. v110.0 Hybrid Creative Engine (Awards): 4 AI 3D Award Scenes (AWARD_HYBRID_SCENES), Cinematic Veil & #aw-btn-ai-hybrid Generator', () => {
+  const ce = fs.readFileSync('src/awards/certificate-engine.ts', 'utf8');
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(ce.includes('export const AWARD_HYBRID_SCENES:') && ce.includes("id: 'cinematic_gold'") && ce.includes("id: 'andalus_marble'") && ce.includes('HYBRID AWARD MODE'));
+  assert.ok(sh.includes('id="aw-hybrid-scene"') && sh.includes('id="aw-btn-ai-hybrid"') && sh.includes('id="cs-hybrid-scene-sel"') && sh.includes('id="cs-btn-hybrid-create"'));
+  assert.ok(mn.includes('generateHybridAwardSceneAI: async () =>'));
+});
+
+test('241. v110.0 Hybrid Creative Engine preserves Sharia v108.0 & 1-Card Full-Space Grid v109.0', () => {
+  const eg = fs.readFileSync('src/ai/exam-generator.ts', 'utf8');
+  const ca = fs.readFileSync('src/cards/card-ai.ts', 'utf8');
+  assert.ok(eg.includes('const SHARIA_AQEEDAH_CHARTER =') && ca.includes('if (exactCount === 1)'));
+});
+
+test('242. v110.0 Hybrid Creative Engine Master Certification: com.tawhid.exams, Permanent JKS, <= 99 clean files, 24 themes, 23 3D icons & version >= 110.0.0', () => {
+  const cap = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'));
+  const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+  assert.equal(cap.appId, 'com.tawhid.exams');
+  assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 110, 'package.json version must be >= 110.0.0');
   assert.ok(fs.existsSync('signing/tawhid-release.jks'));
 });

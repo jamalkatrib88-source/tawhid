@@ -18,7 +18,9 @@ export type CardThemeId =
   | 'forest_calm'
   | 'sunset_coral';
 
-export type CardRatio = '1:1' | '4:5' | '3:4' | '9:16' | '16:9';
+export type CardRatio = '1:1' | '4:5' | '3:4' | '9:16' | '4:3' | '16:9';
+export type CardLayoutMode = 'auto' | 'grid2' | 'bento' | 'stacked';
+export type CardArtFrame = 'islamic_arch' | 'organic_wave' | 'floating_3d' | 'royal_gold' | 'editorial';
 export type CardSignMode = 'school' | 'fb_gold' | 'cam_gold' | 'none';
 export type CardHeroStyle = 'top_banner' | 'subtle_bg';
 
@@ -55,6 +57,16 @@ export interface EduCardDeck {
   signPos?: 'left' | 'right';
   hideSlideNum?: boolean;
   linkedExamId?: string;
+  layoutMode?: CardLayoutMode;
+  artFrame?: CardArtFrame;
+  textAlign?: 'right' | 'center';
+  padScale?: number;
+  radiusScale?: number;
+  customAccent?: string;
+  customBg?: string;
+  bgOpacity?: number;
+  hybridEditorial?: boolean;
+  hybridSceneId?: string;
   slides: EduCardSlide[];
   savedAt?: string;
 }
@@ -139,6 +151,7 @@ export const CARD_AI_STYLES: Array<{ id: string; name: string; prompt: string }>
 export function cardDimsForRatio(ratio: CardRatio): { W: number; H: number } {
   if (ratio === '1:1') return { W: 1080, H: 1080 };
   if (ratio === '3:4') return { W: 1080, H: 1440 };
+  if (ratio === '4:3') return { W: 1440, H: 1080 };
   if (ratio === '9:16') return { W: 1080, H: 1920 };
   if (ratio === '16:9') return { W: 1600, H: 900 };
   return { W: 1080, H: 1350 };
@@ -397,5 +410,39 @@ export const SUBJECT_CARD_TEMPLATES: SubjectCardTemplate[] = [
       ],
       takeaway: 'بادر بالمراجعة الهادئة؛ فالمثابرة تصنع التميّز!'
     }
+  }
+];
+
+export interface HybridAiScenePreset {
+  id: string;
+  name: string;
+  mood: 'dark' | 'light';
+  prompt: string;
+}
+
+export const CARD_HYBRID_SCENES: HybridAiScenePreset[] = [
+  {
+    id: 'emerald_luminous',
+    name: '📖 الكتاب المضيء الزمردي (بوستر سينمائي)',
+    mood: 'dark',
+    prompt: 'Cinematic fine-art poster scene on deep emerald-forest velvet background, a single luminous open book radiating warm golden light beams in the lower-center, subtle floating golden dust motes, wide dark calm upper space and clean lower band reserved for Arabic editorial typography, dramatic chiaroscuro studio lighting'
+  },
+  {
+    id: 'warm_editorial_3d',
+    name: '🧱 المجلة التحريرية 3D (إبداعي ناعم)',
+    mood: 'light',
+    prompt: 'High-end editorial magazine infographic art on warm alabaster textured paper, a sculpted matte terracotta and brushed-gold 3D geometric layered monument positioned gracefully on the left side with soft architectural sunlight shadows, wide clean empty warm-ivory right side reserved for Arabic typography'
+  },
+  {
+    id: 'cinematic_spotlight',
+    name: '🏮 الفانوس والنور الدرامي 3D (ليلي فاخر)',
+    mood: 'dark',
+    prompt: 'Dramatic luxury studio photography on deep midnight-teal and obsidian gradient background, a single sculpted brass Islamic lantern casting warm golden volumetric light rays from the center-left, wide serene dark negative space on top and right reserved for crisp Arabic calligraphy'
+  },
+  {
+    id: 'andalus_relief',
+    name: '🕌 النحت الأندلسي المذهّب 3D (فخم دافئ)',
+    mood: 'light',
+    prompt: 'Museum-grade 3D carved warm cream alabaster Islamic arch and subtle 24k brushed gold geometric arabesque relief concentrated along the outer edges, luminous serene open ivory center reserved for Arabic editorial typography, soft studio rim light'
   }
 ];

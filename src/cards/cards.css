@@ -1116,3 +1116,97 @@
 .ec-root.ec-frosted .ec-qa-a {
   box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.55);
 }
+
+/* ==================== v109.0 ARTISTIC FULL-SPACE CARD STUDIO ENGINE ==================== */
+.ec-root.ec-lay-grid2 .ec-items,
+.ec-root.ec-lay-bento .ec-items {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: calc(14px * var(--ec-pad-scale, 1)) !important;
+  align-content: stretch !important;
+  flex: 1 !important;
+}
+.ec-root.ec-lay-grid3 .ec-items {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: calc(12px * var(--ec-pad-scale, 1)) !important;
+  align-content: stretch !important;
+  flex: 1 !important;
+}
+.ec-root.ec-lay-stacked .ec-items {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: calc(16px * var(--ec-pad-scale, 1)) !important;
+  flex: 1 !important;
+  justify-content: space-evenly !important;
+}
+.ec-root.ec-lay-grid2 .ec-item,
+.ec-root.ec-lay-bento .ec-item,
+.ec-root.ec-lay-grid3 .ec-item {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border-radius: calc(20px * var(--ec-rad-scale, 1)) !important;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+.ec-root.ec-lay-bento .ec-item:first-child {
+  grid-column: span 2;
+  background: linear-gradient(135deg, rgba(184, 90, 20, 0.12), rgba(217, 119, 6, 0.06));
+}
+.ec-root.ec-align-center .ec-header-block,
+.ec-root.ec-align-center .ec-h1,
+.ec-root.ec-align-center .ec-sub,
+.ec-root.ec-align-center .ec-item {
+  text-align: center !important;
+  align-items: center !important;
+}
+.ec-root.ec-art-organic_wave .ec-inner {
+  border-radius: 36px 14px 36px 14px;
+}
+.ec-root.ec-art-floating_3d .ec-item {
+  box-shadow: 0 14px 28px rgba(15, 23, 42, 0.14), inset 0 1.5px 0 rgba(255, 255, 255, 0.65);
+  border-width: 2px;
+}
+.ec-root.ec-art-royal_gold .ec-inner {
+  border: 3px double var(--ec-accent, #D97706);
+}
+.ec-root .ec-body {
+  justify-content: stretch !important;
+  flex: 1 !important;
+}
+.cs-seg-list {
+  max-height: 300px !important;
+  padding-bottom: 10px;
+}
+.cs-mobile-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+/* ==================== v110.0 HYBRID CREATIVE EDITORIAL POSTER MODE (ZERO RULER BOXES!) ==================== */
+.ec-root.ec-hybrid-editorial .ec-inner {
+  border: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+.ec-root.ec-hybrid-editorial .ec-bg-img {
+  opacity: 0.92 !important;
+}
+.ec-root.ec-hybrid-editorial .ec-bg-veil {
+  background: linear-gradient(180deg, rgba(6,15,28,0.72) 0%, rgba(6,15,28,0.22) 45%, rgba(6,15,28,0.82) 100%) !important;
+  opacity: 1 !important;
+}
+.ec-root.ec-hybrid-editorial .ec-item {
+  background: rgba(255, 253, 249, 0.78) !important;
+  border: none !important;
+  border-right: 4px solid var(--ec-accent, #D97706) !important;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.14) !important;
+}
+.ec-root.ec-hybrid-editorial.ec-t-obsidian_gold .ec-item,
+.ec-root.ec-hybrid-editorial.ec-t-emerald_andalus .ec-item,
+.ec-root.ec-hybrid-editorial.ec-t-royal_night .ec-item,
+.ec-root.ec-hybrid-editorial.ec-t-ocean_science .ec-item {
+  background: rgba(8, 18, 34, 0.62) !important;
+  color: #F8FAFC !important;
+}

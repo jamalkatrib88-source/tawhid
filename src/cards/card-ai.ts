@@ -2,7 +2,7 @@ import type { UploadedFile } from '../core/types';
 import { normArAlnum } from '../core/architecture';
 import { callGeminiSmart, generateImageWithGemini, safeParseAIJson, type GeminiPart } from '../ai/gemini-engine';
 import { getCachedDocExtract, setCachedDocExtract } from '../ai/doc-cache';
-import { CARD_AI_STYLES, type CardFormat, type EduCardItem, type EduCardSlide } from './card-types';
+import { CARD_AI_STYLES, CARD_HYBRID_SCENES, type CardFormat, type EduCardItem, type EduCardSlide } from './card-types';
 import { applyCardScopeSlice, extractLocalSegmentsFromText, type CardScopeConfig, type ExtractedSegment } from './card-scope';
 
 function normalizeArForSim(raw: string): string {
@@ -76,7 +76,27 @@ function dedupeAndCleanSlide(slide: EduCardSlide): EduCardSlide {
   };
 }
 
-function autoBalanceSlides(slides: EduCardSlide[], format: CardFormat): EduCardSlide[] {
+function autoBalanceSlides(slides: EduCardSlide[], format: CardFormat, exactCount = 0): EduCardSlide[] {
+  if (exactCount === 1) {
+    // STRICT 1-CARD MODE: Merge everything cleanly onto 1 single rich card (up to 10 points, filling 100% of card space!)
+    const first = slides[0];
+    if (!first) return [];
+    if (slides.length === 1) {
+      return [{ ...first, items: (first.items || []).slice(0, 10) }];
+    }
+    const mergedItems: EduCardItem[] = [];
+    slides.forEach((sl) => {
+      (sl.items || []).forEach((it) => { if (mergedItems.length < 10) mergedItems.push(it); });
+    });
+    return [{
+      ...first,
+      items: mergedItems,
+      takeaway: slides[slides.length - 1]?.takeaway || first.takeaway || ''
+    }];
+  }
+  if (exactCount > 1 && slides.length === exactCount) {
+    return slides.slice(0, exactCount);
+  }
   if (format === 'quote' || format === 'compare') return slides.slice(0, 10);
   const maxItemsPerSlide = format === 'qa' ? 4 : 5;
   const maxWordsPerSlide = 95;
@@ -120,9 +140,9 @@ function autoBalanceSlides(slides: EduCardSlide[], format: CardFormat): EduCardS
 /**
  * Instant local smart parser (10ms, works 100% offline with zero API calls!)
  */
-export function parseTextToEduSlides(raw: string, title: string, subject: string, format: CardFormat = 'summary'): EduCardSlide[] {
+export function parseTextToEduSlides(raw: string, title: string, subject: string, format: CardFormat = 'summary', exactCount = 0): EduCardSlide[] {
   const base = parseTextToEduSlide(raw, title, subject);
-  return autoBalanceSlides([base], format);
+  return autoBalanceSlides([base], format, exactCount);
 }
 
 export function parseTextToEduSlide(raw: string, title: string, subject: string): EduCardSlide {
@@ -156,7 +176,7 @@ export function parseTextToEduSlide(raw: string, title: string, subject: string)
 
   return dedupeAndCleanSlide({
     badge: subject || 'ملخص تعليمي',
-    heading: title || 'بطاقة تعليمية مركّزة',
+    heading: title || (items[0]?.title ? items[0].title.slice(0, 44) : 'ملخّص الدرس'),
     subtitle: '',
     items: items.slice(0, 12),
     takeaway: explicitTakeaway
@@ -215,16 +235,17 @@ export async function generateEduCardsWithAI(params: {
   };
 
   const isAutoCount = Number(params.slideCount) === 0;
-  const requestedCount = isAutoCount ? 1 : Math.max(1, Math.min(8, Number(params.slideCount) || 1));
+  const requestedCount = isAutoCount ? 0 : Math.max(1, Math.min(8, Number(params.slideCount) || 1));
   const combinedSourceWords = countWords(extracted) + countWords(params.sourceText);
-  const autoNeededSlides = combinedSourceWords > 65
-    ? Math.min(8, Math.max(requestedCount, Math.ceil(combinedSourceWords / 70)))
+  const autoNeededSlides = isAutoCount
+    ? (combinedSourceWords > 70 ? Math.min(6, Math.max(1, Math.ceil(combinedSourceWords / 85))) : 1)
     : requestedCount;
 
-  const slideCountDirective =
-    autoNeededSlides > requestedCount
-      ? 'المحتوى المرفق ثري ومتعدد الفقرات؛ وزّعه تلقائياً على ' + autoNeededSlides + ' بطاقات مترابطة (أو العدد الأنسب بين ' + requestedCount + ' و' + autoNeededSlides + ') لتغطية 100% من محتوى المصدر دون بتر أو اختصار مخل.'
-      : 'صمّم ' + requestedCount + ' بطاقة (وإذا لم تتسع بطاقة واحدة لكل تفاصيل المصدر دون حذف، قسّم المحتوى تلقائياً إلى شريحتين أو أكثر).';
+  const slideCountDirective = !isAutoCount
+    ? (requestedCount === 1
+      ? 'إلزام صارم 100%: أرجع بطاقة واحدة فقط (slides.length === 1 بالضبط!). لخّص كامل الدرس/الصورة بذكاء في هذه البطاقة الواحدة عبر 6 إلى 10 نقاط موجزة ومكتنزة تستغل كل ملليمتر في البطاقة بنظام الشبكة دون إسقاط أي محور رئيسي ودون ترك فراغ.'
+      : 'إلزام صارم 100%: أرجع بالضبط ' + requestedCount + ' بطاقات متوازنة (slides.length === ' + requestedCount + ')، بحيث تكون كل بطاقة غنية ومتساوية في الكثافة (4 إلى 6 نقاط لكل بطاقة) وممنوع ترك بطاقة أخيرة شبه فارغة بنقطتين فقط!')
+    : 'وزّع المحتوى بتوازن تام على ' + autoNeededSlides + ' بطاقات متساوية الكثافة (4 إلى 6 نقاط لكل بطاقة، وممنوع ترك بطاقة أخيرة هزيلة بنقطتين فقط).';
 
   const prompt =
     'أنت مصمم محتوى تعليمي خبير. التزم 100% بمحتوى المصدر المرفق بالعربية الفصيحة السليمة (صفر أخطاء إملائية، صفر حشو، صفر تكرار).\n' +
@@ -232,6 +253,7 @@ export async function generateEduCardsWithAI(params: {
     '1) التغطية الكاملة 100%: لا تقتطع فقرات أو مخططات أو تفريعات من الصفحة المرفقة؛ استوعب كل المعلومات المهمة في المصدر.\n' +
     '2) منع التكرار المطلق: يُمنع تماماً تكرار التعريف أو إعادة صياغة نفس الجملة في عنصر ثانٍ أو في حقل takeaway. إذا لم توجد خلاصة إضافية مختلفة في المصدر، اترك takeaway نصاً فارغاً "".\n' +
     '3) منع الحشو والاختلاق: لا تخترع عناوين مثل «المثال الواقعي» أو «الفائدة الأولى» إذا لم تكن موجودة في المصدر؛ استخدم العناوين الحقيقية من الدرس.\n' +
+    '3ب) عناوين حقيقية ومميّزة: يُمنع منعاً باتاً استخدام عناوين عامة مكرّرة مثل «بطاقة تعليمية مركّزة»؛ ضع في heading عنوان الموضوع الحقيقي لكل بطاقة من صلب النص/الصورة (مثلاً: أمهات المؤمنين — خديجة وعائشة وحفصة).\n' +
     '4) توزيع الشرائح: ' + slideCountDirective + '\n' +
     '5) نمط العرض المختار (' + params.format + '): ' + (fmtGuide[params.format] || fmtGuide.summary) + '\n\n' +
     (params.title ? 'العنوان: ' + params.title + '\n' : '') +
@@ -288,6 +310,26 @@ export async function generateCardHeroIllustration(
     String(topic || 'knowledge and wisdom').trim() +
     '", clean wide 16:9 banner framing, harmonious bright inviting colors, STRICTLY ZERO humans, ZERO faces, ZERO women, ZERO living creatures, ZERO animals, ZERO statues or idols — purely Islamic geometric arabesque, serene architecture, open books, lanterns, and nature, ZERO text, ZERO letters, ZERO numbers, ZERO watermarks, ZERO logos, 8k masterwork';
   const out = await generateImageWithGemini(prompt, onProgress, '16:9');
+  return { dataUrl: out.dataUrl, provider: out.provider };
+}
+
+export async function generateAiArtisticCardBackdrop(
+  topic: string,
+  styleId: string,
+  ratio: string,
+  onProgress?: (m: string) => void
+): Promise<{ dataUrl: string; provider: string }> {
+  const st = CARD_AI_STYLES.find((s) => s.id === styleId) || CARD_AI_STYLES[0];
+  const arMap: Record<string, '1:1' | '3:4' | '4:3' | '9:16' | '16:9'> = {
+    '1:1': '1:1', '4:5': '3:4', '3:4': '3:4', '9:16': '9:16', '4:3': '4:3', '16:9': '16:9'
+  };
+  const targetAr = arMap[ratio] || '3:4';
+  const prompt =
+    st.prompt +
+    ', breathtaking full-bleed artistic educational poster background inspired by "' +
+    String(topic || 'Islamic knowledge and wisdom').trim() +
+    '", rich sculpted ornate border motifs concentrated softly along outer edges and corners, calm luminous open center area for crisp Arabic infographic typography, layered 3D ambient golden lighting, harmonious warm jewel-tone palette, STRICTLY ZERO humans, ZERO faces, ZERO women, ZERO living creatures, ZERO animals, ZERO statues, ZERO text, ZERO letters, ZERO numbers, ZERO watermarks, 8k fine-art masterwork';
+  const out = await generateImageWithGemini(prompt, onProgress, targetAr);
   return { dataUrl: out.dataUrl, provider: out.provider };
 }
 
@@ -459,10 +501,11 @@ export function evaluateCardSlideHealth(slide: EduCardSlide): CardSlideHealthRep
       }
     }
   }
-  const crowded = wordCount > 68 || itemCount > 5;
+  const crowded = wordCount > 115 || itemCount > 10;
+  const sparse = wordCount < 28 && itemCount <= 2;
 
   const tone: 'ok' | 'warn' | 'bad' =
-    hasGibberish ? 'bad' : (crowded || hasBrokenStars || hasUnclosedBrackets || hasDuplicateItems ? 'warn' : 'ok');
+    hasGibberish ? 'bad' : (crowded || sparse || hasBrokenStars || hasUnclosedBrackets || hasDuplicateItems ? 'warn' : 'ok');
 
   const summaryAr =
     hasGibberish ? '⚠️ وُجدت محارف غير صالحة — راجع النص العربي.'
@@ -470,7 +513,28 @@ export function evaluateCardSlideHealth(slide: EduCardSlide): CardSlideHealthRep
     : hasUnclosedBrackets ? ('⚠️ قوس مفتوح غير مغلق ()/«» • كثافة ' + densityPct + '%')
     : hasDuplicateItems ? ('⚠️ توجد نقطتان متكررتان في الشريحة • كثافة ' + densityPct + '%')
     : crowded ? ('⚠️ البطاقة مزدحمة (كثافة ' + densityPct + '% • ' + wordCount + ' كلمة) — يُنصح بالتقسيم')
-    : ('✅ وضوح مثالي • كثافة ' + densityPct + '% • ' + wordCount + ' كلمة');
+    : sparse ? ('💡 البطاقة شبه فارغة (كثافة ' + densityPct + '% • ' + itemCount + ' نقاط) — أضف تفاصيل أو ادمجها')
+    : ('✅ توازن ومساحة مثالية • كثافة ' + densityPct + '% • ' + wordCount + ' كلمة');
 
   return { wordCount, itemCount, densityPct, crowded, hasBrokenStars, hasUnclosedBrackets, hasDuplicateItems, hasGibberish, tone, summaryAr };
+}
+
+export async function generateHybridEditorialScene(
+  topic: string,
+  sceneId: string,
+  ratio: string,
+  onProgress?: (m: string) => void
+): Promise<{ dataUrl: string; provider: string; mood: 'dark' | 'light' }> {
+  const sc = CARD_HYBRID_SCENES.find((s) => s.id === sceneId) || CARD_HYBRID_SCENES[0];
+  const arMap: Record<string, '1:1' | '3:4' | '4:3' | '9:16' | '16:9'> = {
+    '1:1': '1:1', '4:5': '3:4', '3:4': '3:4', '9:16': '9:16', '4:3': '4:3', '16:9': '16:9'
+  };
+  const targetAr = arMap[ratio] || '3:4';
+  const prompt =
+    sc.prompt +
+    ', visually symbolizing the educational theme "' +
+    String(topic || 'Islamic knowledge and Tawhid').trim() +
+    '", STRICTLY ZERO humans, ZERO faces, ZERO women, ZERO living creatures, ZERO animals, ZERO statues or idols, ZERO text, ZERO letters, ZERO Arabic or English words, ZERO numbers, ZERO watermarks, 8k museum fine-art masterwork';
+  const out = await generateImageWithGemini(prompt, onProgress, targetAr);
+  return { dataUrl: out.dataUrl, provider: out.provider, mood: sc.mood };
 }

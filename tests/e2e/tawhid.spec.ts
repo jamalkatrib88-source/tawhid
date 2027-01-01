@@ -265,6 +265,7 @@ test.describe('Tawhid OS 2027 v78.2 NEON TITAN v4.0 Final Audited Edition Experi
     await page.keyboard.press('Alt+2');
     await expect(page.locator('#page-studio')).toBeVisible();
     await page.click('#cs-btn-ai');
+    await page.selectOption('#cs-ai-slides', '0');
     await page.fill('#cs-ai-title', 'أركان الإيمان الستة');
     await page.fill('#cs-ai-source', [
       'الأول: الإيمان بالله وحده رباً وخالقاً ومعبوداً بحق.',
@@ -938,7 +939,7 @@ test.describe('Tawhid OS 2027 v78.2 NEON TITAN v4.0 Final Audited Edition Experi
     await page.goto('/');
 
     // 1. Live v104.0 Header Ribbon
-    await expect(page.locator('#hdr-live-pill')).toContainText('v108.0');
+    await expect(page.locator('#hdr-live-pill')).toContainText('v110.0');
 
     // 2. Phase 1 Exams 3-Card Step 1 & Phase 2 Card Studio Readability Bar active
     await page.click('.dock-btn[data-tab="exams"]');
@@ -1026,7 +1027,7 @@ test.describe('Tawhid OS 2027 v78.2 NEON TITAN v4.0 Final Audited Edition Experi
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto('/');
 
-    await expect(page.locator('#hdr-live-pill')).toContainText('v108.0');
+    await expect(page.locator('#hdr-live-pill')).toContainText('v110.0');
     await page.click('.dock-btn[data-tab="studio"]');
     await expect(page.locator('#cs-readability-bar')).toBeVisible();
     await page.click('.dock-btn[data-tab="exams"]');
@@ -1043,7 +1044,7 @@ test.describe('Tawhid OS 2027 v78.2 NEON TITAN v4.0 Final Audited Edition Experi
     await page.goto('/');
 
     // 1. Authentic Tawhid Awards Tile & Live v108.0 Header
-    await expect(page.locator('#hdr-live-pill')).toContainText('v108.0');
+    await expect(page.locator('#hdr-live-pill')).toContainText('v110.0');
     await expect(page.locator('button:has-text("شهادات التوحيد 2027")')).toBeVisible();
 
     // 2. Exams -> Usul al-Din & Tawhid Quick Preset sets subject + evidence style cleanly
@@ -1060,6 +1061,59 @@ test.describe('Tawhid OS 2027 v78.2 NEON TITAN v4.0 Final Audited Edition Experi
     await page.click('#set-t-look');
     await page.click('#btn-data-health');
     await expect(page.locator('#ms-body')).toContainText('الضوابط الشرعية وأصول الدين');
+    await page.keyboard.press('Escape');
+    expect(errors).toEqual([]);
+  });
+
+  test('v109.0 Artistic Full-Space Card Studio: Strict 1-Card Mode, 1-Tap Clear Source, 4:3 Ratio, Bento Grid, Organic Wave Frame & Custom Colors work with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+
+    await page.click('.dock-btn[data-tab="studio"]');
+
+    // 1. AI Panel -> 1-Card strict default + 1-Tap Clear Source + AI Artistic Backdrop button
+    await page.click('#cs-btn-ai');
+    await expect(page.locator('#cs-ai-slides')).toHaveValue('1');
+    await expect(page.locator('#cs-btn-clear-src')).toBeVisible();
+    await expect(page.locator('#cs-btn-ai-backdrop')).toBeVisible();
+    await page.fill('#cs-ai-source', 'نص قديم للتجربة');
+    await page.click('#cs-btn-clear-src');
+    await expect(page.locator('#cs-ai-source')).toHaveValue('');
+
+    // 2. Design Panel -> 4:3 Horizontal Ratio + Bento Layout + Organic Wave Frame + Custom Colors + Reset
+    await page.click('#cs-btn-design');
+    await page.selectOption('#cs-ratio', '4:3');
+    await page.selectOption('#cs-layout-mode', 'bento');
+    await expect(page.locator('#ec-card-root')).toHaveClass(/ec-lay-bento/);
+    await page.selectOption('#cs-art-frame', 'organic_wave');
+    await expect(page.locator('#ec-card-root')).toHaveClass(/ec-art-organic_wave/);
+    await page.selectOption('#cs-text-align', 'center');
+    await expect(page.locator('#ec-card-root')).toHaveClass(/ec-align-center/);
+    await page.click('#cs-btn-reset-colors');
+    expect(errors).toEqual([]);
+  });
+
+  test('v110.0 Hybrid Creative Engine: Borderless Editorial Poster Mode & 4 Hybrid AI Scenes in BOTH Card Studio and Award Modal work with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+
+    // 1. Card Studio -> Hybrid Creative Scene Selector + Borderless Editorial Toggle
+    await page.click('.dock-btn[data-tab="studio"]');
+    await page.click('#cs-btn-ai');
+    await expect(page.locator('#cs-hybrid-scene-sel option')).toHaveCount(4);
+    await expect(page.locator('#cs-btn-hybrid-create')).toBeVisible();
+    await page.check('#cs-hybrid-editorial');
+    await expect(page.locator('#ec-card-root')).toHaveClass(/ec-hybrid-editorial/);
+    await page.uncheck('#cs-hybrid-editorial');
+
+    // 2. Award Modal -> 4 Hybrid AI 3D Award Scenes + Generate Button
+    await page.click('.dock-btn[data-tab="home"]');
+    await page.click('button:has-text("شهادات التوحيد 2027")');
+    await expect(page.locator('#modal-award')).toBeVisible();
+    await expect(page.locator('#aw-hybrid-scene option')).toHaveCount(4);
+    await expect(page.locator('#aw-btn-ai-hybrid')).toBeVisible();
     await page.keyboard.press('Escape');
     expect(errors).toEqual([]);
   });

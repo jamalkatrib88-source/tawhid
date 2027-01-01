@@ -3,6 +3,30 @@ import { buildQrMatrix } from '../core/crypto-qr';
 import type { AwardArchId, StudentResult } from '../core/types';
 import { drawBgPhotoCover, drawSpotlightAndHorizon, drawVectorShield, drawWrappedRtl, fitFontSize, roundRect } from '../studio/renderer';
 
+
+export const AWARD_HYBRID_SCENES: Array<{ id: string; name: string; prompt: string }> = [
+  {
+    id: 'cinematic_gold',
+    name: '🏆 درع النور السينمائي 3D (مخمل كحلي وذهبي)',
+    prompt: 'Luxury 3D award poster background on deep midnight-cobalt and emerald velvet, dramatic golden spotlight illuminating subtle sculpted 24k gold Islamic star ornaments and an open golden book along the outer bottom corners, wide calm dark open center reserved for crisp Arabic calligraphy'
+  },
+  {
+    id: 'andalus_marble',
+    name: '🕌 الرخام الأندلسي المذهّب 3D (عاجي فاخر)',
+    prompt: 'Museum-grade 3D carved warm ivory alabaster Islamic arch and sculpted 24k gold arabesque floral relief framing the outer edges, luminous serene open cream center reserved for Arabic honor certificate typography, soft warm studio lighting'
+  },
+  {
+    id: 'emerald_trophy',
+    name: '🌿 الزمرد الملكي الفاخر 3D (إسلامي مهيب)',
+    prompt: 'Cinematic fine-art deep emerald-green silk and brushed gold geometric crescent and lantern silhouettes glowing softly along the top and bottom edges, wide calm dark-emerald open center reserved for golden Arabic typography'
+  },
+  {
+    id: 'warm_sunrise',
+    name: '🌟 إشراقة البراعم الدافئة 3D (للأطفال 5–8)',
+    prompt: 'Joyful sunlit 3D paper-cut lightbox award background with golden stars, crescent, and colorful open storybooks arranged gracefully around the outer border, bright clean warm-ivory center reserved for Arabic typography'
+  }
+];
+
 export function formatDualDate(): string {
   const now = new Date();
   const greg = now.toLocaleDateString('ar-SY', { year: 'numeric', month: 'long', day: 'numeric' });
@@ -253,16 +277,25 @@ export function drawCertificateCanvas(
 
   ctx.direction = 'rtl'; ctx.textAlign = 'center';
   drawVectorShield(ctx, W / 2, 92, 30, (isIvory && !appState.awardBgImg) ? '#5C0E1B' : 'rgba(245,196,81,0.16)', gold);
+  ctx.fillStyle = (isIvory && !appState.awardBgImg) ? '#FDE68A' : '#F5C451';
+  ctx.font = '900 24px sans-serif'; ctx.fillText('★', W / 2, 100);
   ctx.fillStyle = txtCol; ctx.font = '900 36px ' + fam; ctx.fillText(appState.settings.schoolName, W / 2, 166);
   ctx.fillStyle = (isLight && !appState.awardBgImg) ? '#9B6E18' : '#7DD3FC'; ctx.font = '800 18px ' + fam;
   ctx.fillText(isLandscapeA4 ? 'شهادة تفوّق وامتياز رسمية معتمدة للطباعة (A4)' : 'شهادة تفوّق وامتياز أكاديمي معتمدة • 2027', W / 2, 198);
 
-  const boxY = is45 ? 242 : 226;
-  const boxH = is45 ? 820 : (isLandscapeA4 ? 610 : 650);
-  const boxX = isLandscapeA4 ? 110 : 76;
-  ctx.fillStyle = (isLight && !appState.awardBgImg) ? 'rgba(255,255,255,0.85)' : 'rgba(13, 24, 48, 0.74)';
-  ctx.strokeStyle = gold; ctx.lineWidth = 2.4;
-  roundRect(ctx, boxX, boxY, W - boxX * 2, boxH, 32); ctx.fill(); ctx.stroke();
+  const boxY = is45 ? 236 : 218;
+  const boxH = is45 ? 920 : (isLandscapeA4 ? 660 : 695);
+  const boxX = isLandscapeA4 ? 104 : 74;
+  if (appState.awardBgImg) {
+    // HYBRID AWARD MODE: Soft cinematic translucent veil — preserves 3D AI art beauty with 100% crisp Arabic contrast!
+    ctx.fillStyle = 'rgba(7, 16, 32, 0.48)';
+    roundRect(ctx, boxX, boxY, W - boxX * 2, boxH, 34);
+    ctx.fill();
+  } else {
+    ctx.fillStyle = isLight ? 'rgba(255,255,255,0.85)' : 'rgba(13, 24, 48, 0.74)';
+    ctx.strokeStyle = gold; ctx.lineWidth = 2.4;
+    roundRect(ctx, boxX, boxY, W - boxX * 2, boxH, 32); ctx.fill(); ctx.stroke();
+  }
 
   const ringY = boxY + (is45 ? 136 : 108), ringR = is45 ? 84 : 70;
   ctx.beginPath(); ctx.arc(W / 2, ringY, ringR, 0, Math.PI * 2);
@@ -288,19 +321,27 @@ export function drawCertificateCanvas(
   ctx.fillStyle = txtCol; ctx.font = '800 20px ' + fam; ctx.fillText(infoStr, W / 2, infoY + 31);
 
   drawWrappedRtl(ctx, praise, W / 2, infoY + 86, W - boxX * 2 - 110, 23, 36, subCol, 'center', 700, 3, fam);
+  const starCnt = pct >= 95 ? 5 : (pct >= 85 ? 4 : (pct >= 70 ? 3 : 2));
+  ctx.fillStyle = '#F5C451'; ctx.font = '900 30px sans-serif';
+  ctx.fillText('★ '.repeat(starCnt).trim(), W / 2, boxY + boxH - 44);
 
   if (appState.settings.showQrVerifyOnCert && !appState.awardHideMeta) {
     const verifyPayload = 'TW27|' + (target.submissionId || 'CERT') + '|' + pct + '%|' + (target.examId || 'EX');
     drawMiniQrSeal(ctx, verifyPayload, 56, 52, 74);
   }
-  ctx.textAlign = 'right'; ctx.fillStyle = subCol; ctx.font = '700 17px ' + fam;
-  ctx.fillText(formatDualDate(), W - 64, H - 46);
+  const footY = H - 78;
+  ctx.strokeStyle = isLight ? 'rgba(180,114,42,0.28)' : 'rgba(245,196,81,0.26)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(74, footY - 30); ctx.lineTo(W - 74, footY - 30); ctx.stroke();
+
+  ctx.textAlign = 'right'; ctx.fillStyle = subCol; ctx.font = '700 18px ' + fam;
+  ctx.fillText(formatDualDate(), W - 78, footY);
 
   if (appState.cachedSigImg) {
-    ctx.drawImage(appState.cachedSigImg, 64, H - 94, 175, 48);
+    ctx.drawImage(appState.cachedSigImg, 78, footY - 56, 170, 44);
   }
   ctx.textAlign = 'left'; ctx.fillStyle = (isIvory && !appState.awardBgImg) ? '#5C0E1B' : '#F5C451';
-  ctx.font = '900 26px ' + fam; ctx.fillText(appState.settings.signature, 64, H - 38);
+  ctx.font = '900 26px Amiri, ' + fam; ctx.fillText(appState.settings.signature, 78, footY + 2);
 
   if (appState.cachedLogoImg) {
     ctx.save(); roundRect(ctx, W - 134, 54, 70, 70, 16); ctx.clip();

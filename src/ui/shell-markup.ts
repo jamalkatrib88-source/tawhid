@@ -37,7 +37,7 @@ export function buildShellMarkup(): string {
     </div>
     <div id="hdr-date-strip" class="hdr-date-strip">
       <span id="hdr-dual-date">📅 مدرسة التوحيد • لوحة اليوم</span>
-      <span id="hdr-live-pill" class="hdr-date-pill">0 اختبار • 0 ورقة • v108.0</span>
+      <span id="hdr-live-pill" class="hdr-date-pill">0 اختبار • 0 ورقة • v110.0</span>
     </div>
   </header>
 
@@ -54,7 +54,7 @@ export function buildShellMarkup(): string {
       <span id="offline-status-txt" style="font-size:0.76rem;font-weight:800;">✈️ الوضع المحلي (أوفلاين)</span>
       <div style="display:flex;gap:5px;flex-shrink:0;"><button id="btn-sync-queue-mgr" class="btn btn-outline btn-xs" type="button" onclick="App.openSyncQueueManagerModal()">📋 الطابور</button><button id="offline-sync-now-btn" class="btn btn-primary btn-xs hidden" type="button" onclick="App.syncAll(true)">🔄 مزامنة</button></div>
     </div>
-    <!-- ==================== 1. الرئيسية (ملخص اليوم ونبض المدرسة — v108.0) ==================== -->
+    <!-- ==================== 1. الرئيسية (ملخص اليوم ونبض المدرسة — v110.0) ==================== -->
     <section id="page-home" class="page active">
       <div id="judge-banner" class="alert alert-warn hidden">
         <div style="font-weight:900;margin-bottom:4px;">وضع العرض التحكيمي مُفعّل — بياناتك الحقيقية محفوظة بأمان.</div>
@@ -186,7 +186,7 @@ export function buildShellMarkup(): string {
       </div>
 
       <details id="home-tools-drawer" class="drawer">
-        <summary><span>أدوات سريعة (التشخيص، المستويات، واتساب، الإنقاذ)</span><span class="badge b-accent">v108.0</span></summary>
+        <summary><span>أدوات سريعة (التشخيص، المستويات، واتساب، الإنقاذ)</span><span class="badge b-accent">v110.0</span></summary>
         <div class="drawer-body">
           <div class="btn-row" style="margin-bottom:8px;">
             <button class="btn btn-gold btn-xs" type="button" onclick="App.openLevelPromotionRadar()">📊 رادار المستويات</button>
@@ -208,7 +208,7 @@ export function buildShellMarkup(): string {
       </details>
     </section>
 
-    <!-- ==================== 2. استوديو البطاقات التعليمية العالمي (v108.0) ==================== -->
+    <!-- ==================== 2. استوديو البطاقات التعليمية العالمي (v110.0) ==================== -->
     <section id="page-studio" class="page">
       <div class="split-pane">
         <div>
@@ -271,15 +271,18 @@ export function buildShellMarkup(): string {
               <div class="field"><label for="cs-ai-title">عنوان الدرس أو الحكمة</label><input id="cs-ai-title" class="input" type="text" placeholder="مثال: أحكام الذبح، التناسب..." oninput="App.checkCardContextGuard()" /></div>
               <div class="field"><label for="cs-ai-subject">المادة</label><input id="cs-ai-subject" class="input" type="text" placeholder="التربية الإسلامية" /></div>
             </div>
-            <div class="field"><label for="cs-ai-source">نص الدرس أو النقاط (اختياري)</label><textarea id="cs-ai-source" class="textarea" placeholder="الصق نص الدرس أو النقاط المرقّمة هنا..." oninput="App.onCardSourceInput()"></textarea></div>
+            <div class="field"><div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px;"><label for="cs-ai-source" style="margin:0;">نص الدرس أو النقاط (اختياري)</label><button id="cs-btn-clear-src" class="btn btn-danger btn-xs" type="button" onclick="App.clearCardSourceTextOnly()">🧹 مسح النص</button></div><textarea id="cs-ai-source" class="textarea" style="min-height:92px;" placeholder="الصق نص الدرس هنا أو اتركه فارغاً للتوليد من الصورة المرفقة فقط..." oninput="App.onCardSourceInput()"></textarea></div>
             <input id="cs-ai-file" type="file" accept="image/*,application/pdf" multiple class="hidden" />
             <div class="grid-2" style="margin-bottom:8px;">
               <button class="btn btn-outline btn-sm" type="button" onclick="document.getElementById('cs-ai-file').click()">📎 إرفاق صورة كتاب / PDF</button>
               <select id="cs-ai-slides" class="select">
-                <option value="0" selected>تلقائي ذكي (تغطية 100% دون بتر)</option>
-                <option value="1">بطاقة واحدة مركّزة</option>
-                <option value="3">سلسلة 3 بطاقات</option>
-                <option value="5">سلسلة 5 بطاقات</option>
+                <option value="1" selected>1️⃣ بطاقة واحدة شاملة (تملأ كل ملم)</option>
+                <option value="2">2️⃣ بطاقتان متوازنتان</option>
+                <option value="3">3️⃣ سلسلة 3 بطاقات</option>
+                <option value="4">4️⃣ سلسلة 4 بطاقات</option>
+                <option value="5">5️⃣ سلسلة 5 بطاقات</option>
+                <option value="6">6️⃣ سلسلة 6 بطاقات</option>
+                <option value="0">⚡ تلقائي ذكي حسب طول الدرس</option>
               </select>
             </div>
             <div class="grid-2" style="margin-bottom:8px;">
@@ -339,7 +342,14 @@ export function buildShellMarkup(): string {
               </div>
             </div>
             <div style="border-top:1px solid var(--border);padding-top:10px;">
-              <div style="font-weight:900;font-size:0.82rem;margin-bottom:8px;">🖼️ صورة إيضاحية نظيفة (إطار علوي آمن بلا تشويش للنص):</div>
+              <div style="border:1.5px solid var(--accent);border-radius:14px;padding:10px;margin-bottom:10px;background:linear-gradient(135deg,rgba(184,90,20,0.08),rgba(22,163,74,0.06));">
+              <div style="font-weight:900;font-size:0.82rem;color:var(--primary);margin-bottom:6px;">🎬 المحرّك الإبداعي الهجين (الفصل الذكي 100%)</div>
+              <div class="muted" style="font-size:0.72rem;margin-bottom:7px;">الذكاء يصنع المشهد الفني 3D والإضاءة (بلا ذوات أرواح)، والتطبيق يكتب العربية بدقة تحريرية بلا مربعات جامدة.</div>
+              <div class="field" style="margin-bottom:7px;"><select id="cs-hybrid-scene-sel" class="select"></select></div>
+              <button id="cs-btn-hybrid-create" class="btn btn-gold btn-block btn-sm" style="margin-bottom:6px;" type="button" onclick="App.generateHybridEditorialCardAI()">✨ اصنع بوستر إبداعي هجين بالذكاء</button>
+              <div class="toggle-row" style="margin:0;"><div><span class="t-lbl" style="font-size:0.75rem;">وضع البوستر التحريري (بلا مربعات مسطرة)</span></div><label class="switch"><input id="cs-hybrid-editorial" type="checkbox" onchange="App.toggleHybridEditorialMode(this.checked)" /><span class="slider"></span></label></div>
+            </div>
+            <div style="font-weight:900;font-size:0.82rem;margin-bottom:8px;">🖼️ صورة إيضاحية نظيفة (إطار علوي آمن بلا تشويش للنص):</div>
               <div class="grid-2" style="margin-bottom:8px;">
                 <select id="cs-ai-style" class="select"></select>
                 <select id="cs-hero-style" class="select" onchange="App.onCardDesignChange('heroStyle', this.value)">
@@ -349,6 +359,7 @@ export function buildShellMarkup(): string {
               </div>
               <input id="cs-hero-upload" type="file" accept="image/*" class="hidden" />
               <div class="btn-row">
+                <button id="cs-btn-ai-backdrop" class="btn btn-primary btn-xs" type="button" onclick="App.generateCardArtisticBackdropAI()">🎨 خلفية فنية ذكية AI (تملأ البطاقة)</button>
                 <button class="btn btn-gold btn-xs" type="button" onclick="App.generateCardHeroAI()">🎨 توليد صورة AI</button>
                 <button class="btn btn-outline btn-xs" type="button" onclick="document.getElementById('cs-hero-upload').click()">صورة من الهاتف</button>
                 <button class="btn btn-danger btn-xs" type="button" onclick="App.clearCardHeroImage()">إزالة الصورة</button>
@@ -369,10 +380,43 @@ export function buildShellMarkup(): string {
             <div style="font-weight:800;font-size:0.78rem;color:var(--muted);margin-bottom:6px;">السمة الفنية (16 سمة متباينة WCAG):</div>
             <div id="cs-theme-grid" class="cs-theme-grid"></div>
             <div class="grid-2">
-              <div class="field"><label for="cs-ratio">المقاس</label><select id="cs-ratio" class="select" onchange="App.onCardDesignChange('ratio', this.value)"><option value="4:5" selected>4:5 عمودي (ممتاز للجوال)</option><option value="3:4">3:4 إنفوغرافيك تعليمي</option><option value="1:1">1:1 مربع (فيسبوك)</option><option value="9:16">9:16 ستوري وريلز</option><option value="16:9">16:9 سبورة عرضية</option></select></div>
+              <div class="field"><label for="cs-ratio">المقاس</label><select id="cs-ratio" class="select" onchange="App.onCardDesignChange('ratio', this.value)"><option value="4:5" selected>4:5 عمودي (ممتاز للجوال)</option><option value="3:4">3:4 إنفوغرافيك تعليمي</option><option value="1:1">1:1 مربع (فيسبوك)</option><option value="9:16">9:16 ستوري عمودي</option><option value="4:3">4:3 أفقي تعليمي</option><option value="16:9">16:9 أفقي عريض</option></select></div>
               <div class="field"><label for="cs-font">الخط العربي</label><select id="cs-font" class="select" onchange="App.onCardDesignChange('font', this.value)"><option value="Cairo" selected>Cairo عصري</option><option value="IBM Plex Sans Arabic">IBM Plex أكاديمي</option><option value="Amiri">Amiri كلاسيكي</option><option value="Tajawal">Tajawal ناعم</option></select></div>
             </div>
             <div class="field"><label for="cs-fscale">حجم الخط (<span id="cs-fscale-lbl">100%</span>)</label><input id="cs-fscale" type="range" min="0.80" max="1.30" step="0.05" value="1" style="width:100%;accent-color:var(--accent);" oninput="App.onCardDesignChange('fontScale', this.value)" /></div>
+            <div class="cs-mobile-stack" style="margin-bottom:10px;padding:10px;border-radius:14px;background:var(--surface-2);border:1px solid var(--border);">
+              <strong style="font-size:0.80rem;color:var(--primary);">🎛️ محرّر التخطيط والفن والأبعاد المتقدم</strong>
+              <div class="field" style="margin:0;"><label for="cs-layout-mode">توزيع المساحة والأعمدة</label>
+                <select id="cs-layout-mode" class="select" onchange="App.onCardDesignChange('layoutMode', this.value)">
+                  <option value="auto" selected>⚡ تلقائي ذكي (يملأ كل ملم حسب النقاط)</option>
+                  <option value="grid2">🧱 شبكة عمودَين (مثالي لـ 6–10 نقاط ببطاقة واحدة)</option>
+                  <option value="bento">💎 تخطيط بنتو 3D (نقطة كبرى + شبكة)</option>
+                  <option value="stacked">📜 عمود واحد مريح</option>
+                </select>
+              </div>
+              <div class="field" style="margin:0;"><label for="cs-art-frame">الأسلوب الفني والزخرفة (بلا مسطرة جامدة)</label>
+                <select id="cs-art-frame" class="select" onchange="App.onCardDesignChange('artFrame', this.value)">
+                  <option value="islamic_arch" selected>🕌 أقواس ونجوم أندلسية إسلامية</option>
+                  <option value="organic_wave">🌊 أمواج فنية حريرية ناعمة</option>
+                  <option value="floating_3d">🧊 بطاقات 3D عائمة بظلال عميقة</option>
+                  <option value="royal_gold">👑 إطار مذهّب مزدوج فاخر</option>
+                  <option value="editorial">📰 مجلّة تعليمية عصرية</option>
+                </select>
+              </div>
+              <div class="grid-2">
+                <div class="field" style="margin:0;"><label for="cs-text-align">محاذاة النص</label><select id="cs-text-align" class="select" onchange="App.onCardDesignChange('textAlign', this.value)"><option value="right" selected>يمين عربي</option><option value="center">توسيط فني</option></select></div>
+                <div class="field" style="margin:0;"><label for="cs-bg-opacity">وضوح خلفية AI</label><input id="cs-bg-opacity" type="range" min="0.12" max="0.72" step="0.04" value="0.32" style="width:100%;accent-color:var(--accent);" oninput="App.onCardDesignChange('bgOpacity', this.value)" /></div>
+              </div>
+              <div class="grid-2">
+                <div class="field" style="margin:0;"><label for="cs-pad-scale">كثافة المسافات</label><input id="cs-pad-scale" type="range" min="0.70" max="1.30" step="0.05" value="1" style="width:100%;accent-color:var(--accent);" oninput="App.onCardDesignChange('padScale', this.value)" /></div>
+                <div class="field" style="margin:0;"><label for="cs-rad-scale">استدارة الزوايا</label><input id="cs-rad-scale" type="range" min="0.50" max="1.60" step="0.10" value="1" style="width:100%;accent-color:var(--accent);" oninput="App.onCardDesignChange('radiusScale', this.value)" /></div>
+              </div>
+              <div class="grid-2">
+                <div class="field" style="margin:0;"><label for="cs-custom-accent">لون الزينة المخصّص</label><input id="cs-custom-accent" type="color" value="#B85A14" style="width:100%;height:38px;border-radius:10px;border:1px solid var(--border);" oninput="App.onCardDesignChange('customAccent', this.value)" /></div>
+                <div class="field" style="margin:0;"><label for="cs-custom-bg">لون الخلفية المخصّص</label><input id="cs-custom-bg" type="color" value="#FBF6EE" style="width:100%;height:38px;border-radius:10px;border:1px solid var(--border);" oninput="App.onCardDesignChange('customBg', this.value)" /></div>
+              </div>
+              <button id="cs-btn-reset-colors" class="btn btn-outline btn-xs" type="button" onclick="App.resetCustomCardColors()">↩ استعادة ألوان وأبعاد السمة</button>
+            </div>
             <div class="toggle-row" style="margin-bottom:8px;">
               <div><span class="t-lbl">🖨️ خلفية بيضاء نقية للطباعة (#FFFFFF)</span><span class="t-sub">تحويل فوري لورقة تعليمية صافية موفّرة للحبر</span></div>
               <label class="switch"><input id="cs-pure-white" type="checkbox" onchange="App.togglePureWhiteCardPrint(this.checked)" /><span class="slider"></span></label>
@@ -1661,7 +1705,15 @@ export function buildShellMarkup(): string {
         <button class="btn btn-primary btn-sm" type="button" onclick="App.downloadAwardPng()">💾 حفظ PNG</button>
       </div>
       <div class="grid-2" style="margin-bottom:8px;">
-        <button id="aw-btn-free-canvas" class="btn btn-gold btn-sm" type="button" onclick="App.openFreeAwardStudio()">🎨 التصميم الحر (سحب وإفلات)</button>
+        <div style="border:1.5px solid var(--accent);border-radius:14px;padding:9px;margin-bottom:8px;background:linear-gradient(135deg,rgba(184,90,20,0.08),rgba(22,163,74,0.06));">
+        <div style="font-weight:900;font-size:0.78rem;color:var(--primary);margin-bottom:6px;">🎬 المحرّك الإبداعي الهجين للتكريم (مشهد 3D بالذكاء + خط عربي نقي)</div>
+        <div class="field" style="margin-bottom:6px;"><select id="aw-hybrid-scene" class="select"></select></div>
+        <div class="grid-2">
+          <button id="aw-btn-ai-hybrid" class="btn btn-gold btn-xs" type="button" onclick="App.generateHybridAwardSceneAI()">✨ توليد خلفية 3D بالذكاء</button>
+          <button id="aw-btn-clear-hybrid" class="btn btn-outline btn-xs" type="button" onclick="App.clearAwardBackdrop()">↩ إزالة الخلفية</button>
+        </div>
+      </div>
+      <button id="aw-btn-free-canvas" class="btn btn-gold btn-sm" type="button" onclick="App.openFreeAwardStudio()">🎨 التصميم الحر (سحب وإفلات)</button>
         <button id="aw-btn-direct-canvas" class="btn btn-outline btn-sm" type="button" onclick="App.exportAwardDirectCanvas()">⚡ تصدير Canvas مباشر</button>
       </div>
       <div class="grid-2" style="margin-bottom:8px;">

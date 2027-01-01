@@ -377,12 +377,19 @@ export function buildEduCardHtml(
   const ce = editable ? ' contenteditable="true" spellcheck="false"' : '';
   const total = deck.slides.length;
   const itemCount = Array.isArray(sl.items) ? sl.items.length : 0;
+  const isHoriz = deck.ratio === '16:9' || deck.ratio === '4:3';
+  const effLayout = deck.layoutMode && deck.layoutMode !== 'auto'
+    ? deck.layoutMode
+    : (itemCount >= 4 ? (itemCount >= 6 && isHoriz ? 'grid3' : 'grid2') : 'stacked');
+  const effFrame = deck.artFrame || 'islamic_arch';
   const denseCls = (itemCount >= 5 || (sl.heroImage && deck.heroStyle === 'top_banner' && itemCount >= 4)) ? ' ec-dense' : '';
+  const layoutCls = ' ec-lay-' + effLayout + ' ec-art-' + effFrame + (deck.textAlign === 'center' ? ' ec-align-center' : '');
   const ratioCls = ' ec-ratio-' + deck.ratio.replace(':', '');
-  const autoScale = (deck.fontScale || 1) * (deck.ratio === '16:9' ? 0.86 : 1);
+  const autoScale = (deck.fontScale || 1) * (isHoriz ? 0.86 : (itemCount >= 7 ? 0.84 : 1));
+  const bgOp = Math.max(0.10, Math.min(0.80, Number(deck.bgOpacity ?? 0.32)));
 
   const bgHtml = sl.heroImage && deck.heroStyle === 'subtle_bg'
-    ? '<img class="ec-bg-img" crossorigin="anonymous" src="' + sl.heroImage + '" alt="" /><div class="ec-bg-veil"></div>'
+    ? '<img class="ec-bg-img" crossorigin="anonymous" src="' + sl.heroImage + '" style="opacity:' + bgOp.toFixed(2) + ';" alt="" /><div class="ec-bg-veil" style="opacity:' + (1 - bgOp * 0.45).toFixed(2) + ';"></div>'
     : '';
   const heroBannerHtml = sl.heroImage && deck.heroStyle === 'top_banner'
     ? '<div class="ec-hero-banner"><img crossorigin="anonymous" src="' + sl.heroImage + '" alt="" /></div>'
@@ -423,7 +430,12 @@ export function buildEduCardHtml(
     '--ec-scale:' + autoScale.toFixed(2) + ';';
 
   const html =
-    '<div id="ec-card-root" dir="rtl" class="ec-root ec-t-' + deck.theme + denseCls + ratioCls + (deck.pureWhitePrint ? ' ec-pure-white' : '') + (deck.frostedCard ? ' ec-frosted' : '') + '" style="' + rootStyle + '">' +
+    ((deck.customAccent ? '' : '') + '') +
+    '<div id="ec-card-root" dir="rtl" class="ec-root ec-t-' + deck.theme + denseCls + layoutCls + ratioCls + (deck.pureWhitePrint ? ' ec-pure-white' : '') + (deck.frostedCard ? ' ec-frosted' : '') + (deck.hybridEditorial ? ' ec-hybrid-editorial' : '') + '" style="' + rootStyle +
+    (deck.customAccent ? ('--ec-accent:' + deck.customAccent + ';') : '') +
+    (deck.customBg && !deck.pureWhitePrint ? ('--ec-bg:' + deck.customBg + ';') : '') +
+    (deck.padScale ? ('--ec-pad-scale:' + Number(deck.padScale).toFixed(2) + ';') : '') +
+    (deck.radiusScale ? ('--ec-rad-scale:' + Number(deck.radiusScale).toFixed(2) + ';') : '') + '">' +
     bgHtml +
     buildThemeDecorSvg(deck.theme, W, H) +
     '<div class="ec-inner">' +
@@ -685,9 +697,11 @@ export function drawEduCardCanvasDirect(
     warm_parchment: '#9A4A0F', ocean_science: '#38BDF8', forest_calm: '#15803D', sunset_coral: '#EA580C'
   };
   const rawAccent = accentMap[deck.theme] || '#B85A14';
-  const accent = isPureWhite && (rawAccent === '#F5C451' || rawAccent === '#38BDF8') ? '#B45309' : rawAccent;
-  const bgA = isPureWhite ? '#FFFFFF' : (isDark ? '#081226' : '#FBF6EE');
-  const bgB = isPureWhite ? '#FFFFFF' : (isDark ? '#101F3E' : '#F2E7D5');
+  const customAcc = String(deck.customAccent || '').trim();
+  const accent = customAcc ? customAcc : (isPureWhite && (rawAccent === '#F5C451' || rawAccent === '#38BDF8') ? '#B45309' : rawAccent);
+  const customBgHex = !isPureWhite && String(deck.customBg || '').trim() ? String(deck.customBg).trim() : '';
+  const bgA = isPureWhite ? '#FFFFFF' : (customBgHex || (isDark ? '#081226' : '#FBF6EE'));
+  const bgB = isPureWhite ? '#FFFFFF' : (customBgHex || (isDark ? '#101F3E' : '#F2E7D5'));
   const cardBg = isPureWhite
     ? '#FFFFFF'
     : (isFrosted
@@ -715,12 +729,44 @@ export function drawEduCardCanvasDirect(
     // Optional subtle background hero image (isolated with safe low opacity)
     if (preloadedHeroImg && deck.heroStyle === 'subtle_bg') {
       ctx.save();
-      ctx.globalAlpha = isDark ? 0.14 : 0.11;
+      ctx.globalAlpha = Math.max(0.12, Math.min(0.72, Number(deck.bgOpacity ?? 0.30)));
       const sc = Math.max(W / Math.max(1, preloadedHeroImg.width), H / Math.max(1, preloadedHeroImg.height));
       const dw = preloadedHeroImg.width * sc, dh = preloadedHeroImg.height * sc;
       ctx.drawImage(preloadedHeroImg, (W - dw) / 2, (H - dh) / 2, dw, dh);
       ctx.restore();
     }
+    const artFrame = deck.artFrame || 'islamic_arch';
+    ctx.save();
+    if (artFrame === 'organic_wave') {
+      ctx.globalAlpha = isDark ? 0.18 : 0.12;
+      ctx.fillStyle = accent;
+      ctx.beginPath();
+      ctx.moveTo(0, 0); ctx.lineTo(W, 0); ctx.lineTo(W, 185);
+      ctx.bezierCurveTo(W * 0.72, 245, W * 0.32, 110, 0, 210);
+      ctx.closePath(); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(0, H); ctx.lineTo(W, H); ctx.lineTo(W, H - 150);
+      ctx.bezierCurveTo(W * 0.65, H - 220, W * 0.28, H - 90, 0, H - 175);
+      ctx.closePath(); ctx.fill();
+    } else if (artFrame === 'islamic_arch' || artFrame === 'royal_gold') {
+      ctx.globalAlpha = isDark ? 0.22 : 0.14;
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2.2;
+      const drawStar8 = (cx0: number, cy0: number, r0: number) => {
+        ctx.save(); ctx.translate(cx0, cy0);
+        for (let k = 0; k < 2; k++) {
+          ctx.rotate(k * Math.PI / 4);
+          ctx.strokeRect(-r0 * 0.7, -r0 * 0.7, r0 * 1.4, r0 * 1.4);
+        }
+        ctx.beginPath(); ctx.arc(0, 0, r0 * 0.34, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      };
+      drawStar8(88, 92, 34);
+      drawStar8(W - 88, 92, 34);
+      drawStar8(88, H - 92, 30);
+      drawStar8(W - 88, H - 92, 30);
+    }
+    ctx.restore();
 
     ctx.save();
     ctx.globalAlpha = isDark ? 0.14 : 0.08;
@@ -734,19 +780,45 @@ export function drawEduCardCanvasDirect(
     ctx.restore();
   }
 
-  // Outer Frame
-  ctx.fillStyle = isPureWhite
-    ? '#FFFFFF'
-    : (isFrosted ? (isDark ? 'rgba(13,25,51,0.88)' : 'rgba(255,253,249,0.88)') : (isDark ? '#0D1933' : '#FFFDF9'));
-  ctx.strokeStyle = isPureWhite ? '#CBD5E1' : accent;
-  ctx.lineWidth = isPureWhite ? 2 : 3;
-  roundRect(ctx, 32, 32, W - 64, H - 64, 30);
-  ctx.fill();
-  ctx.stroke();
+  const isHybridEd = !isPureWhite && Boolean(deck.hybridEditorial);
+  if (isHybridEd) {
+    // HYBRID EDITORIAL POSTER MODE: Full-bleed AI 3D scene (100% vivid) + soft protective top/bottom scrims — ZERO ruler boxes!
+    if (preloadedHeroImg) {
+      ctx.save();
+      const scFull = Math.max(W / Math.max(1, preloadedHeroImg.width), H / Math.max(1, preloadedHeroImg.height));
+      const dw = preloadedHeroImg.width * scFull, dh = preloadedHeroImg.height * scFull;
+      ctx.drawImage(preloadedHeroImg, (W - dw) / 2, (H - dh) / 2, dw, dh);
+      ctx.restore();
+    }
+    const scrim = ctx.createLinearGradient(0, 0, 0, H);
+    if (isDark) {
+      scrim.addColorStop(0, 'rgba(6, 15, 28, 0.78)');
+      scrim.addColorStop(0.38, 'rgba(6, 15, 28, 0.24)');
+      scrim.addColorStop(0.66, 'rgba(6, 15, 28, 0.36)');
+      scrim.addColorStop(1, 'rgba(6, 15, 28, 0.86)');
+    } else {
+      scrim.addColorStop(0, 'rgba(255, 252, 246, 0.82)');
+      scrim.addColorStop(0.40, 'rgba(255, 252, 246, 0.22)');
+      scrim.addColorStop(0.70, 'rgba(255, 252, 246, 0.42)');
+      scrim.addColorStop(1, 'rgba(255, 252, 246, 0.88)');
+    }
+    ctx.fillStyle = scrim;
+    ctx.fillRect(0, 0, W, H);
+  } else {
+    // Outer Frame
+    ctx.fillStyle = isPureWhite
+      ? '#FFFFFF'
+      : (isFrosted ? (isDark ? 'rgba(13,25,51,0.88)' : 'rgba(255,253,249,0.88)') : (isDark ? '#0D1933' : '#FFFDF9'));
+    ctx.strokeStyle = isPureWhite ? '#CBD5E1' : accent;
+    ctx.lineWidth = isPureWhite ? 2 : 3;
+    roundRect(ctx, 32, 32, W - 64, H - 64, 30);
+    ctx.fill();
+    ctx.stroke();
 
-  ctx.fillStyle = accent;
-  roundRect(ctx, 56, 48, W - 112, 10, 5);
-  ctx.fill();
+    ctx.fillStyle = accent;
+    roundRect(ctx, 56, 48, W - 112, 10, 5);
+    ctx.fill();
+  }
 
   ctx.direction = 'rtl';
   ctx.textBaseline = 'middle';
@@ -767,7 +839,7 @@ export function drawEduCardCanvasDirect(
   let y = 134;
 
   // Real Top Hero Banner Image in Canvas 2D (Closes Gap #1!)
-  if (preloadedHeroImg && deck.heroStyle !== 'subtle_bg') {
+  if (preloadedHeroImg && deck.heroStyle !== 'subtle_bg' && !isHybridEd) {
     const heroH = H <= 1080 ? 170 : 210;
     const heroW = W - 128;
     ctx.save();
@@ -833,7 +905,7 @@ export function drawEduCardCanvasDirect(
   const footerTop = H - 118;
   const takeawayH = sl.takeaway ? 88 : 0;
   const availH = Math.max(170, footerTop - takeawayH - y - 16);
-  const items = (sl.items || []).slice(0, 6);
+  const items = (sl.items || []).slice(0, 10);
 
   // Format-Aware Body Renderer covering ALL 10 Formats cleanly!
   if (deck.format === 'mindmap' && items.length) {
@@ -995,32 +1067,77 @@ export function drawEduCardCanvasDirect(
     });
   } else if (items.length) {
     const isQA = deck.format === 'qa';
-    const gap = 14;
-    const boxH = Math.max(74, Math.min(164, Math.floor((availH - gap * (items.length - 1)) / items.length)));
+    const isHorizCv = W > H;
+    const radPx = Math.round(20 * Math.max(0.5, Math.min(1.6, Number(deck.radiusScale ?? 1))));
+    const useGrid =
+      deck.layoutMode === 'grid2' || deck.layoutMode === 'bento'
+      || ((deck.layoutMode || 'auto') === 'auto' && items.length >= 4);
+    const cols = useGrid ? (isHorizCv && items.length >= 6 ? 3 : 2) : 1;
+    const rows = Math.ceil(items.length / cols);
+    const gap = Math.round((cols > 1 ? 14 : 16) * Math.max(0.7, Math.min(1.3, Number(deck.padScale ?? 1))));
+    const cellW = Math.floor((W - 128 - gap * (cols - 1)) / cols);
+    const boxH = Math.max(82, Math.floor((availH - gap * (rows - 1)) / rows));
+    const titleSz = Math.round((cols >= 3 ? 18 : (cols === 2 ? 19 : (items.length <= 2 ? 25 : 21))) * fScale);
+    const bodySz = Math.round((cols >= 3 ? 15 : (cols === 2 ? 16 : (items.length <= 2 ? 21 : 18))) * fScale);
+
     items.forEach((it, idx) => {
-      const cy = y + idx * (boxH + gap);
-      if (cy + boxH > footerTop - takeawayH) return;
-      ctx.fillStyle = cardBg; ctx.strokeStyle = cardBd; ctx.lineWidth = 1.5;
-      roundRect(ctx, 64, cy, W - 128, boxH, 18); ctx.fill(); ctx.stroke();
+      const r = Math.floor(idx / cols);
+      const c = idx % cols;
+      const isLastSolo = cols === 2 && idx === items.length - 1 && items.length % 2 === 1;
+      const wHere = isLastSolo ? (W - 128) : cellW;
+      const bx = isLastSolo ? 64 : (W - 64 - cellW - c * (cellW + gap));
+      const cy = y + r * (boxH + gap);
+      if (cy + boxH > footerTop - takeawayH + 8) return;
+
+      if (isHybridEd) {
+        ctx.fillStyle = isDark ? 'rgba(8, 18, 34, 0.56)' : 'rgba(255, 253, 249, 0.74)';
+        roundRect(ctx, bx, cy, wHere, boxH, radPx);
+        ctx.fill();
+      } else if (!isPureWhite) {
+        ctx.save();
+        ctx.shadowColor = isDark ? 'rgba(0,0,0,0.34)' : 'rgba(120,62,16,0.10)';
+        ctx.shadowBlur = 16;
+        ctx.shadowOffsetY = 6;
+        ctx.fillStyle = cardBg;
+        roundRect(ctx, bx, cy, wHere, boxH, radPx);
+        ctx.fill();
+        ctx.restore();
+      } else {
+        ctx.fillStyle = cardBg;
+        roundRect(ctx, bx, cy, wHere, boxH, radPx);
+        ctx.fill();
+      }
+      ctx.strokeStyle = cardBd;
+      ctx.lineWidth = 1.6;
+      roundRect(ctx, bx, cy, wHere, boxH, radPx);
+      ctx.stroke();
 
       ctx.fillStyle = isQA ? '#16A34A' : accent;
-      roundRect(ctx, W - 122, cy + 14, 44, 34, 12); ctx.fill();
-      ctx.textAlign = 'center'; ctx.fillStyle = '#FFFFFF'; ctx.font = '900 17px ' + fam;
-      ctx.fillText(isQA ? ('س' + (idx + 1)) : String(idx + 1), W - 100, cy + 32);
+      roundRect(ctx, bx + wHere - 8, cy + 14, 5, Math.max(24, boxH - 28), 3);
+      ctx.fill();
 
-      ctx.font = '900 ' + Math.round(21 * fScale) + 'px ' + fam;
-      drawRichArabicLineRtl(ctx, String(it.title || '').slice(0, 56), W - 134, cy + 32, W - 216, 'right', ink, accent, hlBg);
+      ctx.fillStyle = isQA ? '#16A34A' : accent;
+      roundRect(ctx, bx + wHere - 58, cy + 14, 40, 32, 11);
+      ctx.fill();
+      ctx.textAlign = 'center'; ctx.fillStyle = '#FFFFFF'; ctx.font = '900 16px ' + fam;
+      ctx.fillText(isQA ? ('س' + (idx + 1)) : String(idx + 1), bx + wHere - 38, cy + 31);
+
+      ctx.font = '900 ' + titleSz + 'px ' + fam;
+      drawRichArabicLineRtl(ctx, String(it.title || '').slice(0, cols > 1 ? 34 : 58), bx + wHere - 70, cy + 31, wHere - 90, 'right', ink, accent, hlBg);
 
       if (it.text) {
-        if (isQA && boxH >= 96) {
+        const textTop = cy + 62;
+        const maxL = Math.max(2, Math.min(5, Math.floor((boxH - 64) / (bodySz + 7))));
+        if (isQA && boxH >= 104) {
           ctx.fillStyle = isPureWhite ? '#F8FAFC' : (isDark ? 'rgba(16,185,129,0.12)' : 'rgba(22,163,74,0.08)');
-          roundRect(ctx, 80, cy + 54, W - 160, boxH - 64, 12); ctx.fill();
+          roundRect(ctx, bx + 14, cy + 52, wHere - 32, boxH - 62, 12);
+          ctx.fill();
         }
-        ctx.font = '700 ' + Math.round(18 * fScale) + 'px ' + fam;
-        const bLines = wrapCanvasArabicLines(ctx, (isQA ? '✦ ' : '') + it.text, W - 180, boxH >= 120 ? 3 : 2);
+        ctx.font = '700 ' + bodySz + 'px ' + fam;
+        const bLines = wrapCanvasArabicLines(ctx, (isQA ? '✦ ' : '') + it.text, wHere - 44, maxL);
         bLines.forEach((bl, bi) => {
           ctx.textAlign = 'right'; ctx.fillStyle = isQA ? ink : muted;
-          ctx.fillText(bl, W - 94, cy + 72 + bi * 26, W - 180);
+          ctx.fillText(bl, bx + wHere - 26, textTop + bi * (bodySz + 8), wHere - 44);
         });
       }
     });

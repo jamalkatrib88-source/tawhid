@@ -8,17 +8,20 @@ import type { UploadedFile } from '../core/types';
 import {
   CARD_AI_STYLES,
   CARD_FORMATS,
+  CARD_HYBRID_SCENES,
   CARD_THEMES,
   SUBJECT_CARD_TEMPLATES,
   cardDimsForRatio,
+  type CardArtFrame,
   type CardFormat,
   type CardHeroStyle,
+  type CardLayoutMode,
   type CardRatio,
   type CardSignMode,
   type EduCardDeck
 } from './card-types';
 import { buildEduCardHtml, captureEduCardToDataUrl, drawEduCardCanvasDirectAsync, mountLiveEduCard } from './card-renderer';
-import { evaluateCardSlideHealth, extractOutlineFromAttachment, generateCardHeroIllustration, generateScopedEduCardsWithAI, parseTextToEduSlides, rewriteSingleCardWithAI } from './card-ai';
+import { evaluateCardSlideHealth, extractOutlineFromAttachment, generateAiArtisticCardBackdrop, generateCardHeroIllustration, generateHybridEditorialScene, generateScopedEduCardsWithAI, parseTextToEduSlides, rewriteSingleCardWithAI } from './card-ai';
 import { applyCardScopeSlice, defaultCardScope, type CardScopeConfig, type ExtractedSegment, type ExtractionMode } from './card-scope';
 import { detectExamSourceMismatch } from '../ai/exam-generator';
 import cardsCssRaw from './cards.css?raw';
@@ -314,10 +317,30 @@ function renderCardDesignSwatches(): void {
   setSel('cs-font', activeDeck.font);
   setSel('cs-sign-mode', activeDeck.signMode);
   setSel('cs-hero-style', activeDeck.heroStyle);
+  setSel('cs-layout-mode', activeDeck.layoutMode || 'auto');
+  setSel('cs-art-frame', activeDeck.artFrame || 'islamic_arch');
+  setSel('cs-text-align', activeDeck.textAlign || 'right');
+  const padRng = $<HTMLInputElement>('cs-pad-scale'); if (padRng) padRng.value = String(activeDeck.padScale ?? 1);
+  const radRng = $<HTMLInputElement>('cs-rad-scale'); if (radRng) radRng.value = String(activeDeck.radiusScale ?? 1);
+  const opRng = $<HTMLInputElement>('cs-bg-opacity'); if (opRng) opRng.value = String(activeDeck.bgOpacity ?? 0.32);
+  const accIn = $<HTMLInputElement>('cs-custom-accent'); if (accIn && activeDeck.customAccent) accIn.value = activeDeck.customAccent;
+  const bgIn = $<HTMLInputElement>('cs-custom-bg'); if (bgIn && activeDeck.customBg) bgIn.value = activeDeck.customBg;
   const fRng = $<HTMLInputElement>('cs-fscale');
   if (fRng) fRng.value = String(activeDeck.fontScale || 1);
   const fLbl = $('cs-fscale-lbl');
   if (fLbl) fLbl.textContent = Math.round((activeDeck.fontScale || 1) * 100) + '%';
+
+  const hybChk = $<HTMLInputElement>('cs-hybrid-editorial');
+  if (hybChk) hybChk.checked = Boolean(activeDeck.hybridEditorial);
+  const hybSel = $<HTMLSelectElement>('cs-hybrid-scene-sel');
+  if (hybSel && !hybSel.options.length) {
+    CARD_HYBRID_SCENES.forEach((sc) => {
+      const o = document.createElement('option');
+      o.value = sc.id; o.textContent = sc.name;
+      hybSel.appendChild(o);
+    });
+  }
+  if (hybSel && activeDeck.hybridSceneId) hybSel.value = activeDeck.hybridSceneId;
 
   const aiStyleSel = $<HTMLSelectElement>('cs-ai-style');
   if (aiStyleSel && !aiStyleSel.options.length) {
@@ -387,6 +410,14 @@ export function onCardDesignChange(prop: string, val: string): void {
   else if (prop === 'signPos') activeDeck.signPos = val === 'right' ? 'right' : 'left';
   else if (prop === 'hideSlideNum') activeDeck.hideSlideNum = val === '1' || val === 'true';
   else if (prop === 'linkedExamId') activeDeck.linkedExamId = val || '';
+  else if (prop === 'layoutMode') activeDeck.layoutMode = (val as CardLayoutMode) || 'auto';
+  else if (prop === 'artFrame') activeDeck.artFrame = (val as CardArtFrame) || 'islamic_arch';
+  else if (prop === 'textAlign') activeDeck.textAlign = val === 'center' ? 'center' : 'right';
+  else if (prop === 'padScale') activeDeck.padScale = Math.max(0.7, Math.min(1.3, Number(val) || 1));
+  else if (prop === 'radiusScale') activeDeck.radiusScale = Math.max(0.5, Math.min(1.6, Number(val) || 1));
+  else if (prop === 'customAccent') activeDeck.customAccent = val || '';
+  else if (prop === 'customBg') activeDeck.customBg = val || '';
+  else if (prop === 'bgOpacity') activeDeck.bgOpacity = Math.max(0.10, Math.min(0.80, Number(val) || 0.32));
   scheduleSaveDraft();
   renderCardStudioUI();
 }
@@ -520,7 +551,8 @@ export function buildCardInstantOffline(): void {
   pushUndo();
   activeDeck.title = title || activeDeck.title;
   activeDeck.subject = subj || activeDeck.subject;
-  activeDeck.slides = parseTextToEduSlides(effective, title, subj, activeDeck.format);
+  const reqCnt = Number($<HTMLSelectElement>('cs-ai-slides')?.value || 0);
+  activeDeck.slides = parseTextToEduSlides(effective, title, subj, activeDeck.format, reqCnt);
   activeSlideIdx = 0;
   activePanel = '';
   scheduleSaveDraft();
@@ -1475,4 +1507,85 @@ export function exportCardDeckJson(): void {
   const payload = { schema: 'tawhid-card-deck-v1', exportedAt: new Date().toISOString(), deck: activeDeck };
   triggerBlobDownload(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8;' }), 'Tawhid_Deck_' + Date.now() + '.json');
   toast('💾 تم تصدير حزمة البطاقات كملف JSON قابل للمشاركة والتعديل!', 'ok');
+}
+
+export function clearCardSourceTextOnly(): void {
+  haptic();
+  const s = $<HTMLTextAreaElement>('cs-ai-source');
+  if (s) s.value = '';
+  extractedFullDocText = '';
+  checkCardContextGuard();
+  toast('🧹 تم مسح نص البطاقة القديم بضغطة واحدة.', 'ok');
+}
+
+export function resetCustomCardColors(): void {
+  haptic();
+  pushUndo();
+  activeDeck.customAccent = '';
+  activeDeck.customBg = '';
+  activeDeck.padScale = 1;
+  activeDeck.radiusScale = 1;
+  activeDeck.bgOpacity = 0.32;
+  scheduleSaveDraft();
+  renderCardStudioUI();
+  toast('↩ تمت إعادة الألوان والأبعاد الافتراضية للسمة.', 'info');
+}
+
+export async function generateCardArtisticBackdropAI(): Promise<void> {
+  const sl = activeDeck.slides[activeSlideIdx];
+  if (!sl) return;
+  const topic = ($<HTMLInputElement>('cs-ai-title')?.value || sl.heading || activeDeck.title || 'درس في أصول الدين والتوحيد').trim();
+  const styleId = $<HTMLSelectElement>('cs-ai-style')?.value || 'islamic_arabesque';
+  setBusy(true, '🎨 جارٍ تصميم خلفية فنية إسلامية 3D مخصّصة لأبعاد بطاقتك بالذكاء الاصطناعي...');
+  try {
+    const { dataUrl, provider } = await generateAiArtisticCardBackdrop(topic, styleId, activeDeck.ratio || '4:5', (m) => setBusy(true, m));
+    pushUndo();
+    sl.heroImage = dataUrl;
+    activeDeck.heroStyle = 'subtle_bg';
+    activeDeck.bgOpacity = 0.38;
+    activeDeck.frostedCard = true;
+    scheduleSaveDraft();
+    renderCardStudioUI();
+    toast('✨ تم تصميم ودمج خلفية فنية ذكية (' + provider + ') — اضبط شفافيتها من «التصميم»!', 'ok');
+  } catch (err) {
+    toast('❌ ' + (err as Error).message, 'err');
+  } finally {
+    setBusy(false);
+  }
+}
+
+export function toggleHybridEditorialMode(on: boolean): void {
+  haptic();
+  pushUndo();
+  activeDeck.hybridEditorial = Boolean(on);
+  if (on) activeDeck.heroStyle = 'subtle_bg';
+  scheduleSaveDraft();
+  renderCardStudioUI();
+  toast(on ? '🎬 تم تفعيل وضع البوستر التحريري الهجين (بلا مربعات جامدة)!' : 'تمت العودة للنمط الكلاسيكي.', 'ok');
+}
+
+export async function generateHybridEditorialCardAI(): Promise<void> {
+  const sl = activeDeck.slides[activeSlideIdx];
+  if (!sl) return;
+  const sceneId = $<HTMLSelectElement>('cs-hybrid-scene-sel')?.value || 'emerald_luminous';
+  const topic = ($<HTMLInputElement>('cs-ai-title')?.value || sl.heading || activeDeck.title || 'أصول الدين والتوحيد').trim();
+  setBusy(true, '🎬 المحرّك الإبداعي الهجين: الذكاء يرسم المشهد 3D والتطبيق يضبط التايبوغرافي العربي...');
+  try {
+    const out = await generateHybridEditorialScene(topic, sceneId, activeDeck.ratio || '4:5', (m) => setBusy(true, m));
+    pushUndo();
+    sl.heroImage = out.dataUrl;
+    activeDeck.hybridEditorial = true;
+    activeDeck.hybridSceneId = sceneId;
+    activeDeck.heroStyle = 'subtle_bg';
+    activeDeck.bgOpacity = 0.68;
+    activeDeck.pureWhitePrint = false;
+    activeDeck.theme = out.mood === 'dark' ? 'emerald_andalus' : 'warm_parchment';
+    scheduleSaveDraft();
+    renderCardStudioUI();
+    toast('✨ تم إنشاء بوستر إبداعي هجين بالذكاء (' + out.provider + ') — 100% عربي نقي بلا طلاسم!', 'ok');
+  } catch (err) {
+    toast('❌ ' + (err as Error).message, 'err');
+  } finally {
+    setBusy(false);
+  }
 }

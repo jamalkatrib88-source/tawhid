@@ -31,10 +31,10 @@ import { registerToastFeedbackHook,
   acquireScreenWakeLock, bindAndroidBackButton, copyText, exitAndroidApp, installKeyboardViewportGuard, purgeOldShareCacheFiles, releaseScreenWakeLock, haptic, setBusy, shareBase64File,
   sharePlainText, showAlert, syncStatusBar, toast, triggerBlobDownload
 } from './core/native-bridge';
-import { callGeminiSmart, cleanApiKey, hydrateDeadModels } from './ai/gemini-engine';
+import { callGeminiSmart, cleanApiKey, hydrateDeadModels, generateImageWithGemini } from './ai/gemini-engine';
 import { adaptLevelQuestions, auditQuestionsQuality, batchDiacritizeQuestions, computeArabicDiacritizationPct, detectExamSourceMismatch, estimateIdealExamMinutes, extractLessonConceptMap, extractRawAttachmentText, balanceAndShuffleMcqList, generateGroundedExam, generateParallelFormB, normalizeQuestion, parseQuestionsFromExamPhotos, transformSingleQuestion, type QuestionTransformMode } from './ai/exam-generator';
 import { roundRect } from './studio/renderer';
-import { formatDualDate } from './awards/certificate-engine';
+import { AWARD_HYBRID_SCENES, formatDualDate } from './awards/certificate-engine';
 import { clearSavedSignature, clearSignaturePad, initSignaturePad, saveSignatureFromPad } from './awards/signature-pad';
 import { buildAwardSerialId, captureOpticalCertificate, disconnectCertObserver, mountLiveCertificate } from './awards/optical-certificate';
 import { exportAwardDirectCanvasPng, openInteractiveAwardCanvasStudio } from './awards/interactive-canvas-studio';
@@ -90,7 +90,7 @@ import {
   downloadCardDeckZip, downloadCardPng, exportCardVectorPdf, generateCardHeroAI, generateCardsFromAI,
   getCardFilesRef, initCardStudio, loadCardDemoPreset, onCardDesignChange, onCardFieldEdit,
   openCardGalleryModal, renderCardStudioUI, saveCurrentCardDeck, setCardFiles, setCardHeroImageDataUrl,
-  applySubjectCardTemplate, autoSplitCrowdedSlide, batchVocalizeAllSlides, buildMistakesCardFromResults, checkCardContextGuard, copyDeckAsSocialPost, exportCardDeckJson, exportCardWorksheetPrint, moveCardSlide, onCardSourceInput, previewCardCanvasExport, setCardSourceMode, shareCardDeckBatchImages, smartPasteToCards, shareCardDeckPdf, shareCardPng, startCleanNewCardDeck, stepCardSlide, toggleCardPanel, togglePureWhiteCardPrint, undoCardEdit
+  applySubjectCardTemplate, autoSplitCrowdedSlide, batchVocalizeAllSlides, buildMistakesCardFromResults, checkCardContextGuard, clearCardSourceTextOnly, generateCardArtisticBackdropAI, generateHybridEditorialCardAI, resetCustomCardColors, toggleHybridEditorialMode, copyDeckAsSocialPost, exportCardDeckJson, exportCardWorksheetPrint, moveCardSlide, onCardSourceInput, previewCardCanvasExport, setCardSourceMode, shareCardDeckBatchImages, smartPasteToCards, shareCardDeckPdf, shareCardPng, startCleanNewCardDeck, stepCardSlide, toggleCardPanel, togglePureWhiteCardPrint, undoCardEdit
 } from './cards/card-studio';
 
 import { bindKeyboardShortcuts, openClassroomProjector, openCommandPalette, openOnboardingWizard, renderHomeSkeleton, setTopProgress } from './ui/modals';
@@ -2643,7 +2643,7 @@ function renderAllData(): void {
   setT('bank-cnt', String(appState.exams.length));
   setT('qb-cnt', String(appState.qBank.length));
   setT('kpi-subs', String(appState.results.length));
-  setT('hdr-live-pill', appState.exams.length + ' اختبار • ' + appState.results.length + ' ورقة • v108.0');
+  setT('hdr-live-pill', appState.exams.length + ' اختبار • ' + appState.results.length + ' ورقة • v110.0');
   const dEx = $('dock-cnt-exams');
   if (dEx) { dEx.textContent = String(appState.exams.length); dEx.classList.toggle('hidden', appState.exams.length === 0); }
   const dRs = $('dock-cnt-results');
@@ -2974,9 +2974,9 @@ function renderAwardArchStrip(): void {
 }
 
 
-// ==================== v108.0 STAGES 2-6 HELPERS: FOCUS, SCROLL-TOP, SAFE SWIPE, AWARD PICKER, EXAM<->CARDS, VAULT & HEALTH ====================
+// ==================== v110.0 STAGES 2-6 HELPERS: FOCUS, SCROLL-TOP, SAFE SWIPE, AWARD PICKER, EXAM<->CARDS, VAULT & HEALTH ====================
 
-// ==================== v108.0 50-PHASE ENGINEERING: AWARD STUDIO 100-STANDARDS, PRIVACY, LOCK, START TAB ====================
+// ==================== v110.0 50-PHASE ENGINEERING: AWARD STUDIO 100-STANDARDS, PRIVACY, LOCK, START TAB ====================
 type StartTabId = 'home' | 'studio' | 'exams' | 'results';
 
 function populateAwardPraiseLibrarySelect(studentName = ''): void {
@@ -3531,7 +3531,7 @@ async function openDataIntegrityModal(): Promise<void> {
   actBar.className = 'btn-row';
   actBar.style.marginTop = '10px';
   actBar.appendChild(makeBtn('📋 نسخ التقرير المنقّح', 'btn-outline btn-xs', () => {
-    void copyText(formatErrorReportText('108.0'), '✅ تم نسخ التقرير التشخيصي المنقّح (خالٍ من المفاتيح).');
+    void copyText(formatErrorReportText('110.0'), '✅ تم نسخ التقرير التشخيصي المنقّح (خالٍ من المفاتيح).');
   }));
   actBar.appendChild(makeBtn('📄 تصدير سجل الأخطاء TXT', 'btn-outline btn-xs', () => {
     triggerBlobDownload(buildRedactedErrorLogBlob('83.0'), 'Tawhid_Diagnostics_v83_' + Date.now() + '.txt');
@@ -3561,7 +3561,7 @@ async function openDataIntegrityModal(): Promise<void> {
 }
 
 
-// ==================== v108.0 NEON TITAN v4.0 EXPERIENCE CENTER UI CONTROLLERS ====================
+// ==================== v110.0 NEON TITAN v4.0 EXPERIENCE CENTER UI CONTROLLERS ====================
 function renderExperienceCenterUI(): void {
   const cfg = getExperienceSettings();
   const setC = (id: string, v: boolean) => { const el = $<HTMLInputElement>(id); if (el) el.checked = v; };
@@ -3915,7 +3915,7 @@ async function resetExperienceUI(): Promise<void> {
 }
 
 
-// ==================== v108.0 ULTIMATE PERSONAL OPTIMIZATIONS: CLEAN BATCH AWARDS, SMART DAILY BRIEF & QUICK CLEAR ====================
+// ==================== v110.0 ULTIMATE PERSONAL OPTIMIZATIONS: CLEAN BATCH AWARDS, SMART DAILY BRIEF & QUICK CLEAR ====================
 async function runWithCleanAwardInputs<T>(fn: () => Promise<T>): Promise<T> {
   const ids = ['aw-note', 'aw-custom-title', 'aw-custom-sub'];
   const saved: Record<string, string> = {};
@@ -3979,7 +3979,7 @@ function clearSettingsSearch(): void {
 }
 
 
-// ==================== v108.0 LEVEL 3 CONTROLLERS: GROUNDED WEB RESEARCH, CUSTOMIZABLE DASHBOARD & 3-MODE BACKUP ====================
+// ==================== v110.0 LEVEL 3 CONTROLLERS: GROUNDED WEB RESEARCH, CUSTOMIZABLE DASHBOARD & 3-MODE BACKUP ====================
 const DASH_PREFS_KEY = 'tawhid_dash_prefs_v1';
 type DashSectionKey = 'brief' | 'bento' | 'widgets' | 'pulse' | 'recent';
 let dashPrefs: Record<DashSectionKey, boolean> = { brief: true, bento: true, widgets: true, pulse: true, recent: true };
@@ -4104,6 +4104,14 @@ async function onChangeAutoBackupFreq(val: string): Promise<void> {
 }
 
 function openAwardModal(r: StudentResult): void {
+  const awHybSel = $<HTMLSelectElement>('aw-hybrid-scene');
+  if (awHybSel && !awHybSel.options.length) {
+    AWARD_HYBRID_SCENES.forEach((sc) => {
+      const o = document.createElement('option');
+      o.value = sc.id; o.textContent = sc.name;
+      awHybSel.appendChild(o);
+    });
+  }
   appState.awardMode = 'single'; appState.awardTarget = r; appState.awardPage = 0; appState.awardCategory = 'all';
   const pinnedArch = getPinnedDefaultAwardArch();
   appState.awardArch = pinnedArch || (
@@ -5193,14 +5201,14 @@ const AppFacade = {
       box.innerHTML = errs.slice(0, 6).map((e) => '<div class="muted" style="font-size:0.72rem;direction:ltr;text-align:left;">[' + esc(e.ts) + '] ' + esc(e.source) + ': ' + esc(e.message) + '</div>').join('');
       b.appendChild(box);
     }
-    const copyDiag = makeBtn('📋 نسخ تقرير التشخيص كاملاً', 'btn-outline btn-block btn-xs', () => void copyText(formatErrorReportText('108.0'), 'تم نسخ تقرير التشخيص.'));
+    const copyDiag = makeBtn('📋 نسخ تقرير التشخيص كاملاً', 'btn-outline btn-block btn-xs', () => void copyText(formatErrorReportText('110.0'), 'تم نسخ تقرير التشخيص.'));
     copyDiag.style.marginTop = '10px';
     b.appendChild(copyDiag);
   },
   addCardItem, addCardSlide, buildCardInstantOffline, clearCardHeroImage, deleteCardSlide,
   downloadCardDeckZip, downloadCardPng, exportCardVectorPdf, generateCardHeroAI, generateCardsFromAI,
   loadCardDemoPreset, onCardDesignChange, onCardFieldEdit, openCardGalleryModal, saveCurrentCardDeck,
-  applySubjectCardTemplate, autoSplitCrowdedSlide, batchVocalizeAllSlides, buildMistakesCardFromResults, checkCardContextGuard, copyDeckAsSocialPost, exportCardDeckJson, exportCardWorksheetPrint, moveCardSlide, onCardSourceInput, previewCardCanvasExport, setCardSourceMode, shareCardDeckBatchImages, smartPasteToCards, shareCardDeckPdf, shareCardPng, startCleanNewCardDeck, stepCardSlide, toggleCardPanel, togglePureWhiteCardPrint, undoCardEdit, redoCardEdit, duplicateCardSlide, openCardStudyFlipModal, exportCard4UpA4Print, extractCardFileOutline, hideStickySourceBar, rewriteActiveCardAI, updateCardScopeField, toggleFocusMode, scrollToTopSmooth, onAwardStudentPick, stepAwardStudent, onAwardDataInput, convertExamToReviewCards, convertCardsToExam, openBackupHistoryModal, openDataIntegrityModal, onExpControlChange, testExperienceSound, testExperienceVibration, previewExperienceNotification, requestNotifPermissionUI, openOsNotifSettingsUI, openNotifInboxModal, scheduleAppReminder, onUploadCustomAudio, clearCustomAudio, selectAppIconUI, onUploadCustomAppIcon, saveCustomThemeUI, exportExperienceJsonUI, importExperienceJsonUI, resetExperienceUI, clearSettingsSearch, openWebResearchModal, openDashboardCustomizerModal, toggleDashboardSection, exportBackupMode, onChangeAutoBackupFreq, setResultsDisplayMode, togglePrivacyBlur, lockAppNow, exportEncryptedBackupUI, exportPortableSettingsUI, importPortableSettingsUI, openSyncQueueManagerModal, onToggleExplicitOffline, syncResultsOnly, setStartTabPref, toggleAwardEcoPrint, toggleAwardHideMeta, applyAwardQuickTemplate, runAwardLongNameStressTest, openBatchPastedAwardsModal, openAwardArchiveModal, openFreeAwardStudio, exportAwardDirectCanvas,
+  applySubjectCardTemplate, autoSplitCrowdedSlide, batchVocalizeAllSlides, buildMistakesCardFromResults, checkCardContextGuard, clearCardSourceTextOnly, generateCardArtisticBackdropAI, generateHybridEditorialCardAI, resetCustomCardColors, toggleHybridEditorialMode, copyDeckAsSocialPost, exportCardDeckJson, exportCardWorksheetPrint, moveCardSlide, onCardSourceInput, previewCardCanvasExport, setCardSourceMode, shareCardDeckBatchImages, smartPasteToCards, shareCardDeckPdf, shareCardPng, startCleanNewCardDeck, stepCardSlide, toggleCardPanel, togglePureWhiteCardPrint, undoCardEdit, redoCardEdit, duplicateCardSlide, openCardStudyFlipModal, exportCard4UpA4Print, extractCardFileOutline, hideStickySourceBar, rewriteActiveCardAI, updateCardScopeField, toggleFocusMode, scrollToTopSmooth, onAwardStudentPick, stepAwardStudent, onAwardDataInput, convertExamToReviewCards, convertCardsToExam, openBackupHistoryModal, openDataIntegrityModal, onExpControlChange, testExperienceSound, testExperienceVibration, previewExperienceNotification, requestNotifPermissionUI, openOsNotifSettingsUI, openNotifInboxModal, scheduleAppReminder, onUploadCustomAudio, clearCustomAudio, selectAppIconUI, onUploadCustomAppIcon, saveCustomThemeUI, exportExperienceJsonUI, importExperienceJsonUI, resetExperienceUI, clearSettingsSearch, openWebResearchModal, openDashboardCustomizerModal, toggleDashboardSection, exportBackupMode, onChangeAutoBackupFreq, setResultsDisplayMode, togglePrivacyBlur, lockAppNow, exportEncryptedBackupUI, exportPortableSettingsUI, importPortableSettingsUI, openSyncQueueManagerModal, onToggleExplicitOffline, syncResultsOnly, setStartTabPref, toggleAwardEcoPrint, toggleAwardHideMeta, applyAwardQuickTemplate, runAwardLongNameStressTest, openBatchPastedAwardsModal, openAwardArchiveModal, openFreeAwardStudio, exportAwardDirectCanvas,
   createLessonBundleFromCardStudio: () => {
     const dk = getActiveCardDeck();
     const textLines = (dk.slides || []).flatMap((sl, si) => [
@@ -6123,7 +6131,35 @@ const AppFacade = {
     if (nx >= 0 && nx < pages) { appState.awardPage = nx; renderAwardNow(); }
   },
   toggleAwardHideScore: () => { appState.awardHideScore = Boolean($<HTMLInputElement>('aw-hide-score')?.checked); renderAwardNow(); },
-  clearAwardBackdrop: async () => { appState.awardBgImg = null; appState.awardBgDataUrl = ''; await idbDelete('kv', 'award_bg'); renderAwardNow(); toast('تمت إزالة الخلفية.'); },
+  generateHybridAwardSceneAI: async () => {
+    const scId = $<HTMLSelectElement>('aw-hybrid-scene')?.value || 'cinematic_gold';
+    const sc = AWARD_HYBRID_SCENES.find((s) => s.id === scId) || AWARD_HYBRID_SCENES[0];
+    const ratio = $<HTMLSelectElement>('aw-ratio')?.value || '1:1';
+    const ar = ratio === '4:5' ? '3:4' : (ratio === 'a4_land' ? '4:3' : '1:1');
+    const examT = ($<HTMLInputElement>('aw-exam-title')?.value || 'التوحيد وأصول الدين').trim();
+    const prompt =
+      sc.prompt +
+      ', honoring academic excellence in "' + examT +
+      '", STRICTLY ZERO humans, ZERO faces, ZERO women, ZERO living creatures, ZERO animals, ZERO statues, ZERO text, ZERO letters, ZERO numbers, ZERO watermarks, 8k luxury masterwork';
+    setBusy(true, '🎬 المحرّك الهجين: الذكاء يرسم خلفية تكريم 3D فاخرة...');
+    try {
+      const out = await generateImageWithGemini(prompt, (m) => setBusy(true, m), ar);
+      appState.awardBgDataUrl = out.dataUrl;
+      await idbPut('kv', { key: 'award_bg', dataUrl: out.dataUrl, updatedAt: Date.now() });
+      const im = new Image();
+      im.onload = () => {
+        appState.awardBgImg = im;
+        renderAwardNow();
+        toast('✨ تم دمج خلفية التكريم 3D بالذكاء (' + out.provider + ') — خط عربي نقي 100%!', 'ok');
+      };
+      im.src = out.dataUrl;
+    } catch (err) {
+      toast('❌ ' + (err as Error).message, 'err');
+    } finally {
+      setBusy(false);
+    }
+  },
+    clearAwardBackdrop: async () => { appState.awardBgImg = null; appState.awardBgDataUrl = ''; await idbDelete('kv', 'award_bg'); renderAwardNow(); toast('تمت إزالة الخلفية.'); },
   copyNeonAwardPrompt: () => void copyText('Create a luxury award certificate 3D background: midnight-cobalt velvet and brushed 24K gold framing around outer edges, dramatic spotlight, wide clean center for Arabic typography, STRICTLY ZERO humans, ZERO faces, ZERO women, ZERO living creatures, ZERO text, ZERO letters, ZERO numbers. Aspect ratio: ' + ($<HTMLSelectElement>('aw-ratio')?.value || '1:1'), 'تم نسخ وصف خلفية التكريم لـ Gemini Neon!'),
   shareAwardPng: async () => {
     if (!appState.awardTarget) return;
@@ -6479,7 +6515,7 @@ const AppFacade = {
   openTeacherCommandGuideModal: () => {
     const t = $('ms-title'), b = $('ms-body');
     if (!t || !b) return;
-    t.textContent = '📖 دليل المعلم السريع واختصارات Tawhid OS 2027 (v108.0)';
+    t.textContent = '📖 دليل المعلم السريع واختصارات Tawhid OS 2027 (v110.0)';
     const sections: Array<[string, string]> = [
       ['🎨 1. الجمالية والألوان والـ 3D', '24 سمة متوازنة التباين، تبديل فوري من زر ⚡، و23 أيقونة 3D خارجية.'],
       ['🧭 2. الوضوح التام', 'بطاقة «القرار التالي الآن» ومؤشر هدف 85% أعلى الرئيسية + شريط الصرامة الإحصائية KR-20 ومصفوفة السرعة والدقة.'],
@@ -6728,7 +6764,7 @@ async function boot(): Promise<void> {
     else if (tone === 'warn') { playAppSound('warn'); triggerHapticPattern('double', 'alerts'); }
     else if (tone === 'err') { playAppSound('error'); triggerHapticPattern('strong', 'alerts'); }
   });
-  logPersonalActivity('تشغيل التطبيق بنجاح (v108.0)');
+  logPersonalActivity('تشغيل التطبيق بنجاح (v110.0)');
   void initOfflineFirstManager(() => void syncAll(false));
   void initDashboardPrefs();
   void initExperienceEngine().then(() => { renderHomeLiveWidgets(); renderHomeSmartBrief(); renderExperienceCenterUI(); void maybeRunDailyAutoSnapshot(); });
