@@ -6787,13 +6787,14 @@ async function boot(): Promise<void> {
   bindKeyboardShortcuts({
     onSearch: () => AppFacade.openGlobalSearch(),
     onUndo: () => {
-      else if ($('page-exams')?.classList.contains('active') && lastDeletedQuestion) AppFacade.undoDeletedQuestion();
+      if ($('page-exams')?.classList.contains('active')) AppFacade.undoExamEdit();
     },
     onRedo: () => {
+      if ($('page-exams')?.classList.contains('active')) AppFacade.redoExamEdit();
     },
     onQuickSave: () => {
       const act = document.querySelector('.page.active')?.id || '';
-      else if (act === 'page-settings') AppFacade.saveSettings();
+      if (act === 'page-settings') AppFacade.saveSettings();
       else if (act === 'page-exams') { flushExamDraftNow(); toast('💾 تم حفظ مسودة الاختبار فوراً.', 'ok'); }
       else { void saveLocalBackupSnapshot('حفظ سريع Ctrl+S').then(() => toast('💾 تم حفظ نقطة أمان سريعة في الخزنة.', 'ok')); }
     },
