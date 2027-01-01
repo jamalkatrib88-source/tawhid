@@ -27,7 +27,7 @@ export const DEFAULTS: Settings = {
   geminiKey: '',
   useServerGeminiKey: false,
   connectionMode: 'relay',
-  geminiModel: 'gemini-3.5-flash-lite',
+  geminiModel: 'gemini-2.5-flash',
   imageModel: 'gemini-2.5-flash-image',
   lastWorkingModel: '',
   theme: 'royal-sand-3d',
@@ -115,6 +115,8 @@ export function resolveGradeLabel(pct: number, fallback?: string): string {
 }
 
 export const FALLBACK_MODELS = [
+  'gemini-2.5-flash',
+  'gemini-2.5-pro',
   'gemini-3.5-flash-lite',
   'gemini-3.8-flash',
   'gemini-4-hydrogen',
@@ -123,7 +125,7 @@ export const FALLBACK_MODELS = [
 
 export const THEMES = [
   { id: 'cobalt-2027',    name: 'كوبالت نيون 2027',   dot: '#38BDF8', status: '#060B16' },
-  { id: 'harvard-ivory',  name: 'عاجي هارفارد الملكي', dot: '#6B0F1A', status: '#F6F1E7' },
+  { id: 'harvard-ivory',  name: 'العاجي الأكاديمي الملكي', dot: '#6B0F1A', status: '#F6F1E7' },
   { id: 'obsidian-gold',  name: 'أوبسيديان والذهب',    dot: '#F5C451', status: '#070709' },
   { id: 'daylight-pure',  name: 'النهار الصافي',       dot: '#0B1F3A', status: '#F2F5FA' },
   { id: 'emerald-slate',  name: 'الزمرد المعماري',     dot: '#34D399', status: '#041310' },
@@ -343,12 +345,12 @@ export const POSTER_ARCHS: Array<{ id: PosterArchId; tag: string; name: string; 
     previewSvg: '<svg viewBox="0 0 120 52" width="100%" height="44"><rect x="4" y="4" width="112" height="44" rx="5" fill="#133422" stroke="#B45309" stroke-width="3"/><rect x="16" y="11" width="88" height="7" rx="3" fill="#FDE68A"/><rect x="16" y="24" width="40" height="16" rx="4" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.45)" stroke-dasharray="3 2"/><rect x="64" y="24" width="40" height="16" rx="4" fill="rgba(255,255,255,0.08)" stroke="rgba(253,230,138,0.55)" stroke-dasharray="3 2"/></svg>'
   },
   {
-    id: 'disney_story', tag: 'DISNEY / PIXAR', name: 'عالم الحكاية الملهمة (ديزني)', desc: 'تلال وغيمات ناعمة وأشعة شمس دافئة وبطاقات عضوية مرنة محبّبة للطلاب',
+    id: 'disney_story', tag: 'BRIGHT EDU', name: 'عالم الإشراق التربوي', desc: 'تلال وغيمات ناعمة وأشعة شمس دافئة وبطاقات عضوية مرنة محبّبة للطلاب',
     g: 'linear-gradient(145deg,#BAE6FD 0%,#FEF9C3 50%,#A7F3D0 100%)', light: true,
     previewSvg: '<svg viewBox="0 0 120 52" width="100%" height="44"><rect width="120" height="52" rx="8" fill="#E0F2FE"/><circle cx="22" cy="14" r="9" fill="#FACC15"/><path d="M0 38 Q35 26 70 38 T120 35 L120 52 L0 52 Z" fill="#34D399"/><rect x="18" y="16" width="84" height="22" rx="11" fill="#FFFFFF" stroke="#FDE047" stroke-width="1.5"/></svg>'
   },
   {
-    id: 'adobe_fluid', tag: 'ADOBE FLUID', name: 'الموجة الإبداعية السائلة (أدوبي)', desc: 'أمواج حريرية متداخلة بألوان عصرية وبطاقات منحنية مرنة بلا زوايا حادة',
+    id: 'adobe_fluid', tag: 'FLUID 3D', name: 'الموجة الإبداعية الهادئة', desc: 'أمواج حريرية متداخلة بألوان عصرية وبطاقات منحنية مرنة بلا زوايا حادة',
     g: 'linear-gradient(145deg,#1E1B4B 0%,#4C1D95 55%,#EC4899 145%)', light: false,
     previewSvg: '<svg viewBox="0 0 120 52" width="100%" height="44"><rect width="120" height="52" rx="8" fill="#1E1B4B"/><path d="M0 16 C40 4, 80 28, 120 12 L120 0 L0 0 Z" fill="#EC4899" opacity="0.55"/><path d="M0 44 C40 30, 80 54, 120 38 L120 52 L0 52 Z" fill="#22D3EE" opacity="0.5"/><rect x="14" y="14" width="92" height="24" rx="12" fill="rgba(255,255,255,0.14)" stroke="rgba(255,255,255,0.35)"/></svg>'
   }
@@ -376,7 +378,7 @@ export const AWARD_ARCHS: Array<{ id: AwardArchId; name: string; cat: AwardCateg
   { id: 'boyish_space_hero',      name: 'بطل الفضاء (صبياني)',         cat: 'boyish' },
   { id: 'boyish_sport_blue',      name: 'الأزرق الرياضي (صبياني)',     cat: 'boyish' },
   { id: 'harvard_a4_landscape',   name: 'شهادة A4 أفقية للطباعة',      cat: 'royal' },
-  { id: 'harvard_diploma',        name: 'دبلوم هارفارد العاجي',        cat: 'royal' },
+  { id: 'harvard_diploma',        name: 'وسام التوحيد العاجي',        cat: 'royal' },
   { id: 'royal_laurel',           name: 'إكليل الغار الزمردي',         cat: 'heritage' },
   { id: 'minimal_nordic',         name: 'المينيمال الإسكندنافي',       cat: 'modern' },
   { id: 'sprout_garden',          name: 'حديقة البراعم الهادئة',       cat: 'kids' },

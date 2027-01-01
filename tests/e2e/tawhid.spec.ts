@@ -28,7 +28,7 @@ test.describe('Tawhid OS 2027 v78.2 NEON TITAN v4.0 Final Audited Edition Experi
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto('/');
-    await page.click('button:has-text("شهادات هارفارد 2027")');
+    await page.click('button:has-text("شهادات التوحيد 2027")');
     await expect(page.locator('#modal-award')).toBeVisible();
     await expect(page.locator('#aw-artboard-root')).toBeVisible();
     await page.screenshot({ path: 'test-results/01-v68-optical-certificate.png', fullPage: false });
@@ -171,7 +171,7 @@ test.describe('Tawhid OS 2027 v78.2 NEON TITAN v4.0 Final Audited Edition Experi
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto('/');
 
-    await page.click('button:has-text("شهادات هارفارد 2027")');
+    await page.click('button:has-text("شهادات التوحيد 2027")');
     await expect(page.locator('#modal-award')).toBeVisible();
     await expect(page.locator('#aw-arch-strip .chip-btn').first()).toBeVisible();
     expect(await page.locator('#aw-arch-strip .chip-btn').count()).toBeGreaterThanOrEqual(19);
@@ -235,7 +235,7 @@ test.describe('Tawhid OS 2027 v78.2 NEON TITAN v4.0 Final Audited Edition Experi
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto('/');
 
-    await page.click('button:has-text("شهادات هارفارد 2027")');
+    await page.click('button:has-text("شهادات التوحيد 2027")');
     await expect(page.locator('#modal-award')).toBeVisible();
     await page.locator('#aw-arch-strip .chip-btn').nth(9).click();
     await expect(page.locator('#aw-artboard-root')).toContainText('الرقم التسلسلي');
@@ -284,7 +284,7 @@ test.describe('Tawhid OS 2027 v78.2 NEON TITAN v4.0 Final Audited Edition Experi
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto('/');
 
-    await page.click('button:has-text("شهادات هارفارد 2027")');
+    await page.click('button:has-text("شهادات التوحيد 2027")');
     await expect(page.locator('#modal-award')).toBeVisible();
     await page.locator('#aw-arch-strip .chip-btn').nth(9).click();
     const editableName = page.locator('#aw-artboard-root .ab-editable[data-aw-field="studentName"]').first();
@@ -395,7 +395,7 @@ test.describe('Tawhid OS 2027 v78.2 NEON TITAN v4.0 Final Audited Edition Experi
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto('/');
 
-    await page.click('button:has-text("شهادات هارفارد 2027")');
+    await page.click('button:has-text("شهادات التوحيد 2027")');
     await expect(page.locator('#modal-award')).toBeVisible();
     await expect(page.locator('#aw-layout-status')).toBeVisible();
     await expect(page.locator('#aw-cat-strip .chip-btn').first()).toBeVisible();
@@ -465,7 +465,7 @@ test.describe('Tawhid OS 2027 v78.2 NEON TITAN v4.0 Final Audited Edition Experi
     await page.goto('/');
 
     // 1. Open Interactive Free-Design Canvas Studio from Award Modal
-    await page.click('button:has-text("شهادات هارفارد 2027")');
+    await page.click('button:has-text("شهادات التوحيد 2027")');
     await expect(page.locator('#modal-award')).toBeVisible();
     await page.click('#aw-btn-free-canvas');
     await expect(page.locator('#free-award-canvas')).toBeVisible();
@@ -551,7 +551,7 @@ test.describe('Tawhid OS 2027 v78.2 NEON TITAN v4.0 Final Audited Edition Experi
 
     // 2. Award Modal Pin Default Template button
     await page.click('.dock-btn[data-tab="home"]');
-    await page.click('button:has-text("شهادات هارفارد 2027")');
+    await page.click('button:has-text("شهادات التوحيد 2027")');
     await expect(page.locator('#aw-btn-pin-default')).toBeVisible();
     await expect(page.locator('#aw-btn-wa-parent')).toBeVisible();
     await page.click('#aw-btn-pin-default');
@@ -867,6 +867,200 @@ test.describe('Tawhid OS 2027 v78.2 NEON TITAN v4.0 Final Audited Edition Experi
     await expect(page.locator('#btn-lms-abs-wa')).toBeVisible();
     await page.click('#res-t-analytics');
     await expect(page.locator('#rep-hub-term')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('v102.0 Phase 1 Exams Revolution: 3-Card 3D Step 1, Source Mode Switcher, Real-Time Mismatch Guard (shurut vs mubiqat), Clean Clear & 8 Styles work with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+
+    await page.click('.dock-btn[data-tab="exams"]');
+    await expect(page.locator('#ex-step-1 .ex-stage-card')).toHaveCount(3);
+    await expect(page.locator('#btn-ex-new-clean')).toBeVisible();
+    await expect(page.locator('#ex-src-mode-bar .ex-src-btn')).toHaveCount(3);
+    await expect(page.locator('#ex-qstyle option')).toHaveCount(8);
+
+    // Reproduce the EXACT reported mismatch bug & verify Context Guard catches it instantly!
+    await page.fill('#ex-title', 'مراجعات شروط لا إله إلا الله');
+    await page.fill('#ex-source', 'المحاور والمفاهيم المعتمدة للأسئلة:\n- الشرك بالله\n- السحر\n- قتل النفس التي حرم الله إلا بالحق');
+    await expect(page.locator('#ex-ctx-guard')).toBeVisible();
+    await expect(page.locator('#ex-ctx-guard')).toContainText('تعارض محتوى');
+
+    // Click Clean Clear Source button -> mismatch vanishes immediately!
+    await page.click('#btn-ex-clear-src');
+    await expect(page.locator('#ex-source')).toHaveValue('');
+    await expect(page.locator('#ex-ctx-guard')).toBeHidden();
+
+    // Switch Source Mode to files_only cleanly
+    await page.click('#ex-src-mode-bar .ex-src-btn[data-smode="files_only"]');
+    await expect(page.locator('#ex-src-mode-bar .ex-src-btn[data-smode="files_only"]')).toHaveClass(/active/);
+    expect(errors).toEqual([]);
+  });
+
+  test('v103.0 Phase 2 Card Studio Revolution: Readability Meter, 6 Subject Templates, Pure White Printable Mode, Source Mode Isolation & Exact Export Preview work with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+
+    await page.click('.dock-btn[data-tab="studio"]');
+    await expect(page.locator('#cs-readability-bar')).toBeVisible();
+
+    // 1. Design Panel -> 6 Subject Templates + Pure White Print Mode + 3:4 Ratio
+    await page.click('#cs-btn-design');
+    expect(await page.locator('#cs-subject-tpls .chip-btn').count()).toBeGreaterThanOrEqual(12);
+    await page.locator('#cs-subject-tpls .chip-btn[data-stpl="fiqh_compare"]').click();
+    await expect(page.locator('#ec-card-root')).toContainText('الركن');
+    await page.check('#cs-pure-white');
+    await expect(page.locator('#ec-card-root')).toHaveClass(/ec-pure-white/);
+    await page.uncheck('#cs-pure-white');
+    await page.selectOption('#cs-ratio', '3:4');
+
+    // 2. AI Panel -> Clean New Card Button & Source Mode Isolation Switcher
+    await page.click('#cs-btn-ai');
+    await expect(page.locator('#cs-btn-new-clean')).toBeVisible();
+    await expect(page.locator('#cs-src-mode-bar .ex-src-btn')).toHaveCount(3);
+    await page.click('#cs-src-mode-bar .ex-src-btn[data-cs-smode="files_only"]');
+    await expect(page.locator('#cs-src-mode-bar .ex-src-btn[data-cs-smode="files_only"]')).toHaveClass(/active/);
+
+    // 3. Export Panel -> Exact Canvas 2D Export Preview Modal
+    await page.click('#cs-btn-export');
+    await expect(page.locator('#cs-btn-lesson-bundle')).toBeVisible();
+    await page.click('#cs-btn-exact-preview');
+    await expect(page.locator('#cs-exact-preview-img')).toHaveAttribute('src', /data:image\/jpeg/);
+    await page.keyboard.press('Escape');
+    expect(errors).toEqual([]);
+  });
+
+  test('v104.0 Complete 3-Phase Revolution Sanity: Version 104.0 live in Header, All 3 Phases (Exams 3-Card + Cards Readability + Parent v2 Link) active with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+
+    // 1. Live v104.0 Header Ribbon
+    await expect(page.locator('#hdr-live-pill')).toContainText('v108.0');
+
+    // 2. Phase 1 Exams 3-Card Step 1 & Phase 2 Card Studio Readability Bar active
+    await page.click('.dock-btn[data-tab="exams"]');
+    await expect(page.locator('#ex-step-1 .ex-stage-card')).toHaveCount(3);
+    await page.click('.dock-btn[data-tab="studio"]');
+    await expect(page.locator('#cs-readability-bar')).toBeVisible();
+
+    // 3. Judge Demo -> Student Profile -> Copy v2 Parent Portal Longitudinal Link with 0 errors
+    await page.click('.dock-btn[data-tab="home"]');
+    await page.click('#home-tools-drawer summary');
+    await page.click('button:has-text("وضع التحكيم")');
+    await page.click('.dock-btn[data-tab="results"]');
+    await page.click('#res-t-classes');
+    await page.locator('.stu-card-top').first().click();
+    await expect(page.locator('#ms-body')).toContainText('نسخ رابط المتابعة');
+    await page.keyboard.press('Escape');
+    expect(errors).toEqual([]);
+  });
+
+  test('v105.0 Round 2 Phase 1 Card Studio Mastery: 12 Subject Templates, Frosted 3D Mode, Sign Pos, Linked Exam QR, Slide Reorder, Worksheet & Social Copy work with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+
+    await page.click('.dock-btn[data-tab="studio"]');
+    await expect(page.locator('#cs-readability-bar')).toContainText('كثافة');
+
+    // 1. Design Panel -> 12 Subject Templates + Frosted 3D + Sign Pos + QR Picker
+    await page.click('#cs-btn-design');
+    expect(await page.locator('#cs-subject-tpls .chip-btn').count()).toBeGreaterThanOrEqual(12);
+    await page.locator('#cs-subject-tpls .chip-btn[data-stpl="tajweed"]').click();
+    await expect(page.locator('#ec-card-root')).toContainText('الإظهار');
+    await page.check('#cs-frosted-card');
+    await expect(page.locator('#ec-card-root')).toHaveClass(/ec-frosted/);
+    await page.selectOption('#cs-sign-pos', 'right');
+    await expect(page.locator('#cs-qr-exam-sel')).toBeVisible();
+
+    // 2. Edit Panel -> Slide Reorder controls + Slide Thumbnails Strip
+    await page.click('#cs-btn-edit');
+    await expect(page.locator('#cs-btn-mv-prev')).toBeVisible();
+    await expect(page.locator('#cs-btn-mv-next')).toBeVisible();
+
+    // 3. Export Panel -> Worksheet A4, Copy Social Post, JSON Export
+    await page.click('#cs-btn-export');
+    await expect(page.locator('#cs-btn-worksheet')).toBeVisible();
+    await expect(page.locator('#cs-btn-copy-social')).toBeVisible();
+    await expect(page.locator('#cs-btn-deck-json')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('v106.0 Round 2 Phase 2 Exams Mastery: Dynamic Source-Aware Generate Label, Compact Editor Toggle, Undo/Redo, Form B & Word/Study Booklet Menu work with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+
+    // 1. Step 1 Source Mode dynamically updates Generate Button Label
+    await page.click('.dock-btn[data-tab="exams"]');
+    await page.click('#ex-src-mode-bar .ex-src-btn[data-smode="files_only"]');
+    await expect(page.locator('#btn-ex-generate-lbl')).toContainText('من المرفق فقط');
+    await page.click('#ex-src-mode-bar .ex-src-btn[data-smode="text_only"]');
+    await expect(page.locator('#btn-ex-generate-lbl')).toContainText('من النص المكتوب فقط');
+
+    // 2. Step 2 Compact Toggle + Undo/Redo + Print Menu (Word .doc & Study Booklet)
+    await page.click('#ex-s2-btn');
+    await page.click('button:has-text("+ سؤال يدوي")');
+    await page.click('#btn-ex-compact-toggle');
+    await expect(page.locator('#ex-q-list')).toHaveClass(/ex-compact-mode/);
+    await page.click('#btn-ex-compact-toggle');
+    await expect(page.locator('#btn-ex-undo-hist')).toBeVisible();
+    await page.click('button:has-text("طباعة A4")');
+    await expect(page.locator('#ms-body')).toContainText('Word (.doc)');
+    await expect(page.locator('#ms-body')).toContainText('كتيّب المراجعة المشروح');
+    await page.keyboard.press('Escape');
+
+    // 3. Bank Cumulative Composer & QBank JSON Export buttons visible
+    await page.click('#ex-tab-bank');
+    await expect(page.locator('#btn-bank-cumul')).toBeVisible();
+    await page.click('#ex-tab-qbank');
+    await expect(page.locator('#btn-qb-export-json')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('v107.0 Grand Round-2 Mastery Sanity: Live v107.0 Header, All 3 Pillars (Cards 12 Templates + Exams Dynamic Source/Form B + Results Executive Charts) work with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+
+    await expect(page.locator('#hdr-live-pill')).toContainText('v108.0');
+    await page.click('.dock-btn[data-tab="studio"]');
+    await expect(page.locator('#cs-readability-bar')).toBeVisible();
+    await page.click('.dock-btn[data-tab="exams"]');
+    await expect(page.locator('#btn-ex-generate-lbl')).toBeVisible();
+    await page.click('.dock-btn[data-tab="results"]');
+    await page.click('#res-t-analytics');
+    await expect(page.locator('#rep-hub-term')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('v108.0 Final Acceptance & Sharia Compliance: Authentic Tawhid Awards Label, Usul al-Din Preset, Silent-First Audio Default & Sharia Health Row work with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+
+    // 1. Authentic Tawhid Awards Tile & Live v108.0 Header
+    await expect(page.locator('#hdr-live-pill')).toContainText('v108.0');
+    await expect(page.locator('button:has-text("شهادات التوحيد 2027")')).toBeVisible();
+
+    // 2. Exams -> Usul al-Din & Tawhid Quick Preset sets subject + evidence style cleanly
+    await page.click('.dock-btn[data-tab="exams"]');
+    await expect(page.locator('#btn-preset-aqeedah')).toBeVisible();
+    await page.click('#btn-preset-aqeedah');
+    await expect(page.locator('#ex-subject')).toHaveValue('أصول الدين والتوحيد');
+    await expect(page.locator('#ex-qstyle')).toHaveValue('evidence');
+
+    // 3. Settings -> Sharia Silent-First Audio unchecked by default + Data Health Sharia Verification Row
+    await page.click('#btn-settings-top');
+    await page.click('#set-t-exp');
+    await expect(page.locator('#exp-aud-en')).not.toBeChecked();
+    await page.click('#set-t-look');
+    await page.click('#btn-data-health');
+    await expect(page.locator('#ms-body')).toContainText('الضوابط الشرعية وأصول الدين');
+    await page.keyboard.press('Escape');
     expect(errors).toEqual([]);
   });
 });

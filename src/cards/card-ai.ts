@@ -286,7 +286,7 @@ export async function generateCardHeroIllustration(
     st.prompt +
     ', symbolic visual scene representing the educational theme "' +
     String(topic || 'knowledge and wisdom').trim() +
-    '", clean wide 16:9 banner framing, harmonious bright inviting colors, modest and family-safe (if any female appears, full modest hijab), ZERO text, ZERO letters, ZERO numbers, ZERO watermarks, ZERO logos, 8k masterwork';
+    '", clean wide 16:9 banner framing, harmonious bright inviting colors, STRICTLY ZERO humans, ZERO faces, ZERO women, ZERO living creatures, ZERO animals, ZERO statues or idols — purely Islamic geometric arabesque, serene architecture, open books, lanterns, and nature, ZERO text, ZERO letters, ZERO numbers, ZERO watermarks, ZERO logos, 8k masterwork';
   const out = await generateImageWithGemini(prompt, onProgress, '16:9');
   return { dataUrl: out.dataUrl, provider: out.provider };
 }
@@ -346,23 +346,34 @@ export async function generateScopedEduCardsWithAI(params: {
   subject: string;
   sourceText: string;
   files: UploadedFile[];
+  sourceMode?: 'files_only' | 'text_only' | 'both';
+  languageLevel?: 'auto' | 'L1' | 'L2' | 'L3';
   format: CardFormat;
   slideCount: number;
   scope: CardScopeConfig;
   segments: ExtractedSegment[];
   onProgress?: (m: string) => void;
 }): Promise<{ title: string; subject: string; slides: EduCardSlide[]; scopeSummary: string }> {
-  const sliced = applyCardScopeSlice(params.sourceText, params.scope, params.segments);
+  const effMode = params.sourceMode || 'both';
+  const activeText = effMode === 'files_only' ? '' : String(params.sourceText || '').trim();
+  const activeFiles = effMode === 'text_only' ? [] : (params.files || []);
+  const sliced = applyCardScopeSlice(activeText, params.scope, params.segments);
+  const lvGuide =
+    params.languageLevel === 'L1' ? ' — لغة مبسّطة جداً تناسب البراعم (5–8 سنوات) مع تشكيل كامل بالحركات.'
+    : params.languageLevel === 'L2' ? ' — لغة واضحة ومشوّقة تناسب الأشبال (9–11 سنة).'
+    : params.languageLevel === 'L3' ? ' — صياغة عميقة ودقيقة بالأدلة والأمثلة تناسب الروّاد (12+ سنة).'
+    : '';
   const scopeInstr =
-    'قيد النطاق الصارم: ' + sliced.scopeSummary +
+    'قيد النطاق الصارم: ' + sliced.scopeSummary + lvGuide +
     (params.scope.strictScope ? ' — ممنوع تماماً إضافة معلومات من خارج النص/الملف المحدد.' : '') +
-    (params.scope.vocalizeArabic ? ' — أضف التشكيل العربي الصحيح على الكلمات المهمة.' : '');
+    (params.scope.vocalizeArabic ? ' — أضف التشكيل العربي الصحيح على الكلمات المهمة.' : '') +
+    ' — التزم بالضوابط الشرعية ودقة لفظ الآيات ﴿ ﴾ والأحاديث « » دون أي تحريف أو اختلاق.';
   const enrichedSource = scopeInstr + (sliced.effectiveText ? ('\n\nالمحتوى المحدد:\n' + sliced.effectiveText) : '');
   const out = await generateEduCardsWithAI({
     title: params.title || params.scope.lessonOrTopic || 'بطاقة تعليمية',
     subject: params.subject,
     sourceText: enrichedSource,
-    files: params.scope.selectedSegmentIds.length ? [] : params.files,
+    files: params.scope.selectedSegmentIds.length ? [] : activeFiles,
     format: params.format,
     slideCount: params.slideCount,
     onProgress: params.onProgress
@@ -403,4 +414,63 @@ export async function rewriteSingleCardWithAI(
       : sl.items,
     takeaway: String(parsed.takeaway ?? sl.takeaway)
   });
+}
+
+export interface CardSlideHealthReport {
+  wordCount: number;
+  itemCount: number;
+  densityPct: number;
+  crowded: boolean;
+  hasBrokenStars: boolean;
+  hasUnclosedBrackets: boolean;
+  hasDuplicateItems: boolean;
+  hasGibberish: boolean;
+  tone: 'ok' | 'warn' | 'bad';
+  summaryAr: string;
+}
+
+export function evaluateCardSlideHealth(slide: EduCardSlide): CardSlideHealthReport {
+  const parts = [
+    slide.badge || '',
+    slide.heading || '',
+    slide.subtitle || '',
+    ...(slide.items || []).flatMap((it) => [it.title || '', it.text || '']),
+    slide.takeaway || ''
+  ];
+  const combined = parts.join(' ');
+  const wordCount = countWords(combined.replace(/\*/g, ''));
+  const itemCount = (slide.items || []).length;
+  const densityPct = Math.min(100, Math.round((wordCount / 72) * 100));
+  const starCount = (combined.match(/\*/g) || []).length;
+  const hasBrokenStars = starCount % 2 !== 0;
+  const openP = (combined.match(/\(/g) || []).length;
+  const closeP = (combined.match(/\)/g) || []).length;
+  const openQ = (combined.match(/«/g) || []).length;
+  const closeQ = (combined.match(/»/g) || []).length;
+  const hasUnclosedBrackets = openP !== closeP || openQ !== closeQ;
+  const hasGibberish = /[\uFFFD\x00-\x08\x0E-\x1F]/.test(combined);
+  let hasDuplicateItems = false;
+  const itemsArr = slide.items || [];
+  for (let i = 0; i < itemsArr.length && !hasDuplicateItems; i++) {
+    for (let j = i + 1; j < itemsArr.length; j++) {
+      if (textOverlapRatio(itemsArr[i].title + ' ' + itemsArr[i].text, itemsArr[j].title + ' ' + itemsArr[j].text) >= 0.8) {
+        hasDuplicateItems = true;
+        break;
+      }
+    }
+  }
+  const crowded = wordCount > 68 || itemCount > 5;
+
+  const tone: 'ok' | 'warn' | 'bad' =
+    hasGibberish ? 'bad' : (crowded || hasBrokenStars || hasUnclosedBrackets || hasDuplicateItems ? 'warn' : 'ok');
+
+  const summaryAr =
+    hasGibberish ? '⚠️ وُجدت محارف غير صالحة — راجع النص العربي.'
+    : hasBrokenStars ? ('⚠️ علامة إبراز (*) غير مغلقة • كثافة ' + densityPct + '%')
+    : hasUnclosedBrackets ? ('⚠️ قوس مفتوح غير مغلق ()/«» • كثافة ' + densityPct + '%')
+    : hasDuplicateItems ? ('⚠️ توجد نقطتان متكررتان في الشريحة • كثافة ' + densityPct + '%')
+    : crowded ? ('⚠️ البطاقة مزدحمة (كثافة ' + densityPct + '% • ' + wordCount + ' كلمة) — يُنصح بالتقسيم')
+    : ('✅ وضوح مثالي • كثافة ' + densityPct + '% • ' + wordCount + ' كلمة');
+
+  return { wordCount, itemCount, densityPct, crowded, hasBrokenStars, hasUnclosedBrackets, hasDuplicateItems, hasGibberish, tone, summaryAr };
 }

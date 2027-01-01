@@ -1,9 +1,9 @@
 {
   "name": "tawhid-os-2027",
-  "version": "101.0.0",
+  "version": "108.0.0",
   "private": true,
   "type": "module",
-  "description": "مدرسة التوحيد — Tawhid OS 2027 v101.0 Apex 5-Rules Mastery Certified Edition (3D Class Goal Benchmark Bar + Student Portal Calm Warm-Ivory Reading Mode + Live Question-Type Chips & Bank Counter + 1-Tap Mark Remaining Absent & Daily Absence Alert + Teacher Command Guide Modal + Student Target Score Simulator + Time-vs-Accuracy 4-Quadrant Psychometrics + Engine #16 Term Executive Portfolio HD Card + 197 Unit & 32 E2E Tests)",
+  "description": "مدرسة التوحيد — Tawhid OS 2027 v108.0 Final Acceptance & Sharia Compliance Certified Edition (Usul al-Din & Tawhid Ahl al-Sunnah Charter + Zero-Fabrication Quran/Hadith Guard + Respectful Distractor Rules + Strict Zero-Living-Beings Image Generation Policy + Islamic Arabesque 3D Style + Sharia Silent-First Audio Mode + Authentic Arabic/Islamic Branding + Bismillah/Dua/Hadith Honor Pledge in Student Portal + 232 Unit & 39 E2E Tests)",
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",

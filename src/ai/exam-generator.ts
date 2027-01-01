@@ -23,6 +23,8 @@ export interface GenerateExamParams {
   vocalizeL1?: boolean;
   customLevels?: Record<LevelId, { label: string; ageRange: string }>;
   strictGrounding: boolean;
+  sourceMode?: 'files_only' | 'text_only' | 'both';
+  enableCriticPass?: boolean;
   onProgress?: (msg: string) => void;
 }
 
@@ -263,6 +265,11 @@ export function auditQuestionsQuality(
     if (SCRIPTURE_RE.test(q.text)) {
       warnings.push('السؤال ' + n + ': 📖 اقتباس شرعي — يرجى مطابقة النص القرآني أو الحديثي حرفياً قبل النشر.');
     }
+    const openQBr = (q.text.match(/﴿/g) || []).length;
+    const closeQBr = (q.text.match(/﴾/g) || []).length;
+    if (openQBr !== closeQBr) {
+      warnings.push('السؤال ' + n + ': [خطأ] قوس الآية القرآنية ﴿ ﴾ غير مغلق بشكل صحيح.');
+    }
 
     if (q.type === 'mcq') {
       const normOpts = q.options.map((x) => normForDedup(x));
@@ -273,10 +280,10 @@ export function auditQuestionsQuality(
         warnings.push('السؤال ' + n + ': [خطأ] يحتوي خياراً وهمياً (خيار 3/4) يجب استبداله قبل النشر.');
       }
       const corrOpt = q.options[q.correctIndex] || '';
-      const lens = q.options.map((o) => o.trim().length).filter((l) => l > 0);
-      const minLen = lens.length ? Math.min(...lens) : 0;
-      if (minLen >= 4 && corrOpt.trim().length > minLen * 2.4 && corrOpt.trim().length >= 26) {
-        warnings.push('السؤال ' + n + ': الإجابة الصحيحة أطول بكثير من المشتتات (قد تكشف الحل للطلاب).');
+      const distLens = q.options.filter((_, oi) => oi !== q.correctIndex).map((o) => o.trim().length).filter((l) => l > 0);
+      const avgDistLen = distLens.length ? (distLens.reduce((s, v) => s + v, 0) / distLens.length) : 0;
+      if (avgDistLen >= 4 && corrOpt.trim().length > avgDistLen * 1.55 && corrOpt.trim().length >= 20) {
+        warnings.push('السؤال ' + n + ': الإجابة الصحيحة أطول من متوسط المشتتات بـ +55% (قد تكشف الحل — اضغط «🎯 مشتتات»).');
       }
       const mathWarn = checkSimpleArithmeticMismatch(q);
       if (mathWarn) warnings.push('السؤال ' + n + ': [خطأ] ' + mathWarn);
@@ -332,6 +339,13 @@ function buildTypeDirective(qTypes: string, optionCount: number): string {
 }
 
 
+const SHARIA_AQEEDAH_CHARTER =
+  'ميثاق أصول الدين والتوحيد والضوابط الشرعية (ملزم 100%):\n' +
+  '1) الالتزام الصارم بمنهج أهل السنة والجماعة وبما ورد في نص الدرس المرفق حرفياً في مسائل العقيدة، وأسماء الله وصفاته، وأقسام التوحيد، وشروط لا إله إلا الله، ونواقض الإسلام، دون أي تأويل كلامي أو فلسفي أو اجتهاد من خارج النص.\n' +
+  '2) يُحظر تماماً اختلاق أو تحريف أي آية قرآنية أو حديث نبوي أو نسبة تخريج غير وارد في مصدر المعلم؛ انقل النص الشرعي بدقة حرفية كما هو بين ﴿ ﴾ للآيات و« » للأحاديث.\n' +
+  '3) المشتتات (الخيارات الخاطئة) يجب أن تكون مؤدّبة ومنضبطة شرعياً؛ يُمنع منعاً باتاً صياغة خيار خاطئ يحمل تنقّصاً أو عبارة غير لائقة بجناب الله تعالى أو رسوله ﷺ أو القرآن الكريم.\n' +
+  '4) ركّز على المعنى الإيماني الصحيح، والأدلة الشرعية الواضحة، والثمرات العملية في حياة الطالب بأسلوب تربوي محبّب ومباشر.';
+
 function buildSubjectSpecificDirective(subject: string): string {
   const s = normForDedup(subject || '');
   if (/(رياضيات|حساب|جبر|هندس)/.test(s)) {
@@ -340,8 +354,8 @@ function buildSubjectSpecificDirective(subject: string): string {
   if (/(عربي|نحو|اعراب|املاء|قراءة|لغه عربيه)/.test(s)) {
     return 'تخصص اللغة العربية: التزم بالضبط النحوي والإملائي التام وحركات الإعراب الصحيحة، واجعل الأسئلة مباشرة على الجمل والقواعد الواردة في الدرس دون فلسفة بلاغية معقدة.';
   }
-  if (/(اسلامي|قران|فقه|عقيده|توحيد|حديث|سيره)/.test(s)) {
-    return 'تخصص التربية الإسلامية: التزم حرفياً بلفظ الآيات القرآنية والأحاديث النبوية دون أي تحريف أو اختصار مخل، واسأل مباشرة عن الأحكام والمعاني والعبر العملية.';
+  if (/(اسلامي|اصول الدين|اصول|قران|تجويد|تفسير|فقه|عقيده|توحيد|حديث|سيره|نواقض|ايمان|شروط|موبقات|عبادات|اخلاق|اداب|شرعي)/.test(s)) {
+    return SHARIA_AQEEDAH_CHARTER;
   }
   if (/(علوم|فيزياء|كيمياء|احياء)/.test(s)) {
     return 'تخصص العلوم والفيزياء والكيمياء: ركّز على المفاهيم العلمية المباشرة، السبب والنتيجة، التجارب، ووحدات القياس بدقة علمية خالية من الغموض.';
@@ -358,6 +372,9 @@ function buildStyleDirective(style: string, length: string, difficulty: string):
     memorize: 'ركّز على الحفظ الدقيق، النصوص، التعريفات، والأحكام المباشرة الواردة في الدرس.',
     comprehension: 'ركّز على الفهم والاستيعاب، معاني المفردات، والربط السهل بين الأسباب والنتائج.',
     applied: 'ركّز على المسائل والتطبيقات العملية وحل التمارين المباشرة.',
+    evidence: 'ركّز على ربط كل حكم أو فكرة بدليلها الشرعي أو العلمي (آية، حديث، قاعدة) الوارد في الدرس بدقة تامة.',
+    error_fix: 'ركّز على كشف المفاهيم المغلوطة والأخطاء الشائعة لدى الطلاب وتصويبها بأسلوب مشوّق وواضح.',
+    compare: 'ركّز على المقارنة والتمييز الدقيق بين المفاهيم والأحكام المتقاربة الواردة في الدرس.',
     direct: 'أسلوب مدرسي مباشر وواضح جداً يفهمه الطالب من أول قراءة دون أي تعقيد.'
   };
   const lenMap: Record<string, string> = {
@@ -544,7 +561,10 @@ export async function generateGroundedExam(params: GenerateExamParams): Promise<
   questions?: Question[];
   model: string;
 }> {
-  const mediaParts: GeminiPart[] = params.files.map((f) => ({
+  const effMode = params.sourceMode || 'both';
+  const activeFiles = effMode === 'text_only' ? [] : (params.files || []);
+  const activeSourceText = effMode === 'files_only' ? '' : String(params.sourceText || '').trim();
+  const mediaParts: GeminiPart[] = activeFiles.map((f) => ({
     inline_data: { mime_type: f.mimeType, data: f.data }
   }));
 
@@ -560,11 +580,11 @@ export async function generateGroundedExam(params: GenerateExamParams): Promise<
 
   let extractedSource = '';
   if (mediaParts.length > 0) {
-    const cached = await getCachedDocExtract(params.files);
+    const cached = await getCachedDocExtract(activeFiles);
     if (cached && cached.text.length > 60) {
       extractedSource = cached.text;
       params.onProgress?.('⚡ تم استرجاع نص المرفق من الذاكرة المحلية فوراً (توفير ~65% من الرصيد)...');
-    } else if ((params.isMultiLevel && !params.singleLevel) || safeQCount > 10 || params.files.length >= 2) {
+    } else if ((params.isMultiLevel && !params.singleLevel) || safeQCount > 10 || activeFiles.length >= 2 || effMode === 'files_only') {
       const d = await callGeminiSmart(
         [
           {
@@ -582,7 +602,7 @@ export async function generateGroundedExam(params: GenerateExamParams): Promise<
       );
       if (d.text && d.text.length > 60) {
         extractedSource = d.text.trim();
-        await setCachedDocExtract(params.files, extractedSource, d.model);
+        await setCachedDocExtract(activeFiles, extractedSource, d.model);
       }
     }
   }
@@ -597,7 +617,7 @@ export async function generateGroundedExam(params: GenerateExamParams): Promise<
     params.grade ? 'الصف/الفئة: ' + params.grade : '',
     params.passage ? 'فقرة القراءة المشتركة:\n' + params.passage : '',
     extractedSource ? 'النص الكامل المستخرج من المرفقات:\n' + extractedSource : '',
-    params.sourceText ? 'نص الدرس وتوجيهات المعلم:\n' + params.sourceText : '',
+    activeSourceText ? 'نص الدرس وتوجيهات المعلم:\n' + activeSourceText : '',
     appState.settings.teacherStyleNotes
       ? 'أسلوب المعلم المفضّل:\n' + appState.settings.teacherStyleNotes
       : ''
@@ -659,8 +679,11 @@ export async function generateGroundedExam(params: GenerateExamParams): Promise<
       lastModel = out.model;
       if (!suggestedTitle && out.suggestedTitle) suggestedTitle = out.suggestedTitle;
       if (!suggestedSubject && out.suggestedSubject) suggestedSubject = out.suggestedSubject;
-      resultLevels[lid] = out.questions;
-      out.questions.forEach((q) => previousQuestionsSummary.push(q.text.slice(0, 80)));
+      const finalLvQs = params.enableCriticPass
+        ? await runAcademicCriticPass(out.questions, contextHeader, optionCount, lid, (msg) => params.onProgress?.('مراجعة التحرير الذكي (' + m.label + ') — ' + msg))
+        : out.questions;
+      resultLevels[lid] = finalLvQs;
+      finalLvQs.forEach((q) => previousQuestionsSummary.push(q.text.slice(0, 80)));
     }
     return { suggestedTitle, suggestedSubject, levels: resultLevels, model: lastModel };
   }
@@ -681,25 +704,41 @@ export async function generateGroundedExam(params: GenerateExamParams): Promise<
     onProgress: params.onProgress
   });
 
+  const finalSingleQs = params.enableCriticPass
+    ? await runAcademicCriticPass(out.questions, contextHeader, optionCount, undefined, (msg) => params.onProgress?.('مراجعة التحرير الذكي — ' + msg))
+    : out.questions;
   return {
     suggestedTitle: params.title || out.suggestedTitle || '',
     suggestedSubject: params.subject || out.suggestedSubject || '',
-    questions: out.questions,
+    questions: finalSingleQs,
     model: out.model
   };
 }
 
+export type QuestionTransformMode =
+  | 'diacritize'
+  | 'deeper'
+  | 'simpler'
+  | 'replace'
+  | 'directify'
+  | 'stronger_distractors'
+  | 'to_tf'
+  | 'add_evidence';
+
 export async function transformSingleQuestion(
   q: Question,
-  mode: 'diacritize' | 'deeper' | 'simpler' | 'replace' | 'directify',
+  mode: QuestionTransformMode,
   lessonCtx: string
 ): Promise<Question> {
-  const instructions: Record<typeof mode, string> = {
+  const instructions: Record<QuestionTransformMode, string> = {
     diacritize: 'أضف التشكيل العربي الصحيح الكامل للسؤال وخياراته بدقة دون تغيير المعنى.',
     deeper: 'أعد صياغة هذا السؤال بموقف عملي واقعي أو مقارنة ذكية في صلب الدرس، بلغة واضحة وسلسة بدون فلسفة أو تعقيد.',
     simpler: 'بسّط هذا السؤال ليناسب عمر 5–8 سنوات مع تشكيل كامل واضح وجملة قصيرة جداً (أقل من 11 كلمة).',
     replace: 'استبدل هذا السؤال بسؤال جديد واضح ومباشر تماماً في صلب نفس الدرس وبمشتتات ذكية من نفس المجال.',
-    directify: 'أعد كتابة هذا السؤال فوراً ليكون مباشراً جداً في صلب المادة (جملة واحدة قصيرة وواضحة بلا أي فلسفة أو حشو إنشائي أو إشارة لشكل النص)، مع الإبقاء على نفس المعلومة العلمية والإجابة الصحيحة ومشتتات متقاربة الطول.'
+    directify: 'أعد كتابة هذا السؤال فوراً ليكون مباشراً جداً في صلب المادة (جملة واحدة قصيرة وواضحة بلا أي فلسفة أو حشو إنشائي أو إشارة لشكل النص)، مع الإبقاء على نفس المعلومة العلمية والإجابة الصحيحة ومشتتات متقاربة الطول.',
+    stronger_distractors: 'أبقِ نص السؤال والإجابة الصحيحة كما هما، واستبدل الخيارات الخاطئة (المشتتات) فقط بمشتتات ذكية ومنطقية ومتقاربة الطول من نفس مجال الدرس تمنع التخمين العشوائي.',
+    to_tf: 'حوّل هذا السؤال إلى سؤال (صح أو خطأ) دقيق وواضح جداً (type: "tf", options: ["صح", "خطأ"]) يقيس نفس المعلومة العلمية بدون نفي مركّب.',
+    add_evidence: 'أبقِ السؤال كما هو، وطوّر حقل explanation وsourceQuote بتعليل تربوي ودليل واضح ومختصر (آية/حديث/قاعدة من الدرس) يفيد الطالب عند المراجعة.'
   };
   const pr =
     CLASSROOM_CHARTER +
@@ -724,15 +763,18 @@ export async function transformSingleQuestion(
 export async function extractLessonConceptMap(
   title: string,
   sourceText: string,
-  files: UploadedFile[]
+  files: UploadedFile[],
+  sourceMode: 'files_only' | 'text_only' | 'both' = 'both'
 ): Promise<string[]> {
-  const mediaParts: GeminiPart[] = files.map((f) => ({
+  const useFiles = sourceMode === 'text_only' ? [] : (files || []);
+  const useText = sourceMode === 'files_only' ? '' : String(sourceText || '').trim();
+  const mediaParts: GeminiPart[] = useFiles.map((f) => ({
     inline_data: { mime_type: f.mimeType, data: f.data }
   }));
   const pr =
     'استخرج أهم 5 إلى 8 مفاهيم أو محاور علمية أساسية من صلب هذا الدرس فقط ليبني عليها المعلم الاختبار.\n' +
     (title ? 'العنوان: ' + title + '\n' : '') +
-    (sourceText ? 'النص:\n' + sourceText : '') +
+    (useText ? 'النص:\n' + useText : '') +
     '\nأرجع JSON فقط: {"concepts":["مفهوم 1","مفهوم 2"]}';
   const res = await callGeminiSmart([{ text: pr }, ...mediaParts], {
     isJson: true,
@@ -857,4 +899,214 @@ export async function adaptLevelQuestions(
   }
 
   return balanceAndShuffleMcqList(outAll);
+}
+
+export interface SourceMismatchReport {
+  mismatch: boolean;
+  overlapRatio: number;
+  titleKeywords: string[];
+  reasonAr: string;
+}
+
+const AR_STOP_WORDS = new Set([
+  'مراجعه', 'مراجعة', 'مراجعات', 'اختبار', 'امتحان', 'مسابقه', 'مسابقة', 'درس', 'اسئله', 'الاسئله', 'الفصل', 'الوحده',
+  'الاول', 'الثاني', 'الثالث', 'الصف', 'في', 'من', 'علي', 'الي', 'عن', 'مع', 'هذا', 'هذه', 'التي', 'الذي', 'ما', 'لا',
+  'الا', 'الله', 'بالله', 'تعالي', 'رسول', 'صلي', 'وسلم', 'الدين', 'اصول', 'توحيد'
+]);
+
+export function detectExamSourceMismatch(
+  title: string,
+  sourceText: string,
+  filesCount: number
+): SourceMismatchReport {
+  const cleanTitle = normForDedup(title);
+  const cleanSrc = normForDedup(sourceText);
+  if (!cleanTitle || cleanSrc.length < 24) {
+    return { mismatch: false, overlapRatio: 1, titleKeywords: [], reasonAr: '' };
+  }
+  const tWords = Array.from(new Set(
+    cleanTitle.split(' ').filter((w) => w.length >= 3 && !AR_STOP_WORDS.has(w))
+  ));
+  if (!tWords.length) {
+    return { mismatch: false, overlapRatio: 1, titleKeywords: [], reasonAr: '' };
+  }
+  let matched = 0;
+  tWords.forEach((w) => {
+    const stem = w.startsWith('ال') && w.length >= 5 ? w.slice(2) : w;
+    if (cleanSrc.includes(w) || (stem.length >= 3 && cleanSrc.includes(stem))) matched++;
+  });
+  const overlapRatio = matched / tWords.length;
+  const isConceptDump = cleanSrc.includes('المحاور والمفاهيم المعتمده للاسئله');
+  const mismatch = overlapRatio < 0.35 && (filesCount > 0 || isConceptDump || cleanSrc.length >= 35);
+  const reasonAr = mismatch
+    ? ('عنوان الاختبار «' + title.trim().slice(0, 34) + '» لا يتطابق مع النص الموجود في خانة الدرس (يبدو أنه نص درس سابق عالق!).')
+    : '';
+  return { mismatch, overlapRatio, titleKeywords: tWords, reasonAr };
+}
+
+export async function extractRawAttachmentText(
+  files: UploadedFile[],
+  onProgress?: (msg: string) => void
+): Promise<{ text: string; model: string; fromCache: boolean }> {
+  if (!files || !files.length) throw new Error('أرفق صورة أو ملف PDF أولاً لقراءة محتواه.');
+  const cached = await getCachedDocExtract(files);
+  if (cached && cached.text.length > 40) {
+    return { text: cached.text, model: cached.model, fromCache: true };
+  }
+  const mediaParts: GeminiPart[] = files.map((f) => ({
+    inline_data: { mime_type: f.mimeType, data: f.data }
+  }));
+  const res = await callGeminiSmart(
+    [
+      {
+        text: 'استخرج كامل نص الدرس وحقائقه وتعريفاته وعناوينه وشروطه وأمثلته بدقة حرفية ومنظمة بالعربية الفصيحة دون اختصار أو إضافة من خارج الصورة/الملف.'
+      },
+      ...mediaParts
+    ],
+    {
+      isJson: false,
+      maxTokens: 8192,
+      temperature: 0.1,
+      timeoutMs: 85000,
+      onProgress: (m) => onProgress?.('قراءة محتوى المرفق بدقة — ' + m)
+    }
+  );
+  const txt = String(res.text || '').trim();
+  if (txt.length >= 40) await setCachedDocExtract(files, txt, res.model);
+  return { text: txt, model: res.model, fromCache: false };
+}
+
+export async function runAcademicCriticPass(
+  questions: Question[],
+  contextHeader: string,
+  optionCount: number,
+  levelId?: LevelId,
+  onProgress?: (msg: string) => void
+): Promise<Question[]> {
+  if (!questions.length) return questions;
+  try {
+    const slim = questions.map((q, i) => ({
+      idx: i,
+      type: q.type,
+      text: q.text,
+      options: q.options,
+      correctIndex: q.correctIndex,
+      correctAnswer: q.correctAnswer,
+      explanation: q.explanation,
+      sourceQuote: q.sourceQuote
+    }));
+    const pr =
+      'أنت محرّر ومُحكّم اختبارات مدرسية صارم (المرحلة الثانية — المراجعة النقدية).\n' +
+      CLASSROOM_CHARTER +
+      '\nافحص هذه الأسئلة وأصلح أي خلل فوراً (سؤال غامض، مشتت ضعيف أو مكشوف الطول، خروج عن نص الدرس، أو نقص تشكيل للمستوى L1) ثم أعد القائمة مصحّحة بنفس العدد (' + questions.length + ') تماماً.\n' +
+      (levelId === 'L1' ? 'تنبيه: هذا مستوى البراعم (5–8 سنوات) — تأكد من البساطة والتشكيل الكامل.\n' : '') +
+      'المرجع العلمي:\n' + contextHeader.slice(0, 3600) + '\n\n' +
+      'الأسئلة للمراجعة:\n' + JSON.stringify({ questions: slim }) + '\n' +
+      'أرجع JSON فقط: {"questions":[...]} بنفس المفاتيح.';
+
+    const res = await callGeminiSmart([{ text: pr }], {
+      isJson: true,
+      maxTokens: 16384,
+      temperature: 0.2,
+      timeoutMs: 75000,
+      onProgress
+    });
+    const parsed = safeParseAIJson<{ questions?: Partial<Question>[] }>(res.text);
+    const fixed = Array.isArray(parsed?.questions) ? parsed.questions : [];
+    if (fixed.length !== questions.length) return questions;
+    return balanceAndShuffleMcqList(
+      fixed.map((fq, idx) => normalizeQuestion({ ...questions[idx], ...fq }, idx, questions[idx].id.split('_')[0] || 'Q', optionCount))
+    );
+  } catch (_) {
+    return questions;
+  }
+}
+
+export async function parseQuestionsFromExamPhotos(
+  files: UploadedFile[],
+  onProgress?: (msg: string) => void
+): Promise<{ title: string; subject: string; questions: Question[]; model: string }> {
+  if (!files || !files.length) throw new Error('أرفق صورة ورقة الاختبار المطبوعة أولاً.');
+  const mediaParts: GeminiPart[] = files.map((f) => ({
+    inline_data: { mime_type: f.mimeType, data: f.data }
+  }));
+  const pr =
+    'أنت خبير رقمنة اختبارات ورقية (OCR Quiz Parser).\n' +
+    'استخرج جميع الأسئلة الموجودة في هذه الصور حرفياً كما هي بدقة عربية كاملة مع خياراتها، وحدّد الإجابة الصحيحة (correctIndex) أو الإجابة النموذجية (correctAnswer) مع تعليل مختصر لكل سؤال.\n' +
+    'أرجع JSON صالحاً فقط:\n' +
+    '{"title":"","subject":"","questions":[{"type":"mcq|tf|short","text":"","options":["","","",""],"correctIndex":0,"correctAnswer":"","points":1,"bloom":"تذكر|فهم|تطبيق","explanation":""}]}';
+  const res = await callGeminiSmart([{ text: pr }, ...mediaParts], {
+    isJson: true,
+    maxTokens: 16384,
+    temperature: 0.1,
+    timeoutMs: 85000,
+    onProgress: (m) => onProgress?.('استخراج أسئلة الورقة المصوّرة — ' + m)
+  });
+  const parsed = safeParseAIJson<{ title?: string; subject?: string; questions?: Partial<Question>[] }>(res.text);
+  const rawList = Array.isArray(parsed?.questions) ? parsed.questions : [];
+  if (!rawList.length) throw new Error('لم يُعثر على أسئلة واضحة في الصورة المرفقة.');
+  const qs = balanceAndShuffleMcqList(
+    rawList.map((q, i) => normalizeQuestion(q, i, 'OCR', Array.isArray(q.options) && q.options.length >= 3 ? q.options.length : 4))
+  );
+  return {
+    title: String(parsed?.title || 'اختبار مستورد من ورقة مصوّرة').trim(),
+    subject: String(parsed?.subject || 'عام').trim(),
+    questions: qs,
+    model: res.model
+  };
+}
+
+export function computeArabicDiacritizationPct(questions: Question[]): number {
+  const combined = (questions || [])
+    .flatMap((q) => [q.text || '', ...(q.options || [])])
+    .join(' ');
+  const letters = combined.match(/[\u0621-\u064A]/g) || [];
+  if (!letters.length) return 100;
+  const marks = combined.match(/[\u064B-\u0652]/g) || [];
+  return Math.min(100, Math.round((marks.length / letters.length) * 100));
+}
+
+export async function generateParallelFormB(
+  questions: Question[],
+  title: string,
+  subject: string,
+  onProgress?: (msg: string) => void
+): Promise<{ questions: Question[]; model: string }> {
+  if (!questions.length) throw new Error('أضف أسئلة أولاً لتوليد نموذج (ب) متكافئ.');
+  const slim = questions.map((q, i) => ({
+    idx: i,
+    type: q.type,
+    text: q.text,
+    options: q.options,
+    correctIndex: q.correctIndex,
+    correctAnswer: q.correctAnswer,
+    points: q.points || 1,
+    bloom: q.bloom || 'فهم',
+    sourceQuote: q.sourceQuote || ''
+  }));
+  const pr =
+    'أنت خبير قياس تربوي وبناء نماذج اختبارات متكافئة (نموذج ب ضد الغش).\n' +
+    CLASSROOM_CHARTER +
+    '\nالمطلوب: أنشئ نموذج (ب) مكافئاً تماماً في الصعوبة والأهداف العلمية لـ (' + questions.length + ') سؤالاً من نفس الدرس («' + title + '» — ' + subject + ')، لكن بصياغات جديدة وزوايا سؤال مختلفة تماماً ومشتتات جديدة لمنع النقل بين الإخوة والزملاء.\n' +
+    'الأسئلة الأصلية (نموذج أ):\n' + JSON.stringify({ questions: slim }) + '\n' +
+    'أرجع JSON صالحاً فقط بنفس العدد (' + questions.length + ') والمفاتيح: {"questions":[{"type":"mcq|tf|short|order|match","text":"","options":[],"correctIndex":0,"correctAnswer":"","acceptedAnswers":[],"items":[],"pairs":[],"points":1,"bloom":"","skill":"","explanation":"","sourceQuote":""}]}';
+
+  onProgress?.('جارٍ بناء نموذج (ب) متكافئ بصياغات مختلفة...');
+  const res = await callGeminiSmart([{ text: pr }], {
+    isJson: true,
+    maxTokens: 16384,
+    temperature: 0.45,
+    timeoutMs: 85000,
+    onProgress
+  });
+  const parsed = safeParseAIJson<{ questions?: Partial<Question>[] }>(res.text);
+  const rawList = Array.isArray(parsed?.questions) ? parsed.questions : [];
+  if (!rawList.length) throw new Error('تعذّر توليد النموذج المتكافئ (ب).');
+  const outQs = balanceAndShuffleMcqList(
+    rawList.map((q, i) => {
+      const optLen = questions[i]?.type === 'mcq' && questions[i].options.length >= 3 ? questions[i].options.length : 4;
+      return normalizeQuestion(q, i, 'FB', optLen);
+    })
+  );
+  return { questions: outQs, model: res.model };
 }

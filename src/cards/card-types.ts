@@ -18,7 +18,7 @@ export type CardThemeId =
   | 'forest_calm'
   | 'sunset_coral';
 
-export type CardRatio = '1:1' | '4:5' | '9:16' | '16:9';
+export type CardRatio = '1:1' | '4:5' | '3:4' | '9:16' | '16:9';
 export type CardSignMode = 'school' | 'fb_gold' | 'cam_gold' | 'none';
 export type CardHeroStyle = 'top_banner' | 'subtle_bg';
 
@@ -50,6 +50,11 @@ export interface EduCardDeck {
   fontScale: number;
   signMode: CardSignMode;
   heroStyle: CardHeroStyle;
+  pureWhitePrint?: boolean;
+  frostedCard?: boolean;
+  signPos?: 'left' | 'right';
+  hideSlideNum?: boolean;
+  linkedExamId?: string;
   slides: EduCardSlide[];
   savedAt?: string;
 }
@@ -95,40 +100,302 @@ export const CARD_FORMATS: Array<{ id: CardFormat; name: string; icon: string }>
 
 export const CARD_AI_STYLES: Array<{ id: string; name: string; prompt: string }> = [
   {
+    id: 'islamic_arabesque',
+    name: 'زخرفة إسلامية أندلسية 3D',
+    prompt: 'Museum-grade Islamic geometric arabesque 3D relief, carved warm ivory arch, subtle 24k gold lantern glow, open book on wooden stand, serene architectural shadows, zero living beings'
+  },
+  {
     id: 'glass_3d',
-    name: 'زجاج أبل 3D عصري',
-    prompt: 'Ultra-clean Apple Keynote minimalist 3D glass and anodized matte studio illustration, luminous soft rim lighting, crisp architectural clarity'
+    name: 'زجاجي 3D عصري نقي',
+    prompt: 'Ultra-clean minimalist 3D frosted glass and anodized matte studio geometric illustration, luminous soft rim lighting, crisp architectural clarity, zero living beings'
   },
   {
     id: 'papercut',
     name: 'ديوراما ورقية مضيئة',
-    prompt: 'Artisanal multi-layered 3D paper-cut lightbox diorama, warm golden backlit depth, crisp soft shadows, vibrant warm educational palette'
+    prompt: 'Artisanal multi-layered 3D paper-cut lightbox diorama with mosque domes, crescent, lanterns, and open books, warm golden backlit depth, zero living beings'
   },
   {
     id: 'gold_sculpt',
     name: 'نحت ذهبي فاخر',
-    prompt: 'Museum-grade sculpted brushed 24k gold and ivory minimalist geometric emblem under soft warm studio spotlight, high-contrast elegance'
+    prompt: 'Museum-grade sculpted brushed 24k gold and ivory minimalist Islamic geometric emblem under soft warm studio spotlight, high-contrast elegance, zero living beings'
   },
   {
     id: 'watercolor',
     name: 'ألوان مائية مشرقة',
-    prompt: 'Luminous fine-art educational watercolor illustration on crisp textured cotton paper, radiant gold, turquoise and coral strokes, airy clean composition'
+    prompt: 'Luminous fine-art educational watercolor illustration on crisp textured cotton paper, radiant gold, emerald and warm cream botanical motifs, airy clean composition, zero living beings'
   },
   {
     id: 'kids_3d',
-    name: 'حكاية براعم دافئة 3D',
-    prompt: 'Cheerful Pixar-inspired bright 3D educational miniature scene, sunlit joyful warm colors, friendly clean storybook charm, soft bokeh'
+    name: 'براعم التوحيد الدافئة 3D',
+    prompt: 'Cheerful sunlit 3D educational miniature scene with open colorful books, golden stars, crescent, and geometric building blocks, warm joyful colors, soft bokeh, strictly zero characters or animals'
   },
   {
     id: 'editorial',
     name: 'معماري تحريري نقي',
-    prompt: 'High-fashion Pentagram Swiss editorial studio photography, sunlit alabaster architectural shadows, refined minimalist symbolic object'
+    prompt: 'Minimalist Swiss architectural studio photography, sunlit alabaster arches and shadows, refined symbolic educational objects, zero living beings'
   }
 ];
 
 export function cardDimsForRatio(ratio: CardRatio): { W: number; H: number } {
   if (ratio === '1:1') return { W: 1080, H: 1080 };
+  if (ratio === '3:4') return { W: 1080, H: 1440 };
   if (ratio === '9:16') return { W: 1080, H: 1920 };
   if (ratio === '16:9') return { W: 1600, H: 900 };
   return { W: 1080, H: 1350 };
 }
+
+export interface SubjectCardTemplate {
+  id: string;
+  label: string;
+  subject: string;
+  format: CardFormat;
+  theme: CardThemeId;
+  ratio: CardRatio;
+  slide: EduCardSlide;
+}
+
+export const SUBJECT_CARD_TEMPLATES: SubjectCardTemplate[] = [
+  {
+    id: 'hadith',
+    label: '📖 حديث شريف',
+    subject: 'الحديث الشريف',
+    format: 'quote',
+    theme: 'emerald_andalus',
+    ratio: '1:1',
+    slide: {
+      badge: 'الحديث الشريف وفوائده',
+      heading: 'إنّما الأعمالُ *بالنيّات*',
+      subtitle: 'عن عمر بن الخطاب رضي الله عنه قال: سمعتُ رسول الله ﷺ يقول: «إنما الأعمال بالنيات...» [متفق عليه]',
+      items: [
+        { title: 'المعنى الإجمالي', text: 'صحة العمل وقبوله عند الله مرتبطان بإخلاص *النيّة*.' },
+        { title: 'فائدة عملية', text: 'استحضار النيّة يحوّل العادات اليومية إلى *عبادات مأجورة*.' },
+        { title: 'تطبيق للطالب', text: 'انْوِ بطلب العلم رضا الله ونفع الأمة.' }
+      ],
+      takeaway: 'أصلِح نيّتك قبل كل عمل؛ فالنيّة الصالحة تُضاعف الأجر.'
+    }
+  },
+  {
+    id: 'grammar',
+    label: '📐 قاعدة نحوية',
+    subject: 'قواعد اللغة العربية',
+    format: 'formula',
+    theme: 'cobalt_apple',
+    ratio: '3:4',
+    slide: {
+      badge: 'القاعدة النحوية الميسّرة',
+      heading: 'الفاعلُ *مرفوعٌ* دائماً',
+      subtitle: 'اسمٌ يدلّ على من قام بالفعل أو اتّصف به',
+      items: [
+        { title: 'القاعدة الذهبية', text: 'اسأل عن الفاعل بـ *«مَنْ؟»* قبل الفعل لتحدّده فوراً.' },
+        { title: 'مثال وإعراب', text: 'كتبَ *الطالبُ* الدرسَ ← الطالبُ: فاعل مرفوع وعلامة رفعه الضمة.' },
+        { title: 'علامات الرفع', text: 'الضمة للمفرد، الألف للمثنّى، والواو لجمع المذكّر السالم.' }
+      ],
+      takeaway: 'ابحث عن الفعل أولاً ثم اسأل «مَن الذي فعل؟» تجد الفاعل بدقة.'
+    }
+  },
+  {
+    id: 'fiqh_compare',
+    label: '⚖️ مقارنة فقهية',
+    subject: 'الفقه الإسلامي',
+    format: 'compare',
+    theme: 'warm_parchment',
+    ratio: '4:5',
+    slide: {
+      badge: 'مقارنة فقهية واضحة',
+      heading: 'الفرق بين *الركن* و*الشرط*',
+      subtitle: 'تمييز دقيق يساعد الطالب على ضبط أحكام العبادات',
+      rightTitle: 'الركن (داخل العبادة)',
+      leftTitle: 'الشرط (قبل العبادة)',
+      items: [
+        { title: 'موضعه', text: 'جزء أساسي داخل ماهية العبادة نفسها.' },
+        { title: 'أثر تركه', text: 'تبطل العبادة بتركه ولا تُجبر.' },
+        { title: 'مثال', text: 'الركوع والسجود وقراءة الفاتحة في الصلاة.' },
+        { title: 'موضعه', text: 'أمر خارج عن ماهية العبادة يسبقها ويستمر فيها.' },
+        { title: 'أثر تركه', text: 'لا تصح العبادة بدونه مع القدرة.' },
+        { title: 'مثال', text: 'الوضوء، استقبال القبلة، ودخول الوقت.' }
+      ],
+      takeaway: 'الشرط يسبق العبادة ويمهّد لها، والركن يقوم في صلبها.'
+    }
+  },
+  {
+    id: 'seerah_timeline',
+    label: '⏳ خط زمني للسيرة',
+    subject: 'السيرة النبوية',
+    format: 'timeline',
+    theme: 'royal_marble',
+    ratio: '3:4',
+    slide: {
+      badge: 'محطات مضيئة في السيرة',
+      heading: 'أبرز محطات *العهد المكي والمدني*',
+      subtitle: 'تسلسل زمني واضح لربط الأحداث التاريخية',
+      items: [
+        { title: 'البعثة النبوية', text: 'نزول الوحي في غار حراء وبدء الدعوة إلى التوحيد.' },
+        { title: 'الهجرة إلى المدينة', text: 'بناء المسجد النبوي والمؤاخاة بين المهاجرين والأنصار.' },
+        { title: 'غزوة بدر الكبرى', text: 'أول نصر فاصل في السنة الثانية للهجرة.' },
+        { title: 'فتح مكة المكرمة', text: 'دخول مكة بالتواضع والعفو العام في السنة الثامنة للهجرة.' }
+      ],
+      takeaway: 'ترتيب الأحداث زمنياً يرسّخ فهم السيرة النبوية وحِكمها.'
+    }
+  },
+  {
+    id: 'math_problem',
+    label: '🧮 مسألة رياضية',
+    subject: 'الرياضيات',
+    format: 'steps',
+    theme: 'ocean_science',
+    ratio: '4:5',
+    slide: {
+      badge: 'خطوات حل المسألة',
+      heading: 'حساب *النسبة المئوية* بسهولة',
+      subtitle: 'مثال محلول: حصل طالب على 18 من 20؛ كم نسبته المئوية؟',
+      items: [
+        { title: '1. اكتب الكسر', text: 'الجزء ÷ الكل = 18 ÷ 20.' },
+        { title: '2. بسّط أو اضرب بـ 100', text: '(18 × 100) ÷ 20 = 1800 ÷ 20.' },
+        { title: '3. الناتج النهائي', text: 'النسبة المئوية = *90%* (تقدير ممتاز).' }
+      ],
+      takeaway: 'دائماً: النسبة المئوية = (الجزء ÷ الكل) × 100.'
+    }
+  },
+  {
+    id: 'concept_map',
+    label: '🗺️ خريطة مفاهيم',
+    subject: 'أصول الدين',
+    format: 'mindmap',
+    theme: 'andalus_mint',
+    ratio: '1:1',
+    slide: {
+      badge: 'خريطة ذهنية شاملة',
+      heading: 'شروط *لا إله إلا الله*',
+      subtitle: 'نظرة بصرية جامعة لأهم الشروط في بطاقة واحدة',
+      items: [
+        { title: 'العلم واليقين', text: 'معرفة معناها المنافي للجهل والشك.' },
+        { title: 'القبول والانقياد', text: 'قبولها بالقلب والعمل بمقتضاها.' },
+        { title: 'الصدق والإخلاص', text: 'تصفية العمل لله وحده بلا رياء.' },
+        { title: 'المحبة', text: 'محبة الله ورسوله وأهل التوحيد.' }
+      ],
+      takeaway: 'لا إله إلا الله مفتاح الجنة، وأسنان المفتاح هي شروطها!'
+    }
+  }
+,
+  {
+    id: 'tajweed',
+    label: '🎙️ أحكام التجويد',
+    subject: 'التلاوة والتجويد',
+    format: 'concept',
+    theme: 'forest_calm',
+    ratio: '3:4',
+    slide: {
+      badge: 'أحكام النون الساكنة والتنوين',
+      heading: 'حكم *الإظهار الحلقي*',
+      subtitle: 'إخراج الحرف من مخرجه من غير غنّة زائدة إذا تلاه أحد حروف الحلق الستة',
+      items: [
+        { title: 'حروف الإظهار الستة', text: 'الهمزة، الهاء، العين، الحاء، الغين، الخاء (*أخي هاك علماً حازه غير خاسر*).' },
+        { title: 'مثال مع النون', text: '﴿مِنْ خَوْفٍ﴾ — ﴿يَنْهَوْنَ﴾.' },
+        { title: 'مثال مع التنوين', text: '﴿عَلِيمٌ حَكِيمٌ﴾ — ﴿سَمِيعٌ عَلِيمٌ﴾.' }
+      ],
+      takeaway: 'اضبط مخرج النون بوضوح تام دون غنّة زائدة عند حروف الحلق.'
+    }
+  },
+  {
+    id: 'irab',
+    label: '✍️ الإعراب الميسّر',
+    subject: 'النحو والإعراب',
+    format: 'steps',
+    theme: 'royal_night',
+    ratio: '4:5',
+    slide: {
+      badge: 'تطبيق إعرابي خطوة بخطوة',
+      heading: 'كيف تُعرب *الجملة الفعلية* بدقة؟',
+      subtitle: 'المثال: «قرأَ الطالبُ الكتابَ صباحاً»',
+      items: [
+        { title: '1. حدّد الفعل وزمنه', text: 'قرأَ: فعل ماضٍ مبني على *الفتح* الظاهر.' },
+        { title: '2. اسأل: مَن الذي فعل؟', text: 'الطالبُ: فاعل مرفوع وعلامة رفعه *الضمة*.' },
+        { title: '3. اسأل: ماذا فعل؟', text: 'الكتابَ: مفعول به منصوب وعلامة نصبه *الفتحة*.' },
+        { title: '4. اسأل: متى فعل؟', text: 'صباحاً: مفعول فيه ظرف زمان منصوب بالفتحة.' }
+      ],
+      takeaway: 'مفاتيح الإعراب السريعة: مَن = فاعل، ماذا = مفعول به، متى/أين = ظرف.'
+    }
+  },
+  {
+    id: 'surah_map',
+    label: '📜 خريطة سورة',
+    subject: 'القرآن الكريم',
+    format: 'mindmap',
+    theme: 'obsidian_gold',
+    ratio: '1:1',
+    slide: {
+      badge: 'تدبّر وخريطة السورة',
+      heading: 'خريطة *سورة الفاتحة*',
+      subtitle: 'أعظم سورة في القرآن الكريم — 7 آيات تجمع أصول التوحيد والهداية',
+      items: [
+        { title: 'الثناء والحمد', text: 'الحمد لله رب العالمين الرحمن الرحيم مالك يوم الدين.' },
+        { title: 'إفراد العبادة', text: '﴿إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ﴾ — قمة الإخلاص.' },
+        { title: 'دعاء الهداية', text: 'طلب الصراط المستقيم: طريق الأنبياء والصالحين.' },
+        { title: 'التحذير من الانحراف', text: 'تجنّب طريق العلم بلا عمل، والعمل بلا علم.' }
+      ],
+      takeaway: 'الفاتحة حوار يومي بين العبد وربّه؛ استشعر معانيها في كل ركعة.'
+    }
+  },
+  {
+    id: 'science_exp',
+    label: '🔬 تجربة علمية',
+    subject: 'العلوم',
+    format: 'steps',
+    theme: 'ocean_science',
+    ratio: '3:4',
+    slide: {
+      badge: 'المنهج العلمي التطبيقي',
+      heading: 'دورة *الماء* في الطبيعة',
+      subtitle: 'كيف ينتقل الماء بين البحار والسماء والأرض بشكل مستمر؟',
+      items: [
+        { title: 'التبخّر', text: 'تسخّن الشمس ماء البحار فيتحوّل إلى *بخار ماء* يصعد للأعلى.' },
+        { title: 'التكاثف', text: 'يبرد البخار في طبقات الجو العليا فيشكّل *الغيوم*.' },
+        { title: 'الهطول', text: 'تثقل قطرات الماء فتسقط مطراً أو ثلجاً يروي الأرض.' }
+      ],
+      takeaway: 'التبخّر ← التكاثف ← الهطول: دورة ربّانية تحفظ الحياة على الأرض.'
+    }
+  },
+  {
+    id: 'spelling_rule',
+    label: '✏️ قاعدة إملائية',
+    subject: 'الإملاء العربي',
+    format: 'compare',
+    theme: 'swiss_ivory',
+    ratio: '4:5',
+    slide: {
+      badge: 'وداعاً للأخطاء الإملائية',
+      heading: 'الفرق بين *التاء المربوطة* و*الهاء*',
+      subtitle: 'اختبار عملي سريع في 5 ثوانٍ فقط',
+      rightTitle: 'التاء المربوطة (ة)',
+      leftTitle: 'الهاء الأصلية (ه)',
+      items: [
+        { title: 'عند الوقف', text: 'تُنطق هاءً (مدرسه).' },
+        { title: 'عند التحريك/الوصل', text: 'تُنطق *تاءً* واضحة (مدرسةُ التوحيد).' },
+        { title: 'أمثلة صحيحة', text: 'شجرة، حديقة، قراءة، شهادة.' },
+        { title: 'عند الوقف', text: 'تُنطق هاءً (وجه).' },
+        { title: 'عند التحريك/الوصل', text: 'تبقى *هاءً* ولا تنقلب تاءً (وجهُ الخير).' },
+        { title: 'أمثلة صحيحة', text: 'مياه، منبّه، فقه، إله.' }
+      ],
+      takeaway: 'نوّن الكلمة أو أضف لها كلمة بعدها: إن نُطقت تاءً فهي (ة) بنقطتين!'
+    }
+  },
+  {
+    id: 'announcement',
+    label: '📣 إعلان / دعوة',
+    subject: 'إعلان مدرسي',
+    format: 'story',
+    theme: 'crimson_gold',
+    ratio: '1:1',
+    slide: {
+      badge: 'دعوة خاصة • مدرسة التوحيد',
+      heading: 'مسابقة *التفوّق والتميّز* الأسبوعية',
+      subtitle: 'يسرّ إدارة مدرسة التوحيد دعوتكم للمشاركة الفاعلة والتنافس الشريف',
+      items: [
+        { title: 'الموعد', text: 'يوم الجمعة الساعة *الثامنة مساءً* عبر بوابة الاختبارات الذكية.' },
+        { title: 'الفئات المستهدفة', text: 'جميع المستويات الثلاثة (البراعم، الأشبال، والروّاد).' },
+        { title: 'التكريم', text: 'شهادات تقدير فورية ولوحة شرف لأوائل كل مستوى.' }
+      ],
+      takeaway: 'بادر بالمراجعة الهادئة؛ فالمثابرة تصنع التميّز!'
+    }
+  }
+];

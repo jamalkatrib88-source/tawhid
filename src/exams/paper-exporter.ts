@@ -1,3 +1,4 @@
+import { formatDualDate } from '../awards/certificate-engine';
 import { appState, esc, getActiveLevelMeta, resolveGradeLabel } from '../core/state';
 import type { Question, StudentResult } from '../core/types';
 import { triggerBlobDownload, toast } from '../core/native-bridge';
@@ -226,4 +227,101 @@ export function exportGradebookSheet(title: string, results: StudentResult[]): v
     'كشف_علامات_' + title.slice(0, 22).replace(/\s+/g, '_') + '_A4.html'
   );
   toast('تم تصدير كشف العلامات الصفّي الرسمي A4 بنجاح.');
+}
+
+/**
+ * v106.0 Clean RTL Microsoft Word (.doc) Export (opens directly in MS Word / LibreOffice / Google Docs!)
+ */
+export function exportExamAsWordDoc(
+  title: string,
+  subject: string,
+  durationMin: number,
+  questions: Question[]
+): void {
+  if (!questions.length) { toast('لا توجد أسئلة لتصديرها إلى Word.'); return; }
+  const letters = ['أ', 'ب', 'ج', 'د', 'هـ'];
+  const totalPts = questions.reduce((s, q) => s + (Number(q.points) || 1), 0);
+  const qRows = questions.map((q, i) => {
+    let body = '';
+    if (q.type === 'mcq' || q.type === 'tf') {
+      body = '<p style="margin:4px 18px 8px;">' + (q.options || []).map((o, k) => (letters[k] || String(k + 1)) + ') ' + esc(o)).join(' &nbsp;&nbsp;&nbsp; ') + '</p>';
+    } else if (q.type === 'order') {
+      body = '<p style="margin:4px 18px 8px;">رتّب ما يلي: ' + (q.items || []).map((it) => '[ ' + esc(it) + ' ]').join(' — ') + '</p>';
+    } else if (q.type === 'match') {
+      body = '<p style="margin:4px 18px 8px;">' + (q.pairs || []).map((p, k) => (k + 1) + '. ' + esc(p.left) + ' ⇄ ..........').join('<br/>') + '</p>';
+    } else {
+      body = '<p style="margin:4px 18px 10px;">الإجابة: ...........................................................................</p>';
+    }
+    return '<div style="margin-bottom:10px;"><p style="margin:0;font-weight:bold;">' + (i + 1) + '. ' + esc(q.text) + ' <span style="font-weight:normal;color:#475569;">(' + (q.points || 1) + ' د)</span></p>' + body + '</div>';
+  }).join('');
+
+  const keyRows = questions.map((q, i) => {
+    const ans = q.type === 'short' ? (q.correctAnswer || '—')
+      : q.type === 'order' ? (q.items || []).join(' ← ')
+      : q.type === 'match' ? (q.pairs || []).map((p) => p.left + ' = ' + p.right).join(' | ')
+      : (q.options?.[q.correctIndex] || '—');
+    return '<tr><td style="border:1px solid #94A3B8;padding:4px 8px;text-align:center;">' + (i + 1) + '</td><td style="border:1px solid #94A3B8;padding:4px 8px;">' + esc(ans) + '</td><td style="border:1px solid #94A3B8;padding:4px 8px;">' + esc(q.explanation || '—') + '</td></tr>';
+  }).join('');
+
+  const docHtml =
+    '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40" lang="ar" dir="rtl"><head><meta charset="utf-8"><title>' + esc(title) + '</title></head>' +
+    '<body style="font-family:Arial,Tahoma,sans-serif;direction:rtl;text-align:right;color:#0F172A;line-height:1.6;">' +
+    '<p style="text-align:center;font-size:14pt;font-weight:bold;margin:0 0 6px;">بسم الله الرحمن الرحيم</p>' +
+    '<table style="width:100%;border-collapse:collapse;margin-bottom:14px;"><tr>' +
+      '<td style="border:1px solid #334155;padding:6px 10px;"><strong>' + esc(appState.settings.schoolName) + '</strong><br/>المادة: ' + esc(subject || 'عام') + '</td>' +
+      '<td style="border:1px solid #334155;padding:6px 10px;text-align:center;"><strong>' + esc(title) + '</strong><br/>المدة: ' + durationMin + ' دقيقة • الدرجة: ' + totalPts + '</td>' +
+      '<td style="border:1px solid #334155;padding:6px 10px;">اسم الطالب: .........................<br/>التاريخ: ' + esc(formatDualDate()) + '</td>' +
+    '</tr></table>' +
+    qRows +
+    '<br style="page-break-before:always;"/>' +
+    '<h3 style="margin:0 0 8px;">🔑 مفتاح الإجابة للمعلم — ' + esc(title) + '</h3>' +
+    '<table style="width:100%;border-collapse:collapse;font-size:11pt;"><thead><tr style="background:#F1F5F9;"><th style="border:1px solid #94A3B8;padding:5px;">#</th><th style="border:1px solid #94A3B8;padding:5px;">الإجابة الصحيحة</th><th style="border:1px solid #94A3B8;padding:5px;">التعليل</th></tr></thead><tbody>' + keyRows + '</tbody></table>' +
+    '<p style="margin-top:16px;text-align:left;font-weight:bold;">إشراف: ' + esc(appState.settings.signature) + '</p></body></html>';
+
+  triggerBlobDownload(new Blob(['\uFEFF' + docHtml], { type: 'application/msword;charset=utf-8' }), 'Tawhid_Exam_' + Date.now() + '.doc');
+  toast('📘 تم تصدير الاختبار كملف Word (.doc) عربي RTL قابل للتعديل!', 'ok');
+}
+
+/**
+ * v106.0 Annotated Post-Exam Study Booklet (Questions + Answers + Explanations + Source Quotes)
+ */
+export function exportAnnotatedStudyBooklet(
+  title: string,
+  subject: string,
+  questions: Question[]
+): void {
+  if (!questions.length) { toast('لا توجد أسئلة لتصدير كتيّب المراجعة.'); return; }
+  const cardsHtml = questions.map((q, i) => {
+    const ans = q.type === 'short' ? (q.correctAnswer || '—')
+      : q.type === 'order' ? (q.items || []).join(' ← ')
+      : q.type === 'match' ? (q.pairs || []).map((p) => p.left + ' ⇄ ' + p.right).join(' • ')
+      : (q.options?.[q.correctIndex] || '—');
+    return '<div class="sb-q">' +
+      '<div class="sb-qt">' + (i + 1) + '. ' + esc(q.text) + '</div>' +
+      '<div class="sb-ans">✔️ الإجابة الصحيحة: ' + esc(ans) + '</div>' +
+      (q.explanation ? '<div class="sb-exp">💡 الشرح التربوي: ' + esc(q.explanation) + '</div>' : '') +
+      (q.sourceQuote ? '<div class="sb-src">📖 الدليل من الدرس: ' + esc(q.sourceQuote) + '</div>' : '') +
+    '</div>';
+  }).join('');
+
+  const html =
+    '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>كتيّب المراجعة المشروح — ' + esc(title) + '</title><style>' +
+    '@page{size:A4 portrait;margin:12mm;}body{font-family:Cairo,Tahoma,sans-serif;background:#FBF6EE;color:#2A180B;margin:0;padding:18px;line-height:1.65;}' +
+    '.sb-wrap{max-width:780px;margin:0 auto;background:#FFFFFF;border:1.5px solid #D97706;border-radius:18px;padding:22px;}' +
+    '.sb-hd{background:linear-gradient(135deg,#8B3F0C,#C96A1B);color:#FFF;padding:16px;border-radius:14px;text-align:center;margin-bottom:16px;border-bottom:4px solid #16A34A;}' +
+    '.sb-q{border:1px solid #E2D6C1;border-radius:12px;padding:12px 14px;margin-bottom:10px;page-break-inside:avoid;}' +
+    '.sb-qt{font-weight:900;font-size:15px;margin-bottom:6px;}' +
+    '.sb-ans{font-weight:800;color:#15803D;font-size:14px;margin-bottom:4px;}' +
+    '.sb-exp{font-size:13px;color:#475569;margin-bottom:3px;}' +
+    '.sb-src{font-size:12px;color:#92400E;background:#FFFBEB;padding:4px 8px;border-radius:8px;display:inline-block;margin-top:3px;}' +
+    '.no-print{text-align:left;margin-bottom:10px;}@media print{.no-print{display:none!important;}body{background:#FFF;padding:0;}.sb-wrap{border:none;padding:0;}}' +
+    '</style></head><body><div class="sb-wrap">' +
+    '<div class="no-print"><button type="button" onclick="window.print()" style="padding:8px 16px;font-family:inherit;font-weight:900;background:#15803D;color:#fff;border:none;border-radius:10px;cursor:pointer;">🖨️ طباعة / حفظ PDF للطلاب</button></div>' +
+    '<div class="sb-hd"><div style="font-size:13px;opacity:0.9;">' + esc(appState.settings.schoolName) + ' • ' + esc(subject || 'مراجعة') + '</div><h1 style="margin:4px 0 0;font-size:21px;">📖 كتيّب المراجعة المشروح: ' + esc(title) + '</h1></div>' +
+    cardsHtml +
+    '<div style="text-align:center;color:#7C5C3E;font-size:13px;font-weight:800;margin-top:14px;">إشراف: ' + esc(appState.settings.signature) + ' • ' + esc(formatDualDate()) + '</div>' +
+    '</div></body></html>';
+
+  triggerBlobDownload(new Blob([html], { type: 'text/html;charset=utf-8;' }), 'كتيب_المراجعة_المشروح_' + Date.now() + '.html');
+  toast('📖 تم تصدير كتيّب المراجعة المشروح (السؤال + الإجابة + التعليل + الدليل) للطلاب!', 'ok');
 }

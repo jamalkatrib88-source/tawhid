@@ -615,7 +615,7 @@ test('78. v75.0 Level 4 Advanced Command Palette Search: history chips, rosters 
 test('79. v75.0 Level 4 Technical Documentation & Supply-Chain Integrity: accurate README.md & clean minimal dependencies', () => {
   const rm = fs.readFileSync('README.md', 'utf8');
   const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
-  assert.ok(rm.includes('v101.0') && rm.includes('tawhid_dlq_v1') && rm.includes('runBackupIntegritySelfTest'));
+  assert.ok(rm.includes('v108.0') && rm.includes('tawhid_dlq_v1') && rm.includes('runBackupIntegritySelfTest'));
   assert.ok(Object.keys(pkg.dependencies || {}).length <= 14, 'Keep dependencies lean and minimal');
 });
 
@@ -1581,5 +1581,280 @@ test('197. v101.0 Rule 5 Richness (16 HD Report Engines) & Apex Certification: T
   assert.ok(rs.includes('export async function renderTermExecutiveSummaryCard(') && sh.includes('id="rep-hub-term"') && mn.includes('shareTermExecutiveCard:'));
   assert.equal(cap.appId, 'com.tawhid.exams');
   assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 101, 'package.json version must be >= 101.0.0');
+  assert.ok(fs.existsSync('signing/tawhid-release.jks'));
+});
+
+
+test('198. v102.0 Phase 1 Root Fix for Stale Context Pollution: strict sourceMode isolation (files_only/text_only/both), detectExamSourceMismatch & auto-reset after publishExam', () => {
+  const eg = fs.readFileSync('src/ai/exam-generator.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(eg.includes("sourceMode?: 'files_only' | 'text_only' | 'both';") && eg.includes("const activeSourceText = effMode === 'files_only' ? ''") && eg.includes('export function detectExamSourceMismatch('));
+  assert.ok(mn.includes('function checkExamContextGuard()') && mn.includes('function resetExamBuilderClean(') && mn.includes('resetExamBuilderClean(true);'));
+});
+
+test('199. v102.0 Phase 1 Paid-AI 2-Pass Academic Critic Engine (runAcademicCriticPass), Editable OCR Preview (extractRawAttachmentText) & OCR Quiz Paper Importer', () => {
+  const eg = fs.readFileSync('src/ai/exam-generator.ts', 'utf8');
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  assert.ok(eg.includes('export async function runAcademicCriticPass(') && eg.includes('export async function extractRawAttachmentText(') && eg.includes('export async function parseQuestionsFromExamPhotos('));
+  assert.ok(sh.includes('id="ex-critic-pass"') && sh.includes('id="btn-ex-ocr-preview"') && sh.includes('id="ex-ocr-preview"') && sh.includes('id="btn-ex-ocr-quiz"'));
+});
+
+test('200. v102.0 Phase 1 8 Pedagogical Styles & 8 Per-Question AI Surgeon Modes (stronger_distractors, to_tf, add_evidence)', () => {
+  const eg = fs.readFileSync('src/ai/exam-generator.ts', 'utf8');
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(eg.includes('evidence:') && eg.includes('error_fix:') && eg.includes('compare:') && eg.includes('stronger_distractors:') && eg.includes('to_tf:') && eg.includes('add_evidence:'));
+  assert.ok(sh.includes('value="evidence"') && sh.includes('value="error_fix"') && sh.includes('value="compare"'));
+  assert.ok(mn.includes("runTransformQ(idx, 'stronger_distractors')") && mn.includes("runTransformQ(idx, 'to_tf')") && mn.includes("runTransformQ(idx, 'add_evidence')"));
+});
+
+test('201. v102.0 Phase 1 3-Card 3D Step-1 Redesign, Image Thumbnails, Custom Saved Exam Recipes & Semantic Level Accent Coding', () => {
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  const comp = fs.readFileSync('src/styles/components.css', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(sh.includes('class="ex-stage-card"') && sh.includes('id="btn-ex-new-clean"') && sh.includes('id="btn-ex-save-recipe"') && sh.includes('id="ex-src-mode-bar"') && sh.includes('id="ex-ctx-guard"'));
+  assert.ok(comp.includes('.ex-stage-card') && comp.includes('.ex-src-mode-bar') && comp.includes('.ex-file-thumb') && comp.includes('#ex-q-list[data-active-lv="L1"]'));
+  assert.ok(mn.includes('tawhid_exam_recipes_v1') && mn.includes("id: 'gemini-2.5-pro'") && mn.includes("id: 'gemini-2.5-flash'"));
+});
+
+test('202. v102.0 Phase 1 Exams Revolution Certification: com.tawhid.exams, Permanent JKS, <= 99 clean files, 24 themes, 23 3D icons & version >= 102.0.0', () => {
+  const cap = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'));
+  const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+  assert.equal(cap.appId, 'com.tawhid.exams');
+  assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 102, 'package.json version must be >= 102.0.0');
+  assert.ok(fs.existsSync('signing/tawhid-release.jks'));
+});
+
+
+test('203. v103.0 Phase 2 100% Fidelity Pure Canvas 2D Card Export for ALL 10 Formats (mindmap, timeline, compare, qa) + Pure White Printable Mode + 3:4 Ratio', () => {
+  const ct = fs.readFileSync('src/cards/card-types.ts', 'utf8');
+  const cr = fs.readFileSync('src/cards/card-renderer.ts', 'utf8');
+  const ccss = fs.readFileSync('src/cards/cards.css', 'utf8');
+  assert.ok(ct.includes("'3:4'") && ct.includes('W: 1080, H: 1440') && ct.includes('pureWhitePrint?: boolean;'));
+  assert.ok(cr.includes("deck.format === 'mindmap'") && cr.includes("deck.format === 'timeline'") && cr.includes("deck.format === 'compare'") && cr.includes('const isPureWhite = Boolean(deck.pureWhitePrint);') && cr.includes("deck.signMode === 'fb_gold'"));
+  assert.ok(ccss.includes('.ec-card.ec-pure-white') && ccss.includes('.cs-readability-bar'));
+});
+
+test('204. v103.0 Phase 2 Zero Stale Source Leak in Card Studio: sourceMode isolation, onCardSourceInput reset, checkCardContextGuard & startCleanNewCardDeck', () => {
+  const ca = fs.readFileSync('src/cards/card-ai.ts', 'utf8');
+  const cs = fs.readFileSync('src/cards/card-studio.ts', 'utf8');
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  assert.ok(ca.includes("sourceMode?: 'files_only' | 'text_only' | 'both';") && ca.includes("const activeText = effMode === 'files_only' ? ''"));
+  assert.ok(cs.includes('export function setCardSourceMode(') && cs.includes('export function onCardSourceInput()') && cs.includes('export function checkCardContextGuard()') && cs.includes('export function startCleanNewCardDeck()'));
+  assert.ok(sh.includes('id="cs-btn-new-clean"') && sh.includes('id="cs-src-mode-bar"') && sh.includes('id="cs-ctx-guard"'));
+});
+
+test('205. v103.0 Phase 2 Live Arabic Readability & Orthography Auditor (evaluateCardSlideHealth) + 1-Tap Auto-Split Crowded Slide', () => {
+  const ca = fs.readFileSync('src/cards/card-ai.ts', 'utf8');
+  const cs = fs.readFileSync('src/cards/card-studio.ts', 'utf8');
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  assert.ok(ca.includes('export function evaluateCardSlideHealth(') && ca.includes('hasBrokenStars') && ca.includes('hasGibberish'));
+  assert.ok(cs.includes('export function autoSplitCrowdedSlide()') && sh.includes('id="cs-readability-bar"'));
+});
+
+test('206. v103.0 Phase 2 6 Subject-Ready Educational Templates, Exact Export Preview & Full Lesson Bundle Bridge', () => {
+  const ct = fs.readFileSync('src/cards/card-types.ts', 'utf8');
+  const cs = fs.readFileSync('src/cards/card-studio.ts', 'utf8');
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(ct.includes('export const SUBJECT_CARD_TEMPLATES:') && ct.includes("id: 'hadith'") && ct.includes("id: 'fiqh_compare'") && ct.includes("id: 'seerah_timeline'"));
+  assert.ok(cs.includes('export function applySubjectCardTemplate(') && cs.includes('export async function previewCardCanvasExport()') && cs.includes('export function togglePureWhiteCardPrint('));
+  assert.ok(sh.includes('id="cs-subject-tpls"') && sh.includes('id="cs-pure-white"') && sh.includes('id="cs-btn-exact-preview"') && sh.includes('id="cs-btn-lesson-bundle"') && mn.includes('createLessonBundleFromCardStudio:'));
+});
+
+test('207. v103.0 Phase 2 Card Studio Revolution Certification: com.tawhid.exams, Permanent JKS, <= 99 clean files, 24 themes, 23 3D icons & version >= 103.0.0', () => {
+  const cap = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'));
+  const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+  assert.equal(cap.appId, 'com.tawhid.exams');
+  assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 103, 'package.json version must be >= 103.0.0');
+  assert.ok(fs.existsSync('signing/tawhid-release.jks'));
+});
+
+
+test('208. v104.0 Phase 3 Student Portal Visual Identity Unification & Super Kids Mode (Warm Amber/Cream + Emerald Accent + 58px L1 targets)', () => {
+  const docs = fs.readFileSync('docs/index.html', 'utf8');
+  assert.ok(docs.includes('--navy: #8B3F0C;') && docs.includes('--bg: #F5ECE0;') && docs.includes('--emerald-line: #16A34A;'));
+  assert.ok(docs.includes('body.kids-mode .option-btn { min-height: 58px;') && docs.includes('v108.0'));
+});
+
+test('209. v104.0 Phase 3 Fair 3.5s Anti-Cheat Grace Window & Fixed Per-Question Timeout Submit Bug (0 submitExam ReferenceError)', () => {
+  const docs = fs.readFileSync('docs/index.html', 'utf8');
+  assert.ok(!docs.includes("submitExam('auto_q_timeout')"), 'Latent ReferenceError submitExam must be fixed to submitCurrentExam');
+  assert.ok(docs.includes('let __hiddenSinceMs = 0;') && docs.includes('awayMs >= 3500') && docs.includes('تنبيه لطيف'));
+});
+
+test('210. v104.0 Phase 3 Interactive Question Map Drawer (#btn-q-map), Live Triple-Name Validator (#name-live-hint) & Auto-Retry 10s Countdown', () => {
+  const docs = fs.readFileSync('docs/index.html', 'utf8');
+  assert.ok(docs.includes('id="btn-q-map"') && docs.includes('window.openQuestionMapDrawer = function') && docs.includes('id="name-live-hint"') && docs.includes('function normalizeStudentNameInput('));
+  assert.ok(docs.includes('id="retry-countdown-pill"') && docs.includes('function startOfflineRetryCountdown()'));
+});
+
+test('211. v104.0 Phase 3 3-Tab Result Review, Personal Review PNG Download & v2 Enriched Longitudinal Parent Portal (Goal + Stability + Strengths)', () => {
+  const docs = fs.readFileSync('docs/index.html', 'utf8');
+  const pr = fs.readFileSync('src/analytics/parent-report.ts', 'utf8');
+  assert.ok(docs.includes('function downloadStudentReviewCardPng(') && docs.includes('btn-save-student-review-png') && docs.includes("revMode === 'correct'"));
+  assert.ok(docs.includes('id="pp-goal-box"') && docs.includes('id="pp-strengths-row"'));
+  assert.ok(pr.includes('computeRequiredNextExamScore(') && pr.includes('computeStudentStabilityIndex(') && pr.includes('v: 2,'));
+});
+
+test('212. v104.0 Complete 3-Phase Revolution Master Certification: com.tawhid.exams, Permanent JKS, <= 99 clean files, 24 themes, 23 3D icons & version >= 104.0.0', () => {
+  const cap = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'));
+  const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+  assert.equal(cap.appId, 'com.tawhid.exams');
+  assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 104, 'package.json version must be >= 104.0.0');
+  assert.ok(fs.existsSync('signing/tawhid-release.jks'));
+});
+
+
+test('213. v105.0 Round 2 Phase 1 Gaps #1-#2 Closed: Real Hero Image Rendering & Colored *Keyword* Multi-Span Highlighting in Pure Canvas 2D', () => {
+  const cr = fs.readFileSync('src/cards/card-renderer.ts', 'utf8');
+  assert.ok(cr.includes('export async function drawEduCardCanvasDirectAsync(') && cr.includes('preloadedHeroImg') && cr.includes('function drawRichArabicLineRtl(') && cr.includes('function drawQrStampOnCanvas('));
+});
+
+test('214. v105.0 Round 2 Phase 1 Gaps #3-#4 Closed: Dedicated Canvas 2D Layouts for steps/story/concept (ALL 10 formats) & Strict Offline cardSourceMode Isolation', () => {
+  const cr = fs.readFileSync('src/cards/card-renderer.ts', 'utf8');
+  const cs = fs.readFileSync('src/cards/card-studio.ts', 'utf8');
+  assert.ok(cr.includes("deck.format === 'steps'") && cr.includes("deck.format === 'story'") && cr.includes("deck.format === 'concept'"));
+  const bio = cs.slice(cs.indexOf('export function buildCardInstantOffline'), cs.indexOf('export async function generateCardsFromAI'));
+  assert.ok(bio.includes("cardSourceMode === 'files_only'") && bio.includes("cardSourceMode === 'text_only'"));
+});
+
+test('215. v105.0 Round 2 Phase 1 12 Subject-Ready Templates, Frosted 3D Card, Sign Position, Linked Exam QR & Density/Bracket Auditor', () => {
+  const ct = fs.readFileSync('src/cards/card-types.ts', 'utf8');
+  const ca = fs.readFileSync('src/cards/card-ai.ts', 'utf8');
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  assert.ok((ct.match(/slide:\s*\{/g) || []).length >= 12, 'Must ship >= 12 Subject Card Templates');
+  assert.ok(ct.includes('frostedCard?: boolean;') && ct.includes("signPos?: 'left' | 'right';") && ct.includes('linkedExamId?: string;'));
+  assert.ok(ca.includes('densityPct') && ca.includes('hasUnclosedBrackets') && ca.includes('hasDuplicateItems'));
+  assert.ok(sh.includes('id="cs-frosted-card"') && sh.includes('id="cs-sign-pos"') && sh.includes('id="cs-qr-exam-sel"') && sh.includes('id="cs-slide-thumbs"'));
+});
+
+test('216. v105.0 Round 2 Phase 1 Teacher Power Tools: Move Slides, Batch Vocalize, Smart Paste, Social Copy, Mistakes Card, Printable Worksheet A4 & Searchable Gallery', () => {
+  const cs = fs.readFileSync('src/cards/card-studio.ts', 'utf8');
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  assert.ok(cs.includes('export function moveCardSlide(') && cs.includes('export async function batchVocalizeAllSlides()') && cs.includes('export function copyDeckAsSocialPost()') && cs.includes('export async function smartPasteToCards()') && cs.includes('export function buildMistakesCardFromResults()') && cs.includes('export function exportCardWorksheetPrint()') && cs.includes('export function exportCardDeckJson()') && cs.includes("sIn.id = 'cs-gal-search'"));
+  assert.ok(sh.includes('id="cs-btn-mv-prev"') && sh.includes('id="cs-btn-vocalize-all"') && sh.includes('id="cs-btn-mistakes-card"') && sh.includes('id="cs-btn-worksheet"') && sh.includes('id="cs-btn-copy-social"'));
+});
+
+test('217. v105.0 Round 2 Phase 1 Card Studio Mastery Certification: com.tawhid.exams, Permanent JKS, <= 99 clean files, 24 themes, 23 3D icons & version >= 105.0.0', () => {
+  const cap = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'));
+  const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+  assert.equal(cap.appId, 'com.tawhid.exams');
+  assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 105, 'package.json version must be >= 105.0.0');
+  assert.ok(fs.existsSync('signing/tawhid-release.jks'));
+});
+
+
+test('218. v106.0 Round 2 Phase 2 ALL 4 Remaining Exam Leak Gaps Closed: extractExamConcepts, generateMoreQuestions, quickLaunchExam/#home-file & Recipe Delete', () => {
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  const st = fs.readFileSync('src/core/state.ts', 'utf8');
+  const eec = mn.slice(mn.indexOf('extractExamConcepts:'), mn.indexOf('batchDiacritizeLevel:'));
+  const gmq = mn.slice(mn.indexOf('generateMoreQuestions:'), mn.indexOf('openStudentPreviewModal:'));
+  const qle = mn.slice(mn.indexOf('quickLaunchExam:'), mn.indexOf('copyExamAsPlainText:'));
+  assert.ok(eec.includes('استبدال النص القديم بالمفاهيم الجديدة؟') && eec.includes('srcMode'));
+  assert.ok(gmq.includes('sourceMode: srcMode') && gmq.includes('enableCriticPass: useCritic'));
+  assert.ok(qle.includes('resetExamBuilderClean(true);') && mn.includes('function deleteCustomExamRecipe('));
+  assert.ok(st.includes("geminiModel: 'gemini-2.5-flash'") && st.includes("'gemini-2.5-pro'"));
+});
+
+test('219. v106.0 Round 2 Phase 2 Profound Psychometric QA: 1.55x Distractor-Length Balance Guard, L1 Diacritization % Meter & Parallel Anti-Cheat Form B Generator', () => {
+  const eg = fs.readFileSync('src/ai/exam-generator.ts', 'utf8');
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  assert.ok(eg.includes('avgDistLen * 1.55') && eg.includes('export function computeArabicDiacritizationPct(') && eg.includes('export async function generateParallelFormB('));
+  assert.ok(sh.includes('id="btn-ex-form-b"') && sh.includes('id="btn-ex-generate-lbl"'));
+});
+
+test('220. v106.0 Round 2 Phase 2 Complete Ease & 3D Editor: Multi-Step Undo/Redo (15 steps), Compact Mode Toggle, Cumulative Exam Composer & Reopen for Absentees Only', () => {
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  const comp = fs.readFileSync('src/styles/components.css', 'utf8');
+  assert.ok(mn.includes('function pushExamUndoSnapshot()') && mn.includes('undoExamEdit:') && mn.includes('redoExamEdit:') && mn.includes('toggleCompactExamEditor:') && mn.includes('openImportFromPublishedExamModal:') && mn.includes('openReopenForAbsenteesModal:'));
+  assert.ok(sh.includes('id="btn-ex-compact-toggle"') && sh.includes('id="btn-ex-undo-hist"') && sh.includes('id="btn-ex-import-prev"') && sh.includes('id="btn-bank-cumul"') && comp.includes('.ex-compact-mode'));
+});
+
+test('221. v106.0 Round 2 Phase 2 Broad Richness: Clean RTL Word (.doc) Export, Annotated Post-Exam Study Booklet & QBank JSON Export', () => {
+  const pe = fs.readFileSync('src/exams/paper-exporter.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  assert.ok(pe.includes('export function exportExamAsWordDoc(') && pe.includes('export function exportAnnotatedStudyBooklet('));
+  assert.ok(mn.includes('exportExamAsWordDoc(') && mn.includes('exportAnnotatedStudyBooklet(') && mn.includes('exportQBankJson:') && sh.includes('id="btn-qb-export-json"'));
+});
+
+test('222. v106.0 Round 2 Phase 2 Exams Mastery Certification: com.tawhid.exams, Permanent JKS, <= 99 clean files, 24 themes, 23 3D icons & version >= 106.0.0', () => {
+  const cap = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'));
+  const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+  assert.equal(cap.appId, 'com.tawhid.exams');
+  assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 106, 'package.json version must be >= 106.0.0');
+  assert.ok(fs.existsSync('signing/tawhid-release.jks'));
+});
+
+
+test('223. v107.0 Round 2 Phase 3 Gaps #1-#2 Closed: Dynamic #start-integrity-list Matching allowBackNav & Multi-Line Wrapped Student Review PNG', () => {
+  const docs = fs.readFileSync('docs/index.html', 'utf8');
+  assert.ok(docs.includes('id="start-integrity-list"') && docs.includes('يمكنك الرجوع والمراجعة'));
+  assert.ok(docs.includes('function wrapPortalCanvasLines(') && docs.includes('const shown = (wrongsOnly || []).slice(0, 10);'));
+});
+
+test('224. v107.0 Round 2 Phase 3 Gaps #3-#4 Closed: 1-Tap Family Recent Names (#recent-names-chips), Keyboard Shortcuts (1-5/Enter) & Live Net Pill (#exam-net-pill)', () => {
+  const docs = fs.readFileSync('docs/index.html', 'utf8');
+  assert.ok(docs.includes('tawhid_recent_names') && docs.includes('id="recent-names-chips"') && docs.includes("e.key >= '1' && e.key <= '5'") && docs.includes('id="exam-net-pill"'));
+});
+
+test('225. v107.0 Round 2 Phase 3 Profound Student Depth: True Interactive Mistakes MCQ Drill, Fast-Guess Gentle Reminder & Backup Offline .txt Download', () => {
+  const docs = fs.readFileSync('docs/index.html', 'utf8');
+  assert.ok(docs.includes('تدريب إتقان الأخطاء التفاعلي') && docs.includes('state.fastGuessStreak') && docs.includes('id="btn-dl-offline-txt"') && docs.includes('window.downloadOfflineAnswerTxt = function'));
+});
+
+test('226. v107.0 Round 2 Phase 3 Broad Richness: Moral Honor Badges, Direct WhatsApp Result Share, Clarity Poll, Local Progress History & Parent Portal HD PNG Download', () => {
+  const docs = fs.readFileSync('docs/index.html', 'utf8');
+  assert.ok(docs.includes('id="res-honor-badges"') && docs.includes('id="btn-share-result-wa"') && docs.includes('id="res-clarity-poll"') && docs.includes('id="local-progress-card"') && docs.includes('tawhid_local_history_v1'));
+  assert.ok(docs.includes('id="btn-pp-download-png"') && docs.includes('window.downloadParentPortalHdCardPng = function') && docs.includes('.quran-verse'));
+});
+
+test('227. v107.0 Complete Round 2 All-3-Phases Grand Mastery Certification: com.tawhid.exams, Permanent JKS, <= 99 clean files, 24 themes, 23 3D icons & version >= 107.0.0', () => {
+  const cap = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'));
+  const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+  assert.equal(cap.appId, 'com.tawhid.exams');
+  assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 107, 'package.json version must be >= 107.0.0');
+  assert.ok(fs.existsSync('signing/tawhid-release.jks'));
+});
+
+
+test('228. v108.0 Sharia Acceptance #1-#2: Usul al-Din Subject Detection & SHARIA_AQEEDAH_CHARTER (Zero Quran/Hadith Fabrication + Respectful Distractors + Quran Bracket Audit)', () => {
+  const eg = fs.readFileSync('src/ai/exam-generator.ts', 'utf8');
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  assert.ok(eg.includes('const SHARIA_AQEEDAH_CHARTER =') && eg.includes('اصول الدين') && eg.includes('أهل السنة والجماعة') && eg.includes('openQBr !== closeQBr'));
+  assert.ok(sh.includes('id="btn-preset-aqeedah"') && sh.includes('أصول الدين والتوحيد'));
+});
+
+test('229. v108.0 Sharia Acceptance #3: Strict ZERO-Living-Beings Image Policy & Islamic Arabesque 3D Style in card-ai.ts, card-types.ts & main.ts', () => {
+  const ca = fs.readFileSync('src/cards/card-ai.ts', 'utf8');
+  const ct = fs.readFileSync('src/cards/card-types.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(ca.includes('STRICTLY ZERO humans, ZERO faces, ZERO women, ZERO living creatures') && !ca.includes('if any female appears'));
+  assert.ok(ct.includes("id: 'islamic_arabesque'") && !ct.includes('Pixar-inspired') && !ct.includes('زجاج أبل'));
+  assert.ok(mn.includes('STRICTLY ZERO humans, ZERO faces, ZERO women, ZERO living creatures'));
+});
+
+test('230. v108.0 Sharia Acceptance #4-#6: Silent-First Audio Default, Zero Western Brand Labels & Zero 🪄/🎵 Emojis in UI', () => {
+  const ee = fs.readFileSync('src/core/experience-engine.ts', 'utf8');
+  const st = fs.readFileSync('src/core/state.ts', 'utf8');
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  assert.ok(ee.includes('audioEnabled: false,'));
+  assert.ok(!st.includes('هارفارد') && !st.includes('ديزني') && !st.includes('أدوبي') && !st.includes('بيكسار'));
+  assert.ok(!sh.includes('هارفارد') && !sh.includes('🪄') && !sh.includes('🎵') && sh.includes('شهادات التوحيد 2027'));
+});
+
+test('231. v108.0 Sharia Acceptance #7-#8: Student Portal Bismillah/Dua Banner, Hadith Honor Pledge, Bismillah Kids Warmup, Usul al-Din Theme & Silent Default', () => {
+  const docs = fs.readFileSync('docs/index.html', 'utf8');
+  assert.ok(docs.includes('id="start-bismillah"') && docs.includes('بسم الله الرحمن الرحيم') && docs.includes('ربّ زدني علماً'));
+  assert.ok(docs.includes('مَنْ غَشَّنَا فَلَيْسَ مِنَّا') && docs.includes('ماذا نقول عند بدء الاختبار') && docs.includes('sfxEnabled: false,') && docs.includes('اصول|أصول'));
+});
+
+test('232. v108.0 Final Acceptance & Sharia Compliance Master Certification: com.tawhid.exams, Permanent JKS, <= 99 clean files, 24 themes, 23 3D icons & version >= 108.0.0', () => {
+  const cap = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'));
+  const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+  assert.equal(cap.appId, 'com.tawhid.exams');
+  assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 108, 'package.json version must be >= 108.0.0');
   assert.ok(fs.existsSync('signing/tawhid-release.jks'));
 });

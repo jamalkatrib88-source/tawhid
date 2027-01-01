@@ -1979,4 +1979,153 @@ body:not(.lite-perf-mode) .exec-lv-btn:active {
 .quad-tile.q-warn strong { color: var(--tier-good); }
 .quad-tile.q-bad  strong { color: var(--tier-support); }
 
+/* ==================== v102.0 PHASE 1 EXAMS REVOLUTION: 3D STAGE CARDS, MISMATCH GUARD & LEVEL ACCENTS ==================== */
+.ex-step1-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ex-top-action-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.ex-stage-card {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 18px;
+  padding: 13px;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.72) inset, 0 5px 16px rgba(120, 62, 16, 0.08);
+}
+.ex-stage-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed var(--border);
+}
+.ex-stage-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent) 0%, var(--primary) 100%);
+  color: #FFFFFF;
+  font-size: 0.76rem;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 3px 8px rgba(184, 90, 20, 0.28);
+}
+.ex-src-mode-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  padding: 4px;
+  margin-top: 8px;
+}
+.ex-src-btn {
+  border: none;
+  border-radius: 9px;
+  padding: 7px 4px;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+.ex-src-btn.active {
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-2) 100%);
+  color: var(--primary-txt);
+  box-shadow: 0 3px 10px rgba(180, 83, 9, 0.22);
+}
+.ex-ctx-guard {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(217, 119, 6, 0.13);
+  border: 1.5px solid #D97706;
+  color: var(--text);
+  font-size: 0.77rem;
+  font-weight: 800;
+  line-height: 1.5;
+}
+.ex-ocr-box {
+  margin-top: 9px;
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.ex-file-thumb {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+#ex-q-list[data-active-lv="L1"] .q-card { border-right: 4px solid var(--tier-excellent); }
+#ex-q-list[data-active-lv="L2"] .q-card { border-right: 4px solid var(--tier-vgood); }
+#ex-q-list[data-active-lv="L3"] .q-card { border-right: 4px solid var(--tier-good); }
+
+/* ==================== v106.0 R2P2 EXAMS MASTERY: COMPACT EDITOR & RECIPE CHIPS ==================== */
+#ex-q-list.ex-compact-mode .q-card > *:not(:first-child):not(.q-compact-preview) {
+  display: none !important;
+}
+.q-compact-preview {
+  display: none;
+  font-size: 0.80rem;
+  font-weight: 800;
+  color: var(--text);
+  margin-top: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#ex-q-list.ex-compact-mode .q-compact-preview {
+  display: block;
+}
+.ex-recipe-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+.ex-recipe-apply {
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 800;
+  cursor: pointer;
+  padding: 0;
+}
+.ex-recipe-del {
+  border: none;
+  background: rgba(220, 38, 38, 0.14);
+  color: #DC2626;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  font-size: 0.70rem;
+  font-weight: 900;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .hidden { display: none !important; }

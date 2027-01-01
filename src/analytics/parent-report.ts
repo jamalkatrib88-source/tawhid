@@ -3,6 +3,8 @@ import { copyText, setBusy, shareBase64File, sharePlainText, toast } from '../co
 import { roundRect } from '../studio/renderer';
 import { utf8ToBase64 } from '../core/crypto-qr';
 import { buildCumulativeDirectory } from './student-directory';
+import { computeStudentStabilityIndex } from './psychometrics';
+import { computeRequiredNextExamScore } from './smart-insights';
 import { formatDualDate } from '../awards/certificate-engine';
 import type { StudentResult } from '../core/types';
 
@@ -547,9 +549,15 @@ export function buildParentLongitudinalPortalUrl(studentName: string): string {
   const lvLabel = getActiveLevelMeta().find((m) => m.id === lvId)?.label || lvId;
   const avg = entry?.avgPct ?? (histChrono.length ? Math.round(histChrono.reduce((s, r) => s + (Number(r.percentage) || 0), 0) / histChrono.length) : 0);
   const prof = appState.studentProfiles[norm] || {};
+  const pctsAll = histDesc.map((r) => Number(r.percentage) || 0);
+  const sim = computeRequiredNextExamScore(pctsAll, Number(appState.settings.defaultPassMark || 60));
+  const stab = computeStudentStabilityIndex(studentName, appState.results);
+  const byPct = histDesc.slice().sort((a, b) => (Number(b.percentage) || 0) - (Number(a.percentage) || 0));
+  const bestEx = byPct[0];
+  const focusEx = byPct.length >= 2 ? byPct[byPct.length - 1] : null;
 
   const payload = {
-    v: 1,
+    v: 2,
     sc: String(appState.settings.schoolName || DEFAULTS.schoolName).slice(0, 40),
     sg: String(appState.settings.signature || DEFAULTS.signature).slice(0, 36),
     dt: formatDualDate().slice(0, 44),
@@ -562,6 +570,10 @@ export function buildParentLongitudinalPortalUrl(studentName: string): string {
     pr: pres,
     ab: abs,
     mr: merits,
+    st: String(stab.labelAr || '').slice(0, 30),
+    gl: String(sim.summaryAr || '').replace(/<[^>]+>/g, '').slice(0, 84),
+    bs: bestEx ? (String(bestEx.examTitle || '').slice(0, 24) + ' (' + Math.round(Number(bestEx.percentage) || 0) + '%)') : '',
+    ws: focusEx ? (String(focusEx.examTitle || '').slice(0, 24) + ' (' + Math.round(Number(focusEx.percentage) || 0) + '%)') : '',
     nt: String(prof.note || '').slice(0, 120),
     ex: histChrono.map((r) => [
       String(r.examTitle || 'اختبار').slice(0, 34),

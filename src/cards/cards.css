@@ -1072,3 +1072,47 @@
   background: var(--ec-card-bg);
   border: 1.5px solid var(--ec-card-border);
 }
+
+/* ==================== v103.0 PHASE 2 CARD STUDIO: PURE WHITE PRINT & READABILITY BAR ==================== */
+.ec-root.ec-pure-white, .ec-card.ec-pure-white {
+  background: #FFFFFF !important;
+  color: #0F172A !important;
+  --ec-card-bg: #FFFFFF;
+  --ec-card-surface: #FFFFFF;
+  --ec-card-ink: #0F172A;
+  --ec-card-muted: #475569;
+  --ec-card-border: #CBD5E1;
+}
+.ec-root.ec-pure-white .ec-decor-svg, .ec-card.ec-pure-white .ec-decor-svg {
+  opacity: 0.04;
+}
+.ec-root.ec-pure-white .ec-item,
+.ec-root.ec-pure-white .ec-qa-a,
+.ec-root.ec-pure-white .ec-takeaway,
+.ec-card.ec-pure-white .ec-item {
+  background: #FFFFFF !important;
+  border-color: #CBD5E1 !important;
+  color: #0F172A !important;
+}
+.cs-readability-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 11px;
+  border-radius: 12px;
+  margin: 6px 0 8px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+}
+.cs-readability-bar.tone-ok   { border-color: rgba(22, 163, 74, 0.42); background: rgba(22, 163, 74, 0.09); }
+.cs-readability-bar.tone-warn { border-color: rgba(217, 119, 6, 0.55); background: rgba(217, 119, 6, 0.12); }
+.cs-readability-bar.tone-bad  { border-color: rgba(220, 38, 38, 0.55); background: rgba(220, 38, 38, 0.12); }
+.ec-root.ec-frosted .ec-item,
+.ec-root.ec-frosted .ec-takeaway,
+.ec-root.ec-frosted .ec-qa-a {
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}

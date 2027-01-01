@@ -240,7 +240,7 @@ const EXP_REMINDERS_KEY = 'neon_titan_reminders_v4';
 
 export function defaultExperienceSettings(): ExperienceSettings {
   return {
-    audioEnabled: true,
+    audioEnabled: false,
     audioVolume: 0.45,
     audioPack: 'classic_warm',
     audioCats: { nav: true, click: false, success: true, warn: true, error: true, notif: true, reminder: true },

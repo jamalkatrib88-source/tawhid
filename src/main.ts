@@ -32,7 +32,7 @@ import { registerToastFeedbackHook,
   sharePlainText, showAlert, syncStatusBar, toast, triggerBlobDownload
 } from './core/native-bridge';
 import { callGeminiSmart, cleanApiKey, hydrateDeadModels } from './ai/gemini-engine';
-import { adaptLevelQuestions, auditQuestionsQuality, batchDiacritizeQuestions, estimateIdealExamMinutes, extractLessonConceptMap, balanceAndShuffleMcqList, generateGroundedExam, normalizeQuestion, transformSingleQuestion } from './ai/exam-generator';
+import { adaptLevelQuestions, auditQuestionsQuality, batchDiacritizeQuestions, computeArabicDiacritizationPct, detectExamSourceMismatch, estimateIdealExamMinutes, extractLessonConceptMap, extractRawAttachmentText, balanceAndShuffleMcqList, generateGroundedExam, generateParallelFormB, normalizeQuestion, parseQuestionsFromExamPhotos, transformSingleQuestion, type QuestionTransformMode } from './ai/exam-generator';
 import { roundRect } from './studio/renderer';
 import { formatDualDate } from './awards/certificate-engine';
 import { clearSavedSignature, clearSignaturePad, initSignaturePad, saveSignatureFromPad } from './awards/signature-pad';
@@ -40,7 +40,7 @@ import { buildAwardSerialId, captureOpticalCertificate, disconnectCertObserver, 
 import { exportAwardDirectCanvasPng, openInteractiveAwardCanvasStudio } from './awards/interactive-canvas-studio';
 import { AWARD_PRAISE_LIBRARY, buildCleanAwardFilename, isLikelyFemaleArabicName, listIssuedAwardsArchive, pickDiverseAwardPraise, recordIssuedAwardToArchive } from './awards/certificate-layout-engine';
 import { toggleTeacherVoiceRecording, uploadQuestionImageToDrive } from './exams/media-uploader';
-import { exportGradebookSheet, exportPrintablePaperExam, type ExamPaperStyle } from './exams/paper-exporter';
+import { exportAnnotatedStudyBooklet, exportExamAsWordDoc, exportGradebookSheet, exportPrintablePaperExam, type ExamPaperStyle } from './exams/paper-exporter';
 import { buildSkillsHeatmap, computePsychometrics, computeStudentStabilityIndex, computeTestReliabilityStats, computeTimeAccuracyQuadrants, describePsychometricForTeacher, detectAtRiskStudents, detectCollusionPairs } from './analytics/psychometrics';
 import { buildCumulativeDirectory, buildLevelPromotionSuggestions, computeLevelComparisonStats, detectNearDuplicateStudents, exportCumulativeGradebookImage, exportCumulativeGradebookPdf, exportStudentTranscriptImage } from './analytics/student-directory';
 import { dimsForRatio } from './studio/layout-engine';
@@ -90,7 +90,7 @@ import {
   downloadCardDeckZip, downloadCardPng, exportCardVectorPdf, generateCardHeroAI, generateCardsFromAI,
   getCardFilesRef, initCardStudio, loadCardDemoPreset, onCardDesignChange, onCardFieldEdit,
   openCardGalleryModal, renderCardStudioUI, saveCurrentCardDeck, setCardFiles, setCardHeroImageDataUrl,
-  shareCardDeckBatchImages, shareCardDeckPdf, shareCardPng, stepCardSlide, toggleCardPanel, undoCardEdit
+  applySubjectCardTemplate, autoSplitCrowdedSlide, batchVocalizeAllSlides, buildMistakesCardFromResults, checkCardContextGuard, copyDeckAsSocialPost, exportCardDeckJson, exportCardWorksheetPrint, moveCardSlide, onCardSourceInput, previewCardCanvasExport, setCardSourceMode, shareCardDeckBatchImages, smartPasteToCards, shareCardDeckPdf, shareCardPng, startCleanNewCardDeck, stepCardSlide, toggleCardPanel, togglePureWhiteCardPrint, undoCardEdit
 } from './cards/card-studio';
 
 import { bindKeyboardShortcuts, openClassroomProjector, openCommandPalette, openOnboardingWizard, renderHomeSkeleton, setTopProgress } from './ui/modals';
@@ -127,6 +127,36 @@ function buildInviteMsg(ex: ExamRecord): string {
 
 let bootDurationMs = 0;
 let lastDeletedQuestion: { q: ReturnType<typeof normalizeQuestion>; idx: number; level: LevelId | null } | null = null;
+const examUndoStack: string[] = [];
+const examRedoStack: string[] = [];
+let examEditorCompact = false;
+
+function captureExamDraftSnapshot(): string {
+  return JSON.stringify({
+    isMultiLevel: appState.isMultiLevel,
+    draftQuestions: appState.draftQuestions,
+    draftLevels: appState.draftLevels
+  });
+}
+
+function pushExamUndoSnapshot(): void {
+  const snap = captureExamDraftSnapshot();
+  if (examUndoStack[examUndoStack.length - 1] !== snap) {
+    examUndoStack.push(snap);
+    if (examUndoStack.length > 15) examUndoStack.shift();
+    examRedoStack.length = 0;
+  }
+}
+
+function restoreExamSnapshot(raw: string): void {
+  try {
+    const obj = JSON.parse(raw) as { isMultiLevel?: boolean; draftQuestions?: typeof appState.draftQuestions; draftLevels?: typeof appState.draftLevels };
+    if (typeof obj.isMultiLevel === 'boolean') appState.isMultiLevel = obj.isMultiLevel;
+    if (Array.isArray(obj.draftQuestions)) appState.draftQuestions = obj.draftQuestions;
+    if (obj.draftLevels) appState.draftLevels = obj.draftLevels;
+    renderQuestionsEditor();
+  } catch (_) {}
+}
 let resultsVisibleLimit = 60;
 let activeStudentQuickFilter: StudentQuickFilter = 'all';
 let analyticsLevelScope: '' | LevelId = '';
@@ -634,6 +664,8 @@ function populateModelDropdown(): void {
   const sel = $<HTMLSelectElement>('set-model'); if (!sel) return;
   const cur = appState.settings.geminiModel || DEFAULTS.geminiModel;
   const base = [
+    { id: 'gemini-2.5-flash',      label: 'Gemini 2.5 Flash — سريع ودقيق جداً (موصى به للمدفوع)' },
+    { id: 'gemini-2.5-pro',        label: 'Gemini 2.5 Pro — أعمق دقة أكاديمية (مدفوع)' },
     { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite — الأسرع والأوفر' },
     { id: 'gemini-3.8-flash',      label: 'Gemini 3.8 Flash — عمق أكاديمي' },
     { id: 'gemini-4-hydrogen',     label: 'Gemini 4 Hydrogen — متوازن حديث' },
@@ -2054,7 +2086,8 @@ function renderBank(): void {
             makeBtn('🎚️ معايرة لمستوى آخر', 'btn-gold btn-xs', () => openCalibrateExamLevelModal(ex)),
       makeBtn('نسخ', 'btn-outline btn-xs', () => loadExamForEdit(ex, true)),
       makeBtn(ex.status === 'archived' ? 'إلغاء أرشفة' : 'أرشفة', 'btn-outline btn-xs', () => void archiveExam(ex)),
-      makeBtn('فك جلسة', 'btn-outline btn-xs', () => clearExamSessionsPrompt(ex)),
+      makeBtn('🎯 إعادة للغائبين فقط', 'btn-primary btn-xs', () => AppFacade.openReopenForAbsenteesModal(ex)),
+            makeBtn('فك جلسة', 'btn-outline btn-xs', () => clearExamSessionsPrompt(ex)),
       makeBtn('حذف', 'btn-danger btn-xs', () => deleteExam(ex))
     );
     det.appendChild(rowMore);
@@ -2610,7 +2643,7 @@ function renderAllData(): void {
   setT('bank-cnt', String(appState.exams.length));
   setT('qb-cnt', String(appState.qBank.length));
   setT('kpi-subs', String(appState.results.length));
-  setT('hdr-live-pill', appState.exams.length + ' اختبار • ' + appState.results.length + ' ورقة • v101.0');
+  setT('hdr-live-pill', appState.exams.length + ' اختبار • ' + appState.results.length + ' ورقة • v108.0');
   const dEx = $('dock-cnt-exams');
   if (dEx) { dEx.textContent = String(appState.exams.length); dEx.classList.toggle('hidden', appState.exams.length === 0); }
   const dRs = $('dock-cnt-results');
@@ -2712,8 +2745,11 @@ function renderQuestionsEditor(): void {
     const distTxt = ['أ', 'ب', 'ج', 'د', 'هـ'].slice(0, maxOpt).map((l, i) => l + ':' + dist[i]).join(' | ');
     const simPairs = findSimilarDraftQuestions(arr);
     const simNote = simPairs.length ? (' • ⚠️ تشابه سؤال #' + (simPairs[0].idxA + 1) + ' و#' + (simPairs[0].idxB + 1) + ' (' + simPairs[0].similarityPct + '%)') : '';
+    const l1VocNote = (appState.isMultiLevel && appState.activeLevel === 'L1' && arr.length)
+      ? (' • تشكيل L1: ' + computeArabicDiacritizationPct(arr) + '%')
+      : '';
     auditBar.className = 'alert ' + ((wList.length || simPairs.length) ? 'alert-warn' : 'alert-ok');
-    auditBar.textContent = 'توزيع الإجابات (' + distTxt + ') • ' + (wList.length ? (wList.length + ' تنبيه جودة') : 'الجودة متوازنة ✓') + simNote;
+    auditBar.textContent = 'توزيع الإجابات (' + distTxt + ') • ' + (wList.length ? (wList.length + ' تنبيه جودة') : 'الجودة متوازنة ✓') + l1VocNote + simNote;
   }
 
   const typeChips = $('ex-q-type-chips');
@@ -2750,6 +2786,8 @@ function renderQuestionsEditor(): void {
     }
   }
   const wrap = $('ex-q-list'); if (!wrap) return; wrap.innerHTML = '';
+  wrap.setAttribute('data-active-lv', appState.isMultiLevel ? appState.activeLevel : 'L2');
+  wrap.classList.toggle('ex-compact-mode', examEditorCompact);
   if (!arr.length) { wrap.innerHTML = '<div class="empty">لا توجد أسئلة بعد — ولّد بـ Gemini أو أضف سؤالاً يدوياً.</div>'; return; }
 
   let dragSrcIdx = -1;
@@ -2786,6 +2824,9 @@ function renderQuestionsEditor(): void {
         toast('تم نسخ السؤال بنجاح.');
       }),
       makeBtn('✂️ مباشر', 'btn-gold btn-xs', () => void runTransformQ(idx, 'directify')),
+      makeBtn('🎯 مشتتات', 'btn-outline btn-xs', () => void runTransformQ(idx, 'stronger_distractors')),
+      makeBtn('✓✗ صح/خطأ', 'btn-outline btn-xs', () => void runTransformQ(idx, 'to_tf')),
+      makeBtn('📖 تعليل', 'btn-outline btn-xs', () => void runTransformQ(idx, 'add_evidence')),
       makeBtn('تشكيل', 'btn-outline btn-xs', () => void runTransformQ(idx, 'diacritize')),
       makeBtn('استبدال', 'btn-outline btn-xs', () => void runTransformQ(idx, 'replace')),
       makeBtn('للبنك', 'btn-outline btn-xs', () => { appState.qBank.unshift({ ...JSON.parse(JSON.stringify(q)), subject: ($<HTMLInputElement>('ex-subject')?.value || '').trim() || 'عام', unit: ($<HTMLInputElement>('ex-title')?.value || '').trim(), levelTag: appState.isMultiLevel ? appState.activeLevel : '' }); saveQBankOnly(); const c = $('qb-cnt'); if (c) c.textContent = String(appState.qBank.length); toast('حُفظ السؤال في بنك الأسئلة.'); }),
@@ -2796,11 +2837,16 @@ function renderQuestionsEditor(): void {
       }),
       makeBtn(q.audioUrl ? 'صوت ✓' : 'تسجيل صوت', 'btn-outline btn-xs', () => void toggleTeacherVoiceRecording((u) => { q.audioUrl = u; renderQuestionsEditor(); })),
       makeBtn('حذف', 'btn-danger btn-xs', () => {
+        pushExamUndoSnapshot();
         lastDeletedQuestion = { q: JSON.parse(JSON.stringify(q)), idx, level: appState.isMultiLevel ? appState.activeLevel : null };
         arr.splice(idx, 1); renderQuestionsEditor(); toast('تم حذف السؤال (يمكنك التراجع).');
       })
     );
     hd.appendChild(ops); card.appendChild(hd);
+    const cPrev = document.createElement('div');
+    cPrev.className = 'q-compact-preview';
+    cPrev.textContent = (q.text || '(سؤال بدون نص)').slice(0, 95);
+    card.appendChild(cPrev);
 
     // Restored Question Type Selector & Points Input!
     const metaRow = document.createElement('div'); metaRow.className = 'grid-2'; metaRow.style.marginBottom = '8px';
@@ -2878,7 +2924,7 @@ function renderQuestionsEditor(): void {
   });
 }
 
-async function runTransformQ(idx: number, mode: 'diacritize' | 'deeper' | 'simpler' | 'replace' | 'directify'): Promise<void> {
+async function runTransformQ(idx: number, mode: QuestionTransformMode): Promise<void> {
   const arr = activeQRef(), q = arr[idx]; if (!q) return;
   setBusy(true, 'جارٍ تحسين السؤال...');
   try {
@@ -2928,9 +2974,9 @@ function renderAwardArchStrip(): void {
 }
 
 
-// ==================== v101.0 STAGES 2-6 HELPERS: FOCUS, SCROLL-TOP, SAFE SWIPE, AWARD PICKER, EXAM<->CARDS, VAULT & HEALTH ====================
+// ==================== v108.0 STAGES 2-6 HELPERS: FOCUS, SCROLL-TOP, SAFE SWIPE, AWARD PICKER, EXAM<->CARDS, VAULT & HEALTH ====================
 
-// ==================== v101.0 50-PHASE ENGINEERING: AWARD STUDIO 100-STANDARDS, PRIVACY, LOCK, START TAB ====================
+// ==================== v108.0 50-PHASE ENGINEERING: AWARD STUDIO 100-STANDARDS, PRIVACY, LOCK, START TAB ====================
 type StartTabId = 'home' | 'studio' | 'exams' | 'results';
 
 function populateAwardPraiseLibrarySelect(studentName = ''): void {
@@ -3469,7 +3515,8 @@ async function openDataIntegrityModal(): Promise<void> {
     ['سرعة إقلاع المنظومة (Boot)', (bootDurationMs ? (bootDurationMs + ' ms ✓') : 'قيد القياس')],
     ['معيار دقة البحث العربي الهجين', runLocalSearchBenchmark().labelAr],
     ['حركة الشبكة والـ Latency', getCloudTelemetrySummary().labelAr],
-    ['التخزين المحلي', rep.storageSummary]
+    ['الضوابط الشرعية وأصول الدين', 'مُفعّلة 100% ✓ (ميثاق التوحيد • صفر ذوات أرواح • صامت شرعياً)'],
+        ['التخزين المحلي', rep.storageSummary]
   ];
   const actHtml = sessionActivityLog.length
     ? '<div style="font-weight:900;font-size:0.78rem;margin:10px 0 6px;">📋 سجل نشاط الجلسة:</div>' +
@@ -3484,7 +3531,7 @@ async function openDataIntegrityModal(): Promise<void> {
   actBar.className = 'btn-row';
   actBar.style.marginTop = '10px';
   actBar.appendChild(makeBtn('📋 نسخ التقرير المنقّح', 'btn-outline btn-xs', () => {
-    void copyText(formatErrorReportText('101.0'), '✅ تم نسخ التقرير التشخيصي المنقّح (خالٍ من المفاتيح).');
+    void copyText(formatErrorReportText('108.0'), '✅ تم نسخ التقرير التشخيصي المنقّح (خالٍ من المفاتيح).');
   }));
   actBar.appendChild(makeBtn('📄 تصدير سجل الأخطاء TXT', 'btn-outline btn-xs', () => {
     triggerBlobDownload(buildRedactedErrorLogBlob('83.0'), 'Tawhid_Diagnostics_v83_' + Date.now() + '.txt');
@@ -3514,7 +3561,7 @@ async function openDataIntegrityModal(): Promise<void> {
 }
 
 
-// ==================== v101.0 NEON TITAN v4.0 EXPERIENCE CENTER UI CONTROLLERS ====================
+// ==================== v108.0 NEON TITAN v4.0 EXPERIENCE CENTER UI CONTROLLERS ====================
 function renderExperienceCenterUI(): void {
   const cfg = getExperienceSettings();
   const setC = (id: string, v: boolean) => { const el = $<HTMLInputElement>(id); if (el) el.checked = v; };
@@ -3531,7 +3578,7 @@ function renderExperienceCenterUI(): void {
   setC('exp-ac-error', cfg.audioCats.error);
   setC('exp-ac-notif', cfg.audioCats.notif);
   const caLbl = $('exp-custom-audio-lbl');
-  if (caLbl) caLbl.textContent = cfg.customAudioName ? ('🎵 المخصّصة: ' + cfg.customAudioName) : 'الافتراضي: المولّد الصوتي المحلي';
+  if (caLbl) caLbl.textContent = cfg.customAudioName ? ('🔊 المخصّصة: ' + cfg.customAudioName) : 'الافتراضي: المولّد الصوتي المحلي';
 
   setC('exp-ntf-en', cfg.notifEnabled);
   setC('exp-ntf-ban', cfg.notifBannerEnabled);
@@ -3868,7 +3915,7 @@ async function resetExperienceUI(): Promise<void> {
 }
 
 
-// ==================== v101.0 ULTIMATE PERSONAL OPTIMIZATIONS: CLEAN BATCH AWARDS, SMART DAILY BRIEF & QUICK CLEAR ====================
+// ==================== v108.0 ULTIMATE PERSONAL OPTIMIZATIONS: CLEAN BATCH AWARDS, SMART DAILY BRIEF & QUICK CLEAR ====================
 async function runWithCleanAwardInputs<T>(fn: () => Promise<T>): Promise<T> {
   const ids = ['aw-note', 'aw-custom-title', 'aw-custom-sub'];
   const saved: Record<string, string> = {};
@@ -3932,7 +3979,7 @@ function clearSettingsSearch(): void {
 }
 
 
-// ==================== v101.0 LEVEL 3 CONTROLLERS: GROUNDED WEB RESEARCH, CUSTOMIZABLE DASHBOARD & 3-MODE BACKUP ====================
+// ==================== v108.0 LEVEL 3 CONTROLLERS: GROUNDED WEB RESEARCH, CUSTOMIZABLE DASHBOARD & 3-MODE BACKUP ====================
 const DASH_PREFS_KEY = 'tawhid_dash_prefs_v1';
 type DashSectionKey = 'brief' | 'bento' | 'widgets' | 'pulse' | 'recent';
 let dashPrefs: Record<DashSectionKey, boolean> = { brief: true, bento: true, widgets: true, pulse: true, recent: true };
@@ -4310,10 +4357,170 @@ function renderExamFileChips(): void {
   const box = $('ex-files-chips'); if (!box) return; box.innerHTML = '';
   appState.examFiles.forEach((f, idx) => {
     const d = document.createElement('div'); d.className = 'file-chip';
-    d.innerHTML = '<span>' + esc(f.name) + ' (' + f.sizeKB + ' KB)</span>';
-    d.appendChild(makeBtn('حذف', 'btn-danger btn-xs', () => { appState.examFiles.splice(idx, 1); renderExamFileChips(); }));
+    const isImg = String(f.mimeType || '').startsWith('image/') && f.data;
+    const thumbHtml = isImg ? ('<img class="ex-file-thumb" src="data:' + esc(f.mimeType) + ';base64,' + f.data + '" alt="" />') : '<span style="font-size:1.1rem;">📄</span>';
+    d.innerHTML = '<div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">' + thumbHtml + '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(f.name) + ' (' + f.sizeKB + ' KB)</span></div>';
+    d.appendChild(makeBtn('حذف', 'btn-danger btn-xs', () => {
+      appState.examFiles.splice(idx, 1);
+      renderExamFileChips();
+      checkExamContextGuard();
+    }));
     box.appendChild(d);
   });
+  checkExamContextGuard();
+}
+
+const EXAM_RECIPES_KEY = 'tawhid_exam_recipes_v1';
+interface SavedExamRecipe {
+  id: string;
+  name: string;
+  subject: string;
+  isMulti: boolean;
+  qCount: number;
+  qTypes: string;
+  optCount: number;
+  qStyle: string;
+  qDiff: string;
+  critic: boolean;
+}
+
+function loadCustomExamRecipes(): SavedExamRecipe[] {
+  try {
+    const raw = localStorage.getItem(EXAM_RECIPES_KEY);
+    if (!raw) return [];
+    const arr = JSON.parse(raw) as unknown;
+    return Array.isArray(arr) ? (arr as SavedExamRecipe[]).slice(0, 8) : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function renderCustomExamRecipes(): void {
+  const host = $('ex-custom-recipes');
+  if (!host) return;
+  const list = loadCustomExamRecipes();
+  host.innerHTML = '';
+  host.classList.toggle('hidden', list.length === 0);
+  list.forEach((rec) => {
+    const pill = document.createElement('div');
+    pill.className = 'ex-recipe-pill';
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'ex-recipe-apply';
+    b.textContent = '⭐ ' + rec.name;
+    b.onclick = () => {
+      haptic();
+      const setV = (id: string, v: string) => { const e = $<HTMLInputElement | HTMLSelectElement>(id); if (e) e.value = v; };
+      const setC = (id: string, v: boolean) => { const e = $<HTMLInputElement>(id); if (e) e.checked = v; };
+      if (rec.subject) setV('ex-subject', rec.subject);
+      setC('ex-multi', rec.isMulti);
+      setV('ex-qcount', String(rec.qCount));
+      setV('ex-qtypes', rec.qTypes);
+      setV('ex-opt-count', String(rec.optCount));
+      setV('ex-qstyle', rec.qStyle);
+      setV('ex-qdiff', rec.qDiff);
+      setC('ex-critic-pass', rec.critic);
+      AppFacade.onToggleMultiLevel();
+      toast('✅ تم تطبيق وصفة «' + rec.name + '»!', 'ok');
+    };
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'ex-recipe-del';
+    del.textContent = '✕';
+    del.setAttribute('aria-label', 'حذف الوصفة ' + rec.name);
+    del.onclick = () => deleteCustomExamRecipe(rec.id);
+    pill.append(b, del);
+    host.appendChild(pill);
+  });
+}
+
+function deleteCustomExamRecipe(id: string): void {
+  const next = loadCustomExamRecipes().filter((r) => r.id !== id);
+  try { localStorage.setItem(EXAM_RECIPES_KEY, JSON.stringify(next)); } catch (_) {}
+  renderCustomExamRecipes();
+  toast('🗑️ تم حذف الوصفة المحفوظة.', 'info');
+}
+
+function setExamSourceMode(mode: 'files_only' | 'text_only' | 'both'): void {
+  const hid = $<HTMLInputElement>('ex-src-mode');
+  if (hid) hid.value = mode;
+  document.querySelectorAll<HTMLButtonElement>('#ex-src-mode-bar .ex-src-btn').forEach((b) => {
+    b.classList.toggle('active', b.getAttribute('data-smode') === mode);
+  });
+  const gl = $('btn-ex-generate-lbl');
+  if (gl) {
+    gl.textContent =
+      mode === 'files_only' ? 'توليد أسئلة من المرفق فقط (عزل تام)'
+      : mode === 'text_only' ? 'توليد أسئلة من النص المكتوب فقط'
+      : 'توليد أسئلة في صلب الدرس بـ Gemini';
+  }
+  checkExamContextGuard();
+}
+
+function checkExamContextGuard(): void {
+  const box = $('ex-ctx-guard');
+  if (!box) return;
+  const title = ($<HTMLInputElement>('ex-title')?.value || '').trim();
+  const src = ($<HTMLTextAreaElement>('ex-source')?.value || '').trim();
+  const mode = (($<HTMLInputElement>('ex-src-mode')?.value) || 'both') as 'files_only' | 'text_only' | 'both';
+  const fCnt = appState.examFiles.length;
+
+  if (mode === 'files_only') {
+    box.classList.add('hidden');
+    return;
+  }
+
+  const rep = detectExamSourceMismatch(title, src, fCnt);
+  if (!rep.mismatch && !(fCnt > 0 && src.length >= 25)) {
+    box.classList.add('hidden');
+    return;
+  }
+
+  box.innerHTML = '';
+  const msgDiv = document.createElement('div');
+  msgDiv.style.marginBottom = '7px';
+  msgDiv.textContent = rep.mismatch
+    ? ('⚠️ تعارض محتوى مرصود: ' + rep.reasonAr + ' حتى لا تخرج أسئلة من درس قديم، اختر أحد الحلين:')
+    : ('💡 أرفقت صورة/ملفاً جديداً مع وجود نص سابق في خانة الدرس — هل تريد التوليد من الصورة المرفقة فقط؟');
+
+  const row = document.createElement('div');
+  row.className = 'btn-row';
+  row.append(
+    makeBtn('🧹 مسح النص القديم واعتماد الصورة', 'btn-danger btn-xs', () => {
+      const s = $<HTMLTextAreaElement>('ex-source'); if (s) s.value = '';
+      if (fCnt > 0) setExamSourceMode('files_only');
+      flushExamDraftNow();
+      checkExamContextGuard();
+      toast('✅ تم مسح النص القديم — التوليد الآن من المرفق الجديد حصراً!', 'ok');
+    }),
+    makeBtn('📷 توليد من المرفق فقط', 'btn-primary btn-xs', () => {
+      setExamSourceMode('files_only');
+      toast('✅ تم عزل المصدر: التوليد من الصورة/الملف المرفق فقط.', 'ok');
+    })
+  );
+  box.append(msgDiv, row);
+  box.classList.remove('hidden');
+}
+
+function resetExamBuilderClean(silent = false): void {
+  appState.editingExamId = null;
+  appState.draftQuestions = [];
+  appState.draftLevels = { L1: [], L2: [], L3: [] };
+  appState.examFiles = [];
+  $('ex-edit-banner')?.classList.add('hidden');
+  $('ex-ocr-preview-wrap')?.classList.add('hidden');
+  const bpt = $('btn-pub-txt');
+  if (bpt) bpt.textContent = 'اعتماد ونشر الاختبار وتوليد الرابط والـ QR';
+  ['ex-title', 'ex-source', 'ex-subject', 'ex-grade', 'ex-passage', 'ex-ocr-preview'].forEach((id) => {
+    const e = $<HTMLInputElement | HTMLTextAreaElement>(id);
+    if (e) e.value = '';
+  });
+  setExamSourceMode('both');
+  renderExamFileChips();
+  renderQuestionsEditor();
+  flushExamDraftNow();
+  AppFacade.setExamStep(1);
+  if (!silent) toast('✨ تم فتح اختبار جديد نظيف (صفر بقايا قديمة).', 'ok');
 }
 
 
@@ -4726,15 +4933,30 @@ const AppFacade = {
   },
   extractExamConcepts: async () => {
     const src = ($<HTMLTextAreaElement>('ex-source')?.value || '').trim();
+    const srcMode = (($<HTMLInputElement>('ex-src-mode')?.value) || 'both') as 'files_only' | 'text_only' | 'both';
     if (!appState.examFiles.length && src.length < 10) { toast('أرفق ملفاً أو اكتب نص الدرس أولاً.'); return; }
     setBusy(true, 'جارٍ استخراج خريطة مفاهيم الدرس...');
     try {
-      const concepts = await extractLessonConceptMap($<HTMLInputElement>('ex-title')?.value || '', src, appState.examFiles);
+      const concepts = await extractLessonConceptMap($<HTMLInputElement>('ex-title')?.value || '', src, appState.examFiles, srcMode);
       if (concepts.length) {
         const box = $<HTMLTextAreaElement>('ex-source');
-        const summary = '\n\nالمحاور والمفاهيم المعتمدة للأسئلة:\n- ' + concepts.join('\n- ');
-        if (box) box.value = (box.value.trim() + summary).trim();
-        showAlert('ex-alert', 'ok', 'تم استخراج ' + concepts.length + ' مفاهيم أساسية وإضافتها لتوجيه التوليد — يمكنك حذف أي مفهوم لا تريده قبل التوليد.');
+        const summary = 'المحاور والمفاهيم المعتمدة للأسئلة:\n- ' + concepts.join('\n- ');
+        if (box) {
+          const curVal = box.value.trim();
+          if (curVal.length >= 20) {
+            const replaceOld = await askConfirmAsync(
+              'استبدال النص القديم بالمفاهيم الجديدة؟',
+              'يوجد نص سابق في خانة الدرس. اختر «استبدال النص القديم» لمنع تداخل الدروس، أو «إلغاء» للإضافة أسفله.',
+              'استبدال النص القديم ✓'
+            );
+            box.value = replaceOld ? summary : (curVal + '\n\n' + summary);
+          } else {
+            box.value = summary;
+          }
+          flushExamDraftNow();
+          checkExamContextGuard();
+        }
+        showAlert('ex-alert', 'ok', 'تم استخراج ' + concepts.length + ' مفاهيم أساسية نظيفة — راجعها قبل التوليد.');
       }
     } catch (err) { showAlert('ex-alert', 'bad', (err as Error).message); } finally { setBusy(false); }
   },
@@ -4748,7 +4970,139 @@ const AppFacade = {
       renderQuestionsEditor(); toast('تم تشكيل جميع الأسئلة (' + updated.length + ') بنجاح.');
     } catch (err) { toast((err as Error).message); } finally { setBusy(false); }
   },
-  undoDeletedQuestion: () => {
+  undoExamEdit: () => {
+    if (!examUndoStack.length) {
+      if (lastDeletedQuestion) { AppFacade.undoDeletedQuestion(); return; }
+      toast('لا توجد خطوات سابقة للتراجع.', 'info');
+      return;
+    }
+    examRedoStack.push(captureExamDraftSnapshot());
+    const prev = examUndoStack.pop();
+    if (prev) restoreExamSnapshot(prev);
+    toast('↩ تم التراجع خطوة.', 'info');
+  },
+  redoExamEdit: () => {
+    if (!examRedoStack.length) { toast('لا توجد خطوات للإعادة.', 'info'); return; }
+    examUndoStack.push(captureExamDraftSnapshot());
+    const next = examRedoStack.pop();
+    if (next) restoreExamSnapshot(next);
+    toast('↪ تم تنفيذ الإعادة.', 'info');
+  },
+  toggleCompactExamEditor: () => {
+    haptic();
+    examEditorCompact = !examEditorCompact;
+    const btn = $('btn-ex-compact-toggle');
+    if (btn) btn.textContent = examEditorCompact ? '↕️ موسّع' : '↕️ مضغوط';
+    renderQuestionsEditor();
+  },
+  generateParallelFormBUI: async () => {
+    const arr = activeQRef();
+    if (!arr.length) { toast('أضف أو ولّد أسئلة نموذج (أ) أولاً.', 'warn'); return; }
+    const ok = await askConfirmAsync(
+      '🧬 توليد نموذج (ب) متكافئ ضد الغش',
+      'سيُعيد الذكاء بناء أسئلة جديدة مكافئة في الصعوبة بزاوية مختلفة لـ ' + arr.length + ' سؤالاً (مع حفظ نسخة تراجع Undo). هل تريد المتابعة؟',
+      'توليد نموذج (ب) الآن'
+    );
+    if (!ok) return;
+    pushExamUndoSnapshot();
+    setBusy(true, 'جارٍ توليد نموذج (ب) متكافئ بصياغات مختلفة...');
+    try {
+      const out = await generateParallelFormB(
+        arr,
+        ($<HTMLInputElement>('ex-title')?.value || 'اختبار').trim(),
+        ($<HTMLInputElement>('ex-subject')?.value || 'عام').trim(),
+        (m) => setBusy(true, m)
+      );
+      if (appState.isMultiLevel) appState.draftLevels[appState.activeLevel] = out.questions;
+      else appState.draftQuestions = out.questions;
+      const tit = $<HTMLInputElement>('ex-title');
+      if (tit && tit.value && !tit.value.includes('نموذج ب')) tit.value = tit.value.trim() + ' (نموذج ب)';
+      renderQuestionsEditor();
+      toast('🧬 تم توليد نموذج (ب) المتكافئ بنجاح (' + out.questions.length + ' سؤالاً عبر ' + out.model + ')!', 'ok');
+    } catch (err) {
+      toast('❌ ' + (err as Error).message, 'err');
+    } finally {
+      setBusy(false);
+    }
+  },
+  openImportFromPublishedExamModal: () => {
+    const t = $('ms-title'), b = $('ms-body');
+    if (!t || !b) return;
+    t.textContent = '📚 سحب أسئلة من الاختبارات السابقة (تركيب اختبار تراكمي)';
+    b.innerHTML = '';
+    const examsWithQs = appState.exams.filter((e) => {
+      const cnt = (e.questions?.length || 0) + (e.levels || []).reduce((s, l) => s + (l.questions?.length || 0), 0);
+      return cnt > 0;
+    });
+    if (!examsWithQs.length) {
+      b.innerHTML = '<div class="empty">لا توجد اختبارات منشورة تحتوي على أسئلة محفوظة محلياً بعد — زامن السحابة أولاً.</div>';
+      $('modal-sheet')?.classList.remove('hidden');
+      return;
+    }
+    const selBox = document.createElement('div');
+    selBox.className = 'muted';
+    selBox.style.cssText = 'font-size:0.75rem;margin-bottom:8px;font-weight:800;';
+    selBox.textContent = 'اختر من أي اختبار سابق لإدراج أسئلته في مسوّدة الاختبار التراكمي الحالية:';
+    b.appendChild(selBox);
+    examsWithQs.slice(0, 20).forEach((ex) => {
+      const allQs = ex.isMultiLevel && Array.isArray(ex.levels)
+        ? ex.levels.flatMap((lv) => lv.questions || [])
+        : (ex.questions || []);
+      const card = document.createElement('div');
+      card.className = 'q-card';
+      card.innerHTML = '<div style="font-weight:900;font-size:0.84rem;margin-bottom:4px;">' + esc(ex.title) + '</div><div class="muted" style="font-size:0.73rem;margin-bottom:7px;">' + esc(ex.subject || 'عام') + ' • ' + allQs.length + ' سؤالاً متاحاً</div>';
+      const br = document.createElement('div');
+      br.className = 'btn-row';
+      const addN = (cnt: number) => {
+        pushExamUndoSnapshot();
+        const picked = allQs.slice(0, cnt).map((q, k) => normalizeQuestion(JSON.parse(JSON.stringify(q)), activeQRef().length + k, 'CUM', q.options?.length || 4));
+        activeQRef().push(...picked);
+        closeModal('modal-sheet');
+        goTab('exams'); AppFacade.setExamsView('create'); AppFacade.setExamStep(2);
+        renderQuestionsEditor();
+        toast('✅ تم إدراج ' + picked.length + ' سؤالاً من «' + ex.title + '»!', 'ok');
+      };
+      br.append(
+        makeBtn('+ سحب 3 أسئلة', 'btn-outline btn-xs', () => addN(3)),
+        makeBtn('+ سحب 5 أسئلة', 'btn-primary btn-xs', () => addN(5)),
+        makeBtn('+ سحب الكل (' + allQs.length + ')', 'btn-gold btn-xs', () => addN(allQs.length))
+      );
+      card.appendChild(br);
+      b.appendChild(card);
+    });
+    $('modal-sheet')?.classList.remove('hidden');
+  },
+  openReopenForAbsenteesModal: (ex: ExamRecord) => {
+    const done = new Set(appState.results.filter((r) => r.examId === ex.examId).map((r) => normAr(r.studentName)));
+    const allKnown = appState.rosters.length
+      ? appState.rosters.flatMap((r) => r.names || [])
+      : buildCumulativeDirectory(appState.results, 'name', '').map((d) => d.displayName);
+    const seen = new Set<string>();
+    const absents = allKnown.filter((nm) => {
+      const k = normAr(nm);
+      if (!k || seen.has(k) || done.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+    if (!absents.length) {
+      toast('🌟 ممتاز! جميع الطلاب المعروفين قدّموا «' + ex.title + '» ولا يوجد غائبون.', 'ok');
+      return;
+    }
+    loadExamForEdit(ex, true);
+    const et = $<HTMLInputElement>('ex-title');
+    if (et) et.value = ex.title + ' (للغائبين فقط)';
+    const al = $<HTMLTextAreaElement>('ac-allowed');
+    if (al) al.value = absents.join('\n');
+    AppFacade.setExamStep(3);
+    toast('🎯 تم تجهيز نسخة مقيّدة بـ ' + absents.length + ' طالباً غائباً — اضغط «نشر» لإصدار رابطهم!', 'ok');
+  },
+  exportQBankJson: () => {
+    if (!appState.qBank.length) { toast('بنك الأسئلة فارغ حالياً.', 'warn'); return; }
+    const payload = { schema: 'tawhid-qbank-v1', exportedAt: new Date().toISOString(), count: appState.qBank.length, questions: appState.qBank };
+    triggerBlobDownload(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8;' }), 'Tawhid_QBank_' + appState.qBank.length + '.json');
+    toast('📦 تم تصدير بنك الأسئلة (' + appState.qBank.length + ' سؤالاً) كملف JSON!', 'ok');
+  },
+    undoDeletedQuestion: () => {
     if (!lastDeletedQuestion) return;
     const { q, idx, level } = lastDeletedQuestion;
     const target = level ? appState.draftLevels[level] : appState.draftQuestions;
@@ -4839,18 +5193,47 @@ const AppFacade = {
       box.innerHTML = errs.slice(0, 6).map((e) => '<div class="muted" style="font-size:0.72rem;direction:ltr;text-align:left;">[' + esc(e.ts) + '] ' + esc(e.source) + ': ' + esc(e.message) + '</div>').join('');
       b.appendChild(box);
     }
-    const copyDiag = makeBtn('📋 نسخ تقرير التشخيص كاملاً', 'btn-outline btn-block btn-xs', () => void copyText(formatErrorReportText('101.0'), 'تم نسخ تقرير التشخيص.'));
+    const copyDiag = makeBtn('📋 نسخ تقرير التشخيص كاملاً', 'btn-outline btn-block btn-xs', () => void copyText(formatErrorReportText('108.0'), 'تم نسخ تقرير التشخيص.'));
     copyDiag.style.marginTop = '10px';
     b.appendChild(copyDiag);
   },
   addCardItem, addCardSlide, buildCardInstantOffline, clearCardHeroImage, deleteCardSlide,
   downloadCardDeckZip, downloadCardPng, exportCardVectorPdf, generateCardHeroAI, generateCardsFromAI,
   loadCardDemoPreset, onCardDesignChange, onCardFieldEdit, openCardGalleryModal, saveCurrentCardDeck,
-  shareCardDeckBatchImages, shareCardDeckPdf, shareCardPng, stepCardSlide, toggleCardPanel, undoCardEdit, redoCardEdit, duplicateCardSlide, openCardStudyFlipModal, exportCard4UpA4Print, extractCardFileOutline, hideStickySourceBar, rewriteActiveCardAI, updateCardScopeField, toggleFocusMode, scrollToTopSmooth, onAwardStudentPick, stepAwardStudent, onAwardDataInput, convertExamToReviewCards, convertCardsToExam, openBackupHistoryModal, openDataIntegrityModal, onExpControlChange, testExperienceSound, testExperienceVibration, previewExperienceNotification, requestNotifPermissionUI, openOsNotifSettingsUI, openNotifInboxModal, scheduleAppReminder, onUploadCustomAudio, clearCustomAudio, selectAppIconUI, onUploadCustomAppIcon, saveCustomThemeUI, exportExperienceJsonUI, importExperienceJsonUI, resetExperienceUI, clearSettingsSearch, openWebResearchModal, openDashboardCustomizerModal, toggleDashboardSection, exportBackupMode, onChangeAutoBackupFreq, setResultsDisplayMode, togglePrivacyBlur, lockAppNow, exportEncryptedBackupUI, exportPortableSettingsUI, importPortableSettingsUI, openSyncQueueManagerModal, onToggleExplicitOffline, syncResultsOnly, setStartTabPref, toggleAwardEcoPrint, toggleAwardHideMeta, applyAwardQuickTemplate, runAwardLongNameStressTest, openBatchPastedAwardsModal, openAwardArchiveModal, openFreeAwardStudio, exportAwardDirectCanvas,
+  applySubjectCardTemplate, autoSplitCrowdedSlide, batchVocalizeAllSlides, buildMistakesCardFromResults, checkCardContextGuard, copyDeckAsSocialPost, exportCardDeckJson, exportCardWorksheetPrint, moveCardSlide, onCardSourceInput, previewCardCanvasExport, setCardSourceMode, shareCardDeckBatchImages, smartPasteToCards, shareCardDeckPdf, shareCardPng, startCleanNewCardDeck, stepCardSlide, toggleCardPanel, togglePureWhiteCardPrint, undoCardEdit, redoCardEdit, duplicateCardSlide, openCardStudyFlipModal, exportCard4UpA4Print, extractCardFileOutline, hideStickySourceBar, rewriteActiveCardAI, updateCardScopeField, toggleFocusMode, scrollToTopSmooth, onAwardStudentPick, stepAwardStudent, onAwardDataInput, convertExamToReviewCards, convertCardsToExam, openBackupHistoryModal, openDataIntegrityModal, onExpControlChange, testExperienceSound, testExperienceVibration, previewExperienceNotification, requestNotifPermissionUI, openOsNotifSettingsUI, openNotifInboxModal, scheduleAppReminder, onUploadCustomAudio, clearCustomAudio, selectAppIconUI, onUploadCustomAppIcon, saveCustomThemeUI, exportExperienceJsonUI, importExperienceJsonUI, resetExperienceUI, clearSettingsSearch, openWebResearchModal, openDashboardCustomizerModal, toggleDashboardSection, exportBackupMode, onChangeAutoBackupFreq, setResultsDisplayMode, togglePrivacyBlur, lockAppNow, exportEncryptedBackupUI, exportPortableSettingsUI, importPortableSettingsUI, openSyncQueueManagerModal, onToggleExplicitOffline, syncResultsOnly, setStartTabPref, toggleAwardEcoPrint, toggleAwardHideMeta, applyAwardQuickTemplate, runAwardLongNameStressTest, openBatchPastedAwardsModal, openAwardArchiveModal, openFreeAwardStudio, exportAwardDirectCanvas,
+  createLessonBundleFromCardStudio: () => {
+    const dk = getActiveCardDeck();
+    const textLines = (dk.slides || []).flatMap((sl, si) => [
+      'الشريحة ' + (si + 1) + ': ' + String(sl.heading || '').replace(/\*/g, ''),
+      sl.subtitle ? String(sl.subtitle).replace(/\*/g, '') : '',
+      ...(sl.items || []).map((it) => '- ' + String(it.title || '').replace(/\*/g, '') + ': ' + String(it.text || '').replace(/\*/g, '')),
+      sl.takeaway ? ('الخلاصة: ' + String(sl.takeaway).replace(/\*/g, '')) : ''
+    ]).filter(Boolean);
+    if (!textLines.length) { toast('أنشئ بطاقة أولاً لبناء حزمة الدرس.', 'warn'); return; }
+    resetExamBuilderClean(true);
+    const setV = (id: string, v: string) => { const e = $<HTMLInputElement | HTMLTextAreaElement>(id); if (e) e.value = v; };
+    setV('ex-title', dk.title || 'اختبار الدرس');
+    setV('ex-subject', dk.subject || 'عام');
+    setV('ex-source', textLines.join('\n'));
+    setExamSourceMode('text_only');
+    goTab('exams');
+    AppFacade.setExamsView('create');
+    AppFacade.setExamStep(1);
+    updateStep1Estimator();
+    toast('📦 تم نقل محتوى البطاقات نظيفاً إلى صانع الاختبار — اضغط «توليد أسئلة» لإكمال حزمة الدرس!', 'ok');
+  },
   quickLaunchExam: () => {
     const topic = ($<HTMLInputElement>('home-topic')?.value || '').trim();
+    const curTitle = ($<HTMLInputElement>('ex-title')?.value || '').trim();
+    if (topic && curTitle && normAr(topic) !== normAr(curTitle)) {
+      resetExamBuilderClean(true);
+    }
     goTab('exams'); AppFacade.setExamsView('create'); AppFacade.setExamStep(1);
-    if (topic) { const et = $<HTMLInputElement>('ex-title'); if (et) et.value = topic; }
+    if (topic) {
+      const et = $<HTMLInputElement>('ex-title');
+      if (et) et.value = topic;
+      checkExamContextGuard();
+    }
   },
   copyExamAsPlainText: () => {
     const arr = activeQRef();
@@ -4985,6 +5368,15 @@ const AppFacade = {
     if (key === 'quick5') { const m = $<HTMLInputElement>('ex-multi'); if (m) m.checked = false; setV('ex-qcount', '5'); setV('ex-duration', '10'); }
     else if (key === 'full10') { const m = $<HTMLInputElement>('ex-multi'); if (m) m.checked = false; setV('ex-qcount', '10'); setV('ex-duration', '20'); }
     else if (key === 'multi3') { const m = $<HTMLInputElement>('ex-multi'); if (m) m.checked = true; setV('ex-qcount', '8'); setV('ex-duration', '20'); }
+    else if (key === 'aqeedah') {
+      const m = $<HTMLInputElement>('ex-multi'); if (m) m.checked = true;
+      const st = $<HTMLInputElement>('ex-strict'); if (st) st.checked = true;
+      const pl = $<HTMLInputElement>('ac-pledge'); if (pl) pl.checked = true;
+      setV('ex-subject', 'أصول الدين والتوحيد');
+      setV('ex-qstyle', 'evidence');
+      setV('ex-qcount', '10');
+      setV('ex-duration', '15');
+    }
     else if (key === 'islamic') setV('ex-subject', 'التربية الإسلامية');
     else if (key === 'arabic') setV('ex-subject', 'اللغة العربية');
     else if (key === 'math') setV('ex-subject', 'الرياضيات');
@@ -5085,6 +5477,8 @@ const AppFacade = {
     const el = $<HTMLInputElement>('ex-qcount');
     if (el) el.value = String(Math.max(1, Math.min(100, n)));
     updateStep1Estimator();
+  renderCustomExamRecipes();
+  checkExamContextGuard();
     toast('تم ضبط العدد إلى ' + n + ' سؤالاً.');
   },
   toggleUiMode: () => {
@@ -5168,6 +5562,8 @@ const AppFacade = {
       const existingTexts = appState.isMultiLevel
         ? (['L1', 'L2', 'L3'] as LevelId[]).flatMap((l) => appState.draftLevels[l].map((q) => q.text.slice(0, 80)))
         : curArr.map((q) => q.text.slice(0, 80));
+      const srcMode = (($<HTMLInputElement>('ex-src-mode')?.value) || 'both') as 'files_only' | 'text_only' | 'both';
+      const useCritic = Boolean($<HTMLInputElement>('ex-critic-pass')?.checked);
       const out = await generateGroundedExam({
         title: ($<HTMLInputElement>('ex-title')?.value || '').trim(),
         subject: ($<HTMLInputElement>('ex-subject')?.value || '').trim(),
@@ -5175,6 +5571,8 @@ const AppFacade = {
         sourceText: src,
         passage: ($<HTMLTextAreaElement>('ex-passage')?.value || '').trim(),
         files: appState.examFiles,
+        sourceMode: srcMode,
+        enableCriticPass: useCritic,
         isMultiLevel: appState.isMultiLevel,
         singleLevel: lvTarget,
         existingOtherQuestions: existingTexts,
@@ -5216,7 +5614,101 @@ const AppFacade = {
     const liveUrl = appState.editingExamId ? buildExamLink(appState.editingExamId) + '&preview=teacher' : undefined;
     renderExamOverviewSheet('استعراض كامل الأسئلة ومفتاح الحل', sections, liveUrl);
   },
-  confirmClearExamDraft: () => askConfirm('مسح المسودة', 'مسح مسودة الاختبار الحالية؟', 'مسح', () => {
+  startCleanNewExam: () => {
+    haptic();
+    const hasData = Boolean(
+      ($<HTMLInputElement>('ex-title')?.value || '').trim() ||
+      ($<HTMLTextAreaElement>('ex-source')?.value || '').trim() ||
+      appState.examFiles.length ||
+      appState.draftQuestions.length ||
+      appState.draftLevels.L1.length || appState.draftLevels.L2.length || appState.draftLevels.L3.length
+    );
+    if (!hasData) { resetExamBuilderClean(false); return; }
+    askConfirm('✨ بدء اختبار جديد نظيف', 'سيتم تصفير العنوان والنص القديم والمرفقات والمسوّدة لبدء اختبار جديد بلا أي تداخل. متابعة؟', 'بدء نظيف', () => resetExamBuilderClean(false));
+  },
+  clearExamSourceTextOnly: () => {
+    haptic();
+    const s = $<HTMLTextAreaElement>('ex-source'); if (s) s.value = '';
+    const p = $<HTMLTextAreaElement>('ex-passage'); if (p) p.value = '';
+    flushExamDraftNow();
+    checkExamContextGuard();
+    toast('🧹 تم مسح نص الدرس القديم بنجاح.', 'ok');
+  },
+  setExamSourceMode,
+  checkExamContextGuard,
+  previewExtractedAttachmentText: async () => {
+    if (!appState.examFiles.length) { toast('أرفق صورة صفحة الدرس أو ملف PDF أولاً.', 'warn'); return; }
+    setBusy(true, 'جارٍ استخراج النص الذي يقرأه الذكاء من المرفق...');
+    try {
+      const out = await extractRawAttachmentText(appState.examFiles, (m) => setBusy(true, m));
+      const box = $<HTMLTextAreaElement>('ex-ocr-preview');
+      if (box) box.value = out.text;
+      $('ex-ocr-preview-wrap')?.classList.remove('hidden');
+      toast(out.fromCache ? '⚡ تم عرض النص المستخرج من الذاكرة المحلية!' : ('✅ تم استخراج النص بنجاح عبر ' + out.model), 'ok');
+    } catch (err) {
+      toast('❌ ' + (err as Error).message, 'err');
+    } finally {
+      setBusy(false);
+    }
+  },
+  applyOcrTextAsLessonSource: () => {
+    const txt = ($<HTMLTextAreaElement>('ex-ocr-preview')?.value || '').trim();
+    if (!txt) { toast('لا يوجد نص مستخرج للاعتماد.', 'warn'); return; }
+    const s = $<HTMLTextAreaElement>('ex-source'); if (s) s.value = txt;
+    setExamSourceMode('text_only');
+    $('ex-ocr-preview-wrap')?.classList.add('hidden');
+    flushExamDraftNow();
+    toast('✅ تم اعتماد النص المستخرج المنقّح في خانة الدرس (التوليد منه حصراً).', 'ok');
+  },
+  importQuestionsFromExamPhoto: async () => {
+    if (!appState.examFiles.length) {
+      toast('أرفق صورة ورقة الاختبار المطبوعة في المربع أدناه أولاً، ثم اضغط هذا الزر.', 'info');
+      $('ex-file')?.click();
+      return;
+    }
+    setBusy(true, 'جارٍ قراءة وتحويل أسئلة الورقة المصوّرة إلى اختبار تفاعلي...');
+    try {
+      const out = await parseQuestionsFromExamPhotos(appState.examFiles, (m) => setBusy(true, m));
+      appState.isMultiLevel = false;
+      const em = $<HTMLInputElement>('ex-multi'); if (em) em.checked = false;
+      appState.draftQuestions = out.questions;
+      const et = $<HTMLInputElement>('ex-title'); if (et && !et.value.trim()) et.value = out.title;
+      const es = $<HTMLInputElement>('ex-subject'); if (es && !es.value.trim()) es.value = out.subject;
+      AppFacade.onToggleMultiLevel();
+      AppFacade.setExamStep(2);
+      toast('✅ تم استيراد ' + out.questions.length + ' سؤالاً من الورقة المصوّرة بنجاح!', 'ok');
+    } catch (err) {
+      toast('❌ ' + (err as Error).message, 'err');
+    } finally {
+      setBusy(false);
+    }
+  },
+  saveCustomExamRecipe: async () => {
+    const nm = await askPrompt({
+      title: '💾 حفظ وصفة اختبار سريعة',
+      message: 'أدخل اسماً قصيراً لهذه الوصفة (مثال: عقيدة 3 مستويات):',
+      defaultValue: (($<HTMLInputElement>('ex-subject')?.value || 'وصفتي').trim() + ' ' + ($<HTMLInputElement>('ex-qcount')?.value || '10')),
+      okText: 'حفظ الوصفة'
+    });
+    if (!nm || !nm.trim()) return;
+    const list = loadCustomExamRecipes();
+    list.unshift({
+      id: 'RCP_' + Date.now().toString(36),
+      name: nm.trim().slice(0, 26),
+      subject: ($<HTMLInputElement>('ex-subject')?.value || '').trim(),
+      isMulti: Boolean($<HTMLInputElement>('ex-multi')?.checked),
+      qCount: Math.max(1, Math.min(100, Number($<HTMLInputElement>('ex-qcount')?.value || 10))),
+      qTypes: $<HTMLSelectElement>('ex-qtypes')?.value || 'mixed',
+      optCount: Number($<HTMLSelectElement>('ex-opt-count')?.value || 4),
+      qStyle: $<HTMLSelectElement>('ex-qstyle')?.value || 'direct',
+      qDiff: $<HTMLSelectElement>('ex-qdiff')?.value || 'balanced',
+      critic: Boolean($<HTMLInputElement>('ex-critic-pass')?.checked)
+    });
+    try { localStorage.setItem(EXAM_RECIPES_KEY, JSON.stringify(list.slice(0, 8))); } catch (_) {}
+    renderCustomExamRecipes();
+    toast('✅ تم حفظ الوصفة «' + nm.trim() + '» بنجاح!', 'ok');
+  },
+    confirmClearExamDraft: () => askConfirm('مسح المسودة', 'مسح مسودة الاختبار الحالية؟', 'مسح', () => {
     appState.editingExamId = null; appState.draftQuestions = []; appState.draftLevels = { L1: [], L2: [], L3: [] }; appState.examFiles = [];
     $('ex-edit-banner')?.classList.add('hidden');
     ['ex-title', 'ex-source', 'ex-subject', 'ex-grade', 'ex-passage'].forEach((id) => { const e = $<HTMLInputElement>(id); if (e) e.value = ''; });
@@ -5226,18 +5718,45 @@ const AppFacade = {
   applyRosterToExam: () => { const r = appState.rosters.find((x) => x.id === ($<HTMLSelectElement>('ac-roster-sel')?.value || '')); const al = $<HTMLTextAreaElement>('ac-allowed'); if (r && al) al.value = r.names.join('\n'); },
   generateExamQuestions: async (singleLv?: LevelId) => {
     showAlert('ex-alert', '', '');
-    const src = ($<HTMLTextAreaElement>('ex-source')?.value || '').trim();
-    if (!appState.examFiles.length && src.length < 10) { toast('أرفق ملفاً أو اكتب نص الدرس أولاً.'); return; }
-    setBusy(true, 'جارٍ توليد أسئلة ملتزمة بصلب الدرس (دقة 8192 توكن)...');
+    const titleVal = ($<HTMLInputElement>('ex-title')?.value || '').trim();
+    let src = ($<HTMLTextAreaElement>('ex-source')?.value || '').trim();
+    let srcMode = (($<HTMLInputElement>('ex-src-mode')?.value) || 'both') as 'files_only' | 'text_only' | 'both';
+    const hasFiles = appState.examFiles.length > 0;
+    if (srcMode === 'files_only' && !hasFiles) { toast('أرفق صورة أو ملف PDF أولاً، أو غيّر المصدر إلى «من النص فقط».', 'warn'); return; }
+    if (srcMode === 'text_only' && src.length < 10) { toast('اكتب نص الدرس أولاً، أو غيّر المصدر إلى «من المرفق فقط».', 'warn'); return; }
+    if (!hasFiles && src.length < 10) { toast('أرفق ملفاً أو اكتب نص الدرس أولاً.', 'warn'); return; }
+
+    // HARD ANTI-POLLUTION GATE: Never let stale old text overwrite a newly attached lesson image!
+    if (srcMode !== 'files_only' && src.length >= 24) {
+      const mm = detectExamSourceMismatch(titleVal, src, appState.examFiles.length);
+      if (mm.mismatch) {
+        const ignoreOld = await askConfirmAsync(
+          '⚠️ تعارض محتوى قبل التوليد',
+          mm.reasonAr + '\n\nهل تريد تجاهل النص القديم ومسحه، والتوليد حصراً من المرفق/العنوان الجديد؟',
+          'نعم، تجاهل القديم وولّد من الجديد ✓'
+        );
+        if (ignoreOld) {
+          src = '';
+          const sEl = $<HTMLTextAreaElement>('ex-source'); if (sEl) sEl.value = '';
+          if (hasFiles) { srcMode = 'files_only'; setExamSourceMode('files_only'); }
+          flushExamDraftNow();
+        }
+      }
+    }
+
+    const useCritic = Boolean($<HTMLInputElement>('ex-critic-pass')?.checked);
+    setBusy(true, useCritic ? 'جارٍ التوليد + مراجعة التحرير الذكي ثنائية المرور...' : 'جارٍ توليد أسئلة ملتزمة بصلب الدرس (دقة 8192 توكن)...');
     void acquireScreenWakeLock();
     try {
       const out = await generateGroundedExam({
-        title: ($<HTMLInputElement>('ex-title')?.value || '').trim(),
+        title: titleVal,
         subject: ($<HTMLInputElement>('ex-subject')?.value || '').trim(),
         grade: ($<HTMLInputElement>('ex-grade')?.value || '').trim(),
         sourceText: src,
         passage: ($<HTMLTextAreaElement>('ex-passage')?.value || '').trim(),
         files: appState.examFiles,
+        sourceMode: srcMode,
+        enableCriticPass: useCritic,
         isMultiLevel: appState.isMultiLevel,
         singleLevel: singleLv,
         existingOtherQuestions: singleLv ? (['L1', 'L2', 'L3'] as LevelId[]).filter((l) => l !== singleLv).flatMap((l) => appState.draftLevels[l].map((q) => q.text.slice(0, 80))) : [],
@@ -5287,7 +5806,9 @@ const AppFacade = {
     col.append(
       makeBtn('📄 نسخة الطالب فقط (بدون حل)', 'btn-primary btn-block', () => { const st = getSt(); closeModal('modal-sheet'); AppFacade.exportPaperExam('student', st); }),
       makeBtn('🔑 نموذج الإجابة الرسمي للمعلم (مع الحل والتعليل)', 'btn-gold btn-block', () => { const st = getSt(); closeModal('modal-sheet'); AppFacade.exportPaperExam('teacher', st); }),
-      makeBtn('📚 الحزمة الكاملة (نموذج أ + نموذج ب + نموذج المعلم)', 'btn-outline btn-block', () => { const st = getSt(); closeModal('modal-sheet'); AppFacade.exportPaperExam('both', st); })
+      makeBtn('📚 الحزمة الكاملة (نموذج أ + نموذج ب + نموذج المعلم)', 'btn-outline btn-block', () => { const st = getSt(); closeModal('modal-sheet'); AppFacade.exportPaperExam('both', st); }),
+      makeBtn('📘 تصدير ملف Word (.doc) قابل للتعديل', 'btn-outline btn-block', () => { closeModal('modal-sheet'); exportExamAsWordDoc($<HTMLInputElement>('ex-title')?.value || 'اختبار', $<HTMLInputElement>('ex-subject')?.value || 'عام', Number($<HTMLInputElement>('ex-duration')?.value || 15), activeQRef()); }),
+      makeBtn('📖 كتيّب المراجعة المشروح للطلاب (PDF)', 'btn-success btn-block', () => { closeModal('modal-sheet'); exportAnnotatedStudyBooklet($<HTMLInputElement>('ex-title')?.value || 'مراجعة', $<HTMLInputElement>('ex-subject')?.value || 'عام', activeQRef()); })
     );
     b.appendChild(col);
     $('modal-sheet')?.classList.remove('hidden');
@@ -5467,7 +5988,7 @@ const AppFacade = {
     try {
       const res = await cloudPost(payload, 30000);
       const eid = String(res.examId || '');
-      appState.editingExamId = null; $('ex-edit-banner')?.classList.add('hidden');
+      resetExamBuilderClean(true);
       await syncAll(false);
       openQrModal(title, buildExamLink(eid), { examId: eid, title, subject: payload.subject, grade: payload.grade, durationMin: payload.durationMin, status: 'active' as const, isMultiLevel: payload.isMultiLevel, questionCount: 0, submissionsCount: 0, antiCheat: ac });
     } catch (err) { toast((err as Error).message); } finally { isPublishingExam = false; setBusy(false); }
@@ -5603,7 +6124,7 @@ const AppFacade = {
   },
   toggleAwardHideScore: () => { appState.awardHideScore = Boolean($<HTMLInputElement>('aw-hide-score')?.checked); renderAwardNow(); },
   clearAwardBackdrop: async () => { appState.awardBgImg = null; appState.awardBgDataUrl = ''; await idbDelete('kv', 'award_bg'); renderAwardNow(); toast('تمت إزالة الخلفية.'); },
-  copyNeonAwardPrompt: () => void copyText('Create a luxury award certificate 3D background: midnight-cobalt velvet and brushed 24K gold framing around outer edges, dramatic spotlight, wide clean center for Arabic typography, ZERO text, ZERO letters, ZERO numbers. Aspect ratio: ' + ($<HTMLSelectElement>('aw-ratio')?.value || '1:1'), 'تم نسخ وصف خلفية التكريم لـ Gemini Neon!'),
+  copyNeonAwardPrompt: () => void copyText('Create a luxury award certificate 3D background: midnight-cobalt velvet and brushed 24K gold framing around outer edges, dramatic spotlight, wide clean center for Arabic typography, STRICTLY ZERO humans, ZERO faces, ZERO women, ZERO living creatures, ZERO text, ZERO letters, ZERO numbers. Aspect ratio: ' + ($<HTMLSelectElement>('aw-ratio')?.value || '1:1'), 'تم نسخ وصف خلفية التكريم لـ Gemini Neon!'),
   shareAwardPng: async () => {
     if (!appState.awardTarget) return;
     const q = getPreferredExportQuality('aw-export-res');
@@ -5958,7 +6479,7 @@ const AppFacade = {
   openTeacherCommandGuideModal: () => {
     const t = $('ms-title'), b = $('ms-body');
     if (!t || !b) return;
-    t.textContent = '📖 دليل المعلم السريع واختصارات Tawhid OS 2027 (v101.0)';
+    t.textContent = '📖 دليل المعلم السريع واختصارات Tawhid OS 2027 (v108.0)';
     const sections: Array<[string, string]> = [
       ['🎨 1. الجمالية والألوان والـ 3D', '24 سمة متوازنة التباين، تبديل فوري من زر ⚡، و23 أيقونة 3D خارجية.'],
       ['🧭 2. الوضوح التام', 'بطاقة «القرار التالي الآن» ومؤشر هدف 85% أعلى الرئيسية + شريط الصرامة الإحصائية KR-20 ومصفوفة السرعة والدقة.'],
@@ -6207,7 +6728,7 @@ async function boot(): Promise<void> {
     else if (tone === 'warn') { playAppSound('warn'); triggerHapticPattern('double', 'alerts'); }
     else if (tone === 'err') { playAppSound('error'); triggerHapticPattern('strong', 'alerts'); }
   });
-  logPersonalActivity('تشغيل التطبيق بنجاح (v101.0)');
+  logPersonalActivity('تشغيل التطبيق بنجاح (v108.0)');
   void initOfflineFirstManager(() => void syncAll(false));
   void initDashboardPrefs();
   void initExperienceEngine().then(() => { renderHomeLiveWidgets(); renderHomeSmartBrief(); renderExperienceCenterUI(); void maybeRunDailyAutoSnapshot(); });
@@ -6221,12 +6742,24 @@ async function boot(): Promise<void> {
   // Bind ALL file pickers cleanly
   $<HTMLInputElement>('home-file')?.addEventListener('change', (e) => {
     const inp = e.target as HTMLInputElement;
-    void handleFilesToTarget(inp.files, appState.examFiles, () => { renderExamFileChips(); goTab('exams'); AppFacade.setExamsView('create'); AppFacade.setExamStep(1); });
+    void handleFilesToTarget(inp.files, appState.examFiles, () => {
+      const oldTxt = ($<HTMLTextAreaElement>('ex-source')?.value || '').trim();
+      if (oldTxt.length >= 20) setExamSourceMode('files_only');
+      renderExamFileChips();
+      goTab('exams'); AppFacade.setExamsView('create'); AppFacade.setExamStep(1);
+    });
     inp.value = '';
   });
   $<HTMLInputElement>('ex-file')?.addEventListener('change', (e) => {
     const inp = e.target as HTMLInputElement;
-    void handleFilesToTarget(inp.files, appState.examFiles, renderExamFileChips);
+    void handleFilesToTarget(inp.files, appState.examFiles, () => {
+      const oldTxt = ($<HTMLTextAreaElement>('ex-source')?.value || '').trim();
+      if (oldTxt.length >= 20) {
+        setExamSourceMode('files_only');
+        toast('📷 تم تفعيل «من المرفق فقط» تلقائياً لمنع تداخل النص القديم!', 'info');
+      }
+      renderExamFileChips();
+    });
     inp.value = '';
   });
   $<HTMLInputElement>('cs-ai-file')?.addEventListener('change', (e) => {

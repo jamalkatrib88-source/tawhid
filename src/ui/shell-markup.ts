@@ -37,7 +37,7 @@ export function buildShellMarkup(): string {
     </div>
     <div id="hdr-date-strip" class="hdr-date-strip">
       <span id="hdr-dual-date">📅 مدرسة التوحيد • لوحة اليوم</span>
-      <span id="hdr-live-pill" class="hdr-date-pill">0 اختبار • 0 ورقة • v101.0</span>
+      <span id="hdr-live-pill" class="hdr-date-pill">0 اختبار • 0 ورقة • v108.0</span>
     </div>
   </header>
 
@@ -54,7 +54,7 @@ export function buildShellMarkup(): string {
       <span id="offline-status-txt" style="font-size:0.76rem;font-weight:800;">✈️ الوضع المحلي (أوفلاين)</span>
       <div style="display:flex;gap:5px;flex-shrink:0;"><button id="btn-sync-queue-mgr" class="btn btn-outline btn-xs" type="button" onclick="App.openSyncQueueManagerModal()">📋 الطابور</button><button id="offline-sync-now-btn" class="btn btn-primary btn-xs hidden" type="button" onclick="App.syncAll(true)">🔄 مزامنة</button></div>
     </div>
-    <!-- ==================== 1. الرئيسية (ملخص اليوم ونبض المدرسة — v101.0) ==================== -->
+    <!-- ==================== 1. الرئيسية (ملخص اليوم ونبض المدرسة — v108.0) ==================== -->
     <section id="page-home" class="page active">
       <div id="judge-banner" class="alert alert-warn hidden">
         <div style="font-weight:900;margin-bottom:4px;">وضع العرض التحكيمي مُفعّل — بياناتك الحقيقية محفوظة بأمان.</div>
@@ -172,7 +172,7 @@ export function buildShellMarkup(): string {
         </button>
         <button class="bento-tile t-studio" type="button" onclick="App.openDemoAwardStudio()">
           <span class="bento-ico">${ICONS.trophy}</span>
-          <span class="bento-t">شهادات هارفارد 2027</span>
+          <span class="bento-t">شهادات التوحيد 2027</span>
           <span class="bento-s">بطاقات تكريم ومنصة الشرف</span>
         </button>
       </div>
@@ -186,7 +186,7 @@ export function buildShellMarkup(): string {
       </div>
 
       <details id="home-tools-drawer" class="drawer">
-        <summary><span>أدوات سريعة (التشخيص، المستويات، واتساب، الإنقاذ)</span><span class="badge b-accent">v101.0</span></summary>
+        <summary><span>أدوات سريعة (التشخيص، المستويات، واتساب، الإنقاذ)</span><span class="badge b-accent">v108.0</span></summary>
         <div class="drawer-body">
           <div class="btn-row" style="margin-bottom:8px;">
             <button class="btn btn-gold btn-xs" type="button" onclick="App.openLevelPromotionRadar()">📊 رادار المستويات</button>
@@ -208,7 +208,7 @@ export function buildShellMarkup(): string {
       </details>
     </section>
 
-    <!-- ==================== 2. استوديو البطاقات التعليمية العالمي (v101.0) ==================== -->
+    <!-- ==================== 2. استوديو البطاقات التعليمية العالمي (v108.0) ==================== -->
     <section id="page-studio" class="page">
       <div class="split-pane">
         <div>
@@ -239,6 +239,7 @@ export function buildShellMarkup(): string {
             <span id="cs-pager-lbl" class="muted" style="font-weight:800;">الشريحة 1 من 1</span>
             <button class="btn btn-outline btn-xs" type="button" onclick="App.stepCardSlide(1)">التالية ◀</button>
           </div>
+          <div id="cs-slide-thumbs" class="h-strip hidden" style="margin:4px 0;"></div>
 
           <div id="cs-quick-fmt-strip" class="h-strip" style="margin:6px 0;">
             <button class="chip-btn" data-qfmt="summary" type="button" onclick="App.onCardDesignChange('format','summary')">🧩 ملخص</button>
@@ -247,6 +248,7 @@ export function buildShellMarkup(): string {
             <button class="chip-btn" data-qfmt="timeline" type="button" onclick="App.onCardDesignChange('format','timeline')">⏳ خط زمني</button>
             <button class="chip-btn" data-qfmt="compare" type="button" onclick="App.onCardDesignChange('format','compare')">⚖️ مقارنة</button>
           </div>
+          <div id="cs-readability-bar" class="cs-readability-bar tone-ok"><span>✅ وضوح قرائي مثالي</span></div>
           <div class="cs-tool-dock">
             <button id="cs-btn-ai" class="cs-tool-btn" type="button" onclick="App.toggleCardPanel('ai')"><span class="cs-tool-ico">${ICONS.spark}</span><span>ذكاء AI</span></button>
             <button id="cs-btn-design" class="cs-tool-btn" type="button" onclick="App.toggleCardPanel('design')"><span class="cs-tool-ico">${ICONS.palette}</span><span>التصميم</span></button>
@@ -260,13 +262,16 @@ export function buildShellMarkup(): string {
           <div id="cs-panel-ai" class="card hidden">
             <div class="card-hd">
               <h3 class="card-ttl">✨ إنشاء بطاقات بالذكاء الصنعي</h3>
-              <button class="btn btn-outline btn-xs" type="button" onclick="App.toggleCardPanel('')">إغلاق</button>
+              <div style="display:flex;gap:5px;">
+                <button id="cs-btn-new-clean" class="btn btn-primary btn-xs" type="button" onclick="App.startCleanNewCardDeck()">✨ بطاقة جديدة نظيفة</button>
+                <button class="btn btn-outline btn-xs" type="button" onclick="App.toggleCardPanel('')">إغلاق</button>
+              </div>
             </div>
             <div class="grid-2">
-              <div class="field"><label for="cs-ai-title">عنوان الدرس أو الحكمة</label><input id="cs-ai-title" class="input" type="text" placeholder="مثال: أحكام الذبح، التناسب..." /></div>
+              <div class="field"><label for="cs-ai-title">عنوان الدرس أو الحكمة</label><input id="cs-ai-title" class="input" type="text" placeholder="مثال: أحكام الذبح، التناسب..." oninput="App.checkCardContextGuard()" /></div>
               <div class="field"><label for="cs-ai-subject">المادة</label><input id="cs-ai-subject" class="input" type="text" placeholder="التربية الإسلامية" /></div>
             </div>
-            <div class="field"><label for="cs-ai-source">نص الدرس أو النقاط (اختياري)</label><textarea id="cs-ai-source" class="textarea" placeholder="الصق نص الدرس أو النقاط المرقّمة هنا..."></textarea></div>
+            <div class="field"><label for="cs-ai-source">نص الدرس أو النقاط (اختياري)</label><textarea id="cs-ai-source" class="textarea" placeholder="الصق نص الدرس أو النقاط المرقّمة هنا..." oninput="App.onCardSourceInput()"></textarea></div>
             <input id="cs-ai-file" type="file" accept="image/*,application/pdf" multiple class="hidden" />
             <div class="grid-2" style="margin-bottom:8px;">
               <button class="btn btn-outline btn-sm" type="button" onclick="document.getElementById('cs-ai-file').click()">📎 إرفاق صورة كتاب / PDF</button>
@@ -277,7 +282,22 @@ export function buildShellMarkup(): string {
                 <option value="5">سلسلة 5 بطاقات</option>
               </select>
             </div>
+            <div class="grid-2" style="margin-bottom:8px;">
+              <select id="cs-ai-level" class="select">
+                <option value="auto" selected>لغة البطاقة: تلقائية</option>
+                <option value="L1">🌟 للبراعم (5–8 سنوات بتشكيل)</option>
+                <option value="L2">📘 للأشبال (9–11 سنة)</option>
+                <option value="L3">🎓 للروّاد (12+ سنة عميقة)</option>
+              </select>
+              <button id="cs-btn-smart-paste" class="btn btn-outline btn-sm" type="button" onclick="App.smartPasteToCards()">📋 لصق ذكي سريع</button>
+            </div>
             <div id="cs-files-chips" class="file-chips"></div>
+            <div id="cs-src-mode-bar" class="ex-src-mode-bar" style="margin-bottom:8px;">
+              <button class="ex-src-btn" data-cs-smode="files_only" type="button" onclick="App.setCardSourceMode('files_only')">📷 من المرفق فقط</button>
+              <button class="ex-src-btn active" data-cs-smode="both" type="button" onclick="App.setCardSourceMode('both')">🔗 دمج المرفق + النص</button>
+              <button class="ex-src-btn" data-cs-smode="text_only" type="button" onclick="App.setCardSourceMode('text_only')">📝 من النص فقط</button>
+            </div>
+            <div id="cs-ctx-guard" class="ex-ctx-guard hidden" style="margin-bottom:8px;"></div>
             <div style="border:1.5px solid var(--border);border-radius:14px;padding:9px;margin-bottom:8px;background:var(--surface-2);">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;">
                 <strong style="font-size:0.78rem;">🎯 تحديد نطاق الاستخراج من الملف (دقة 100%)</strong>
@@ -308,12 +328,14 @@ export function buildShellMarkup(): string {
             </div>
 
             <div style="border-top:1px solid var(--border);padding-top:8px;margin-bottom:8px;">
-              <div style="font-weight:900;font-size:0.78rem;margin-bottom:6px;">🪄 تحسين البطاقة الحالية فقط:</div>
+              <div style="font-weight:900;font-size:0.78rem;margin-bottom:6px;">✨ تحسين البطاقة الحالية فقط:</div>
               <div class="btn-row">
                 <button class="btn btn-outline btn-xs" type="button" onclick="App.rewriteActiveCardAI('simplify')">تبسيط</button>
                 <button class="btn btn-outline btn-xs" type="button" onclick="App.rewriteActiveCardAI('vocalize')">تشكيل</button>
                 <button class="btn btn-outline btn-xs" type="button" onclick="App.rewriteActiveCardAI('deepen')">تعميق ومثال</button>
                 <button class="btn btn-outline btn-xs" type="button" onclick="App.rewriteActiveCardAI('qa')">تحويل لسؤال وجواب</button>
+                <button id="cs-btn-vocalize-all" class="btn btn-gold btn-xs" type="button" onclick="App.batchVocalizeAllSlides()">✨ تشكيل كل الشرائح</button>
+                <button id="cs-btn-mistakes-card" class="btn btn-primary btn-xs" type="button" onclick="App.buildMistakesCardFromResults()">❌←✅ بطاقة أخطاء الصف</button>
               </div>
             </div>
             <div style="border-top:1px solid var(--border);padding-top:10px;">
@@ -340,15 +362,33 @@ export function buildShellMarkup(): string {
               <h3 class="card-ttl">🎨 التصميم والهوية البصرية</h3>
               <button class="btn btn-outline btn-xs" type="button" onclick="App.toggleCardPanel('')">إغلاق</button>
             </div>
-            <div style="font-weight:800;font-size:0.78rem;color:var(--muted);margin-bottom:6px;">نوع البطاقة التعليمية (8 أنماط):</div>
+            <div style="font-weight:800;font-size:0.78rem;color:var(--muted);margin-bottom:6px;">📚 قوالب جاهزة حسب المادة (بضغطة واحدة):</div>
+            <div id="cs-subject-tpls" class="h-strip" style="margin-bottom:8px;"></div>
+            <div style="font-weight:800;font-size:0.78rem;color:var(--muted);margin-bottom:6px;">نوع البطاقة التعليمية (10 أنماط):</div>
             <div id="cs-fmt-grid" class="cs-fmt-grid"></div>
             <div style="font-weight:800;font-size:0.78rem;color:var(--muted);margin-bottom:6px;">السمة الفنية (16 سمة متباينة WCAG):</div>
             <div id="cs-theme-grid" class="cs-theme-grid"></div>
             <div class="grid-2">
-              <div class="field"><label for="cs-ratio">المقاس</label><select id="cs-ratio" class="select" onchange="App.onCardDesignChange('ratio', this.value)"><option value="4:5" selected>4:5 عمودي (ممتاز للجوال)</option><option value="1:1">1:1 مربع (فيسبوك)</option><option value="9:16">9:16 ستوري وريلز</option><option value="16:9">16:9 سبورة عرضية</option></select></div>
+              <div class="field"><label for="cs-ratio">المقاس</label><select id="cs-ratio" class="select" onchange="App.onCardDesignChange('ratio', this.value)"><option value="4:5" selected>4:5 عمودي (ممتاز للجوال)</option><option value="3:4">3:4 إنفوغرافيك تعليمي</option><option value="1:1">1:1 مربع (فيسبوك)</option><option value="9:16">9:16 ستوري وريلز</option><option value="16:9">16:9 سبورة عرضية</option></select></div>
               <div class="field"><label for="cs-font">الخط العربي</label><select id="cs-font" class="select" onchange="App.onCardDesignChange('font', this.value)"><option value="Cairo" selected>Cairo عصري</option><option value="IBM Plex Sans Arabic">IBM Plex أكاديمي</option><option value="Amiri">Amiri كلاسيكي</option><option value="Tajawal">Tajawal ناعم</option></select></div>
             </div>
             <div class="field"><label for="cs-fscale">حجم الخط (<span id="cs-fscale-lbl">100%</span>)</label><input id="cs-fscale" type="range" min="0.80" max="1.30" step="0.05" value="1" style="width:100%;accent-color:var(--accent);" oninput="App.onCardDesignChange('fontScale', this.value)" /></div>
+            <div class="toggle-row" style="margin-bottom:8px;">
+              <div><span class="t-lbl">🖨️ خلفية بيضاء نقية للطباعة (#FFFFFF)</span><span class="t-sub">تحويل فوري لورقة تعليمية صافية موفّرة للحبر</span></div>
+              <label class="switch"><input id="cs-pure-white" type="checkbox" onchange="App.togglePureWhiteCardPrint(this.checked)" /><span class="slider"></span></label>
+            </div>
+            <div class="toggle-row" style="margin-bottom:8px;">
+              <div><span class="t-lbl">❄️ بطاقة زجاجية مثلّجة (3D Frosted)</span><span class="t-sub">ظلال ناعمة وإبراز ضوئي علوي بلا ثِقل</span></div>
+              <label class="switch"><input id="cs-frosted-card" type="checkbox" onchange="App.onCardDesignChange('frostedCard', this.checked ? '1' : '0')" /><span class="slider"></span></label>
+            </div>
+            <div class="toggle-row" style="margin-bottom:8px;">
+              <div><span class="t-lbl">إخفاء عدّاد الشريحة (بطاقة 1/1)</span></div>
+              <label class="switch"><input id="cs-hide-slide-num" type="checkbox" onchange="App.onCardDesignChange('hideSlideNum', this.checked ? '1' : '0')" /><span class="slider"></span></label>
+            </div>
+            <div class="grid-2">
+              <div class="field"><label for="cs-sign-pos">موضع التوقيع</label><select id="cs-sign-pos" class="select" onchange="App.onCardDesignChange('signPos', this.value)"><option value="left" selected>الزاوية السفلى اليسرى</option><option value="right">الزاوية السفلى اليمنى</option></select></div>
+              <div class="field"><label for="cs-qr-exam-sel">رمز QR لاختبار الدرس</label><select id="cs-qr-exam-sel" class="select" onchange="App.onCardDesignChange('linkedExamId', this.value)"><option value="">بدون رمز QR</option></select></div>
+            </div>
             <div class="field"><label for="cs-sign-mode">نمط التوقيع السفلي</label><select id="cs-sign-mode" class="select" onchange="App.onCardDesignChange('signMode', this.value)"><option value="school" selected>توقيع المدرسة والمعلم</option><option value="fb_gold">توقيع ذهبي + شعار فيسبوك (الزاوية اليسرى)</option><option value="cam_gold">توقيع ذهبي + شعار كاميرا</option><option value="none">بدون توقيع</option></select></div>
           </div>
 
@@ -358,6 +398,8 @@ export function buildShellMarkup(): string {
               <h3 class="card-ttl">✏️ تحرير النصوص والشرائح</h3>
               <div style="display:flex;gap:5px;">
                 <button class="btn btn-outline btn-xs" type="button" onclick="App.addCardSlide()">+ شريحة</button>
+                <button id="cs-btn-mv-prev" class="btn btn-outline btn-xs" type="button" onclick="App.moveCardSlide(-1)" aria-label="تقديم الشريحة">▶</button>
+                <button id="cs-btn-mv-next" class="btn btn-outline btn-xs" type="button" onclick="App.moveCardSlide(1)" aria-label="تأخير الشريحة">◀</button>
                 <button class="btn btn-outline btn-xs" type="button" onclick="App.duplicateCardSlide()">⧉ تكرار</button>
                 <button class="btn btn-danger btn-xs" type="button" onclick="App.deleteCardSlide()">حذف</button>
                 <button class="btn btn-outline btn-xs" type="button" onclick="App.toggleCardPanel('')">إغلاق</button>
@@ -392,6 +434,10 @@ export function buildShellMarkup(): string {
               <button class="btn btn-gold btn-sm" type="button" onclick="App.exportCardVectorPdf(false)">🖨️ PDF متجه ∞</button>
               <button class="btn btn-outline btn-sm" type="button" onclick="App.shareCardDeckPdf()">📄 كتيّب PDF لكل الشرائح</button>
             </div>
+            <div class="grid-2" style="margin-bottom:8px;">
+              <button id="cs-btn-exact-preview" class="btn btn-outline btn-sm" type="button" onclick="App.previewCardCanvasExport()">👁️ معاينة الصورة النهائية</button>
+              <button id="cs-btn-lesson-bundle" class="btn btn-gold btn-sm" type="button" onclick="App.createLessonBundleFromCardStudio()">📦 حزمة الدرس الكاملة</button>
+            </div>
             <button id="cs-btn-share-deck-imgs" class="btn btn-success btn-block btn-sm" style="margin-bottom:8px;" type="button" onclick="App.shareCardDeckBatchImages()">🚀 مشاركة كل الشرائح صوراً دفعة واحدة</button>
             <div class="grid-2" style="margin-bottom:8px;">
               <button class="btn btn-outline btn-sm" type="button" onclick="App.exportCard4UpA4Print()">✂️ 4 بطاقات/ورقة A4</button>
@@ -400,6 +446,9 @@ export function buildShellMarkup(): string {
             <div class="btn-row">
               <button class="btn btn-outline btn-xs" type="button" onclick="App.downloadCardDeckZip()">📦 كل الشرائح ZIP</button>
               <button class="btn btn-outline btn-xs" type="button" onclick="App.exportCardVectorPdf(true)">🖨️ طباعة الكل متجه</button>
+              <button id="cs-btn-worksheet" class="btn btn-outline btn-xs" type="button" onclick="App.exportCardWorksheetPrint()">📝 ورقة نشاط طالب A4</button>
+              <button id="cs-btn-copy-social" class="btn btn-outline btn-xs" type="button" onclick="App.copyDeckAsSocialPost()">📋 نسخ نص المنشور</button>
+              <button id="cs-btn-deck-json" class="btn btn-outline btn-xs" type="button" onclick="App.exportCardDeckJson()">📦 تصدير JSON</button>
               <button class="btn btn-primary btn-xs" type="button" onclick="App.saveCurrentCardDeck()">💾 حفظ في المعرض</button>
             </div>
           </div>
@@ -428,8 +477,16 @@ export function buildShellMarkup(): string {
           <button id="ex-s3-btn" class="step-btn" type="button" onclick="App.setExamStep(3)"><span class="step-n">3</span><span class="step-l">النزاهة والنشر</span></button>
         </div>
 
-        <div id="ex-step-1" class="card">
-          <div class="h-strip">
+        <div id="ex-step-1" class="ex-step1-shell">
+          <!-- Top Clean-Start & Custom Recipes Action Strip -->
+          <div class="ex-top-action-bar">
+            <button id="btn-ex-new-clean" class="btn btn-primary btn-xs" type="button" onclick="App.startCleanNewExam()">✨ اختبار جديد نظيف</button>
+            <button id="btn-ex-save-recipe" class="btn btn-outline btn-xs" type="button" onclick="App.saveCustomExamRecipe()">💾 حفظ كوصفة</button>
+            <button id="btn-ex-ocr-quiz" class="btn btn-gold btn-xs" type="button" onclick="App.importQuestionsFromExamPhoto()">📷 استيراد ورقة اختبار</button>
+          </div>
+          <div id="ex-custom-recipes" class="h-strip hidden" style="margin-bottom:6px;"></div>
+          <div class="h-strip" style="margin-bottom:8px;">
+            <button id="btn-preset-aqeedah" class="chip-btn" type="button" onclick="App.applyExamPreset('aqeedah')">🕌 أصول الدين والتوحيد</button>
             <button class="chip-btn" type="button" onclick="App.applyExamPreset('quick5')">⚡ قصير (5 أسئلة)</button>
             <button class="chip-btn" type="button" onclick="App.applyExamPreset('full10')">📘 شامل (10 أسئلة)</button>
             <button class="chip-btn" type="button" onclick="App.applyExamPreset('multi3')">3 مستويات عمرية</button>
@@ -439,145 +496,211 @@ export function buildShellMarkup(): string {
             <button class="chip-btn" type="button" onclick="App.applyExamPreset('science')">العلوم</button>
             <button class="chip-btn" type="button" onclick="App.applyExamPreset('strict')">اختبار رسمي صارم</button>
           </div>
-          <input id="ex-file" type="file" accept="image/*,application/pdf" multiple class="hidden" />
-          <div class="upload-box" onclick="document.getElementById('ex-file').click()">
-            <div style="font-weight:900;font-size:0.9rem;">أرفق صور صفحات الدرس أو ملف PDF</div>
-            <div class="muted">استخراج كامل بدقة 8192 توكن + التزام صارم بصلب الدرس</div>
-          </div>
-          <div id="ex-files-chips" class="file-chips"></div>
-          <div class="field"><label for="ex-title">عنوان الاختبار *</label><input id="ex-title" class="input" type="text" placeholder="مثال: مسابقة معالم العقيدة" /></div>
-          <div class="grid-2">
-            <div class="field"><label for="ex-subject">المادة</label><input id="ex-subject" class="input" type="text" placeholder="التربية الإسلامية" /></div>
-            <div class="field"><label for="ex-grade">الصف / الفئة</label><input id="ex-grade" class="input" type="text" placeholder="جميع الأعمار" /></div>
-          </div>
-          <div class="field"><label for="ex-source">نص الدرس الحرفي أو التوجيهات *</label><textarea id="ex-source" class="textarea" style="min-height:110px;"></textarea></div>
-          <div class="field"><label for="ex-passage">فقرة قراءة مشتركة فوق الأسئلة (اختياري)</label><textarea id="ex-passage" class="textarea" style="min-height:56px;"></textarea></div>
 
-          <div class="toggle-row">
-            <div><span class="t-lbl">الالتزام الصارم 100% بنص الدرس (Strict Grounding)</span><span class="t-sub">يمنع التأليف الخارجي ويرفق الدليل النصي sourceQuote لكل سؤال</span></div>
-            <label class="switch"><input id="ex-strict" type="checkbox" checked /><span class="slider"></span></label>
-          </div>
-          <div class="toggle-row" style="margin-bottom:10px;">
-            <div><span class="t-lbl">توليد 3 مستويات عمرية متدرجة دون تكرار</span><span class="t-sub">المستوى 1 (5–8) • المستوى 2 (9–11) • المستوى 3 (12+)</span></div>
-            <label class="switch"><input id="ex-multi" type="checkbox" checked onchange="App.onToggleMultiLevel()" /><span class="slider"></span></label>
+          <!-- CARD 1: Clean Source & Attachment Isolation (Kills Stale Context Forever!) -->
+          <div class="ex-stage-card">
+            <div class="ex-stage-hd">
+              <div style="display:flex;align-items:center;gap:7px;">
+                <span class="ex-stage-num">1</span>
+                <strong style="font-size:0.86rem;">مصدر الاختبار النظيف (صورة / PDF / نص)</strong>
+              </div>
+              <button id="btn-ex-ocr-preview" class="btn btn-outline btn-xs" type="button" onclick="App.previewExtractedAttachmentText()">🔍 ماذا قرأ الذكاء؟</button>
+            </div>
+            <input id="ex-file" type="file" accept="image/*,application/pdf" multiple class="hidden" />
+            <div class="upload-box" onclick="document.getElementById('ex-file').click()">
+              <div style="font-weight:900;font-size:0.88rem;">📷 أرفق صور صفحات الدرس أو ملف PDF</div>
+              <div class="muted" style="font-size:0.73rem;">استخراج كامل بدقة 8192 توكن + عزل تام عن المسودات القديمة</div>
+            </div>
+            <div id="ex-files-chips" class="file-chips"></div>
+
+            <!-- Explicit Source Mode Switcher -->
+            <div id="ex-src-mode-bar" class="ex-src-mode-bar" role="radiogroup" aria-label="مصدر التوليد">
+              <button class="ex-src-btn" data-smode="files_only" type="button" onclick="App.setExamSourceMode('files_only')">📷 من المرفق فقط</button>
+              <button class="ex-src-btn active" data-smode="both" type="button" onclick="App.setExamSourceMode('both')">🔗 دمج المرفق + النص</button>
+              <button class="ex-src-btn" data-smode="text_only" type="button" onclick="App.setExamSourceMode('text_only')">📝 من النص فقط</button>
+            </div>
+            <input id="ex-src-mode" type="hidden" value="both" />
+
+            <!-- Real-Time Context Mismatch Guard Banner -->
+            <div id="ex-ctx-guard" class="ex-ctx-guard hidden" role="alert"></div>
+
+            <!-- Editable OCR Verification Box -->
+            <div id="ex-ocr-preview-wrap" class="ex-ocr-box hidden">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;">
+                <strong style="font-size:0.76rem;color:var(--primary);">📖 النص المستخرج من المرفق (راجع وعدّل قبل التوليد)</strong>
+                <div style="display:flex;gap:4px;">
+                  <button class="btn btn-primary btn-xs" type="button" onclick="App.applyOcrTextAsLessonSource()">اعتماد كنص الدرس ✓</button>
+                  <button class="btn btn-outline btn-xs" type="button" onclick="document.getElementById('ex-ocr-preview-wrap').classList.add('hidden')">إخفاء</button>
+                </div>
+              </div>
+              <textarea id="ex-ocr-preview" class="textarea" style="min-height:95px;font-size:0.78rem;"></textarea>
+            </div>
           </div>
 
-          <div class="grid-2">
-            <div class="field">
-              <label for="ex-qcount">عدد الأسئلة (من 1 إلى 100)</label>
-              <input id="ex-qcount" class="input" inputmode="numeric" type="number" min="1" max="100" value="10" />
+          <!-- CARD 2: Exam Identity & Lesson Text -->
+          <div class="ex-stage-card">
+            <div class="ex-stage-hd">
+              <div style="display:flex;align-items:center;gap:7px;">
+                <span class="ex-stage-num">2</span>
+                <strong style="font-size:0.86rem;">هوية الاختبار ونص الدرس</strong>
+              </div>
+              <button id="btn-ex-clear-src" class="btn btn-danger btn-xs" type="button" onclick="App.clearExamSourceTextOnly()">🧹 مسح النص</button>
             </div>
-            <div class="field"><label for="ex-qtypes">أنماط الأسئلة</label><select id="ex-qtypes" class="select"><option value="mixed" selected>متنوع (mcq + tf)</option><option value="mcq">اختيار من متعدد</option><option value="tf">صح أو خطأ</option><option value="full">شامل (+ إجابة قصيرة)</option><option value="interactive">تفاعلي (+ ترتيب ومطابقة)</option></select></div>
+            <div class="field"><label for="ex-title">عنوان الاختبار *</label><input id="ex-title" class="input" type="text" placeholder="مثال: مراجعة شروط لا إله إلا الله" oninput="App.checkExamContextGuard()" /></div>
+            <div class="grid-2">
+              <div class="field"><label for="ex-subject">المادة</label><input id="ex-subject" class="input" type="text" placeholder="التربية الإسلامية" /></div>
+              <div class="field"><label for="ex-grade">الصف / الفئة</label><input id="ex-grade" class="input" type="text" placeholder="جميع الأعمار" /></div>
+            </div>
+            <div class="field"><label for="ex-source">نص الدرس الحرفي أو التوجيهات *</label><textarea id="ex-source" class="textarea" style="min-height:105px;" placeholder="اكتب نص الدرس هنا أو اتركه فارغاً واختر «من المرفق فقط» عند إرفاق صورة..." oninput="App.checkExamContextGuard()"></textarea></div>
+            <div class="field" style="margin-bottom:0;"><label for="ex-passage">فقرة قراءة مشتركة فوق الأسئلة (اختياري)</label><textarea id="ex-passage" class="textarea" style="min-height:52px;"></textarea></div>
           </div>
-          <div class="h-strip" style="margin-bottom:10px;">
-            <button class="chip-btn" type="button" onclick="App.setQuickQCount(5)">5</button>
-            <button class="chip-btn" type="button" onclick="App.setQuickQCount(10)">10</button>
-            <button class="chip-btn" type="button" onclick="App.setQuickQCount(12)">12</button>
-            <button class="chip-btn" type="button" onclick="App.setQuickQCount(15)">15</button>
-            <button class="chip-btn" type="button" onclick="App.setQuickQCount(20)">20</button>
-            <button class="chip-btn" type="button" onclick="App.setQuickQCount(25)">25</button>
-            <button class="chip-btn" type="button" onclick="App.setQuickQCount(50)">50</button>
-            <button class="chip-btn" type="button" onclick="App.setQuickQCount(100)">100</button>
-          </div>
-          <div class="grid-2">
-            <div class="field">
-              <label for="ex-opt-count">عدد خيارات (اختيار من متعدد)</label>
-              <select id="ex-opt-count" class="select">
-                <option value="3">3 خيارات (للصغار)</option>
-                <option value="4" selected>4 خيارات (قياسي)</option>
-                <option value="5">5 خيارات (متقدم)</option>
-              </select>
+
+          <!-- CARD 3: Smart Paid-AI Prompting, 2-Pass Critic & Age Tiers -->
+          <div class="ex-stage-card">
+            <div class="ex-stage-hd">
+              <div style="display:flex;align-items:center;gap:7px;">
+                <span class="ex-stage-num">3</span>
+                <strong style="font-size:0.86rem;">الصياغة الاحترافية والمستويات</strong>
+              </div>
+              <span class="badge gold-3d-badge" style="font-size:0.68rem;">محرّك 100 خبير</span>
             </div>
-            <div class="field">
-              <label for="ex-qstyle">أسلوب صياغة الأسئلة</label>
-              <select id="ex-qstyle" class="select">
-                <option value="direct" selected>مباشر مدرسي واضح</option>
-                <option value="life">مواقف حياتية واقعية</option>
-                <option value="memorize">حفظ ونصوص وتعريفات</option>
-                <option value="comprehension">فهم واستيعاب وربط</option>
-                <option value="applied">مسائل وتمارين تطبيقية</option>
-              </select>
+
+            <div class="toggle-row">
+              <div><span class="t-lbl">الالتزام الصارم 100% بنص الدرس (Strict Grounding)</span><span class="t-sub">يمنع التأليف الخارجي ويرفق الدليل النصي sourceQuote لكل سؤال</span></div>
+              <label class="switch"><input id="ex-strict" type="checkbox" checked /><span class="slider"></span></label>
             </div>
-          </div>
-          <div class="grid-2 expert-only">
-            <div class="field">
-              <label for="ex-qlen">طول نص السؤال</label>
-              <select id="ex-qlen" class="select">
-                <option value="short" selected>قصير ومباشر (الأفضل)</option>
-                <option value="medium">متوسط وواضح</option>
-                <option value="detailed">موقف قصير (سطران)</option>
-              </select>
+            <div class="toggle-row">
+              <div><span class="t-lbl">توليد 3 مستويات عمرية متدرجة دون تكرار</span><span class="t-sub">المستوى 1 (5–8) • المستوى 2 (9–11) • المستوى 3 (12+)</span></div>
+              <label class="switch"><input id="ex-multi" type="checkbox" checked onchange="App.onToggleMultiLevel()" /><span class="slider"></span></label>
             </div>
-            <div class="field">
-              <label for="ex-qdiff">درجة الصعوبة</label>
-              <select id="ex-qdiff" class="select">
-                <option value="easy">ميسّرة ومشجّعة</option>
-                <option value="balanced" selected>متوازنة للصف</option>
-                <option value="challenging">تحدٍ للمتفوقين</option>
-              </select>
+            <div class="toggle-row" style="margin-bottom:10px;">
+              <div><span class="t-lbl">🧠 مراجعة التحرير الذكي ثنائية المرور (2-Pass Critic)</span><span class="t-sub">تستغل Gemini المدفوع لتنقيح المشتتات ومنع الأسئلة الركيكة تلقائياً</span></div>
+              <label class="switch"><input id="ex-critic-pass" type="checkbox" /><span class="slider"></span></label>
             </div>
-          </div>
-          <details class="drawer" style="margin-bottom:10px;">
-            <summary><span>تخصيص أسماء المستويات (12 حزمة جاهزة) وعدد كل مستوى</span><span class="badge b-primary">مفتوح</span></summary>
-            <div class="drawer-body">
+
+            <div class="grid-2">
               <div class="field">
-                <label for="ex-lv-preset">اختر حزمة أسماء جاهزة للمستويات (بدون «الالروّاد»)</label>
-                <select id="ex-lv-preset" class="select" onchange="App.applyLevelPreset(this.value)">
-                  <option value="pioneers">البراعم / الأشبال / الروّاد (موصى به)</option>
-                  <option value="academic">التأسيسي / المتوسط / المتقدم (أكاديمي)</option>
-                  <option value="youth">الناشئة / اليافعون / الشباب</option>
-                  <option value="mastery">المبتدئ / المتقن / الماهر</option>
-                  <option value="light">النور / الضياء / المشكاة (تربوي)</option>
-                  <option value="sky">النجوم / الأقمار / الشموس</option>
-                  <option value="growth">البذرة / الغرسة / الثمرة</option>
-                  <option value="tracks">الأساسي / المعياري / الإثرائي</option>
-                  <option value="circles">الحلقة الأولى / الثانية / الثالثة</option>
-                  <option value="grades">الصفوف الدنيا / الوسطى / العليا</option>
-                  <option value="sections">الشعبة أ / الشعبة ب / الشعبة ج</option>
-                  <option value="tiers">الفئة الصغرى / المتوسطة / الكبرى</option>
+                <label for="ex-qcount">عدد الأسئلة (من 1 إلى 100)</label>
+                <input id="ex-qcount" class="input" inputmode="numeric" type="number" min="1" max="100" value="10" />
+              </div>
+              <div class="field"><label for="ex-qtypes">أنماط الأسئلة</label><select id="ex-qtypes" class="select"><option value="mixed" selected>متنوع (mcq + tf)</option><option value="mcq">اختيار من متعدد</option><option value="tf">صح أو خطأ</option><option value="full">شامل (+ إجابة قصيرة)</option><option value="interactive">تفاعلي (+ ترتيب ومطابقة)</option></select></div>
+            </div>
+            <div class="h-strip" style="margin-bottom:10px;">
+              <button class="chip-btn" type="button" onclick="App.setQuickQCount(5)">5</button>
+              <button class="chip-btn" type="button" onclick="App.setQuickQCount(10)">10</button>
+              <button class="chip-btn" type="button" onclick="App.setQuickQCount(12)">12</button>
+              <button class="chip-btn" type="button" onclick="App.setQuickQCount(15)">15</button>
+              <button class="chip-btn" type="button" onclick="App.setQuickQCount(20)">20</button>
+              <button class="chip-btn" type="button" onclick="App.setQuickQCount(25)">25</button>
+              <button class="chip-btn" type="button" onclick="App.setQuickQCount(50)">50</button>
+              <button class="chip-btn" type="button" onclick="App.setQuickQCount(100)">100</button>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="ex-opt-count">عدد خيارات (اختيار من متعدد)</label>
+                <select id="ex-opt-count" class="select">
+                  <option value="3">3 خيارات (للصغار)</option>
+                  <option value="4" selected>4 خيارات (قياسي)</option>
+                  <option value="5">5 خيارات (متقدم)</option>
                 </select>
               </div>
-              <div class="grid-2">
-                <div class="field"><label for="ex-lv1-name">اسم المستوى 1 (5–8)</label><input id="ex-lv1-name" class="input" type="text" oninput="App.syncLevelLabelsFromExam()" /></div>
-                <div class="field"><label for="ex-lv1-age">وصف / عمر 1</label><input id="ex-lv1-age" class="input" type="text" oninput="App.syncLevelLabelsFromExam()" /></div>
-              </div>
-              <div class="grid-2">
-                <div class="field"><label for="ex-lv2-name">اسم المستوى 2 (9–11)</label><input id="ex-lv2-name" class="input" type="text" oninput="App.syncLevelLabelsFromExam()" /></div>
-                <div class="field"><label for="ex-lv2-age">وصف / عمر 2</label><input id="ex-lv2-age" class="input" type="text" oninput="App.syncLevelLabelsFromExam()" /></div>
-              </div>
-              <div class="grid-2">
-                <div class="field"><label for="ex-lv3-name">اسم المستوى 3 (12+)</label><input id="ex-lv3-name" class="input" type="text" oninput="App.syncLevelLabelsFromExam()" /></div>
-                <div class="field"><label for="ex-lv3-age">وصف / عمر 3</label><input id="ex-lv3-age" class="input" type="text" oninput="App.syncLevelLabelsFromExam()" /></div>
-              </div>
-              <div class="toggle-row" style="margin:6px 0;">
-                <div><span class="t-lbl">تحديد عدد أسئلة مختلف لكل مستوى</span></div>
-                <label class="switch"><input id="ex-per-lv-en" type="checkbox" onchange="document.getElementById('ex-per-lv-box').classList.toggle('hidden', !this.checked)" /><span class="slider"></span></label>
-              </div>
-              <div id="ex-per-lv-box" class="hidden" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px;">
-                <div class="field"><label for="ex-qcnt-l1">عدد م1</label><input id="ex-qcnt-l1" class="input" type="number" min="1" max="100" value="8" /></div>
-                <div class="field"><label for="ex-qcnt-l2">عدد م2</label><input id="ex-qcnt-l2" class="input" type="number" min="1" max="100" value="10" /></div>
-                <div class="field"><label for="ex-qcnt-l3">عدد م3</label><input id="ex-qcnt-l3" class="input" type="number" min="1" max="100" value="12" /></div>
-              </div>
-              <div class="toggle-row">
-                <div><span class="t-lbl">تشكيل كامل بالحركات إجبارياً لعمر 5–8 سنوات</span></div>
-                <label class="switch"><input id="ex-voc-l1" type="checkbox" checked /><span class="slider"></span></label>
+              <div class="field">
+                <label for="ex-qstyle">أسلوب صياغة الأسئلة (8 أنماط)</label>
+                <select id="ex-qstyle" class="select">
+                  <option value="direct" selected>مباشر مدرسي واضح</option>
+                  <option value="memorize">حفظ ونصوص وتعريفات</option>
+                  <option value="comprehension">فهم واستيعاب وربط</option>
+                  <option value="life">مواقف حياتية واقعية</option>
+                  <option value="applied">مسائل وتمارين تطبيقية</option>
+                  <option value="evidence">📖 استدلال بآية أو حديث أو دليل</option>
+                  <option value="error_fix">🔍 كشف وتصويب الخطأ الشائع</option>
+                  <option value="compare">⚖️ مقارنة وتمييز بين المفاهيم</option>
+                </select>
               </div>
             </div>
-          </details>
-          <div id="ex-step1-est" class="step1-est-bar"><span>⏱ المخطّط السريع: 8 أسئلة • ~15 دقيقة</span><span class="badge b-accent">جاهز</span></div>
-          <button class="btn btn-gold btn-block" style="margin-bottom:8px;" type="button" onclick="App.generateExamQuestions()">${ICONS.spark} توليد أسئلة في صلب الدرس بـ Gemini</button>
-          <div class="btn-row">
-            <button class="btn btn-outline btn-xs" type="button" onclick="App.extractExamConcepts()">خريطة مفاهيم الدرس</button>
-            <button class="btn btn-outline btn-xs" type="button" onclick="App.setExamStep(2)">التحرير اليدوي</button>
-            <button class="btn btn-outline btn-xs" type="button" onclick="App.openBulkPasteModal()">لصق أسئلة جاهزة</button>
-            <button class="btn btn-danger btn-xs" type="button" onclick="App.confirmClearExamDraft()">مسح المسودة</button>
+            <div class="grid-2 expert-only">
+              <div class="field">
+                <label for="ex-qlen">طول نص السؤال</label>
+                <select id="ex-qlen" class="select">
+                  <option value="short" selected>قصير ومباشر (الأفضل)</option>
+                  <option value="medium">متوسط وواضح</option>
+                  <option value="detailed">موقف قصير (سطران)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="ex-qdiff">درجة الصعوبة</label>
+                <select id="ex-qdiff" class="select">
+                  <option value="easy">ميسّرة ومشجّعة</option>
+                  <option value="balanced" selected>متوازنة للصف</option>
+                  <option value="challenging">تحدٍ للمتفوقين</option>
+                </select>
+              </div>
+            </div>
+            <details class="drawer" style="margin-bottom:10px;">
+              <summary><span>تخصيص أسماء المستويات (12 حزمة جاهزة) وعدد كل مستوى</span><span class="badge b-primary">مفتوح</span></summary>
+              <div class="drawer-body">
+                <div class="field">
+                  <label for="ex-lv-preset">اختر حزمة أسماء جاهزة للمستويات (بدون «الالروّاد»)</label>
+                  <select id="ex-lv-preset" class="select" onchange="App.applyLevelPreset(this.value)">
+                    <option value="pioneers">البراعم / الأشبال / الروّاد (موصى به)</option>
+                    <option value="academic">التأسيسي / المتوسط / المتقدم (أكاديمي)</option>
+                    <option value="youth">الناشئة / اليافعون / الشباب</option>
+                    <option value="mastery">المبتدئ / المتقن / الماهر</option>
+                    <option value="light">النور / الضياء / المشكاة (تربوي)</option>
+                    <option value="sky">النجوم / الأقمار / الشموس</option>
+                    <option value="growth">البذرة / الغرسة / الثمرة</option>
+                    <option value="tracks">الأساسي / المعياري / الإثرائي</option>
+                    <option value="circles">الحلقة الأولى / الثانية / الثالثة</option>
+                    <option value="grades">الصفوف الدنيا / الوسطى / العليا</option>
+                    <option value="sections">الشعبة أ / الشعبة ب / الشعبة ج</option>
+                    <option value="tiers">الفئة الصغرى / المتوسطة / الكبرى</option>
+                  </select>
+                </div>
+                <div class="grid-2">
+                  <div class="field"><label for="ex-lv1-name">اسم المستوى 1 (5–8)</label><input id="ex-lv1-name" class="input" type="text" oninput="App.syncLevelLabelsFromExam()" /></div>
+                  <div class="field"><label for="ex-lv1-age">وصف / عمر 1</label><input id="ex-lv1-age" class="input" type="text" oninput="App.syncLevelLabelsFromExam()" /></div>
+                </div>
+                <div class="grid-2">
+                  <div class="field"><label for="ex-lv2-name">اسم المستوى 2 (9–11)</label><input id="ex-lv2-name" class="input" type="text" oninput="App.syncLevelLabelsFromExam()" /></div>
+                  <div class="field"><label for="ex-lv2-age">وصف / عمر 2</label><input id="ex-lv2-age" class="input" type="text" oninput="App.syncLevelLabelsFromExam()" /></div>
+                </div>
+                <div class="grid-2">
+                  <div class="field"><label for="ex-lv3-name">اسم المستوى 3 (12+)</label><input id="ex-lv3-name" class="input" type="text" oninput="App.syncLevelLabelsFromExam()" /></div>
+                  <div class="field"><label for="ex-lv3-age">وصف / عمر 3</label><input id="ex-lv3-age" class="input" type="text" oninput="App.syncLevelLabelsFromExam()" /></div>
+                </div>
+                <div class="toggle-row" style="margin:6px 0;">
+                  <div><span class="t-lbl">تحديد عدد أسئلة مختلف لكل مستوى</span></div>
+                  <label class="switch"><input id="ex-per-lv-en" type="checkbox" onchange="document.getElementById('ex-per-lv-box').classList.toggle('hidden', !this.checked)" /><span class="slider"></span></label>
+                </div>
+                <div id="ex-per-lv-box" class="hidden" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px;">
+                  <div class="field"><label for="ex-qcnt-l1">عدد م1</label><input id="ex-qcnt-l1" class="input" type="number" min="1" max="100" value="8" /></div>
+                  <div class="field"><label for="ex-qcnt-l2">عدد م2</label><input id="ex-qcnt-l2" class="input" type="number" min="1" max="100" value="10" /></div>
+                  <div class="field"><label for="ex-qcnt-l3">عدد م3</label><input id="ex-qcnt-l3" class="input" type="number" min="1" max="100" value="12" /></div>
+                </div>
+                <div class="toggle-row">
+                  <div><span class="t-lbl">تشكيل كامل بالحركات إجبارياً لعمر 5–8 سنوات</span></div>
+                  <label class="switch"><input id="ex-voc-l1" type="checkbox" checked /><span class="slider"></span></label>
+                </div>
+              </div>
+            </details>
+            <div id="ex-step1-est" class="step1-est-bar"><span>⏱ المخطّط السريع: 8 أسئلة • ~15 دقيقة</span><span class="badge b-accent">جاهز</span></div>
+            <button class="btn btn-gold btn-block" style="margin-bottom:8px;" type="button" onclick="App.generateExamQuestions()">${ICONS.spark} <span id="btn-ex-generate-lbl">توليد أسئلة في صلب الدرس بـ Gemini</span></button>
+            <div class="btn-row">
+              <button class="btn btn-outline btn-xs" type="button" onclick="App.extractExamConcepts()">خريطة مفاهيم الدرس</button>
+              <button class="btn btn-outline btn-xs" type="button" onclick="App.setExamStep(2)">التحرير اليدوي</button>
+              <button class="btn btn-outline btn-xs" type="button" onclick="App.openBulkPasteModal()">لصق أسئلة جاهزة</button>
+              <button class="btn btn-danger btn-xs" type="button" onclick="App.confirmClearExamDraft()">مسح المسودة</button>
+            </div>
           </div>
         </div>
 
         <div id="ex-step-2" class="card hidden">
           <div class="card-hd">
             <h3 class="card-ttl">مراجعة الأسئلة (<span id="draft-pts">0</span> درجة)</h3>
-            <div style="display:flex;gap:5px;">
+            <div style="display:flex;gap:4px;flex-wrap:wrap;">
+              <button id="btn-ex-undo-hist" class="btn btn-outline btn-xs" type="button" onclick="App.undoExamEdit()" aria-label="تراجع">↩</button>
+              <button id="btn-ex-redo-hist" class="btn btn-outline btn-xs" type="button" onclick="App.redoExamEdit()" aria-label="إعادة">↪</button>
+              <button id="btn-ex-compact-toggle" class="btn btn-outline btn-xs" type="button" onclick="App.toggleCompactExamEditor()">↕️ مضغوط</button>
               <button class="btn btn-outline btn-xs" type="button" onclick="App.openStudentPreviewModal()">معاينة الطالب</button>
               <button class="btn btn-outline btn-xs" type="button" onclick="App.openPaperExportMenu()">طباعة A4</button>
             </div>
@@ -628,6 +751,8 @@ export function buildShellMarkup(): string {
               <div class="btn-row">
                 <button class="btn btn-outline btn-xs" type="button" onclick="App.openCsvImportModal()">استيراد Excel / CSV</button>
                 <button class="btn btn-outline btn-xs" type="button" onclick="App.openCloneAdaptLevelModal()">نسخ وتكييف لمستوى آخر</button>
+                <button id="btn-ex-form-b" class="btn btn-gold btn-xs" type="button" onclick="App.generateParallelFormBUI()">🧬 نموذج (ب) ضد الغش</button>
+                <button id="btn-ex-import-prev" class="btn btn-primary btn-xs" type="button" onclick="App.openImportFromPublishedExamModal()">📚 سحب من اختبار سابق</button>
               </div>
             </div>
           </details>
@@ -717,7 +842,7 @@ export function buildShellMarkup(): string {
             <button id="bank-kpi-act-btn" class="res-kpi-pill" type="button" onclick="App.quickFilterBank('active')"><span>نشطة الآن</span><strong id="bank-kpi-act">0</strong></button>
             <button id="bank-kpi-subs-btn" class="res-kpi-pill" type="button" onclick="App.quickFilterBank('closed')"><span>مغلقة / تسليمات</span><strong id="bank-kpi-subs">0</strong></button>
           </div>
-          <div id="bank-count-lbl" class="muted" style="font-size:0.72rem;font-weight:800;margin-bottom:6px;"></div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;"><span id="bank-count-lbl" class="muted" style="font-size:0.72rem;font-weight:800;"></span><button id="btn-bank-cumul" class="btn btn-gold btn-xs" type="button" onclick="App.openImportFromPublishedExamModal()">📚 تركيب اختبار تراكمي</button></div>
           <div class="grid-2" style="margin-bottom:0;">
             <input id="bank-search" class="input" type="text" placeholder="بحث بعنوان الاختبار..." oninput="App.renderBankDebounced()" />
             <select id="bank-filter" class="select" onchange="App.renderBank()">
@@ -748,6 +873,7 @@ export function buildShellMarkup(): string {
           <div class="btn-row">
             <button class="btn btn-primary btn-xs" type="button" onclick="App.insertFilteredQBank(5)">+ إدراج 5 من المطابق</button>
             <button class="btn btn-gold btn-xs" type="button" onclick="App.insertFilteredQBank(15)">+ إدراج 15 من المطابق</button>
+            <button id="btn-qb-export-json" class="btn btn-outline btn-xs" type="button" onclick="App.exportQBankJson()">📦 تصدير البنك JSON</button>
           </div>
         </div>
         <div id="qb-list"></div>
@@ -1160,11 +1286,11 @@ export function buildShellMarkup(): string {
         <div class="card set-card">
           <div class="card-hd"><h3 class="card-ttl">الإعدادات الافتراضية للبطاقات التشجيعية والشهادات (20 قالباً محلياً)</h3></div>
           <div class="grid-2">
-            <div class="field"><label for="set-cert-l1">قالب شهادة المستوى 1 (5–8)</label><select id="set-cert-l1" class="select"><option value="sprout_garden" selected>حديقة البراعم</option><option value="crystal_slab">لوح الكريستال 2027</option><option value="harvard_diploma">دبلوم هارفارد العاجي</option><option value="royal_laurel">إكليل الغار الملكي</option><option value="neon_champion">وسام البطل الرقمي</option><option value="minimal_nordic">المينيمال الأوروبي</option><option value="skill_badge">وسام التميّز المهاري</option><option value="royal_marble_gold">الرخام الأبيض والذهب (100 معيار)</option><option value="obsidian_prestige">الأسود الملكي والذهب</option><option value="andalus_emerald_gold">الزمرد الأندلسي والذهب</option><option value="girly_pearl_rose">اللؤلؤ والورود (بناتي)</option><option value="girly_purple_stars">البنفسجي والنجوم (بناتي)</option><option value="girly_floral_pastel">الباستيل والزهور (بناتي)</option><option value="boyish_space_hero">بطل الفضاء (صبياني)</option><option value="boyish_sport_blue">الأزرق الرياضي (صبياني)</option><option value="academic_ivory_seal">الشهادة الرسمية العاجية</option><option value="growth_sprout">شهادة التحسّن والنمو</option><option value="quran_gold_mosque">تاج القرآن والمصحف الذهبي</option><option value="damascus_jasmine_gold">الياسمين الدمشقي والذهب</option><option value="turkish_ottoman_blue">الفيروز العثماني المذهّب</option><option value="sunset_crimson_royal">شفق الياقوت والذهب الملكي</option><option value="kids_balloon_sky">منطاد الطموح والسحاب (براعم)</option><option value="kids_rainbow_star">قوس الإبداع والنجوم (براعم)</option><option value="girly_butterfly_lilac">فراشات الخزامى واللؤلؤ (بناتي)</option><option value="boyish_champion_shield">درع الفارس والأبطال (صبياني)</option></select></div>
-            <div class="field"><label for="set-cert-l2">قالب شهادة المستوى 2 (9–11)</label><select id="set-cert-l2" class="select"><option value="crystal_slab" selected>لوح الكريستال 2027</option><option value="sprout_garden">حديقة البراعم</option><option value="harvard_diploma">دبلوم هارفارد العاجي</option><option value="royal_laurel">إكليل الغار الملكي</option><option value="neon_champion">وسام البطل الرقمي</option><option value="minimal_nordic">المينيمال الأوروبي</option><option value="titanium_medallion">وسام التيتانيوم</option><option value="royal_marble_gold">الرخام الأبيض والذهب (100 معيار)</option><option value="obsidian_prestige">الأسود الملكي والذهب</option><option value="andalus_emerald_gold">الزمرد الأندلسي والذهب</option><option value="girly_pearl_rose">اللؤلؤ والورود (بناتي)</option><option value="girly_purple_stars">البنفسجي والنجوم (بناتي)</option><option value="girly_floral_pastel">الباستيل والزهور (بناتي)</option><option value="boyish_space_hero">بطل الفضاء (صبياني)</option><option value="boyish_sport_blue">الأزرق الرياضي (صبياني)</option><option value="academic_ivory_seal">الشهادة الرسمية العاجية</option><option value="growth_sprout">شهادة التحسّن والنمو</option><option value="quran_gold_mosque">تاج القرآن والمصحف الذهبي</option><option value="damascus_jasmine_gold">الياسمين الدمشقي والذهب</option><option value="turkish_ottoman_blue">الفيروز العثماني المذهّب</option><option value="sunset_crimson_royal">شفق الياقوت والذهب الملكي</option><option value="kids_balloon_sky">منطاد الطموح والسحاب (براعم)</option><option value="kids_rainbow_star">قوس الإبداع والنجوم (براعم)</option><option value="girly_butterfly_lilac">فراشات الخزامى واللؤلؤ (بناتي)</option><option value="boyish_champion_shield">درع الفارس والأبطال (صبياني)</option></select></div>
+            <div class="field"><label for="set-cert-l1">قالب شهادة المستوى 1 (5–8)</label><select id="set-cert-l1" class="select"><option value="sprout_garden" selected>حديقة البراعم</option><option value="crystal_slab">لوح الكريستال 2027</option><option value="harvard_diploma">وسام التوحيد العاجي</option><option value="royal_laurel">إكليل الغار الملكي</option><option value="neon_champion">وسام البطل الرقمي</option><option value="minimal_nordic">المينيمال الأوروبي</option><option value="skill_badge">وسام التميّز المهاري</option><option value="royal_marble_gold">الرخام الأبيض والذهب (100 معيار)</option><option value="obsidian_prestige">الأسود الملكي والذهب</option><option value="andalus_emerald_gold">الزمرد الأندلسي والذهب</option><option value="girly_pearl_rose">اللؤلؤ والورود (بناتي)</option><option value="girly_purple_stars">البنفسجي والنجوم (بناتي)</option><option value="girly_floral_pastel">الباستيل والزهور (بناتي)</option><option value="boyish_space_hero">بطل الفضاء (صبياني)</option><option value="boyish_sport_blue">الأزرق الرياضي (صبياني)</option><option value="academic_ivory_seal">الشهادة الرسمية العاجية</option><option value="growth_sprout">شهادة التحسّن والنمو</option><option value="quran_gold_mosque">تاج القرآن والمصحف الذهبي</option><option value="damascus_jasmine_gold">الياسمين الدمشقي والذهب</option><option value="turkish_ottoman_blue">الفيروز العثماني المذهّب</option><option value="sunset_crimson_royal">شفق الياقوت والذهب الملكي</option><option value="kids_balloon_sky">منطاد الطموح والسحاب (براعم)</option><option value="kids_rainbow_star">قوس الإبداع والنجوم (براعم)</option><option value="girly_butterfly_lilac">فراشات الخزامى واللؤلؤ (بناتي)</option><option value="boyish_champion_shield">درع الفارس والأبطال (صبياني)</option></select></div>
+            <div class="field"><label for="set-cert-l2">قالب شهادة المستوى 2 (9–11)</label><select id="set-cert-l2" class="select"><option value="crystal_slab" selected>لوح الكريستال 2027</option><option value="sprout_garden">حديقة البراعم</option><option value="harvard_diploma">وسام التوحيد العاجي</option><option value="royal_laurel">إكليل الغار الملكي</option><option value="neon_champion">وسام البطل الرقمي</option><option value="minimal_nordic">المينيمال الأوروبي</option><option value="titanium_medallion">وسام التيتانيوم</option><option value="royal_marble_gold">الرخام الأبيض والذهب (100 معيار)</option><option value="obsidian_prestige">الأسود الملكي والذهب</option><option value="andalus_emerald_gold">الزمرد الأندلسي والذهب</option><option value="girly_pearl_rose">اللؤلؤ والورود (بناتي)</option><option value="girly_purple_stars">البنفسجي والنجوم (بناتي)</option><option value="girly_floral_pastel">الباستيل والزهور (بناتي)</option><option value="boyish_space_hero">بطل الفضاء (صبياني)</option><option value="boyish_sport_blue">الأزرق الرياضي (صبياني)</option><option value="academic_ivory_seal">الشهادة الرسمية العاجية</option><option value="growth_sprout">شهادة التحسّن والنمو</option><option value="quran_gold_mosque">تاج القرآن والمصحف الذهبي</option><option value="damascus_jasmine_gold">الياسمين الدمشقي والذهب</option><option value="turkish_ottoman_blue">الفيروز العثماني المذهّب</option><option value="sunset_crimson_royal">شفق الياقوت والذهب الملكي</option><option value="kids_balloon_sky">منطاد الطموح والسحاب (براعم)</option><option value="kids_rainbow_star">قوس الإبداع والنجوم (براعم)</option><option value="girly_butterfly_lilac">فراشات الخزامى واللؤلؤ (بناتي)</option><option value="boyish_champion_shield">درع الفارس والأبطال (صبياني)</option></select></div>
           </div>
           <div class="field"><label for="set-export-res">دقة تصدير الصور الافتراضية (الشهادات والكشوف)</label><select id="set-export-res" class="select"><option value="8k" selected>Ultra-HD فائقة (أقصى دقة آمنة)</option><option value="4k">4K احترافية (3840px)</option><option value="2k">Full HD سريعة (2160px)</option></select></div>
-          <div class="field"><label for="set-cert-l3">قالب شهادة المستوى 3 (12+)</label><select id="set-cert-l3" class="select"><option value="royal_laurel" selected>إكليل الغار الملكي</option><option value="harvard_diploma">دبلوم هارفارد العاجي</option><option value="harvard_a4_landscape">شهادة طباعة A4 أفقية</option><option value="crystal_slab">لوح الكريستال 2027</option><option value="titanium_medallion">وسام التيتانيوم</option><option value="neon_champion">وسام البطل الرقمي</option><option value="minimal_nordic">المينيمال الأوروبي</option><option value="royal_marble_gold">الرخام الأبيض والذهب (100 معيار)</option><option value="obsidian_prestige">الأسود الملكي والذهب</option><option value="andalus_emerald_gold">الزمرد الأندلسي والذهب</option><option value="girly_pearl_rose">اللؤلؤ والورود (بناتي)</option><option value="girly_purple_stars">البنفسجي والنجوم (بناتي)</option><option value="girly_floral_pastel">الباستيل والزهور (بناتي)</option><option value="boyish_space_hero">بطل الفضاء (صبياني)</option><option value="boyish_sport_blue">الأزرق الرياضي (صبياني)</option><option value="academic_ivory_seal">الشهادة الرسمية العاجية</option><option value="growth_sprout">شهادة التحسّن والنمو</option><option value="quran_gold_mosque">تاج القرآن والمصحف الذهبي</option><option value="damascus_jasmine_gold">الياسمين الدمشقي والذهب</option><option value="turkish_ottoman_blue">الفيروز العثماني المذهّب</option><option value="sunset_crimson_royal">شفق الياقوت والذهب الملكي</option><option value="kids_balloon_sky">منطاد الطموح والسحاب (براعم)</option><option value="kids_rainbow_star">قوس الإبداع والنجوم (براعم)</option><option value="girly_butterfly_lilac">فراشات الخزامى واللؤلؤ (بناتي)</option><option value="boyish_champion_shield">درع الفارس والأبطال (صبياني)</option></select></div>
+          <div class="field"><label for="set-cert-l3">قالب شهادة المستوى 3 (12+)</label><select id="set-cert-l3" class="select"><option value="royal_laurel" selected>إكليل الغار الملكي</option><option value="harvard_diploma">وسام التوحيد العاجي</option><option value="harvard_a4_landscape">شهادة طباعة A4 أفقية</option><option value="crystal_slab">لوح الكريستال 2027</option><option value="titanium_medallion">وسام التيتانيوم</option><option value="neon_champion">وسام البطل الرقمي</option><option value="minimal_nordic">المينيمال الأوروبي</option><option value="royal_marble_gold">الرخام الأبيض والذهب (100 معيار)</option><option value="obsidian_prestige">الأسود الملكي والذهب</option><option value="andalus_emerald_gold">الزمرد الأندلسي والذهب</option><option value="girly_pearl_rose">اللؤلؤ والورود (بناتي)</option><option value="girly_purple_stars">البنفسجي والنجوم (بناتي)</option><option value="girly_floral_pastel">الباستيل والزهور (بناتي)</option><option value="boyish_space_hero">بطل الفضاء (صبياني)</option><option value="boyish_sport_blue">الأزرق الرياضي (صبياني)</option><option value="academic_ivory_seal">الشهادة الرسمية العاجية</option><option value="growth_sprout">شهادة التحسّن والنمو</option><option value="quran_gold_mosque">تاج القرآن والمصحف الذهبي</option><option value="damascus_jasmine_gold">الياسمين الدمشقي والذهب</option><option value="turkish_ottoman_blue">الفيروز العثماني المذهّب</option><option value="sunset_crimson_royal">شفق الياقوت والذهب الملكي</option><option value="kids_balloon_sky">منطاد الطموح والسحاب (براعم)</option><option value="kids_rainbow_star">قوس الإبداع والنجوم (براعم)</option><option value="girly_butterfly_lilac">فراشات الخزامى واللؤلؤ (بناتي)</option><option value="boyish_champion_shield">درع الفارس والأبطال (صبياني)</option></select></div>
           <div class="toggle-row"><div><span class="t-lbl">تاريخ هجري وميلادي مزدوج على الشهادات</span></div><label class="switch"><input id="set-hijri" type="checkbox" checked onchange="App.saveSettings()" /><span class="slider"></span></label></div>
           <div class="toggle-row" style="margin-bottom:10px;"><div><span class="t-lbl">ختم تحقق رقمي QR على الشهادات</span></div><label class="switch"><input id="set-qr-cert" type="checkbox" checked onchange="App.saveSettings()" /><span class="slider"></span></label></div>
           <div style="border-top:1px solid var(--border);padding-top:10px;margin:10px 0;">
@@ -1311,7 +1437,7 @@ export function buildShellMarkup(): string {
         <!-- 1. Audio System -->
         <div id="exp-audio-card" class="card set-card">
           <div class="card-hd"><h3 class="card-ttl">🔊 النظام الصوتي المتقدم (6 حزم + ملف مخصّص)</h3><button class="btn btn-gold btn-xs" type="button" onclick="App.testExperienceSound()">▶ اختبار الصوت</button></div>
-          <div class="toggle-row"><div><span class="t-lbl">تفعيل أصوات التطبيق</span></div><label class="switch"><input id="exp-aud-en" type="checkbox" checked onchange="App.onExpControlChange()" /><span class="slider"></span></label></div>
+          <div class="toggle-row"><div><span class="t-lbl">تفعيل أصوات التنبيه (صامت شرعياً افتراضياً)</span></div><label class="switch"><input id="exp-aud-en" type="checkbox" onchange="App.onExpControlChange()" /><span class="slider"></span></label></div>
           <div class="grid-2" style="margin-top:8px;">
             <div class="field"><label for="exp-aud-pack">حزمة النغمات</label>
               <select id="exp-aud-pack" class="select" onchange="App.onExpControlChange()">
@@ -1335,7 +1461,7 @@ export function buildShellMarkup(): string {
           </div>
           <input id="exp-custom-audio-file" type="file" accept="audio/*" class="hidden" onchange="App.onUploadCustomAudio(this)" />
           <div class="btn-row">
-            <button class="btn btn-outline btn-xs" type="button" onclick="document.getElementById('exp-custom-audio-file').click()">🎵 استيراد نغمة من الجهاز</button>
+            <button class="btn btn-outline btn-xs" type="button" onclick="document.getElementById('exp-custom-audio-file').click()">🔊 استيراد نغمة من الجهاز</button>
             <button class="btn btn-danger btn-xs" type="button" onclick="App.clearCustomAudio()">إزالة المخصّصة</button>
             <span id="exp-custom-audio-lbl" class="muted" style="font-size:0.7rem;">الافتراضي: المولّد الصوتي المحلي</span>
           </div>

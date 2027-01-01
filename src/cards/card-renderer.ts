@@ -1,4 +1,5 @@
-import { appState, $, esc } from '../core/state';
+import { appState, DEFAULTS, $, esc } from '../core/state';
+import { buildQrMatrix } from '../core/crypto-qr';
 import { normArAlnum } from '../core/architecture';
 import { captureDomNodeCrisp, isMobileWebView } from '../core/safe-capture';
 import { ensureFontsLoaded, roundRect } from '../studio/renderer';
@@ -422,7 +423,7 @@ export function buildEduCardHtml(
     '--ec-scale:' + autoScale.toFixed(2) + ';';
 
   const html =
-    '<div id="ec-card-root" dir="rtl" class="ec-root ec-t-' + deck.theme + denseCls + ratioCls + '" style="' + rootStyle + '">' +
+    '<div id="ec-card-root" dir="rtl" class="ec-root ec-t-' + deck.theme + denseCls + ratioCls + (deck.pureWhitePrint ? ' ec-pure-white' : '') + (deck.frostedCard ? ' ec-frosted' : '') + '" style="' + rootStyle + '">' +
     bgHtml +
     buildThemeDecorSvg(deck.theme, W, H) +
     '<div class="ec-inner">' +
@@ -560,11 +561,110 @@ function wrapCanvasArabicLines(
  * v96.0 Zero-Corruption Pure Canvas 2D Educational Card Renderer:
  * Bypasses Android WebView html-to-image GPU static & OOM crashes with crisp warm/dark Arabic typography!
  */
+function loadCanvasImageSafe(src: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    if (!src) { resolve(null); return; }
+    try {
+      const im = new Image();
+      im.crossOrigin = 'anonymous';
+      im.onload = () => resolve(im);
+      im.onerror = () => resolve(null);
+      im.src = src;
+    } catch (_) {
+      resolve(null);
+    }
+  });
+}
+
+function drawRichArabicLineRtl(
+  ctx: CanvasRenderingContext2D,
+  rawLine: string,
+  x: number,
+  y: number,
+  maxW: number,
+  align: 'right' | 'center',
+  baseColor: string,
+  hlColor: string,
+  hlBg: string
+): void {
+  const segs: Array<{ txt: string; hl: boolean }> = [];
+  const re = /\*\*([^*\n]{1,50})\*\*|\*([^*\n]{1,42})\*/g;
+  let last = 0;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(rawLine)) !== null) {
+    if (m.index > last) segs.push({ txt: rawLine.slice(last, m.index), hl: false });
+    segs.push({ txt: m[1] || m[2] || '', hl: true });
+    last = re.lastIndex;
+  }
+  if (last < rawLine.length) segs.push({ txt: rawLine.slice(last), hl: false });
+
+  if (!segs.some((s) => s.hl)) {
+    ctx.textAlign = align;
+    ctx.fillStyle = baseColor;
+    ctx.fillText(rawLine.replace(/\*/g, ''), x, y, maxW);
+    return;
+  }
+
+  const widths = segs.map((s) => ctx.measureText(s.txt).width);
+  const totalW = widths.reduce((a, b) => a + b, 0);
+  const scaleX = totalW > maxW && totalW > 0 ? (maxW / totalW) : 1;
+  ctx.save();
+  let curRight = align === 'center' ? (x + (totalW * scaleX) / 2) : x;
+  ctx.textAlign = 'right';
+  segs.forEach((s, idx) => {
+    const sw = widths[idx] * scaleX;
+    if (s.hl && s.txt.trim()) {
+      ctx.fillStyle = hlBg;
+      roundRect(ctx, curRight - sw - 4, y - 16, sw + 8, 32, 8);
+      ctx.fill();
+      ctx.fillStyle = hlColor;
+    } else {
+      ctx.fillStyle = baseColor;
+    }
+    ctx.fillText(s.txt, curRight, y, Math.max(20, sw + 2));
+    curRight -= sw;
+  });
+  ctx.restore();
+}
+
+function drawQrStampOnCanvas(
+  ctx: CanvasRenderingContext2D,
+  url: string,
+  x: number,
+  y: number,
+  size: number
+): void {
+  try {
+    const mat = buildQrMatrix(url);
+    const N = mat.length;
+    if (!N) return;
+    const pad = 6;
+    const cell = (size - pad * 2) / N;
+    ctx.save();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.strokeStyle = 'rgba(180,114,42,0.38)';
+    ctx.lineWidth = 1.5;
+    roundRect(ctx, x, y, size, size, 10);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#0F172A';
+    for (let r = 0; r < N; r++) {
+      for (let c = 0; c < N; c++) {
+        if (mat[r][c]) {
+          ctx.fillRect(x + pad + c * cell, y + pad + r * cell, Math.ceil(cell), Math.ceil(cell));
+        }
+      }
+    }
+    ctx.restore();
+  } catch (_) {}
+}
+
 export function drawEduCardCanvasDirect(
   deck: EduCardDeck,
   slideIdx: number,
   pixelRatio = 1.5,
-  mime: 'image/png' | 'image/jpeg' = 'image/jpeg'
+  mime: 'image/png' | 'image/jpeg' = 'image/jpeg',
+  preloadedHeroImg: HTMLImageElement | null = null
 ): { dataUrl: string; W: number; H: number } {
   const { W, H } = cardDimsForRatio(deck.ratio || '4:5');
   const safePr = Math.max(1.25, Math.min(2, pixelRatio));
@@ -575,34 +675,71 @@ export function drawEduCardCanvasDirect(
   ctx.scale(safePr, safePr);
 
   const darkThemes: CardThemeId[] = ['obsidian_gold', 'emerald_andalus', 'crimson_gold', 'slate_chalk', 'royal_night', 'violet_scholar', 'ocean_science'];
-  const isDark = darkThemes.includes(deck.theme);
+  const isPureWhite = Boolean(deck.pureWhitePrint);
+  const isFrosted = !isPureWhite && Boolean(deck.frostedCard);
+  const isDark = !isPureWhite && darkThemes.includes(deck.theme);
   const accentMap: Partial<Record<CardThemeId, string>> = {
     swiss_ivory: '#C81E1E', obsidian_gold: '#F5C451', emerald_andalus: '#10B981', cobalt_apple: '#1D4ED8',
     crimson_gold: '#F5C451', kids_sunshine: '#D97706', slate_chalk: '#38BDF8', royal_night: '#F5C451',
     royal_marble: '#B45309', andalus_mint: '#0F766E', damascus_blush: '#BE185D', violet_scholar: '#A855F7',
     warm_parchment: '#9A4A0F', ocean_science: '#38BDF8', forest_calm: '#15803D', sunset_coral: '#EA580C'
   };
-  const accent = accentMap[deck.theme] || '#B85A14';
-  const bgA = isDark ? '#081226' : '#FBF6EE';
-  const bgB = isDark ? '#101F3E' : '#F2E7D5';
-  const cardBg = isDark ? 'rgba(255,255,255,0.06)' : '#FFFDF9';
-  const cardBd = isDark ? 'rgba(255,255,255,0.16)' : 'rgba(180,114,42,0.28)';
-  const ink = isDark ? '#F8FAFC' : '#26170A';
-  const muted = isDark ? '#CBD5E1' : '#705338';
+  const rawAccent = accentMap[deck.theme] || '#B85A14';
+  const accent = isPureWhite && (rawAccent === '#F5C451' || rawAccent === '#38BDF8') ? '#B45309' : rawAccent;
+  const bgA = isPureWhite ? '#FFFFFF' : (isDark ? '#081226' : '#FBF6EE');
+  const bgB = isPureWhite ? '#FFFFFF' : (isDark ? '#101F3E' : '#F2E7D5');
+  const cardBg = isPureWhite
+    ? '#FFFFFF'
+    : (isFrosted
+      ? (isDark ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.82)')
+      : (isDark ? 'rgba(255,255,255,0.065)' : 'rgba(255,253,249,0.92)'));
+  const cardBd = isPureWhite ? '#CBD5E1' : (isDark ? 'rgba(255,255,255,0.20)' : 'rgba(180,114,42,0.30)');
+  const ink = isPureWhite ? '#0F172A' : (isDark ? '#F8FAFC' : '#26170A');
+  const muted = isPureWhite ? '#475569' : (isDark ? '#CBD5E1' : '#705338');
+  const hlBg = isPureWhite ? 'rgba(217,119,6,0.14)' : (isDark ? 'rgba(245,196,81,0.18)' : 'rgba(184,90,20,0.13)');
   const fam = (deck.font || 'Cairo') + ', Cairo, Tahoma, sans-serif';
+  const fScale = Math.max(0.82, Math.min(1.18, Number(deck.fontScale) || 1));
 
   const sl = deck.slides[slideIdx] || deck.slides[0] || { badge: '', heading: deck.title, subtitle: '', items: [], takeaway: '' };
 
-  const bgGrad = ctx.createLinearGradient(0, 0, W, H);
-  bgGrad.addColorStop(0, bgA);
-  bgGrad.addColorStop(1, bgB);
-  ctx.fillStyle = bgGrad;
-  ctx.fillRect(0, 0, W, H);
+  if (isPureWhite) {
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, W, H);
+  } else {
+    const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+    bgGrad.addColorStop(0, bgA);
+    bgGrad.addColorStop(1, bgB);
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
 
-  // Outer card frame + top accent bar
-  ctx.fillStyle = isDark ? '#0D1933' : '#FFFDF9';
-  ctx.strokeStyle = accent;
-  ctx.lineWidth = 3;
+    // Optional subtle background hero image (isolated with safe low opacity)
+    if (preloadedHeroImg && deck.heroStyle === 'subtle_bg') {
+      ctx.save();
+      ctx.globalAlpha = isDark ? 0.14 : 0.11;
+      const sc = Math.max(W / Math.max(1, preloadedHeroImg.width), H / Math.max(1, preloadedHeroImg.height));
+      const dw = preloadedHeroImg.width * sc, dh = preloadedHeroImg.height * sc;
+      ctx.drawImage(preloadedHeroImg, (W - dw) / 2, (H - dh) / 2, dw, dh);
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.globalAlpha = isDark ? 0.14 : 0.08;
+    ctx.fillStyle = accent;
+    ctx.beginPath();
+    ctx.arc(W - 95, 110, 210, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(100, H - 120, 190, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Outer Frame
+  ctx.fillStyle = isPureWhite
+    ? '#FFFFFF'
+    : (isFrosted ? (isDark ? 'rgba(13,25,51,0.88)' : 'rgba(255,253,249,0.88)') : (isDark ? '#0D1933' : '#FFFDF9'));
+  ctx.strokeStyle = isPureWhite ? '#CBD5E1' : accent;
+  ctx.lineWidth = isPureWhite ? 2 : 3;
   roundRect(ctx, 32, 32, W - 64, H - 64, 30);
   ctx.fill();
   ctx.stroke();
@@ -614,96 +751,276 @@ export function drawEduCardCanvasDirect(
   ctx.direction = 'rtl';
   ctx.textBaseline = 'middle';
 
-  // Top metadata row (School + Slide Counter)
+  // Top metadata row
   ctx.textAlign = 'right';
   ctx.fillStyle = accent;
   ctx.font = '800 22px ' + fam;
   ctx.fillText('● ' + (appState.settings.schoolName || 'مدرسة التوحيد') + (deck.subject ? (' • ' + deck.subject) : ''), W - 64, 92, W - 260);
 
-  ctx.textAlign = 'left';
-  ctx.fillStyle = muted;
-  ctx.font = '800 20px ' + fam;
-  ctx.fillText('بطاقة ' + (slideIdx + 1) + ' / ' + Math.max(1, deck.slides.length), 64, 92);
+  if (!deck.hideSlideNum) {
+    ctx.textAlign = 'left';
+    ctx.fillStyle = muted;
+    ctx.font = '800 20px ' + fam;
+    ctx.fillText('بطاقة ' + (slideIdx + 1) + ' / ' + Math.max(1, deck.slides.length), 64, 92);
+  }
 
-  // Badge pill
-  let y = 140;
+  let y = 134;
+
+  // Real Top Hero Banner Image in Canvas 2D (Closes Gap #1!)
+  if (preloadedHeroImg && deck.heroStyle !== 'subtle_bg') {
+    const heroH = H <= 1080 ? 170 : 210;
+    const heroW = W - 128;
+    ctx.save();
+    roundRect(ctx, 64, y, heroW, heroH, 20);
+    ctx.clip();
+    const sc = Math.max(heroW / Math.max(1, preloadedHeroImg.width), heroH / Math.max(1, preloadedHeroImg.height));
+    const dw = preloadedHeroImg.width * sc;
+    const dh = preloadedHeroImg.height * sc;
+    ctx.drawImage(preloadedHeroImg, 64 + (heroW - dw) / 2, y + (heroH - dh) / 2, dw, dh);
+    ctx.restore();
+    ctx.strokeStyle = cardBd;
+    ctx.lineWidth = 2;
+    roundRect(ctx, 64, y, heroW, heroH, 20);
+    ctx.stroke();
+    y += heroH + 22;
+  }
+
   if (sl.badge) {
-    ctx.fillStyle = isDark ? 'rgba(245,196,81,0.16)' : 'rgba(184,90,20,0.12)';
-    roundRect(ctx, W - 390, y - 18, 326, 38, 19);
+    ctx.fillStyle = isPureWhite ? '#F8FAFC' : (isDark ? 'rgba(245,196,81,0.16)' : 'rgba(184,90,20,0.12)');
+    roundRect(ctx, W - 400, y - 18, 336, 38, 19);
     ctx.fill();
     ctx.textAlign = 'right';
     ctx.fillStyle = accent;
     ctx.font = '800 19px ' + fam;
-    ctx.fillText(sl.badge.replace(/\*/g, '').slice(0, 32), W - 82, y + 1, 290);
-    y += 44;
+    ctx.fillText(sl.badge.replace(/\*/g, '').slice(0, 34), W - 82, y + 1, 300);
+    y += 42;
   }
 
-  // Heading
-  const fScale = Math.max(0.82, Math.min(1.18, Number(deck.fontScale) || 1));
-  const hPx = Math.round(44 * fScale);
-  ctx.textAlign = 'right';
+  // Heading with REAL colored *keyword* highlight (Closes Gap #2!)
+  const centeredHead = deck.format === 'quote' || deck.format === 'formula' || deck.format === 'concept';
+  const hPx = Math.round((centeredHead ? 46 : 40) * fScale);
   ctx.fillStyle = ink;
   ctx.font = '900 ' + hPx + 'px Amiri, ' + fam;
-  const hLines = wrapCanvasArabicLines(ctx, sl.heading || deck.title || 'بطاقة تعليمية', W - 128, 2);
-  hLines.forEach((ln) => {
-    ctx.fillText(ln, W - 64, y + hPx * 0.5, W - 128);
-    y += Math.round(hPx * 1.28);
-  });
-
-  // Subtitle
-  if (sl.subtitle) {
-    const sPx = Math.round(23 * fScale);
-    ctx.fillStyle = muted;
-    ctx.font = '700 ' + sPx + 'px ' + fam;
-    const sLines = wrapCanvasArabicLines(ctx, sl.subtitle, W - 128, 3);
-    sLines.forEach((ln) => {
-      ctx.fillText(ln, W - 64, y + sPx * 0.5, W - 128);
-      y += Math.round(sPx * 1.38);
+  const hX = centeredHead ? W / 2 : W - 64;
+  const hAlign: 'right' | 'center' = centeredHead ? 'center' : 'right';
+  const rawHead = sl.heading || deck.title || 'بطاقة تعليمية';
+  if (rawHead.length <= 42) {
+    drawRichArabicLineRtl(ctx, rawHead, hX, y + hPx * 0.5, W - 136, hAlign, ink, accent, hlBg);
+    y += Math.round(hPx * 1.32);
+  } else {
+    const hLines = wrapCanvasArabicLines(ctx, rawHead, W - 136, 2);
+    hLines.forEach((ln) => {
+      ctx.textAlign = hAlign;
+      ctx.fillStyle = ink;
+      ctx.fillText(ln, hX, y + hPx * 0.5, W - 136);
+      y += Math.round(hPx * 1.26);
     });
-    y += 12;
   }
 
-  // Items cards
+  if (sl.subtitle) {
+    const sPx = Math.round(21 * fScale);
+    ctx.fillStyle = muted;
+    ctx.font = '700 ' + sPx + 'px ' + fam;
+    const sLines = wrapCanvasArabicLines(ctx, sl.subtitle, W - 136, 3);
+    sLines.forEach((ln) => {
+      ctx.textAlign = hAlign;
+      ctx.fillText(ln, hX, y + sPx * 0.5, W - 136);
+      y += Math.round(sPx * 1.36);
+    });
+    y += 10;
+  }
+
   const footerTop = H - 118;
-  const takeawayH = sl.takeaway ? 94 : 0;
-  const availH = Math.max(180, footerTop - takeawayH - y - 16);
+  const takeawayH = sl.takeaway ? 88 : 0;
+  const availH = Math.max(170, footerTop - takeawayH - y - 16);
   const items = (sl.items || []).slice(0, 6);
-  if (items.length) {
-    const gap = 14;
-    const boxH = Math.max(76, Math.min(168, Math.floor((availH - gap * (items.length - 1)) / items.length)));
+
+  // Format-Aware Body Renderer covering ALL 10 Formats cleanly!
+  if (deck.format === 'mindmap' && items.length) {
+    const cx = W / 2, cy = y + availH / 2, hubW = 280, hubH = 90;
+    const nodes = items.slice(0, 4);
+    const nodeW = Math.min(390, Math.floor((W - 180) / 2));
+    const nodeH = Math.min(150, Math.floor((availH - 36) / 2));
+    const positions = [
+      { x: W - 64 - nodeW, y: y + 8 },
+      { x: 64,             y: y + 8 },
+      { x: W - 64 - nodeW, y: y + availH - nodeH - 8 },
+      { x: 64,             y: y + availH - nodeH - 8 }
+    ];
+    nodes.forEach((_, idx) => {
+      const pos = positions[idx % 4];
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.quadraticCurveTo(cx, pos.y + nodeH / 2, pos.x + nodeW / 2, pos.y + nodeH / 2);
+      ctx.stroke();
+    });
+    nodes.forEach((it, idx) => {
+      const pos = positions[idx % 4];
+      ctx.fillStyle = cardBg; ctx.strokeStyle = cardBd; ctx.lineWidth = 2;
+      roundRect(ctx, pos.x, pos.y, nodeW, nodeH, 20); ctx.fill(); ctx.stroke();
+      ctx.textAlign = 'right'; ctx.fillStyle = accent; ctx.font = '900 ' + Math.round(19 * fScale) + 'px ' + fam;
+      ctx.fillText((idx + 1) + '. ' + String(it.title || '').replace(/\*/g, '').slice(0, 26), pos.x + nodeW - 18, pos.y + 32, nodeW - 36);
+      ctx.fillStyle = ink; ctx.font = '700 ' + Math.round(16 * fScale) + 'px ' + fam;
+      wrapCanvasArabicLines(ctx, it.text || '', nodeW - 36, 3).forEach((bl, bi) => {
+        ctx.fillText(bl, pos.x + nodeW - 18, pos.y + 64 + bi * 24, nodeW - 36);
+      });
+    });
+    const hubG = ctx.createLinearGradient(cx - hubW / 2, cy - hubH / 2, cx + hubW / 2, cy + hubH / 2);
+    hubG.addColorStop(0, accent); hubG.addColorStop(1, isDark ? '#1D4ED8' : '#8B3F0C');
+    ctx.fillStyle = hubG; roundRect(ctx, cx - hubW / 2, cy - hubH / 2, hubW, hubH, 24); ctx.fill();
+    ctx.textAlign = 'center'; ctx.fillStyle = '#FFFFFF'; ctx.font = '900 22px ' + fam;
+    ctx.fillText((sl.heading || deck.title || 'المحور الرئيسي').replace(/\*/g, '').slice(0, 24), cx, cy, hubW - 24);
+  } else if (deck.format === 'timeline' && items.length) {
+    const spineX = W - 100, gap = 14;
+    const boxH = Math.max(76, Math.min(152, Math.floor((availH - gap * (items.length - 1)) / items.length)));
+    ctx.strokeStyle = accent; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(spineX, y + 28); ctx.lineTo(spineX, y + (items.length - 1) * (boxH + gap) + 34); ctx.stroke();
     items.forEach((it, idx) => {
       const cy = y + idx * (boxH + gap);
       if (cy + boxH > footerTop - takeawayH) return;
-      ctx.fillStyle = cardBg;
-      ctx.strokeStyle = cardBd;
-      ctx.lineWidth = 1.5;
-      roundRect(ctx, 64, cy, W - 128, boxH, 18);
-      ctx.fill();
-      ctx.stroke();
-
-      // Number circle
+      ctx.fillStyle = accent; ctx.beginPath(); ctx.arc(spineX, cy + 34, 20, 0, Math.PI * 2); ctx.fill();
+      ctx.textAlign = 'center'; ctx.fillStyle = '#FFFFFF'; ctx.font = '900 18px ' + fam; ctx.fillText(String(idx + 1), spineX, cy + 35);
+      const bx = 64, bw = spineX - 96;
+      ctx.fillStyle = cardBg; ctx.strokeStyle = cardBd; ctx.lineWidth = 1.5;
+      roundRect(ctx, bx, cy, bw, boxH, 18); ctx.fill(); ctx.stroke();
+      ctx.textAlign = 'right'; ctx.fillStyle = ink; ctx.font = '900 ' + Math.round(20 * fScale) + 'px ' + fam;
+      ctx.fillText(String(it.title || '').replace(/\*/g, '').slice(0, 48), bx + bw - 20, cy + 30, bw - 40);
+      ctx.fillStyle = muted; ctx.font = '700 ' + Math.round(17 * fScale) + 'px ' + fam;
+      wrapCanvasArabicLines(ctx, it.text || '', bw - 40, boxH >= 115 ? 3 : 2).forEach((bl, bi) => {
+        ctx.fillText(bl, bx + bw - 20, cy + 62 + bi * 25, bw - 40);
+      });
+    });
+  } else if (deck.format === 'steps' && items.length) {
+    // Dedicated Steps Ladder Layout with connecting chevron arrows (Closes Gap #4!)
+    const gap = 20;
+    const boxH = Math.max(72, Math.min(148, Math.floor((availH - gap * (items.length - 1)) / items.length)));
+    items.forEach((it, idx) => {
+      const cy = y + idx * (boxH + gap);
+      if (cy + boxH > footerTop - takeawayH) return;
+      ctx.fillStyle = cardBg; ctx.strokeStyle = accent; ctx.lineWidth = 2;
+      roundRect(ctx, 64, cy, W - 128, boxH, 18); ctx.fill(); ctx.stroke();
       ctx.fillStyle = accent;
-      ctx.beginPath();
-      ctx.arc(W - 96, cy + 32, 18, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#FFFFFF';
-      ctx.font = '900 18px ' + fam;
-      ctx.fillText(String(idx + 1), W - 96, cy + 33);
+      roundRect(ctx, W - 168, cy + 12, 86, 36, 12); ctx.fill();
+      ctx.textAlign = 'center'; ctx.fillStyle = '#FFFFFF'; ctx.font = '900 17px ' + fam;
+      ctx.fillText('خطوة ' + (idx + 1), W - 125, cy + 31);
+      ctx.font = '900 ' + Math.round(20 * fScale) + 'px ' + fam;
+      drawRichArabicLineRtl(ctx, String(it.title || ''), W - 182, cy + 31, W - 266, 'right', ink, accent, hlBg);
+      ctx.fillStyle = muted; ctx.font = '700 ' + Math.round(17 * fScale) + 'px ' + fam;
+      wrapCanvasArabicLines(ctx, it.text || '', W - 180, 2).forEach((bl, bi) => {
+        ctx.textAlign = 'right'; ctx.fillText(bl, W - 92, cy + 66 + bi * 25, W - 180);
+      });
+      if (idx < items.length - 1 && cy + boxH + 14 < footerTop - takeawayH) {
+        ctx.textAlign = 'center'; ctx.fillStyle = accent; ctx.font = '900 18px sans-serif';
+        ctx.fillText('▼', W / 2, cy + boxH + 10);
+      }
+    });
+  } else if (deck.format === 'story' && items.length) {
+    // Dedicated Narrative Story Frame (Closes Gap #4!)
+    ctx.fillStyle = cardBg; ctx.strokeStyle = accent; ctx.lineWidth = 2;
+    roundRect(ctx, 64, y, W - 128, availH, 24); ctx.fill(); ctx.stroke();
+    ctx.save(); ctx.globalAlpha = 0.22; ctx.fillStyle = accent; ctx.font = '900 92px Amiri, serif';
+    ctx.textAlign = 'right'; ctx.fillText('❝', W - 82, y + 48);
+    ctx.textAlign = 'left'; ctx.fillText('❞', 82, y + availH - 28);
+    ctx.restore();
+    const rowStep = Math.floor((availH - 44) / Math.max(1, items.length));
+    items.forEach((it, idx) => {
+      const ry = y + 36 + idx * rowStep;
+      ctx.font = '900 ' + Math.round(21 * fScale) + 'px Amiri, ' + fam;
+      drawRichArabicLineRtl(ctx, '✦ ' + String(it.title || ''), W - 110, ry, W - 220, 'right', accent, accent, hlBg);
+      ctx.fillStyle = ink; ctx.font = '700 ' + Math.round(18 * fScale) + 'px ' + fam;
+      wrapCanvasArabicLines(ctx, it.text || '', W - 220, 3).forEach((bl, bi) => {
+        ctx.textAlign = 'right'; ctx.fillText(bl, W - 110, ry + 34 + bi * 26, W - 220);
+      });
+    });
+  } else if (deck.format === 'concept' && items.length) {
+    // Dedicated Concept Hero Definition + Attribute Grid (Closes Gap #4!)
+    const heroH = Math.min(130, Math.floor(availH * 0.34));
+    ctx.fillStyle = isPureWhite ? '#F8FAFC' : (isDark ? 'rgba(245,196,81,0.14)' : 'rgba(184,90,20,0.10)');
+    ctx.strokeStyle = accent; ctx.lineWidth = 2;
+    roundRect(ctx, 64, y, W - 128, heroH, 20); ctx.fill(); ctx.stroke();
+    ctx.font = '900 ' + Math.round(22 * fScale) + 'px ' + fam;
+    drawRichArabicLineRtl(ctx, String(items[0].title || ''), W / 2, y + 36, W - 170, 'center', accent, accent, hlBg);
+    ctx.fillStyle = ink; ctx.font = '700 ' + Math.round(19 * fScale) + 'px ' + fam;
+    wrapCanvasArabicLines(ctx, items[0].text || '', W - 170, 2).forEach((bl, bi) => {
+      ctx.textAlign = 'center'; ctx.fillText(bl, W / 2, y + 74 + bi * 28, W - 170);
+    });
+    const rest = items.slice(1);
+    if (rest.length) {
+      const gy = y + heroH + 16;
+      const gh = Math.max(80, availH - heroH - 16);
+      const cols = Math.min(2, rest.length);
+      const cw = Math.floor((W - 128 - (cols - 1) * 14) / cols);
+      const rows = Math.ceil(rest.length / cols);
+      const ch = Math.floor((gh - (rows - 1) * 14) / rows);
+      rest.forEach((it, idx) => {
+        const r = Math.floor(idx / cols), c = idx % cols;
+        const bx = W - 64 - cw - c * (cw + 14);
+        const by = gy + r * (ch + 14);
+        ctx.fillStyle = cardBg; ctx.strokeStyle = cardBd; ctx.lineWidth = 1.5;
+        roundRect(ctx, bx, by, cw, ch, 18); ctx.fill(); ctx.stroke();
+        ctx.textAlign = 'right'; ctx.fillStyle = accent; ctx.font = '900 ' + Math.round(19 * fScale) + 'px ' + fam;
+        ctx.fillText('◆ ' + String(it.title || '').replace(/\*/g, '').slice(0, 28), bx + cw - 18, by + 30, cw - 36);
+        ctx.fillStyle = ink; ctx.font = '700 ' + Math.round(17 * fScale) + 'px ' + fam;
+        wrapCanvasArabicLines(ctx, it.text || '', cw - 36, 3).forEach((bl, bi) => {
+          ctx.fillText(bl, bx + cw - 18, by + 62 + bi * 25, cw - 36);
+        });
+      });
+    }
+  } else if (deck.format === 'compare' && items.length >= 2) {
+    const half = Math.ceil(items.length / 2);
+    const colGap = 18;
+    const colW = Math.floor((W - 128 - colGap) / 2);
+    const cols = [
+      { x: W - 64 - colW, title: sl.rightTitle || 'الطرف الأول', col: '#16A34A', list: items.slice(0, half) },
+      { x: 64,            title: sl.leftTitle  || 'الطرف الثاني', col: '#2563EB', list: items.slice(half) }
+    ];
+    cols.forEach((c) => {
+      ctx.fillStyle = cardBg; ctx.strokeStyle = cardBd; ctx.lineWidth = 1.5;
+      roundRect(ctx, c.x, y, colW, availH, 20); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = c.col; roundRect(ctx, c.x + 12, y + 12, colW - 24, 44, 12); ctx.fill();
+      ctx.textAlign = 'center'; ctx.fillStyle = '#FFFFFF'; ctx.font = '900 20px ' + fam;
+      ctx.fillText(c.title.slice(0, 24), c.x + colW / 2, y + 35, colW - 36);
+      const rowStep = Math.floor((availH - 72) / Math.max(1, c.list.length));
+      c.list.forEach((it, idx) => {
+        const ry = y + 72 + idx * rowStep;
+        ctx.textAlign = 'right'; ctx.fillStyle = c.col; ctx.font = '900 ' + Math.round(18 * fScale) + 'px ' + fam;
+        ctx.fillText('◆ ' + String(it.title || '').replace(/\*/g, '').slice(0, 24), c.x + colW - 18, ry + 18, colW - 36);
+        ctx.fillStyle = ink; ctx.font = '700 ' + Math.round(17 * fScale) + 'px ' + fam;
+        wrapCanvasArabicLines(ctx, it.text || '', colW - 36, 3).forEach((bl, bi) => {
+          ctx.fillText(bl, c.x + colW - 18, ry + 48 + bi * 25, colW - 36);
+        });
+      });
+    });
+  } else if (items.length) {
+    const isQA = deck.format === 'qa';
+    const gap = 14;
+    const boxH = Math.max(74, Math.min(164, Math.floor((availH - gap * (items.length - 1)) / items.length)));
+    items.forEach((it, idx) => {
+      const cy = y + idx * (boxH + gap);
+      if (cy + boxH > footerTop - takeawayH) return;
+      ctx.fillStyle = cardBg; ctx.strokeStyle = cardBd; ctx.lineWidth = 1.5;
+      roundRect(ctx, 64, cy, W - 128, boxH, 18); ctx.fill(); ctx.stroke();
 
-      // Title
-      ctx.textAlign = 'right';
-      ctx.fillStyle = ink;
-      ctx.font = '900 ' + Math.round(22 * fScale) + 'px ' + fam;
-      ctx.fillText(String(it.title || '').replace(/\*/g, '').slice(0, 56), W - 128, cy + 32, W - 210);
+      ctx.fillStyle = isQA ? '#16A34A' : accent;
+      roundRect(ctx, W - 122, cy + 14, 44, 34, 12); ctx.fill();
+      ctx.textAlign = 'center'; ctx.fillStyle = '#FFFFFF'; ctx.font = '900 17px ' + fam;
+      ctx.fillText(isQA ? ('س' + (idx + 1)) : String(idx + 1), W - 100, cy + 32);
 
-      // Body text
+      ctx.font = '900 ' + Math.round(21 * fScale) + 'px ' + fam;
+      drawRichArabicLineRtl(ctx, String(it.title || '').slice(0, 56), W - 134, cy + 32, W - 216, 'right', ink, accent, hlBg);
+
       if (it.text) {
-        ctx.fillStyle = muted;
-        ctx.font = '700 ' + Math.round(19 * fScale) + 'px ' + fam;
-        const bLines = wrapCanvasArabicLines(ctx, it.text, W - 170, boxH >= 120 ? 3 : 2);
+        if (isQA && boxH >= 96) {
+          ctx.fillStyle = isPureWhite ? '#F8FAFC' : (isDark ? 'rgba(16,185,129,0.12)' : 'rgba(22,163,74,0.08)');
+          roundRect(ctx, 80, cy + 54, W - 160, boxH - 64, 12); ctx.fill();
+        }
+        ctx.font = '700 ' + Math.round(18 * fScale) + 'px ' + fam;
+        const bLines = wrapCanvasArabicLines(ctx, (isQA ? '✦ ' : '') + it.text, W - 180, boxH >= 120 ? 3 : 2);
         bLines.forEach((bl, bi) => {
-          ctx.fillText(bl, W - 90, cy + 68 + bi * 28, W - 170);
+          ctx.textAlign = 'right'; ctx.fillStyle = isQA ? ink : muted;
+          ctx.fillText(bl, W - 94, cy + 72 + bi * 26, W - 180);
         });
       }
     });
@@ -712,36 +1029,59 @@ export function drawEduCardCanvasDirect(
   // Takeaway Banner
   if (sl.takeaway) {
     const ty = footerTop - takeawayH + 6;
-    ctx.fillStyle = isDark ? 'rgba(245,196,81,0.14)' : 'rgba(184,90,20,0.11)';
-    ctx.strokeStyle = accent;
-    ctx.lineWidth = 1.5;
-    roundRect(ctx, 64, ty, W - 128, 78, 16);
-    ctx.fill();
-    ctx.stroke();
-    ctx.textAlign = 'right';
-    ctx.fillStyle = ink;
-    ctx.font = '800 20px ' + fam;
-    ctx.fillText('💡 الخلاصة: ' + sl.takeaway.replace(/\*/g, '').slice(0, 74), W - 86, ty + 40, W - 172);
+    const qrSpace = deck.linkedExamId ? 96 : 0;
+    ctx.fillStyle = isPureWhite ? '#F8FAFC' : (isDark ? 'rgba(245,196,81,0.14)' : 'rgba(184,90,20,0.11)');
+    ctx.strokeStyle = accent; ctx.lineWidth = 1.5;
+    roundRect(ctx, 64 + qrSpace, ty, W - 128 - qrSpace, 74, 16); ctx.fill(); ctx.stroke();
+    ctx.font = '800 19px ' + fam;
+    drawRichArabicLineRtl(ctx, '💡 الخلاصة: ' + sl.takeaway.slice(0, 70), W - 84, ty + 38, W - 172 - qrSpace, 'right', ink, accent, hlBg);
+    if (deck.linkedExamId) {
+      let base = String(appState.settings.portalUrl || DEFAULTS.portalUrl).trim();
+      if (!base.endsWith('/')) base += '/';
+      drawQrStampOnCanvas(ctx, base + '?id=' + encodeURIComponent(deck.linkedExamId), 64, ty - 4, 82);
+    }
+  } else if (deck.linkedExamId) {
+    let base = String(appState.settings.portalUrl || DEFAULTS.portalUrl).trim();
+    if (!base.endsWith('/')) base += '/';
+    drawQrStampOnCanvas(ctx, base + '?id=' + encodeURIComponent(deck.linkedExamId), 64, footerTop - 86, 82);
   }
 
-  // Footer Signature
-  ctx.strokeStyle = cardBd;
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(64, H - 102);
-  ctx.lineTo(W - 64, H - 102);
-  ctx.stroke();
+  // Footer + Soft Gold Signature (Configurable Left or Right Corner!)
+  ctx.strokeStyle = cardBd; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(64, H - 102); ctx.lineTo(W - 64, H - 102); ctx.stroke();
 
-  ctx.textAlign = 'right';
-  ctx.fillStyle = muted;
-  ctx.font = '700 18px ' + fam;
-  ctx.fillText(deck.subject || appState.settings.schoolName || 'مدرسة التوحيد', W - 68, H - 68);
+  const sigOnRight = deck.signPos === 'right';
+  ctx.textAlign = sigOnRight ? 'left' : 'right';
+  ctx.fillStyle = muted; ctx.font = '700 18px ' + fam;
+  ctx.fillText(deck.subject || appState.settings.schoolName || 'مدرسة التوحيد', sigOnRight ? 68 : W - 68, H - 68);
 
   if (deck.signMode !== 'none') {
-    ctx.textAlign = 'left';
-    ctx.fillStyle = accent;
-    ctx.font = '700 26px Amiri, ' + fam;
-    ctx.fillText(appState.settings.signature || 'جمال خالد قطريب', 68, H - 68);
+    const sigName = appState.settings.signature || 'جمال خالد قطريب';
+    const goldInk = isDark ? '#F5C451' : '#B88628';
+    const hasBadge = deck.signMode === 'fb_gold' || deck.signMode === 'cam_gold';
+    if (sigOnRight) {
+      let tx = W - 68;
+      if (hasBadge) {
+        ctx.fillStyle = deck.signMode === 'fb_gold' ? '#1877F2' : goldInk;
+        ctx.beginPath(); ctx.arc(W - 82, H - 68, 15, 0, Math.PI * 2); ctx.fill();
+        ctx.textAlign = 'center'; ctx.fillStyle = '#FFFFFF'; ctx.font = '900 18px sans-serif';
+        ctx.fillText(deck.signMode === 'fb_gold' ? 'f' : '◎', W - 82, H - 67);
+        tx = W - 106;
+      }
+      ctx.textAlign = 'right'; ctx.fillStyle = goldInk; ctx.font = '700 25px Amiri, ' + fam;
+      ctx.fillText(sigName, tx, H - 68);
+    } else {
+      let tx = 68;
+      if (hasBadge) {
+        ctx.fillStyle = deck.signMode === 'fb_gold' ? '#1877F2' : goldInk;
+        ctx.beginPath(); ctx.arc(82, H - 68, 15, 0, Math.PI * 2); ctx.fill();
+        ctx.textAlign = 'center'; ctx.fillStyle = '#FFFFFF'; ctx.font = '900 18px sans-serif';
+        ctx.fillText(deck.signMode === 'fb_gold' ? 'f' : '◎', 82, H - 67);
+        tx = 106;
+      }
+      ctx.textAlign = 'left'; ctx.fillStyle = goldInk; ctx.font = '700 25px Amiri, ' + fam;
+      ctx.fillText(sigName, tx, H - 68);
+    }
   }
 
   const outUrl = cv.toDataURL(mime, 0.92);
@@ -752,6 +1092,18 @@ export function drawEduCardCanvasDirect(
   return { dataUrl: outUrl, W: outW, H: outH };
 }
 
+export async function drawEduCardCanvasDirectAsync(
+  deck: EduCardDeck,
+  slideIdx: number,
+  pixelRatio = 1.5,
+  mime: 'image/png' | 'image/jpeg' = 'image/jpeg'
+): Promise<{ dataUrl: string; W: number; H: number }> {
+  await ensureFontsLoaded();
+  const sl = deck.slides[slideIdx] || deck.slides[0];
+  const heroImg = sl?.heroImage ? await loadCanvasImageSafe(sl.heroImage) : null;
+  return drawEduCardCanvasDirect(deck, slideIdx, pixelRatio, mime, heroImg);
+}
+
 export async function captureEduCardToDataUrl(
   deck: EduCardDeck,
   slideIdx: number,
@@ -759,9 +1111,8 @@ export async function captureEduCardToDataUrl(
   pixelRatio = 2
 ): Promise<{ dataUrl: string; W: number; H: number }> {
   await ensureFontsLoaded();
-  // v96.0 ROOT CURE: Bypass Android WebView html-to-image GPU static corruption cleanly!
   if (isMobileWebView()) {
-    return drawEduCardCanvasDirect(deck, slideIdx, Math.min(2, pixelRatio), 'image/jpeg');
+    return await drawEduCardCanvasDirectAsync(deck, slideIdx, Math.min(2, pixelRatio), 'image/jpeg');
   }
   const { html, W, H } = buildEduCardHtml(deck, slideIdx, false);
   document.querySelectorAll('.ec-cap-sandbox').forEach((n) => n.remove());
@@ -776,7 +1127,7 @@ export async function captureEduCardToDataUrl(
     autoFitEduCard(node);
     return await captureDomNodeCrisp(node, W, H, pixelRatio, mime);
   } catch (_) {
-    return drawEduCardCanvasDirect(deck, slideIdx, Math.min(2, pixelRatio), mime);
+    return await drawEduCardCanvasDirectAsync(deck, slideIdx, Math.min(2, pixelRatio), mime);
   } finally {
     sandbox.remove();
   }
