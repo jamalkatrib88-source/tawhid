@@ -1,9 +1,9 @@
 {
   "name": "tawhid-os-2027",
-  "version": "111.0.0",
+  "version": "112.0.0",
   "private": true,
   "type": "module",
-  "description": "مدرسة التوحيد — Tawhid OS 2027 v111.0 Focused 3-Pillar Flagship & 100-Expert Luxury WYSIWYG Award Certificates Certified Edition (Removed Educational Cards Tab & Clutter for Laser Focus on Exams + Student Portal + Reports + Museum-Grade 100% WYSIWYG 3D Islamic Award Certificates with 6 Luxury Palettes + ZERO pollinations.ai Watermark + Zero Scribble Overlap + Clean 2-Button Award Modal + Strict Sharia Compliance)",
+  "description": "مدرسة التوحيد — Tawhid OS 2027 v112.0 Nova Interactive 3D Command Architecture Certified Edition (Symmetrical 3-Column Floating 3D Capsule Dock with ZERO Empty Hole + Rebuilt 3-Tab Interactive Home Deck [Today / Latest Results / Insights & Categorized Tools] + Zero Redundant KPIs + Fixed Non-Wrapping RTL Goal Bar + Zero Dead Studio Buttons + Hidden Home Breadcrumb + 100% WYSIWYG Luxury 3D Award Certificates + Strict Sharia Compliance)",
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",

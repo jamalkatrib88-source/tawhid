@@ -37,13 +37,13 @@ export function buildShellMarkup(): string {
     </div>
     <div id="hdr-date-strip" class="hdr-date-strip">
       <span id="hdr-dual-date">📅 مدرسة التوحيد • لوحة اليوم</span>
-      <span id="hdr-live-pill" class="hdr-date-pill">0 اختبار • 0 ورقة • v111.0</span>
+      <span id="hdr-live-pill" class="hdr-date-pill">0 اختبار • 0 ورقة • v112.0</span>
     </div>
   </header>
 
   <main class="shell">
     <div id="ptr-indicator" class="ptr-indicator hidden" aria-live="polite">↓ اسحب للأسفل للتحديث الفوري...</div>
-    <div id="ctx-crumb" class="ctx-crumb">
+    <div id="ctx-crumb" class="ctx-crumb hidden">
       <div class="ctx-crumb-path" id="ctx-crumb-txt">أنت هنا: <strong>الرئيسية</strong></div>
       <div class="ctx-crumb-acts">
         <button id="btn-ui-mode" class="mode-pill" type="button" onclick="App.toggleUiMode()">الوضع البسيط</button>
@@ -54,7 +54,7 @@ export function buildShellMarkup(): string {
       <span id="offline-status-txt" style="font-size:0.76rem;font-weight:800;">✈️ الوضع المحلي (أوفلاين)</span>
       <div style="display:flex;gap:5px;flex-shrink:0;"><button id="btn-sync-queue-mgr" class="btn btn-outline btn-xs" type="button" onclick="App.openSyncQueueManagerModal()">📋 الطابور</button><button id="offline-sync-now-btn" class="btn btn-primary btn-xs hidden" type="button" onclick="App.syncAll(true)">🔄 مزامنة</button></div>
     </div>
-    <!-- ==================== 1. الرئيسية (ملخص اليوم ونبض المدرسة — v111.0) ==================== -->
+    <!-- ==================== 1. الرئيسية (ملخص اليوم ونبض المدرسة — v112.0) ==================== -->
     <section id="page-home" class="page active">
       <div id="judge-banner" class="alert alert-warn hidden">
         <div style="font-weight:900;margin-bottom:4px;">وضع العرض التحكيمي مُفعّل — بياناتك الحقيقية محفوظة بأمان.</div>
@@ -65,40 +65,31 @@ export function buildShellMarkup(): string {
       <div id="warn-sync-err" class="alert alert-bad hidden"></div>
       <div id="home-smart-brief" class="bp-bar hidden" style="margin-bottom:10px;"></div>
 
-      <!-- 1. Executive Summary Card (Circular Ring + 4 Clickable 2x2 KPIs) -->
-      <div id="home-pulse-card" class="card">
-        <div class="card-hd">
-          <h3 class="card-ttl">☀️ ملخص مدرسة التوحيد ونبض الصف</h3>
+      <!-- 1. NOVA 3D HERO PULSE DECK (Zero Redundancy: Single 3D Ring + 3 Crisp KPIs + Fixed RTL Goal Bar) -->
+      <div id="home-pulse-card" class="nova-hero-card">
+        <div class="card-hd" style="margin-bottom:10px;">
+          <h3 class="card-ttl">☀️ نبض مدرسة التوحيد</h3>
           <span class="badge b-ok" id="home-pass-badge">نسبة النجاح: 0%</span>
         </div>
-        <div class="pulse-card">
-          <div class="pulse-ring-wrap">
+        <div class="nova-pulse-grid">
+          <div class="pulse-ring-wrap" onclick="App.goTab('results');App.setResultsView('analytics')" style="cursor:pointer;" title="افتح لوحة التحليلات">
             <svg class="pulse-ring-svg" viewBox="0 0 100 100" aria-hidden="true">
               <circle class="pulse-ring-bg" cx="50" cy="50" r="40" />
               <circle id="home-ring-fg" class="pulse-ring-fg" cx="50" cy="50" r="40" stroke-dasharray="251.3" stroke-dashoffset="251.3" />
             </svg>
-            <div class="pulse-ring-txt"><b id="home-ring-val">0%</b><span>المتوسط</span></div>
+            <div class="pulse-ring-txt"><b id="home-ring-val">0%</b><span id="kpi-avg" style="font-size:0.62rem;">المتوسط</span></div>
           </div>
-          <div class="pulse-info">
-            <div class="kpi-grid" style="margin-bottom:0;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;">
-              <div class="kpi-box-click" onclick="App.goTab('exams');App.setExamsView('bank')"><div class="kpi-v" id="kpi-exams">0</div><div class="kpi-l">الاختبارات</div></div>
-              <div class="kpi-box-click" onclick="App.goTab('results');App.setResultsView('papers')"><div class="kpi-v" id="kpi-subs">0</div><div class="kpi-l">أوراق الطلاب</div></div>
-              <div class="kpi-box-click" onclick="App.goTab('results');App.setResultsView('analytics')"><div class="kpi-v" id="kpi-avg">0%</div><div class="kpi-l">المتوسط العام</div></div>
-              <div class="kpi-box-click" onclick="App.goTab('results');App.quickFilterResultsGrade('top')"><div class="kpi-v" id="kpi-top">0</div><div class="kpi-l">المتفوقون 85%+</div></div>
-            </div>
+          <div class="nova-kpi-trio">
+            <div class="nova-kpi-tile" onclick="App.goTab('exams');App.setExamsView('bank')"><div class="kpi-v" id="kpi-exams">0</div><div class="kpi-l">الاختبارات</div></div>
+            <div class="nova-kpi-tile" onclick="App.goTab('results');App.setResultsView('papers')"><div class="kpi-v" id="kpi-subs">0</div><div class="kpi-l">الأوراق</div></div>
+            <div class="nova-kpi-tile" onclick="App.goTab('results');App.quickFilterResultsGrade('top')"><div class="kpi-v" id="kpi-top">0</div><div class="kpi-l">امتياز 85%+</div></div>
           </div>
         </div>
         <div id="home-goal-bar" class="goal-3d-wrap hidden"></div>
         <div id="home-tier-dist" class="tier-dist-wrap hidden"></div>
-        <details id="home-insights-drawer" class="drawer" style="margin-top:10px;margin-bottom:0;">
-          <summary><span>${ICONS.bulb} رؤى وتحليلات ذكية للصف (أوفلاين)</span><span class="badge b-primary">مختصر</span></summary>
-          <div id="home-insights-panel" class="drawer-body">
-            <div id="home-insights-list" class="insight-grid"></div>
-          </div>
-        </details>
       </div>
 
-      <!-- 1b. Executive Next-Best-Action Card (3-Second Clarity!) -->
+      <!-- 2. SMART NEXT-BEST-ACTION BAR -->
       <div id="home-next-action-card" class="home-next-action-card">
         <div class="hna-body">
           <div class="hna-kicker">🧭 القرار التالي الآن</div>
@@ -107,7 +98,7 @@ export function buildShellMarkup(): string {
         <button id="home-next-action-btn" class="btn btn-primary btn-xs" type="button" onclick="App.runHomeNextAction()">تنفيذ ↖</button>
       </div>
 
-      <!-- 2. 4 Iconic Colored Quick-Launch Squares -->
+      <!-- 3. 4 SCULPTED 3D QUICK-LAUNCH ICONS (Primary Daily Flow) -->
       <div id="home-quick-squares" class="home-quick-squares">
         <button class="hq-sq-btn" type="button" onclick="App.quickLaunchExam()">
           <span class="hq-sq-ico sq-green">${ICONS.exam}</span>
@@ -127,88 +118,114 @@ export function buildShellMarkup(): string {
         </button>
       </div>
 
-      <!-- 3. Priority Now & Top Podium Card -->
-      <div id="home-priority-card" class="home-priority-card">
-        <div class="card-hd" style="margin-bottom:8px;">
-          <h3 class="card-ttl">🎯 أولوية الآن وأوائل الطلاب</h3>
-          <div style="display:flex;gap:5px;flex-shrink:0;"><button id="btn-home-leaderboard" class="btn btn-gold btn-xs" type="button" onclick="App.openClassroomLeaderboardModal()">🏆 سبورة الشرف</button><button class="btn btn-outline btn-xs" type="button" onclick="App.openVisualReportsStudio('compare')">التحليل والمقارنة ↖</button></div>
-        </div>
-        <div id="home-at-risk" class="home-prio-alert hidden"></div>
-        <div id="home-top3-wrap" class="podium-mini hidden"></div>
+      <!-- 4. INTERACTIVE 3-TAB NOVA HOME DECK (Zero Scroll Clutter, 100% Rich Depth) -->
+      <div id="home-deck-tabs" class="nova-deck-tabs" role="tablist">
+        <button id="hdeck-t-main" class="nova-tab-btn active" type="button" onclick="App.setHomeDeckTab('main')">🏠 لوحة اليوم</button>
+        <button id="hdeck-t-recent" class="nova-tab-btn" type="button" onclick="App.setHomeDeckTab('recent')">🏆 أحدث النتائج</button>
+        <button id="hdeck-t-more" class="nova-tab-btn" type="button" onclick="App.setHomeDeckTab('more')">🧰 الرؤى والأدوات</button>
       </div>
 
-      <div id="home-widgets-rack" class="home-widgets-rack hidden"></div>
-
-      <!-- 4. Compact Quick Exam Generator Panel -->
-      <div class="hero-panel">
-        <div class="hero-top">
-          <h2 class="hero-h">توليد اختبار فوري من عنوان أو صورة</h2>
-          <span class="badge b-primary" id="home-model-badge">gemini-3.5-flash-lite</span>
-        </div>
-        <input id="home-topic" class="hero-input" type="text" placeholder="اكتب عنوان الدرس: اجتنبوا السبع الموبقات، الكسور والتناسب..." />
-        <input id="home-file" type="file" accept="image/*,application/pdf" multiple class="hidden" />
-        <div class="grid-2">
-          <button class="btn btn-primary btn-sm" type="button" onclick="App.quickLaunchExam()">${ICONS.exam} اختبار 3 مستويات</button>
-          <button class="btn btn-gold btn-sm" type="button" onclick="App.goTab('studio')">${ICONS.palette} استوديو البطاقات</button>
-        </div>
-      </div>
-
-      <!-- 5. 4 Executive Access Tiles (Preserves all E2E button targets) -->
-      <div id="home-bento-card" class="bento-launch">
-        <button class="bento-tile t-exam" type="button" onclick="App.goTab('exams');App.setExamsView('bank')">
-          <span class="bento-ico">${ICONS.books}</span>
-          <span class="bento-t">بنك الاختبارات</span>
-          <span class="bento-s">تعديل، معاينة، وروابط الطلاب</span>
-        </button>
-        <button class="bento-tile t-dir" type="button" onclick="App.goTab('results');App.setResultsView('classes')">
-          <span class="bento-ico">${ICONS.users}</span>
-          <span class="bento-t">الطلاب وكشف 8K</span>
-          <span class="bento-s">سجل شامل ودمج الأسماء</span>
-        </button>
-        <button class="bento-tile t-award" type="button" onclick="App.goTab('results');App.setResultsView('lms')">
-          <span class="bento-ico">${ICONS.star}</span>
-          <span class="bento-t">الحضور والنجوم</span>
-          <span class="bento-s">تحضير يومي وتقرير واتساب</span>
-        </button>
-        <button class="bento-tile t-studio" type="button" onclick="App.openDemoAwardStudio()">
-          <span class="bento-ico">${ICONS.trophy}</span>
-          <span class="bento-t">شهادات التوحيد 2027</span>
-          <span class="bento-s">بطاقات تكريم ومنصة الشرف</span>
-        </button>
-      </div>
-
-      <div id="home-recent-card" class="card">
-        <div class="card-hd">
-          <h3 class="card-ttl">${ICONS.award} أحدث النتائج الواصلة</h3>
-          <button class="btn btn-outline btn-xs" type="button" onclick="App.goTab('results')">عرض الكل</button>
-        </div>
-        <div id="home-recent"></div>
-      </div>
-
-      <details id="home-tools-drawer" class="drawer">
-        <summary><span>أدوات سريعة (التشخيص، المستويات، واتساب، الإنقاذ)</span><span class="badge b-accent">v111.0</span></summary>
-        <div class="drawer-body">
-          <div class="btn-row" style="margin-bottom:8px;">
-            <button class="btn btn-gold btn-xs" type="button" onclick="App.openLevelPromotionRadar()">📊 رادار المستويات</button>
-            <button class="btn btn-success btn-xs" type="button" onclick="App.exportCumulativeImage('share')">🖼️ كشف 8K شامل</button>
-            <button class="btn btn-outline btn-xs" type="button" onclick="App.openPodiumHonorRoll()">🥇 منصة الشرف 3D</button>
+      <!-- PANE 1: TODAY COMMAND DECK (Instant Launcher + Podium + 4 Primary Pillars) -->
+      <div id="hdeck-v-main">
+        <div class="hero-panel">
+          <div class="hero-top">
+            <h2 class="hero-h">⚡ توليد اختبار فوري في أصول الدين والعلوم</h2>
+            <span class="badge b-primary" id="home-model-badge">gemini-2.5-flash</span>
           </div>
-          <div class="btn-row" style="margin-bottom:8px;">
-            <button class="btn btn-outline btn-xs" type="button" onclick="App.openWhatsAppDispatchQueue()">📲 إرسال لأولياء الأمور</button>
-            <button class="btn btn-outline btn-xs" type="button" onclick="App.openOfflineImportModal()">استيراد إنقاذ ميداني</button>
-          </div>
-          <div class="btn-row">
-            <button class="btn btn-outline btn-xs" type="button" onclick="App.runSystemHealthCheck()">🩺 فحص المنظومة</button>
-            <button class="btn btn-outline btn-xs" type="button" onclick="App.openDiagnosticsModal()">فحص السحابة والـ Latency</button>
-            <button id="btn-home-web-research" class="btn btn-primary btn-xs" type="button" onclick="App.openWebResearchModal()">🌐 بحث معرفي موثّق</button>
-            <button id="btn-home-dash-cust" class="btn btn-gold btn-xs" type="button" onclick="App.openDashboardCustomizerModal()">🎛️ تخصيص الرئيسية</button>
-            <button class="btn btn-outline btn-xs" type="button" onclick="App.toggleJudgeDemoMode()">وضع التحكيم</button>
+          <input id="home-topic" class="hero-input" type="text" placeholder="اكتب عنوان الدرس: شروط لا إله إلا الله، نواقض الإسلام..." />
+          <input id="home-file" type="file" accept="image/*,application/pdf" multiple class="hidden" />
+          <div class="grid-2">
+            <button class="btn btn-primary btn-sm" type="button" onclick="App.quickLaunchExam()">${ICONS.exam} اختبار 3 مستويات</button>
+            <button class="btn btn-gold btn-sm" type="button" onclick="document.getElementById('home-file').click()">📷 إرفاق صورة / PDF</button>
           </div>
         </div>
-      </details>
+
+        <div id="home-priority-card" class="home-priority-card">
+          <div class="card-hd" style="margin-bottom:8px;">
+            <h3 class="card-ttl">🏆 أوائل الطلاب والأولوية</h3>
+            <div style="display:flex;gap:5px;flex-shrink:0;">
+              <button id="btn-home-leaderboard" class="btn btn-gold btn-xs" type="button" onclick="App.openClassroomLeaderboardModal()">🏆 سبورة الشرف</button>
+              <button class="btn btn-outline btn-xs" type="button" onclick="App.openVisualReportsStudio('compare')">المقارنة ↖</button>
+            </div>
+          </div>
+          <div id="home-at-risk" class="home-prio-alert hidden"></div>
+          <div id="home-top3-wrap" class="podium-mini hidden"></div>
+        </div>
+
+        <div id="home-bento-card" class="bento-launch">
+          <button class="bento-tile t-exam" type="button" onclick="App.goTab('exams');App.setExamsView('bank')">
+            <span class="bento-ico">${ICONS.books}</span>
+            <span class="bento-t">بنك الاختبارات</span>
+            <span class="bento-s">تعديل، معاينة، وروابط الطلاب</span>
+          </button>
+          <button class="bento-tile t-dir" type="button" onclick="App.goTab('results');App.setResultsView('classes')">
+            <span class="bento-ico">${ICONS.users}</span>
+            <span class="bento-t">الطلاب وكشف 8K</span>
+            <span class="bento-s">سجل شامل ودمج الأسماء</span>
+          </button>
+          <button class="bento-tile t-award" type="button" onclick="App.goTab('results');App.setResultsView('lms')">
+            <span class="bento-ico">${ICONS.star}</span>
+            <span class="bento-t">الحضور والنجوم</span>
+            <span class="bento-s">تحضير يومي وتقرير واتساب</span>
+          </button>
+          <button class="bento-tile t-studio" type="button" onclick="App.openDemoAwardStudio()">
+            <span class="bento-ico">${ICONS.trophy}</span>
+            <span class="bento-t">شهادات التوحيد 2027</span>
+            <span class="bento-s">شهادات فاخرة 3D ومنصة الشرف</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- PANE 2: LATEST RESULTS FEED (Clean Focused Stream) -->
+      <div id="hdeck-v-recent" class="hidden">
+        <div id="home-recent-card" class="card">
+          <div class="card-hd">
+            <h3 class="card-ttl">${ICONS.award} أحدث النتائج الواصلة</h3>
+            <button class="btn btn-outline btn-xs" type="button" onclick="App.goTab('results')">عرض الكل</button>
+          </div>
+          <div id="home-recent"></div>
+        </div>
+      </div>
+
+      <!-- PANE 3: SMART INSIGHTS & ORGANIZED TEACHER TOOLS (Zero Clutter on Main Screen!) -->
+      <div id="hdeck-v-more" class="hidden">
+        <div id="home-widgets-rack" class="home-widgets-rack hidden"></div>
+
+        <details id="home-insights-drawer" open class="drawer" style="margin-bottom:10px;">
+          <summary><span>${ICONS.bulb} رؤى وتحليلات ذكية للصف (أوفلاين)</span><span class="badge b-primary">مختصر</span></summary>
+          <div id="home-insights-panel" class="drawer-body">
+            <div id="home-insights-list" class="insight-grid"></div>
+          </div>
+        </details>
+
+        <details id="home-tools-drawer" open class="drawer">
+          <summary><span>🧰 أدوات المعلم المتقدمة (مرتّبة حسب المهمة)</span><span class="badge b-accent">v112.0</span></summary>
+          <div class="drawer-body">
+            <div class="nova-tools-group">
+              <div class="nova-tools-group-ttl">📊 التقارير والتكريم والتواصل</div>
+              <div class="nova-tools-grid">
+                <button class="btn btn-gold btn-xs" type="button" onclick="App.openLevelPromotionRadar()">📊 رادار المستويات</button>
+                <button class="btn btn-success btn-xs" type="button" onclick="App.exportCumulativeImage('share')">🖼️ كشف 8K شامل</button>
+                <button class="btn btn-outline btn-xs" type="button" onclick="App.openPodiumHonorRoll()">🥇 منصة الشرف 3D</button>
+                <button class="btn btn-outline btn-xs" type="button" onclick="App.openWhatsAppDispatchQueue()">📲 إرسال لأولياء الأمور</button>
+              </div>
+            </div>
+            <div class="nova-tools-group" style="margin-bottom:0;">
+              <div class="nova-tools-group-ttl">⚙️ الإدارة والموثوقية والبحث</div>
+              <div class="nova-tools-grid">
+                <button class="btn btn-outline btn-xs" type="button" onclick="App.openOfflineImportModal()">📥 استيراد إنقاذ ميداني</button>
+                <button id="btn-home-web-research" class="btn btn-primary btn-xs" type="button" onclick="App.openWebResearchModal()">🌐 بحث معرفي موثّق</button>
+                <button class="btn btn-outline btn-xs" type="button" onclick="App.runSystemHealthCheck()">🩺 فحص المنظومة</button>
+                <button class="btn btn-outline btn-xs" type="button" onclick="App.openDiagnosticsModal()">📡 السحابة والـ Latency</button>
+                <button id="btn-home-dash-cust" class="btn btn-gold btn-xs" type="button" onclick="App.openDashboardCustomizerModal()">🎛️ تخصيص الرئيسية</button>
+                <button class="btn btn-outline btn-xs" type="button" onclick="App.toggleJudgeDemoMode()">🎬 وضع التحكيم</button>
+              </div>
+            </div>
+          </div>
+        </details>
+      </div>
     </section>
 
-    <!-- ==================== 2. استوديو البطاقات التعليمية العالمي (v111.0) ==================== -->
     <!-- ==================== 3. الاختبارات (صانع كامل + المنشورة + البنك) ==================== -->
     <section id="page-exams" class="page">
       <div class="seg c3">

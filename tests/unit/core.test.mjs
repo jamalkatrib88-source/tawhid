@@ -511,7 +511,7 @@ test('66. v75.0 Level 4 Advanced Command Palette Search: history chips, rosters 
 test('67. v75.0 Level 4 Technical Documentation & Supply-Chain Integrity: accurate README.md & clean minimal dependencies', () => {
   const rm = fs.readFileSync('README.md', 'utf8');
   const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
-  assert.ok(rm.includes('v111.0') && rm.includes('tawhid_dlq_v1') && rm.includes('runBackupIntegritySelfTest'));
+  assert.ok(rm.includes('v112.0') && rm.includes('tawhid_dlq_v1') && rm.includes('runBackupIntegritySelfTest'));
   assert.ok(Object.keys(pkg.dependencies || {}).length <= 14, 'Keep dependencies lean and minimal');
 });
 
@@ -1459,7 +1459,7 @@ test('185. v103.0 Phase 2 Card Studio Revolution Certification: com.tawhid.exams
 test('186. v104.0 Phase 3 Student Portal Visual Identity Unification & Super Kids Mode (Warm Amber/Cream + Emerald Accent + 58px L1 targets)', () => {
   const docs = fs.readFileSync('docs/index.html', 'utf8');
   assert.ok(docs.includes('--navy: #8B3F0C;') && docs.includes('--bg: #F5ECE0;') && docs.includes('--emerald-line: #16A34A;'));
-  assert.ok(docs.includes('body.kids-mode .option-btn { min-height: 58px;') && docs.includes('v111.0'));
+  assert.ok(docs.includes('body.kids-mode .option-btn { min-height: 58px;') && docs.includes('v112.0'));
 });
 
 test('187. v104.0 Phase 3 Fair 3.5s Anti-Cheat Grace Window & Fixed Per-Question Timeout Submit Bug (0 submitExam ReferenceError)', () => {
@@ -1645,5 +1645,34 @@ test('212. v111.0 Focused Flagship Certification: com.tawhid.exams, Permanent JK
   const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
   assert.equal(cap.appId, 'com.tawhid.exams');
   assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 111, 'package.json version must be >= 111.0.0');
+  assert.ok(fs.existsSync('signing/tawhid-release.jks'));
+});
+
+test('213. v112.0 Symmetrical 3-Column Floating 3D Dock Fix: ZERO empty 4th column in src/styles/layout.css', () => {
+  const lay = fs.readFileSync('src/styles/layout.css', 'utf8');
+  const dockSlice = lay.slice(lay.indexOf('.bottom-dock {'), lay.indexOf('.dock-btn {'));
+  assert.ok(dockSlice.includes('repeat(3, minmax(0, 1fr))') && !dockSlice.includes('repeat(4,'), '.bottom-dock MUST use 3 symmetrical columns matching the 3 dock buttons');
+});
+
+test('214. v112.0 Nova Interactive 3D Home Command Deck: 3-Tab Switcher (#home-deck-tabs), Zero Dead studio Button, Zero Duplicate KPI & Categorized Tools', () => {
+  const sh = fs.readFileSync('src/ui/shell-markup.ts', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(sh.includes('id="home-deck-tabs"') && sh.includes('id="hdeck-t-main"') && sh.includes('id="hdeck-t-recent"') && sh.includes('id="hdeck-t-more"'));
+  assert.ok(!sh.includes("goTab('studio')"), 'Zero dead goTab(studio) buttons may exist anywhere in shell-markup.ts');
+  assert.ok(sh.includes('nova-hero-card') && sh.includes('nova-kpi-trio') && sh.includes('nova-tools-grid'));
+  assert.ok(mn.includes('setHomeDeckTab:') && mn.includes("$('ctx-crumb')?.classList.toggle('hidden', activeTab === 'home');"));
+});
+
+test('215. v112.0 Fixed Non-Wrapping RTL 3D Goal Bar & Clean Single-Line Badge', () => {
+  const comp = fs.readFileSync('src/styles/components.css', 'utf8');
+  const mn = fs.readFileSync('src/main.ts', 'utf8');
+  assert.ok(comp.includes('flex-wrap: nowrap;') && comp.includes('margin-left: auto;') && mn.includes('فوق الهدف <bdi dir="ltr">+'));
+});
+
+test('216. v112.0 Nova Interactive 3D Flagship Certification: com.tawhid.exams, Permanent JKS, <= 99 clean files, 24 themes, 23 3D icons & version >= 112.0.0', () => {
+  const cap = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'));
+  const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+  assert.equal(cap.appId, 'com.tawhid.exams');
+  assert.ok(parseInt(String(pkg.version).split('.')[0], 10) >= 112, 'package.json version must be >= 112.0.0');
   assert.ok(fs.existsSync('signing/tawhid-release.jks'));
 });

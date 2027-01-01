@@ -617,6 +617,7 @@ function updateContextCrumb(tabId?: string): void {
       ? 'أنت هنا: <strong>الرئيسية</strong>'
       : 'أنت هنا: الرئيسية ‹ <strong>' + esc(names[activeTab] || activeTab) + '</strong>';
   }
+  $('ctx-crumb')?.classList.toggle('hidden', activeTab === 'home');
   $('btn-crumb-home')?.classList.toggle('hidden', activeTab === 'home');
 }
 
@@ -2543,7 +2544,7 @@ function renderHomeSectionCore(): void {
   renderHomeVisualIntelligence();
   const setT = (id: string, v: string) => { const el = $(id); if (el) el.textContent = v; };
   const avg = appState.results.length ? Math.round(appState.results.reduce((s, r) => s + (Number(r.percentage) || 0), 0) / appState.results.length) : 0;
-  setT('kpi-avg', avg + '%');
+  setT('kpi-avg', 'المتوسط');
   setT('kpi-top', String(appState.results.filter((r) => r.percentage >= 85).length));
   setT('home-ring-val', avg + '%');
   const passMark = Number(appState.settings.defaultPassMark || 60);
@@ -2562,10 +2563,10 @@ function renderHomeSectionCore(): void {
       const target = 85;
       const gap = avg - target;
       const gapBadge = gap >= 0
-        ? ('<span class="badge gold-3d-badge">تجاوزت هدف 85% بـ <bdi dir="ltr">+' + gap + '%</bdi> ✓</span>')
-        : ('<span class="badge b-accent">متبقي <bdi dir="ltr">' + Math.abs(gap) + '%</bdi> لهدف الامتياز</span>');
+        ? ('<span class="badge gold-3d-badge">فوق الهدف <bdi dir="ltr">+' + gap + '%</bdi> ✓</span>')
+        : ('<span class="badge b-accent">المتبقي <bdi dir="ltr">' + Math.abs(gap) + '%</bdi></span>');
       goalBar.innerHTML =
-        '<div class="goal-3d-hd"><span>🎯 مؤشر هدف الامتياز الصفي (85%)</span>' + gapBadge + '</div>' +
+        '<div class="goal-3d-hd"><span>🎯 هدف الامتياز الصفي (85%)</span>' + gapBadge + '</div>' +
         '<div class="goal-3d-track"><div class="goal-3d-fill" style="width:' + Math.min(100, avg) + '%;"></div><span class="goal-3d-mark" title="هدف 85%"></span></div>';
       goalBar.classList.remove('hidden');
     } else {
@@ -2612,7 +2613,7 @@ function renderAllData(): void {
   setT('bank-cnt', String(appState.exams.length));
   setT('qb-cnt', String(appState.qBank.length));
   setT('kpi-subs', String(appState.results.length));
-  setT('hdr-live-pill', appState.exams.length + ' اختبار • ' + appState.results.length + ' ورقة • v111.0');
+  setT('hdr-live-pill', appState.exams.length + ' اختبار • ' + appState.results.length + ' ورقة • v112.0');
   const dEx = $('dock-cnt-exams');
   if (dEx) { dEx.textContent = String(appState.exams.length); dEx.classList.toggle('hidden', appState.exams.length === 0); }
   const dRs = $('dock-cnt-results');
@@ -2943,9 +2944,9 @@ function renderAwardArchStrip(): void {
 }
 
 
-// ==================== v111.0 STAGES 2-6 HELPERS: FOCUS, SCROLL-TOP, SAFE SWIPE, AWARD PICKER, EXAM<->CARDS, VAULT & HEALTH ====================
+// ==================== v112.0 STAGES 2-6 HELPERS: FOCUS, SCROLL-TOP, SAFE SWIPE, AWARD PICKER, EXAM<->CARDS, VAULT & HEALTH ====================
 
-// ==================== v111.0 50-PHASE ENGINEERING: AWARD STUDIO 100-STANDARDS, PRIVACY, LOCK, START TAB ====================
+// ==================== v112.0 50-PHASE ENGINEERING: AWARD STUDIO 100-STANDARDS, PRIVACY, LOCK, START TAB ====================
 type StartTabId = 'home' | 'exams' | 'results';
 
 function populateAwardPraiseLibrarySelect(studentName = ''): void {
@@ -3460,7 +3461,7 @@ async function openDataIntegrityModal(): Promise<void> {
   actBar.className = 'btn-row';
   actBar.style.marginTop = '10px';
   actBar.appendChild(makeBtn('📋 نسخ التقرير المنقّح', 'btn-outline btn-xs', () => {
-    void copyText(formatErrorReportText('111.0'), '✅ تم نسخ التقرير التشخيصي المنقّح (خالٍ من المفاتيح).');
+    void copyText(formatErrorReportText('112.0'), '✅ تم نسخ التقرير التشخيصي المنقّح (خالٍ من المفاتيح).');
   }));
   actBar.appendChild(makeBtn('📄 تصدير سجل الأخطاء TXT', 'btn-outline btn-xs', () => {
     triggerBlobDownload(buildRedactedErrorLogBlob('83.0'), 'Tawhid_Diagnostics_v83_' + Date.now() + '.txt');
@@ -3490,7 +3491,7 @@ async function openDataIntegrityModal(): Promise<void> {
 }
 
 
-// ==================== v111.0 NEON TITAN v4.0 EXPERIENCE CENTER UI CONTROLLERS ====================
+// ==================== v112.0 NEON TITAN v4.0 EXPERIENCE CENTER UI CONTROLLERS ====================
 function renderExperienceCenterUI(): void {
   const cfg = getExperienceSettings();
   const setC = (id: string, v: boolean) => { const el = $<HTMLInputElement>(id); if (el) el.checked = v; };
@@ -3844,7 +3845,7 @@ async function resetExperienceUI(): Promise<void> {
 }
 
 
-// ==================== v111.0 ULTIMATE PERSONAL OPTIMIZATIONS: CLEAN BATCH AWARDS, SMART DAILY BRIEF & QUICK CLEAR ====================
+// ==================== v112.0 ULTIMATE PERSONAL OPTIMIZATIONS: CLEAN BATCH AWARDS, SMART DAILY BRIEF & QUICK CLEAR ====================
 async function runWithCleanAwardInputs<T>(fn: () => Promise<T>): Promise<T> {
   const ids = ['aw-note', 'aw-custom-title', 'aw-custom-sub'];
   const saved: Record<string, string> = {};
@@ -3908,7 +3909,7 @@ function clearSettingsSearch(): void {
 }
 
 
-// ==================== v111.0 LEVEL 3 CONTROLLERS: GROUNDED WEB RESEARCH, CUSTOMIZABLE DASHBOARD & 3-MODE BACKUP ====================
+// ==================== v112.0 LEVEL 3 CONTROLLERS: GROUNDED WEB RESEARCH, CUSTOMIZABLE DASHBOARD & 3-MODE BACKUP ====================
 const DASH_PREFS_KEY = 'tawhid_dash_prefs_v1';
 type DashSectionKey = 'brief' | 'bento' | 'widgets' | 'pulse' | 'recent';
 let dashPrefs: Record<DashSectionKey, boolean> = { brief: true, bento: true, widgets: true, pulse: true, recent: true };
@@ -4464,6 +4465,13 @@ function resetExamBuilderClean(silent = false): void {
 
 let isPublishingExam = false;
 const AppFacade = {
+  setHomeDeckTab: (tab: 'main' | 'recent' | 'more') => {
+    haptic();
+    (['main', 'recent', 'more'] as const).forEach((k) => {
+      $('hdeck-t-' + k)?.classList.toggle('active', k === tab);
+      $('hdeck-v-' + k)?.classList.toggle('hidden', k !== tab);
+    });
+  },
   goTab, closeModal, closeSheetModal, syncAll, renderBank, renderBankDebounced, renderQBank, renderResults, renderResultsDebounced, renderAutoClasses,
   onChangeExportQuality: (val: string) => {
     const q: '2k' | '4k' | '8k' = (val === '2k' || val === '4k' || val === '8k') ? val : '8k';
@@ -5130,7 +5138,7 @@ const AppFacade = {
       box.innerHTML = errs.slice(0, 6).map((e) => '<div class="muted" style="font-size:0.72rem;direction:ltr;text-align:left;">[' + esc(e.ts) + '] ' + esc(e.source) + ': ' + esc(e.message) + '</div>').join('');
       b.appendChild(box);
     }
-    const copyDiag = makeBtn('📋 نسخ تقرير التشخيص كاملاً', 'btn-outline btn-block btn-xs', () => void copyText(formatErrorReportText('111.0'), 'تم نسخ تقرير التشخيص.'));
+    const copyDiag = makeBtn('📋 نسخ تقرير التشخيص كاملاً', 'btn-outline btn-block btn-xs', () => void copyText(formatErrorReportText('112.0'), 'تم نسخ تقرير التشخيص.'));
     copyDiag.style.marginTop = '10px';
     b.appendChild(copyDiag);
   },
@@ -6420,7 +6428,7 @@ const AppFacade = {
   openTeacherCommandGuideModal: () => {
     const t = $('ms-title'), b = $('ms-body');
     if (!t || !b) return;
-    t.textContent = '📖 دليل المعلم السريع واختصارات Tawhid OS 2027 (v111.0)';
+    t.textContent = '📖 دليل المعلم السريع واختصارات Tawhid OS 2027 (v112.0)';
     const sections: Array<[string, string]> = [
       ['🎨 1. الجمالية والألوان والـ 3D', '24 سمة متوازنة التباين، تبديل فوري من زر ⚡، و23 أيقونة 3D خارجية.'],
       ['🧭 2. الوضوح التام', 'بطاقة «القرار التالي الآن» ومؤشر هدف 85% أعلى الرئيسية + شريط الصرامة الإحصائية KR-20 ومصفوفة السرعة والدقة.'],
@@ -6667,7 +6675,7 @@ async function boot(): Promise<void> {
     else if (tone === 'warn') { playAppSound('warn'); triggerHapticPattern('double', 'alerts'); }
     else if (tone === 'err') { playAppSound('error'); triggerHapticPattern('strong', 'alerts'); }
   });
-  logPersonalActivity('تشغيل التطبيق بنجاح (v111.0)');
+  logPersonalActivity('تشغيل التطبيق بنجاح (v112.0)');
   void initOfflineFirstManager(() => void syncAll(false));
   void initDashboardPrefs();
   void initExperienceEngine().then(() => { renderHomeLiveWidgets(); renderHomeSmartBrief(); renderExperienceCenterUI(); void maybeRunDailyAutoSnapshot(); });

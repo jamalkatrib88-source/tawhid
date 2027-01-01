@@ -208,7 +208,7 @@ test.describe('Tawhid OS 2027 v78.2 NEON TITAN v4.0 Final Audited Edition Experi
     await page.keyboard.press('Escape');
 
     // 2. Toggle Home Dashboard section via Dashboard Customizer & verify instant hide/restore
-    await page.click('#home-tools-drawer summary');
+    await page.click('#hdeck-t-more');
     await page.click('#btn-home-dash-cust');
     await expect(page.locator('#dash-tog-pulse')).toBeChecked();
     await page.uncheck('#dash-tog-pulse');
@@ -253,7 +253,7 @@ test.describe('Tawhid OS 2027 v78.2 NEON TITAN v4.0 Final Audited Edition Experi
     await page.goto('/');
 
     // 1. Verify Smart Local Insights Panel renders transparently on Home
-    await page.click('#home-insights-drawer summary');
+    await page.click('#hdeck-t-more');
     await expect(page.locator('#home-insights-panel')).toBeVisible();
     await expect(page.locator('#home-insights-list .insight-card').first()).toBeVisible();
 
@@ -529,7 +529,7 @@ test.describe('Tawhid OS 2027 v78.2 NEON TITAN v4.0 Final Audited Edition Experi
 
     // 2. Judge Demo Mode -> Open Student Profile -> Verify Parent Portal Link buttons
     await page.click('.dock-btn[data-tab="home"]');
-    await page.click('#home-tools-drawer summary');
+    await page.click('#hdeck-t-more');
     await page.click('button:has-text("وضع التحكيم")');
     await page.click('.dock-btn[data-tab="results"]');
     await page.click('#res-t-classes');
@@ -676,7 +676,7 @@ test.describe('Tawhid OS 2027 v78.2 NEON TITAN v4.0 Final Audited Edition Experi
     await page.goto('/');
 
     // 1. Authentic Tawhid Awards Tile & Live v108.0 Header
-    await expect(page.locator('#hdr-live-pill')).toContainText('v111.0');
+    await expect(page.locator('#hdr-live-pill')).toContainText('v112.0');
     await expect(page.locator('button:has-text("شهادات التوحيد 2027")')).toBeVisible();
 
     // 2. Exams -> Usul al-Din & Tawhid Quick Preset sets subject + evidence style cleanly
@@ -703,7 +703,7 @@ test.describe('Tawhid OS 2027 v78.2 NEON TITAN v4.0 Final Audited Edition Experi
     await page.goto('/');
 
     // 1. Clean 3-Tab Dock & Zero #page-studio
-    await expect(page.locator('#hdr-live-pill')).toContainText('v111.0');
+    await expect(page.locator('#hdr-live-pill')).toContainText('v112.0');
     await expect(page.locator('.dock-btn')).toHaveCount(3);
     await expect(page.locator('#page-studio')).toHaveCount(0);
 
@@ -715,6 +715,29 @@ test.describe('Tawhid OS 2027 v78.2 NEON TITAN v4.0 Final Audited Edition Experi
     await page.locator('#aw-arch-strip .chip-btn').nth(2).click();
     await expect(page.locator('#aw-wysiwyg-img')).toHaveAttribute('src', /data:image\/jpeg/);
     await page.keyboard.press('Escape');
+    expect(errors).toEqual([]);
+  });
+
+  test('v112.0 Nova Interactive 3D Architecture: Symmetrical 3-Col Dock, 3-Tab Interactive Home Deck, Zero Dead Studio Buttons & Clean Categorized Tools work with 0 errors', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/');
+
+    // 1. Live v112.0 Header + Clean hidden breadcrumb on Home + Symmetrical 3-col dock
+    await expect(page.locator('#hdr-live-pill')).toContainText('v112.0');
+    await expect(page.locator('#ctx-crumb')).toBeHidden();
+    await expect(page.locator('.dock-btn')).toHaveCount(3);
+
+    // 2. Interactive 3-Tab Nova Home Deck transitions smoothly
+    await expect(page.locator('#home-deck-tabs')).toBeVisible();
+    await expect(page.locator('#hdeck-v-main')).toBeVisible();
+    await page.click('#hdeck-t-recent');
+    await expect(page.locator('#hdeck-v-recent')).toBeVisible();
+    await page.click('#hdeck-t-more');
+    await expect(page.locator('#hdeck-v-more')).toBeVisible();
+    await expect(page.locator('#home-tools-drawer')).toBeVisible();
+    await page.click('#hdeck-t-main');
+    await expect(page.locator('#hdeck-v-main')).toBeVisible();
     expect(errors).toEqual([]);
   });
 });

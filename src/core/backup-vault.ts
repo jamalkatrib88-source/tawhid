@@ -89,7 +89,7 @@ export function buildVerifiedBackupPayload(): VerifiedBackupPayload {
   return {
     schema: 'tawhid-vault-v1',
     mode: 'full',
-    version: '111.0',
+    version: '112.0',
     exportedAt: new Date().toISOString(),
     checksum,
     data
@@ -161,7 +161,7 @@ export async function buildVerifiedBackupPayloadAsync(mode: BackupExportMode = '
   return {
     schema: 'tawhid-vault-v2',
     mode,
-    version: '111.0',
+    version: '112.0',
     exportedAt: new Date().toISOString(),
     checksum,
     data
@@ -350,7 +350,7 @@ export async function downloadVerifiedBackupFile(payload?: VerifiedBackupPayload
   const p = payload || (await buildVerifiedBackupPayloadAsync(mode));
   const tag = mode === 'personal_data' ? 'PersonalData' : (mode === 'settings_only' ? 'SettingsOnly' : 'FullVault');
   const json = JSON.stringify(p, null, 2);
-  triggerBlobDownload(new Blob([json], { type: 'application/json;charset=utf-8;' }), 'Tawhid_' + tag + '_v111_' + Date.now() + '.json');
+  triggerBlobDownload(new Blob([json], { type: 'application/json;charset=utf-8;' }), 'Tawhid_' + tag + '_v112_' + Date.now() + '.json');
   const lbl = mode === 'personal_data' ? 'نسخة البيانات الشخصية فقط' : (mode === 'settings_only' ? 'نسخة الإعدادات والسمات فقط (بدون أسرار)' : 'النسخة الاحتياطية الكاملة');
   await recordExternalBackupExport();
   toast('✅ تم تنزيل ' + lbl + ' موثّقة بالبصمة الرقمية!', 'ok');
@@ -493,7 +493,7 @@ export async function downloadEncryptedBackupFile(passphrase: string): Promise<v
   const encEnv = await encryptBackupPayload(payload, passphrase);
   triggerBlobDownload(
     new Blob([JSON.stringify(encEnv, null, 2)], { type: 'application/json;charset=utf-8;' }),
-    'Tawhid_EncryptedVault_v111_' + Date.now() + '.json'
+    'Tawhid_EncryptedVault_v112_' + Date.now() + '.json'
   );
   await recordExternalBackupExport();
   toast('🔐 تم تنزيل النسخة الاحتياطية المشفّرة (AES-256-GCM) بنجاح!', 'ok');
